@@ -1,21 +1,19 @@
 import appConfig from '#config/app.js'
 import { ms } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import { rawTokenOf, type SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import { rawTokenOf, type SessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'
-import {
-    emailLinkVerificationRepository,
-    emailVerificationRepository,
-    userRepository,
-} from '#app/repositories/index.js'
+import { emailLinkVerificationRepository } from '#app/shared/auth/email-link-verification-repository.js'
+import { emailVerificationRepository } from '#app/shared/auth/email-verification-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
     userActorOf,
     withProof,
     withRole,
     type AuditRequest,
-} from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import { emailService } from '#app/services/notifications/email-service.js'
+} from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
 import { PRODUCT } from 'shared/product'
 import { Result } from 'better-result'
 import { validatePassword } from 'metautil'
@@ -29,23 +27,23 @@ import {
     notFound,
     rateLimited,
     sessionRevoked,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { isUniqueViolation } from '#database/db-errors.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
+import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
 import {
     findUsableToken,
     issueTokenLocked,
     runTokenTransaction,
     type TokenTransactionOutcome,
-} from '#app/services/auth/one-time-token.js'
+} from '#app/shared/auth/one-time-token.js'
 import {
     renderBrandedEmail,
     type RenderedEmail,
-} from '#app/services/notifications/email-templates.js'
+} from '#app/shared/notifications/email-templates.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const EMAIL_VERIFICATION_TTL_MS = ms(24 * 60 * 60 * 1000)
 function buildVerificationUrl(token: string): string {

@@ -18,12 +18,12 @@ import {
 } from 'shared/responses'
 import { pushSubscriptionContracts as contracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/http/kernel.js'
 import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     defineRoute,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 import PushSubscriptionController from './push-subscription-controller.js'
 
 // Push subscriptions: each route names its contract and its schemas here

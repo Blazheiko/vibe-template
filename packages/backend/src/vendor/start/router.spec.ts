@@ -1,8 +1,8 @@
 import { type } from '@arktype/type'
 import { describe, expect, it } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
-import { defineRawWsRoute } from '#app/routing/define-ws-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
+import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
 import type { routeList } from '#vendor/types/types.js'
 import { routesHandler } from './router.js'
 

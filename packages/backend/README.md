@@ -128,18 +128,19 @@ A compact end-to-end checklist (see the detailed sections below for each layer):
 2. Create the feature folder `src/app/features/<name>/` and declare the
    **route** in its `routes.ts` with
    `defineRoute({ contract, schemas: { body?, query?, response }, handler, … })`
-   from `#app/routing/contract-route.js` (or `defineAuthenticatedRoute` inside
+   from `#app/http/contract-route.js` (or `defineAuthenticatedRoute` inside
    an `authenticatedGroup` for signed-in users), inside the group whose prefix
    starts the contract's path. The compiler checks `schemas` against the
    contract; there is no schema registry (HTTP or WS).
-3. Add the feature's routes to the route table, `src/app/routes/http-routes.ts`.
+3. Add the feature's routes to the route table, `src/app/http/http-routes.ts`.
 4. Keep the **controller** (`<name>-controller.ts`) transport-focused: read
    context, call services, map errors to HTTP status codes.
 5. Put business logic in the feature's `<name>-service.ts`.
 6. Put database access in the feature's `<name>-repository.ts`.
 7. Serialize database rows through the feature's `<name>-transformer.ts`.
 8. Add or update **tests** next to them for the route, service, or repository
-   behavior. Step by step: `documentation/en/backend/adding-a-feature.md`.
+   behavior. Step by step, and the generator that writes all of it
+   (`pnpm gen:resource <name>`): `documentation/en/backend/adding-a-feature.md`.
 
 ## Toolchain Notes
 
@@ -264,7 +265,7 @@ Rollout recommendation:
 
 ### Error Monitoring
 
-Backend Sentry integration is intentionally behind a single service abstraction: `#app/services/sentry-service`.
+Backend Sentry integration is intentionally behind a single service abstraction: `#app/modules/sentry/sentry-service`.
 
 - Do not import `@sentry/node` directly outside the service module.
 - Only `logger.error` and `logger.fatal` are forwarded to Sentry from the Pino transport.
@@ -318,10 +319,10 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Router  —  src/vendor/utils/routing/                            │
+│  Router  —  src/vendor/routing/                            │
 │  • match prefix + url + method                                   │
 │  • extract :params  →  RouteItem                                 │
-│  • routes registered from src/app/routes/http-routes.ts          │
+│  • routes registered from src/app/http/http-routes.ts          │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
@@ -367,7 +368,7 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Middleware chain  —  src/app/middlewares/kernel.ts              │
+│  Middleware chain  —  src/app/http/kernel.ts              │
 │  group middlewares + route middlewares, executed in order        │
 │  e.g.  session_web → csrf_guard → auth_guard → can:users.read    │
 │  any middleware that does NOT call next() short-circuits         │
@@ -379,17 +380,17 @@ End-to-end pipeline of a single HTTP request, with the module that owns each ste
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Service  —  src/app/features/<name>/ (shared: app/services/)    │
+│  Service  —  src/app/features/<name>/ (shared: app/shared/<d>/)  │
 │  business logic; returns AppResult<T> (better-result + AppError) │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Repository  —  features/<name>/ (shared: app/repositories/)     │
+│  Repository  —  features/<name>/ (shared: app/shared/<domain>/)  │
 │  Drizzle queries against PostgreSQL (pg.Pool)                    │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
 ┌──────────────────────────────────────────────────────────────────┐
-│  Transformer  —  features/<name>/ (shared: app/transformers/)    │
+│  Transformer  —  features/<name>/ (shared: app/shared/<domain>/) │
 │  DB row → API payload  (bigint→string, ISO dates, hide secrets)  │
 └────────────┬─────────────────────────────────────────────────────┘
              ▼
@@ -411,7 +412,7 @@ Side-channels:
 
 - **Session / auth** — `context.session` (Redis via `#database/redis.js`) and `context.auth` are populated by the `session_web` middleware before `auth_guard` runs.
 - **Logging** — every step logs through `context.logger` (Pino, scoped by `requestId`).
-- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/utils/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/websocket/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
+- **WebSocket** — same shape, but the chain replaces "readAndParseBody" with `src/vendor/routing/ws-api-dispatcher.ts` and "Controller" with the WS handlers of a feature (`src/app/features/<name>/<name>-ws-controller.ts`). Connection-level state lives in `src/app/realtime/{ws-session-auth, ws-connection-registry, ws-coordinator}.ts`.
 
 ### Layer Responsibilities
 
@@ -422,43 +423,43 @@ Side-channels:
 | **Repository**  | DB boundary     | Only Drizzle queries, no HTTP/session logic                     |
 | **Transformer** | Output contract | Convert DB rows to API payloads, handle date serialization      |
 
+The layers are named by file suffix (`*-controller.ts`, `*-service.ts`, `*-repository.ts`,
+`*-transformer.ts`) in a feature and in a domain of `app/shared/`; the rules on who may import whom
+are in `src/architecture/layering.spec.ts`. The core (`vendor/`) receives what it needs from the
+application through its entry calls (`initServer`, `registerWsAppHooks`, `registerErrorReporters`)
+and never imports `app/`.
+
 ## Project Structure
+
+`vendor/` is the core, `app/` the application; the core imports nothing from `app/`, not even types
+(checked by `src/architecture/layering.spec.ts`, see the boundary in
+`documentation/en/backend/architecture.md`).
 
 ```
 src/
-├── index.ts
-├── app/
-│   ├── features/            # one folder per feature: routes, controllers, services, tests
-│   ├── controllers/
-│   │   ├── shared/          # respond, mapControllerError, requireUserId
-│   │   └── ws/              # WebSocket event handlers
-│   ├── services/            # business logic shared by features, grouped by domain
-│   │   ├── shared/          # AppError/AppResult and shared helpers
-│   │   ├── actions/         # cross-service orchestration actions
-│   │   ├── auth/ user/ admin/ audit/ communication/ notifications/
-│   │   ├── ai/              # AI provider adapters, usage recording, budget
-│   │   ├── observability/
-│   ├── repositories/        # Drizzle data access objects
-│   ├── transformers/        # DB row → API payload
-│   ├── routes/
-│   │   ├── http-routes.ts
-│   │   └── ws-routes.ts     # registers the ws-routes.ts of the features
-│   ├── routing/             # contract-route.ts (defineRoute, defineWsRoute, authenticatedGroup),
-│   │                        #   contract-types.ts (EntryCheck, ParamsOf, route list types);
-│   │                        #   defineRaw/RawWsRoute for tests only
-│   ├── middlewares/
-│   │   └── kernel.ts        # middleware name → function mapping
-│   ├── validate/
-│   │   ├── adapters/        # ArkType adapter
-│   │   ├── checkers/        # custom payload checkers
-│   │   └── errors/          # validation error helpers
-│   ├── websocket/
-│   │   ├── ws-connection-registry.ts
-│   │   ├── ws-coordinator.ts   # cross-instance coordination via Redis
-│   │   └── ws-session-auth.ts  # WS handshake auth
-│   ├── start/
-│   └── state/
-├── config/                  # app.ts, auth.ts, database.ts, redis.ts, disk.ts, mail.ts, oauth.ts, csp.ts, ...
+├── index.ts                 # startup: registers the error reporters, starts the server and the scheduler
+├── vendor/                  # the core: mechanism, no application code
+│   ├── start/               # server (initServer gets the routes and the middleware maps), router, static, state
+│   ├── routing/             # assemble-route (route from contract + schemas), defineRaw(Ws)Route for tests,
+│   │                        #   WS dispatcher, routes doc serialization
+│   ├── validation/          # ArkType adapter, raw transport checkers, ValidationError, payload/query validation
+│   ├── scheduler/           # scheduler engine: defineJob, schedules, lease, state
+│   ├── utils/               # network, middleware executor, session, rate-limit, redis, db, observability
+│   │                        #   (error-reporter port), storage, logger, context, env, tooling
+│   └── contracts/ types/ constants/
+├── app/                     # the application: policy and domains
+│   ├── features/            # one folder per feature: routes, controller, service, repository, transformer, specs
+│   ├── modules/             # optional modules (ai, oauth, push, sentry, support), removed by the base profile
+│   ├── shared/              # code several features share, one folder per domain, layers by file suffix:
+│   │                        #   domain, errors (AppError + mapping), http, db, auth (+ mfa), audit, user,
+│   │                        #   notifications, communication
+│   ├── http/                # route tables (http-routes.ts, ws-routes.ts), kernel.ts (middleware maps),
+│   │                        #   guards, contract-route.ts (defineRoute, defineWsRoute, authenticatedGroup)
+│   ├── realtime/            # WS side: coordinator, connection registry, session auth, presence, admin channel
+│   ├── scheduler/           # app-scheduler.ts and jobs/ (the job registry)
+│   ├── ports/               # module ports: what the base code asks of a module
+│   └── start/               # WS hooks, error-reporters.ts (module slot), runtime config check
+├── config/                  # app.ts, auth.ts, csp.ts, ws-url.ts, throttle-policies.ts, ws-upgrade-throttle.ts, ...
 ├── database/
 │   ├── db.ts                # pg Pool + Drizzle instance
 │   ├── transaction.ts       # withTransaction, DbExecutor/DbTransaction (#database/transaction.js)
@@ -467,14 +468,11 @@ src/
 │   ├── relations.ts         # Drizzle relations (defineRelations)
 │   ├── redis.ts             # ioredis client(s)
 │   └── schema.ts            # all table definitions
-├── db/
-│   ├── create-database.ts   # bootstrap empty database
-│   ├── seed.ts              # seed CLI: prompts, demo accounts with --demo
-│   └── seed/                # seed logic and tests
 ├── drizzle/
 │   └── migrations/          # generated SQL migrations
-├── scripts/                 # one-off utilities (mail test, VAPID keys, LLM prompt purge, ...)
-└── vendor/                  # framework internals (server, router, types)
+├── scripts/                 # CLIs: database creation, seed, jobs, VAPID and MFA keys, LLM prompt purge, ...
+├── architecture/            # import-graph.ts and layering.spec.ts: the layer rules and the core boundary
+└── test-support/            # helpers of the specs (PG/Redis test clients, fixtures)
 ```
 
 ## Path Aliases
@@ -491,14 +489,14 @@ src/
 ```ts
 import { db } from '#database/db.js'
 import logger from '#logger'
-import { defineRoute } from '#app/routing/contract-route.js'
+import { defineRoute } from '#app/http/contract-route.js'
 ```
 
 ---
 
 ## HTTP Routes
 
-Routes are defined in the `routes.ts` of each feature (`src/app/features/<name>/`) and collected by `src/app/routes/http-routes.ts` into one array of groups.
+Routes are defined in the `routes.ts` of each feature (`src/app/features/<name>/`) and collected by `src/app/http/http-routes.ts` into one array of groups.
 
 Each group has:
 
@@ -508,7 +506,7 @@ Each group has:
 - `description` — shown in API docs
 - `group` — array of `defineRoute(...)` calls
 
-Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/routing/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#app/routing/define-raw-route.js` or `#app/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
+Every route is declared through its **contract** from `shared/contracts` (ADR 0005): `defineRoute` takes the method and the full path from the contract, and the body, query and response schemas from the route's `schemas` (`#app/http/contract-route.js`). There is no schema registry, for HTTP or WS: a WS route names its schemas the same way (`defineWsRoute`, below). The contract's path must start with the prefix of the group it sits in, otherwise the router refuses to start. Importing `#vendor/routing/define-raw-route.js` or `#vendor/routing/define-ws-route.js` outside tests is an ESLint error (root `eslint.config.ts`).
 
 Individual routes can also declare their own `middlewares`, `rateLimit`, `maxBodySize` and `allowedContentTypes` that stack on top of the group's.
 
@@ -568,7 +566,7 @@ export const credentialRoutes: readonly RouteItem[] = [
     // …
 ]
 
-// src/app/routes/http-routes.ts — the route table: it only collects the routes of the features
+// src/app/http/http-routes.ts — the route table: it only collects the routes of the features
 import { credentialRoutes, signInRoutes /* … */ } from '#app/features/auth/routes.js'
 import { avatarRoutes } from '#app/features/avatar/routes.js'
 import { healthRoutes } from '#app/features/health/routes.js'
@@ -673,14 +671,14 @@ Groups can be nested to compose middleware/prefix chains. The prefixes add up, a
 
 ## WebSocket Routes
 
-Each feature declares its WS routes in its own `ws-routes.ts` (`src/app/features/admin/ws-routes.ts`, `src/app/features/support/ws-routes.ts`); `src/app/routes/ws-routes.ts` only registers them. Same structure as HTTP routes: each route is declared with `defineWsRoute({ contract, schemas, handler })` from `#app/routing/contract-route.js`, a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006) and its schemas next to it, checked against the contract by the compiler (`EntryCheck`, as for HTTP). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`).
+Each feature declares its WS routes in its own `ws-routes.ts` (`src/app/features/admin/ws-routes.ts`, `src/app/features/support/ws-routes.ts`); `src/app/http/ws-routes.ts` only registers them. Same structure as HTTP routes: each route is declared with `defineWsRoute({ contract, schemas, handler })` from `#app/http/contract-route.js`, a WS contract (`wsContract`) from `shared/contracts/ws.ts` (ADR 0006) and its schemas next to it, checked against the contract by the compiler (`EntryCheck`, as for HTTP). The contract path is the event under the API prefix (`/support/support_open_chat` → event `api/support/support_open_chat`).
 
 ```ts
 // src/app/features/admin/ws-routes.ts
 import { AdminOnlineUsersWsResponseSchema } from 'shared/responses'
 import { adminWsContracts } from 'shared/contracts'
-import type { WsRouteList } from '#app/routing/contract-types.js'
-import { defineWsRoute } from '#app/routing/contract-route.js'
+import type { WsRouteList } from '#app/http/kernel.js'
+import { defineWsRoute } from '#app/http/contract-route.js'
 import AdminWsController from './admin-ws-controller.js'
 
 export const adminWsRoutes: WsRouteList = [
@@ -709,7 +707,7 @@ defineWsRoute({
     description: 'Send a message to the support agent',
 })
 
-// src/app/routes/ws-routes.ts
+// src/app/http/ws-routes.ts
 export default [...adminWsRoutes, ...supportWsRoutes] satisfies WsRouteList
 ```
 
@@ -717,19 +715,19 @@ export default [...adminWsRoutes, ...supportWsRoutes] satisfies WsRouteList
 
 ## Middleware
 
-Middleware lives in `src/app/middlewares/` and is registered by string key in `src/app/middlewares/kernel.ts`.
+Middleware lives in `src/app/http/` and is registered by string key in `src/app/http/kernel.ts`; `src/index.ts` hands its maps to `initServer` together with the routes (`middlewares: appMiddlewares`).
 
 ### kernel.ts — middleware registry
 
 ```ts
-// src/app/middlewares/kernel.ts
+// src/app/http/kernel.ts
 import { PERMISSIONS, type Permission } from 'shared/access'
 
 import sessionWeb from '#vendor/utils/middlewares/ws/session-web.js'
 import authGuard from '#vendor/utils/middlewares/core/auth-guard.js'
-import csrfGuard from '#app/middlewares/csrf-guard.js'
-import { permissionGuard } from '#app/middlewares/permission-guard.js'
-import { wsPermissionGuard } from '#app/middlewares/ws-permission-guard.js'
+import csrfGuard from '#app/http/csrf-guard.js'
+import { permissionGuard } from '#app/http/permission-guard.js'
+import { wsPermissionGuard } from '#app/http/ws-permission-guard.js'
 import type { Middleware, WsContext } from '#vendor/types/types.js'
 
 // One `can:<permission>` (HTTP) and one `ws_can:<permission>` (WS) per permission
@@ -761,15 +759,15 @@ export const wsMiddlewares: Readonly<Record<string, Middleware<WsContext>>> = {
 A middleware receives `(context, next)`. Call `next()` to continue. **Do not call `next()`** to abort the chain and short-circuit the response.
 
 ```ts
-// src/app/middlewares/permission-guard.ts
+// src/app/http/permission-guard.ts
 import { roleHasPermission, type Permission } from 'shared/access'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
-import { userRoleService } from '#app/services/user/user-role-service.js'
-import { forbidden } from '#app/services/shared/errors.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
-import { applyAppErrorStatus } from '#app/services/shared/apply-service-status.js'
-import { rememberActorRole } from '#app/controllers/shared/audit-actor.js'
+import { userRoleService } from '#app/shared/user/user-role-service.js'
+import { forbidden } from '#app/shared/errors/errors.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
+import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
+import { rememberActorRole } from '#app/shared/http/audit-actor.js'
 
 // The canonical 403 body, the same for every permission.
 function deny(context: HttpContext): void {
@@ -838,7 +836,7 @@ defineAuthenticatedRoute({
 })
 ```
 
-Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWsRoute` normalize the schema through the active validation wrapper internally (`defaultValidator` in `src/app/validate/index.ts`).
+Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWsRoute` normalize the schema through the active validation wrapper internally (`defaultValidator` in `src/vendor/validation/index.ts`).
 
 ### Validation rules
 
@@ -853,7 +851,7 @@ Do not wrap schemas manually with `arkValidator(...)`. `defineRoute` / `defineWs
 The handler's `HttpContext<TPayload>` is checked by `defineRoute` against the output of the contract's body schema.
 
 ```ts
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import type { CreateNoteInput } from 'shared/schemas'
 
 async createNote(context: HttpContext<CreateNoteInput>) {
@@ -908,11 +906,11 @@ and returns the error response body), and otherwise returns `result.value`.
 // A simplified auth controller; the real handlers are in src/app/features/auth/sign-in-controller.ts
 // and src/app/features/auth/credentials-controller.ts
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
 import { authService } from '#app/features/auth/index.js'
 import { Result } from 'better-result'
-import { unauthorized } from '#app/services/shared/errors.js'
+import { unauthorized } from '#app/shared/errors/errors.js'
 import type {
     LoginResponse,
     RegisterEmailResponse,
@@ -1014,7 +1012,7 @@ Notes drawn from the real controller:
   `context.responseData.status` by hand or build ad-hoc error bodies.
 - Auth-gated handlers guard with `context.auth.check()` / `context.auth.getUserId()`
   and return `mapControllerError(context, unauthorized())` when missing. Service
-  helpers like `unauthorized()` come from `#app/services/shared/errors.js`.
+  helpers like `unauthorized()` come from `#app/shared/errors/errors.js`.
 - Client IP for throttling is read from `context.httpData.ip ?? ""` and passed
   to the service.
 
@@ -1117,10 +1115,10 @@ Without `queryArrays`, the same request is rejected during validation.
 
 ## Service
 
-Services live in `src/app/services/`. They contain all business logic and usually return `AppResult<T>`.
+Services live with their owner: `src/app/features/<name>/*-service.ts`, the shared ones in `src/app/shared/<domain>/`, the WebSocket ones in `src/app/realtime/`, a module's in its folder `src/app/modules/<name>/`. They contain all business logic and usually return `AppResult<T>`.
 
 ```ts
-// src/app/services/shared/errors.ts
+// src/app/shared/errors/errors.ts
 export type AppError =
     | { _tag: 'BadRequest'; message: string; reason?: string }
     | { _tag: 'Unauthorized'; message: string; reason?: string }
@@ -1157,11 +1155,11 @@ accounts):
 import { Result } from 'better-result'
 import { validatePassword } from 'metautil'
 import type { Auth, Session } from '#vendor/types/types.js'
-import { userRepository } from '#app/repositories/index.js'
-import { userTransformer } from '#app/transformers/index.js'
-import { unauthorized, type AppResult } from '#app/services/shared/errors.js'
-import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
-import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
+import { userTransformer } from '#app/shared/user/user-transformer.js'
+import { unauthorized, type AppResult } from '#app/shared/errors/errors.js'
+import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
+import { getWsUrl } from '#app/realtime/get-ws-url-service.js'
 import type { LoginInput } from 'shared/schemas'
 
 export const authService = {
@@ -1195,10 +1193,10 @@ export const authService = {
 
 ## Repository
 
-Repositories live in `src/app/repositories/`. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are re-exported from `src/app/repositories/index.ts`. The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
+Repositories live with their owner: `src/app/features/<name>/*-repository.ts`, the shared ones in `src/app/shared/<domain>/`, a module's in its folder. **Only** Drizzle queries — no HTTP, no session, no formatting. They typically expose an interface plus the implementation, and are imported from their own module (`#app/shared/user/user-repository.js`; `./<name>-repository.js` inside a feature). The transaction helpers (`withTransaction`, `DbExecutor`) and the PostgreSQL error readers (`isUniqueViolation`) are not repositories: they are imported from `#database/transaction.js` and `#database/db-errors.js`.
 
 ```ts
-// src/app/repositories/user/user-repository.ts (excerpt)
+// src/app/shared/user/user-repository.ts (excerpt)
 import { db } from '#database/db.js'
 import { users } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
@@ -1266,14 +1264,14 @@ export const userRepository: IUserRepository = {
 
 ## Transformer
 
-Transformers live in `src/app/transformers/`. They convert DB rows to API-safe payloads: date stringification, field renaming, hiding internal fields.
+Transformers live with their owner: `src/app/features/<name>/*-transformer.ts`, the shared ones in `src/app/shared/<domain>/` (`user-transformer.ts`). They convert DB rows to API-safe payloads: date stringification, field renaming, hiding internal fields.
 
 ```ts
-// src/app/transformers/user-transformer.ts
+// src/app/shared/user/user-transformer.ts
 import type { AuthUser } from 'shared'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
-import type { UserRow } from '#app/repositories/index.js'
-import { toEntityId } from '#app/domain/ids.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 
 // The type comes from the response schema; Required<> makes every declared field mandatory.
 export type SerializedUser = Required<AuthUser>
@@ -1386,20 +1384,20 @@ or `auth` on `WsContext` — authentication is handled at connection time and th
 resolved user identity is exposed as `context.userData`. `wsData.middlewareData`
 remains available for generic middleware state, but controllers should not read
 the current user from it. A WS handler returns its error as the reply payload:
-`appErrorToPayload(...)` (from `#app/services/shared/app-error-payload.js`) for an
+`appErrorToPayload(...)` (from `#app/shared/errors/app-error-payload.js`) for an
 error the controller raises itself, and `mapWsControllerError(context, error)`
-(from `#app/controllers/shared/controller-error.js`) for the error of a service
+(from `#app/shared/errors/controller-error.js`) for the error of a service
 `Result`.
 
 ```ts
 // src/app/features/support/support-ws-controller.ts
 import { Result } from 'better-result'
 import type { WsContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
 import { supportService } from './support-service.js'
-import { appErrorToPayload } from '#app/services/shared/app-error-payload.js'
-import { unauthorized } from '#app/services/shared/errors.js'
-import { mapWsControllerError } from '#app/controllers/shared/controller-error.js'
+import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
+import { unauthorized } from '#app/shared/errors/errors.js'
+import { mapWsControllerError } from '#app/shared/errors/controller-error.js'
 import type { SupportOpenChatInput } from 'shared/schemas'
 import type { SupportOpenChatResponse } from 'shared/responses'
 
@@ -1439,7 +1437,7 @@ export default {
 
 ## WebSocket Infrastructure
 
-WS connection state is managed by three modules in `src/app/websocket/`:
+WS connection state is managed by three modules in `src/app/realtime/`:
 
 | Module                      | Purpose                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------- |
@@ -1447,7 +1445,7 @@ WS connection state is managed by three modules in `src/app/websocket/`:
 | `ws-connection-registry.ts` | In-process map of `userId → sockets`; used to fan messages out locally                      |
 | `ws-coordinator.ts`         | Cross-instance pub/sub over Redis so multiple Node processes can deliver to the same user   |
 
-Presence and broadcast helpers live in `src/app/services/communication/` (`ws-presence-service.ts`, `broadcast-service.ts`, `user-online-service.ts`).
+Presence and broadcast helpers live in `src/app/realtime/` (`ws-presence-service.ts`, `broadcast-service.ts`, `user-online-service.ts`).
 
 ---
 
@@ -1457,7 +1455,7 @@ Files arrive as `context.httpData.files` — a `Map<string, UploadedFile>`.
 
 ```ts
 import { uploadToS3 } from '#vendor/utils/storage/s3.js'
-import { badRequest } from '#app/services/shared/errors.js'
+import { badRequest } from '#app/shared/errors/errors.js'
 import { Result } from 'better-result'
 
 const file = context.httpData.files?.get('photo')

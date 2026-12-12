@@ -48,7 +48,7 @@ RESPONSE_VALIDATION_CONTRACT=log
 
 ## Як перевіряється відповідь
 
-[validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/validation/validate-response.ts) при старті будує для маршруту схему `onDeepUndeclaredKey('reject')` і, у `log`, `onDeepUndeclaredKey('delete')`. На кожну відповідь:
+[validate-response.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/validate-response.ts) при старті будує для маршруту схему `onDeepUndeclaredKey('reject')` і, у `log`, `onDeepUndeclaredKey('delete')`. На кожну відповідь:
 
 1. `reject` проходить, і обхід відповіді нічого не знайшов → відправляється **той самий об'єкт**, без копії. Це шлях майже всіх відповідей.
 2. Серед помилок є не лише зайві ключі → `500`.
@@ -61,7 +61,7 @@ RESPONSE_VALIDATION_CONTRACT=log
 
 Перевіряється **об'єкт, який повернув контролер, до JSON-серіалізації**, і схема описує **саме той JSON, який отримує клієнт**. Тому в схемах відповідей немає `Date` і `bigint`: transformer віддає id рядком (`String(id)`), а дату ISO-рядком UTC (`toISOString()`), схема оголошує `'string'`. `Date` чи `bigint`, що потрапили у відповідь, — невідповідність, `500`. `Infinity` / `-Infinity` ArkType приймає як `number`, але JSON записав би `null`, тож обхід відповіді теж дає `500` (код `non_finite_number`).
 
-У схемах відповідей немає й морфів (`.pipe`, `.parse`): відправляється вихідний об'єкт, а не результат схеми, тож морф змінив би формат лише для відповідей із зайвими ключами. Це постійне правило, не тимчасове. Тести в [route-access.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-access.spec.ts) не дають додати в схему маршруту ні морф, ні `Date`, ні `bigint`.
+У схемах відповідей немає й морфів (`.pipe`, `.parse`): відправляється вихідний об'єкт, а не результат схеми, тож морф змінив би формат лише для відповідей із зайвими ключами. Це постійне правило, не тимчасове. Тести в [route-access.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-access.spec.ts) не дають додати в схему маршруту ні морф, ні `Date`, ні `bigint`.
 
 ### Поля без гарантії allow-list
 
@@ -95,7 +95,7 @@ RESPONSE_VALIDATION_CONTRACT=log
 
 ### WebSocket
 
-[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/routing/ws-api-dispatcher.ts) перевіряє пряму відповідь обробника так само: у `log` зайві ключі вирізаються з `data`, а відхилена відповідь стає:
+[ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts) перевіряє пряму відповідь обробника так само: у `log` зайві ключі вирізаються з `data`, а відхилена відповідь стає:
 
 ```json
 {
@@ -107,7 +107,7 @@ RESPONSE_VALIDATION_CONTRACT=log
 
 ### Broadcast
 
-Push-події (`broadcast:*`) перевіряє [broadcast-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/communication/broadcast-service.ts) схемою з реєстру `BroadcastEventSchemas` у тих самих режимах: перевірка одна на подію, до серіалізації; у лозі й Sentry `transport: "broadcast"`, `route` — назва події. Невалідна подія не надсилається (500 відповісти нікому) — таблиця в [WebSocket](/backend/websocket#контракт-подіи). Повідомлення, які WS-обробник надсилає сам, поза `broadcastService`, не перевіряються: усі асинхронні повідомлення (відповіді support-агента) ідуть через нього.
+Push-події (`broadcast:*`) перевіряє [broadcast-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/broadcast-service.ts) схемою з реєстру `BroadcastEventSchemas` у тих самих режимах: перевірка одна на подію, до серіалізації; у лозі й Sentry `transport: "broadcast"`, `route` — назва події. Невалідна подія не надсилається (500 відповісти нікому) — таблиця в [WebSocket](/backend/websocket#контракт-подіи). Повідомлення, які WS-обробник надсилає сам, поза `broadcastService`, не перевіряються: усі асинхронні повідомлення (відповіді support-агента) ідуть через нього.
 
 ## Логи та Sentry
 

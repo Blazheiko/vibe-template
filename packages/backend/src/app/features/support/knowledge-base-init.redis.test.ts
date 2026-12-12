@@ -86,7 +86,7 @@ vi.mock('./support-embedding-service.js', () => ({
         },
     },
 }))
-vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
+vi.mock('#app/modules/ai/adapters/openai-embedding-adapter.js', () => ({
     openaiEmbeddingAdapter: { isConfigured: () => true },
 }))
 const silent = vi.hoisted(() => {

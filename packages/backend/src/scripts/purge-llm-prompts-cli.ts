@@ -1,8 +1,8 @@
-import type { JobLeaseResult, WithJobLease } from '#app/scheduler/job-lease.js'
-import type { Job } from '#app/scheduler/job.js'
-import type { PurgePlan } from '#app/services/ai/usage/prompt-purge-plan.js'
-import type { Checkpoint } from '#app/services/shared/checkpoint.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import type { JobLeaseResult, WithJobLease } from '#vendor/scheduler/job-lease.js'
+import type { Job } from '#vendor/scheduler/job.js'
+import type { PurgePlan } from '#app/modules/ai/usage/prompt-purge-plan.js'
+import type { Checkpoint } from '#vendor/utils/db/checkpoint.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
 // What `llm:purge-prompts` does once its flags are planned. It takes the lease of the
 // `llm-prompt-retention` job (sched:lease:llm-prompt-retention), so the CLI and the scheduled

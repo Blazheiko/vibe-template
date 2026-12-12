@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
-import type { NotificationId } from '#app/domain/ids.js'
+import type { NotificationId } from '#app/shared/domain/ids.js'
 
 // The steps of a notification in order — checks, row, signal, push — and what a
 // failure of each one leaves. `notify` never throws; `deliver` is the same work, awaited.
@@ -14,7 +14,7 @@ vi.mock('./notification-repository.js', () => ({ notificationRepository: { inser
 vi.mock('./notification-preference-repository.js', () => ({
     notificationPreferenceRepository: { findByUserId: findPreferences },
 }))
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
 // A module in the `ports` slot standing for push: its delivery channel (app/ports).

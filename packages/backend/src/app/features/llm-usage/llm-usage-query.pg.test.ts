@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
@@ -16,7 +16,7 @@ describeIf(hasPg)('llmUsageQueryService on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { llmTextUsage } = await import('#database/modules/ai.js')
-    const { llmUsageRepository } = await import('#app/repositories/index.js')
+    const { llmUsageRepository } = await import('#app/modules/ai/usage/llm-usage-repository.js')
     const { llmUsageQueryService } = await import('./llm-usage-query-service.js')
 
     const run = `${String(Date.now())}-${String(process.pid)}`

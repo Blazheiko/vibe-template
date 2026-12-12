@@ -1,34 +1,32 @@
 import type { UnixMs } from 'shared/brand'
 import { Result } from 'better-result'
-import { type SessionToken, newSessionToken } from '#app/domain/secrets.js'
+import { type SessionToken, newSessionToken } from '#app/shared/domain/secrets.js'
 import { MFA_REASONS, type SessionAuthState } from 'shared/mfa'
 
-import {
-    recoveryCodeRepository,
-    totpFactorRepository,
-    userRepository,
-    webauthnCredentialRepository,
-} from '#app/repositories/index.js'
+import { recoveryCodeRepository } from '#app/shared/auth/recovery-code-repository.js'
+import { totpFactorRepository } from '#app/shared/auth/totp-factor-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
 import { withTransaction } from '#database/transaction.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
 import {
     withProof,
     withRole,
     type SystemAuditActor,
     type UserAuditActor,
-} from '#app/services/audit/audit-actor.js'
-import { signInCapability } from '#app/services/auth/sign-in-capability.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import { conflict, forbidden, notFound, type AppResult } from '#app/services/shared/errors.js'
+} from '#app/shared/audit/audit-actor.js'
+import { signInCapability } from '#app/shared/auth/sign-in-capability.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
+import { conflict, forbidden, notFound, type AppResult } from '#app/shared/errors/errors.js'
 import logger from '#vendor/utils/logger.js'
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
 import { retirePendingContactLinks } from './contact-links-service.js'
-import { loadMfaAccount } from '#app/services/auth/mfa/mfa-account.js'
+import { loadMfaAccount } from '#app/shared/auth/mfa/mfa-account.js'
 import { announceMfaChange } from './mfa-notice-service.js'
-import { recheckPrivilegedActor } from '#app/services/auth/mfa/privileged-actor.js'
-import { requireProof } from '#app/services/auth/mfa/require-proof.js'
-import { staffPolicy } from '#app/services/auth/mfa/staff-policy.js'
-import type { UserId } from '#app/domain/ids.js'
+import { recheckPrivilegedActor } from '#app/shared/auth/mfa/privileged-actor.js'
+import { requireProof } from '#app/shared/auth/mfa/require-proof.js'
+import { staffPolicy } from '#app/shared/auth/mfa/staff-policy.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // An administrator (users.mfa.reset)
 // or the CLI removes every second factor and recovery code of another account. The account

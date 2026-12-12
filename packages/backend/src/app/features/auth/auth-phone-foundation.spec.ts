@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -75,26 +75,33 @@ vi.mock('#app/features/mfa/index.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
-    // These accounts have no second factor.
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 
-vi.mock('#app/transformers/index.js', () => ({
+vi.mock('#app/shared/user/user-transformer.js', () => ({
     userTransformer: {
         serialize: vi.fn(
             (user: {
@@ -122,11 +129,11 @@ vi.mock('metautil', () => ({
     validatePassword: validatePasswordMock,
 }))
 
-vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({
+vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({
     generateWsToken: generateWsTokenMock,
 }))
 
-vi.mock('#app/services/communication/get-ws-url-service.js', () => ({
+vi.mock('#app/realtime/get-ws-url-service.js', () => ({
     getWsUrl: vi.fn(() => 'wss://example.com/ws'),
 }))
 
@@ -137,12 +144,12 @@ vi.mock('#app/features/auth/email-verification-service.js', () => ({
     },
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: resetAuthThrottleMock,
 }))
 
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: {
         issueVerificationCode: issueVerificationCodeMock,
     },
@@ -1595,12 +1602,12 @@ describe('a phone account without an SMS provider (feat-351)', () => {
     })
 
     it('does not count the phone as an MFA recovery contact', async () => {
-        const { hasRecoveryContactOf } = await import('#app/services/auth/mfa/mfa-account.js')
+        const { hasRecoveryContactOf } = await import('#app/shared/auth/mfa/mfa-account.js')
         expect(hasRecoveryContactOf(phoneUser)).toBe(false)
 
         vi.resetModules()
         process.env['AUTH_SMS_PROVIDER'] = 'fake'
-        const withSms = await import('#app/services/auth/mfa/mfa-account.js')
+        const withSms = await import('#app/shared/auth/mfa/mfa-account.js')
         expect(withSms.hasRecoveryContactOf(phoneUser)).toBe(true)
     })
 })

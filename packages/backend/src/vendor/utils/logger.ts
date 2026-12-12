@@ -1,7 +1,7 @@
 import { pino, destination, multistream, stdSerializers, type Logger } from 'pino'
 import { parseJson } from 'shared/utils'
 
-import { errorReporter } from '#app/services/observability/error-reporter.js'
+import { errorReporter } from '#vendor/utils/observability/error-reporter.js'
 import appConfig from '#config/app.js'
 import loggingConfig from '#config/logging.js'
 import { toSafeError, toSafeValue } from '#vendor/utils/errors/scrub-error.js'
@@ -106,8 +106,8 @@ function isRedisUnavailableEntry(entry: LogEntry): boolean {
     )
 }
 
-// The error records of the log, handed to the error reporter (app/services/observability/
-// error-reporter.ts): an error as an exception, a `sentryCapture` record as a message; a
+// The error records of the log, handed to the error-reporter port
+// (vendor/utils/observability/error-reporter.ts): an error as an exception, a `sentryCapture` record as a message; a
 // `sentrySkip` record is not reported (its caller reports it with its own context).
 const reportStream = {
     level: 'error',

@@ -72,6 +72,9 @@ const header = [
 // A constructor module and a test file, by path (CONSTRUCTOR_MODULES, TEST_FILES).
 const constructorModule = `${fixtures}packages/shared/src/brand/index.ts`
 const testFile = `${fixtures}packages/frontend/src/__tests__/guard.spec.ts`
+// The backend's brands live in app/shared/domain; a feature brands through them.
+const backendDomain = `${fixtures}packages/backend/src/app/shared/domain/ids.ts`
+const featureFile = `${fixtures}packages/backend/src/app/features/probe/probe-service.ts`
 
 const valid = (code, file = filename) => ({ code: header + code, filename: file })
 const invalid = (code, messageId = 'brandCast', file = filename) => ({
@@ -113,6 +116,7 @@ tester.run('no-brand-cast', rule, {
             constructorModule,
         ),
         valid('const isRow = (v: unknown): v is Row => v !== null', constructorModule),
+        valid('const u = x as UserId', backendDomain),
         // A test file reports nothing: casts, guards and `as unknown as` build its fixtures.
         valid('const s = x as UserId', testFile),
         valid('const t = dbRow as unknown as Row', testFile),
@@ -148,6 +152,7 @@ tester.run('no-brand-cast', rule, {
         valid('const x3 = strings as { id: UserId }'),
     ],
     invalid: [
+        invalid('const v = x as UserId', 'brandCast', featureFile),
         invalid('const a = x as UserId'),
         invalid('const b = x as U'),
         invalid('type Alias = U\nconst c = x as Alias'),

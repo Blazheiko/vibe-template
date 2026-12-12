@@ -40,37 +40,35 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 // users.sessionToken by user id: what logout-all rotates and the guard compares.
 const fakeUsers = vi.hoisted(() => ({ tokens: new Map<string, string>() }))
-vi.mock('#app/repositories/index.js', async (importActual) => {
-    const actual = await importActual<Record<string, unknown>>()
-    return {
-        ...actual,
-        passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
-        // The audit event of the rotation; written nowhere in this suite.
-        auditEventsRepository: { insert: () => Promise.resolve() },
-        userRepository: {
-            findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
-            update: (id: bigint, data: { sessionToken?: string }) => {
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                return Promise.resolve({ id })
-            },
-            // logout-all rotates only while the presented token is current.
-            updateIfSessionToken: (
-                id: bigint,
-                expected: string,
-                data: { sessionToken?: string },
-            ) => {
-                if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                // A user row has a phone column; these users have none (feat-121 reads it).
-                return Promise.resolve({ id, phone: null })
-            },
+vi.mock('#app/shared/auth/password-reset-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
+}))
+vi.mock('#app/shared/audit/audit-events-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    auditEventsRepository: { insert: () => Promise.resolve() },
+}))
+vi.mock('#app/shared/user/user-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    userRepository: {
+        findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
+        update: (id: bigint, data: { sessionToken?: string }) => {
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            return Promise.resolve({ id })
         },
-    }
-})
+        // logout-all rotates only while the presented token is current.
+        updateIfSessionToken: (id: bigint, expected: string, data: { sessionToken?: string }) => {
+            if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            // A user row has a phone column; these users have none (feat-121 reads it).
+            return Promise.resolve({ id, phone: null })
+        },
+    },
+}))
 // logout-all rotates the token and retires the reset links in one transaction; there is no
 // database in this suite.
 vi.mock('#database/transaction.js', () => ({
@@ -116,11 +114,13 @@ const { default: redisConfig } = (await import('#config/redis.js')) as unknown a
 }
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
+// The application's kernel, as initServer receives it in src/index.ts.
+const { appMiddlewares } = await import('#app/http/kernel.js')
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { default: SignInController } = await import('#app/features/auth/sign-in-controller.js')
 const { registerSessionTokenChecker } = await import('./session-token-check.js')
-const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
+const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
 
 registerSessionTokenChecker(checkSessionTokenText)
 
@@ -170,7 +170,7 @@ const createRequest = (sessionId = 'current') => {
 /** Whether a request with this session cookie gets past auth_guard. */
 const authenticates = async (sessionId: string): Promise<boolean> => {
     const probe = createRequest(sessionId)
-    return executeMiddlewares(['session_web', 'auth_guard'], probe.context)
+    return executeMiddlewares(['session_web', 'auth_guard'], probe.context, appMiddlewares.http)
 }
 
 const pause = () => admin.call('CLIENT', 'PAUSE', '10000', 'WRITE')
@@ -305,7 +305,7 @@ describe.skipIf(!hasRedis)('POST /api/auth/logout-all when the cleanup stops', (
         // Middleware (GETEX of the session) runs before the pause; the pause then
         // stops the first DEL of the cleanup, after the sessionToken rotation.
         const { context, responseData } = createRequest()
-        expect(await executeMiddlewares(ROUTE_MIDDLEWARES, context)).toBe(true)
+        expect(await executeMiddlewares(ROUTE_MIDDLEWARES, context, appMiddlewares.http)).toBe(true)
         await pause()
         let payload: unknown
         try {

@@ -1,6 +1,6 @@
 import { Redis } from 'ioredis'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 import { Result } from 'better-result'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,7 +16,7 @@ import {
 
 const { redis } = vi.hoisted((): { redis: { client: unknown } } => ({ redis: { client: null } }))
 // The event to the user's connections is not under test here.
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser: () => Promise.resolve() },
 }))
 vi.mock('#database/redis-rate-limit.js', () => ({
@@ -43,8 +43,10 @@ const applyPatch = vi.fn(() =>
     }),
 )
 const withTransaction = vi.fn((work: (tx: unknown) => Promise<unknown>) => work({}))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/user/user-preferences-repository.js', () => ({
     userPreferencesRepository: { findByUserId: vi.fn(), applyPatch },
 }))
 vi.mock('#database/transaction.js', () => ({

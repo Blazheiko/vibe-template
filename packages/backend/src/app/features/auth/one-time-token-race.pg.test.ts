@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { ms } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { TokenHash } from '#app/domain/secrets.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { TokenHash } from '#app/shared/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 
 import { Result } from 'better-result'
 import { eq } from 'drizzle-orm'
@@ -12,7 +12,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
-import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
+import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // The reset, email-verification and email-link tokens are single-use. They
 // used to be read, checked, applied and only then marked used, with `UPDATE ... WHERE
@@ -32,7 +32,7 @@ const silent = vi.hoisted(() => {
 })
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -51,20 +51,21 @@ describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, passwordResetTokens, emailVerifications, emailLinkVerifications } =
         await import('#database/schema.js')
-    const {
-        userRepository,
-        passwordResetRepository,
-        emailVerificationRepository,
-        emailLinkVerificationRepository,
-    } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
+    const { passwordResetRepository } =
+        await import('#app/shared/auth/password-reset-repository.js')
+    const { emailVerificationRepository } =
+        await import('#app/shared/auth/email-verification-repository.js')
+    const { emailLinkVerificationRepository } =
+        await import('#app/shared/auth/email-link-verification-repository.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')
     const { hashPassword, validatePassword } = await import('metautil')
     const { runTokenTransaction, issueTokenLocked } =
-        await import('#app/services/auth/one-time-token.js')
+        await import('#app/shared/auth/one-time-token.js')
     const { withTransaction } = await import('#database/transaction.js')
-    const { badRequest } = await import('#app/services/shared/errors.js')
+    const { badRequest } = await import('#app/shared/errors/errors.js')
 
     const now = Date.now()
     const OLD_PASSWORD = 'old-secret-123'

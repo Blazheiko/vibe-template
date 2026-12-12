@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { TokenHash } from '#app/domain/secrets.js'
-import type { OtpCode, SessionToken } from '#app/domain/secrets.js'
-import type { OneTimeTokenRowId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { TokenHash } from '#app/shared/domain/secrets.js'
+import type { OtpCode, SessionToken } from '#app/shared/domain/secrets.js'
+import type { OneTimeTokenRowId } from '#app/shared/domain/ids.js'
 
 import { asc, eq } from 'drizzle-orm'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +11,7 @@ import type { SessionAuthState } from 'shared/mfa'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-235 on a real PostgreSQL: every change of the ways into an account and
 // every mass revocation of its sessions writes exactly its events, with the right kind of actor
@@ -33,7 +33,7 @@ const mail = vi.hoisted(() => ({ sent: [] as { to: string; text: string }[] }))
 
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -43,7 +43,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: () => Promise.resolve({ deleted: 0, complete: true }),
 }))
-vi.mock('#app/services/notifications/email-service.js', async () => {
+vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return {
         emailService: {
@@ -75,14 +75,15 @@ describeIf(hasPg)('sign-in methods and sessions in the audit log', async () => {
     const schema = await import('#database/schema.js')
     const { auditEvents, users, passwordResetTokens, smsAuthChallenges } = schema
     const { emailLinkVerifications } = schema
-    const { emailLinkVerificationRepository } = await import('#app/repositories/index.js')
-    const { auditService } = await import('#app/services/audit/audit-service.js')
+    const { emailLinkVerificationRepository } =
+        await import('#app/shared/auth/email-link-verification-repository.js')
+    const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { sessionListService } = await import('#app/features/account/session-list-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')
-    const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
+    const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const { hashPassword } = await import('metautil')
     const authConfig = readonlyAuthConfig as {

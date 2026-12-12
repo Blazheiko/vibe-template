@@ -11,7 +11,7 @@ vi.mock('#config/websocket.js', () => ({
     default: { roleRecheckIntervalMs: 30_000, messagesPerMinute: 20, maxConcurrentHandlers: 3 },
 }))
 const wsApiHandler = vi.hoisted(() => vi.fn())
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: wsApiHandler }))
 const wsSessionHandler = vi.hoisted(() => vi.fn())
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler }))
 
@@ -26,6 +26,8 @@ const ROUTES = {
     'api/user/me': {},
     'some/route': {},
 } as never
+/** The WS middleware map onMessage hands to the dispatcher (mocked here). */
+const WS_MIDDLEWARES = {}
 const { WS_PINGS_PER_MINUTE, WS_CLOSE_MESSAGE_FLOOD } =
     await import('../rate-limit/ws-message-budget.js')
 handlers.registerWsAppHooks({
@@ -66,6 +68,7 @@ const createConnection = () => {
             bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
             false,
             ROUTES,
+            WS_MIDDLEWARES,
         )
     }
     const replies = (): Record<string, unknown>[] =>
@@ -146,7 +149,7 @@ describe('a binary frame', () => {
     it('closes the connection with 1003 on the first frame, with one warn line', async () => {
         const { ws } = createConnection()
 
-        await handlers.onMessage(ws as never, new ArrayBuffer(8), true, ROUTES)
+        await handlers.onMessage(ws as never, new ArrayBuffer(8), true, ROUTES, WS_MIDDLEWARES)
 
         expect(ws.end).toHaveBeenCalledTimes(1)
         expect(ws.end).toHaveBeenCalledWith(1003, 'Binary frames are not supported')
@@ -160,7 +163,7 @@ describe('a binary frame', () => {
         const { ws } = createConnection()
         ;(ws.getUserData() as { closed?: boolean }).closed = true
 
-        await handlers.onMessage(ws as never, new ArrayBuffer(8), true, ROUTES)
+        await handlers.onMessage(ws as never, new ArrayBuffer(8), true, ROUTES, WS_MIDDLEWARES)
 
         expect(ws.end).not.toHaveBeenCalled()
         expect(logger.warn).not.toHaveBeenCalled()

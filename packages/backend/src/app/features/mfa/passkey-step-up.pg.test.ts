@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 import { eq } from 'drizzle-orm'
 import { afterAll, expect, it, vi } from 'vitest'
@@ -32,7 +32,8 @@ describeIf(hasPg)('passkey step-up on PostgreSQL (feat-246 P4)', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { default: webauthnConfig } = await import('#config/webauthn.js')
-    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } =
+        await import('#app/shared/auth/webauthn-credential-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { stepUpService, PASSKEY_REAUTH_KEYS } = await import('./step-up-service.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =

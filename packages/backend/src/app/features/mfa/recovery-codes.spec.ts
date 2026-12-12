@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { rawRecoveryCodeOf, type NormalizedRecoveryCode } from '#app/domain/secrets.js'
+import { rawRecoveryCodeOf, type NormalizedRecoveryCode } from '#app/shared/domain/secrets.js'
 
 vi.mock('#config/auth.js', () => ({ authConfig: { otpHmacKey: 'h'.repeat(32) } }))
 

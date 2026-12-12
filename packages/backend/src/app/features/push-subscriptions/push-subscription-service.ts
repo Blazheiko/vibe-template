@@ -1,5 +1,5 @@
 import type { CreateSubscriptionInput, UpdateSubscriptionInput } from 'shared/schemas'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { PUSH_ENDPOINT_MAX_LENGTH } from 'shared/limits'
 import { Result } from 'better-result'
 import { pushSubscriptionRepository } from './push-subscription-repository.js'
@@ -15,13 +15,13 @@ import {
     internalMessage,
     notFound,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import pushConfig from '#config/push.js'
 import { canonicalPushEndpoint } from './push-endpoint-policy.js'
 import type { DbTransaction } from '#database/transaction.js'
 import { getPushSubscriptionStatistics } from './push-subscription-statistics-service.js'
-import { withCurrentSession } from '#app/services/auth/session-guard.js'
-import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'
+import { withCurrentSession } from '#app/shared/auth/session-guard.js'
+import type { UserId, PushSubscriptionId } from '#app/shared/domain/ids.js'
 
 export const pushSubscriptionService = {
     /**

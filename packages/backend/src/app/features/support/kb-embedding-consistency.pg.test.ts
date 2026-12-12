@@ -1,5 +1,5 @@
 import { eq, inArray, sql } from 'drizzle-orm'
-import type { SupportArticleId } from '#app/domain/ids.js'
+import type { SupportArticleId } from '#app/shared/domain/ids.js'
 import { afterAll, afterEach, expect, it, vi } from 'vitest'
 import { testAdminActor } from '../../../test-support/audit-actor.js'
 
@@ -23,7 +23,7 @@ const embedding = vi.hoisted(() => ({
     single: [] as Pending[],
     batches: [] as { texts: string[]; resolve: (vectors: number[][]) => void }[],
 }))
-vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
+vi.mock('#app/modules/ai/adapters/openai-embedding-adapter.js', () => ({
     openaiEmbeddingAdapter: {
         isConfigured: () => true,
         embed: (text: string) =>
@@ -36,7 +36,7 @@ vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
             }),
     },
 }))
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { textUsageRecorder: () => () => undefined },
 }))
 const silent = vi.hoisted(() => {

@@ -1,20 +1,12 @@
 import { type } from '@arktype/type'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 
 const getDataMock = vi.fn()
 
 vi.mock('uWebSockets.js', () => ({
     App: (): Record<string, never> => ({}),
-}))
-
-vi.mock('#app/routes/http-routes.js', () => ({
-    default: [],
-}))
-
-vi.mock('#app/routes/ws-routes.js', () => ({
-    default: [],
 }))
 
 vi.mock('#vendor/utils/network/ws-handlers.js', () => ({

@@ -1,18 +1,10 @@
 import type { HttpResponse } from 'uWebSockets.js'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ValidationError } from '#app/validate/errors/validation-error.js'
+import { ValidationError } from '#vendor/validation/errors/validation-error.js'
 
 vi.mock('uWebSockets.js', () => ({
     App: () => ({}),
-}))
-
-vi.mock('#app/routes/http-routes.js', () => ({
-    default: [],
-}))
-
-vi.mock('#app/routes/ws-routes.js', () => ({
-    default: [],
 }))
 
 vi.mock('#vendor/utils/network/ws-handlers.js', () => ({

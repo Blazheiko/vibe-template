@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
 
 import webauthnConfig from '#config/webauthn.js'
-import type { WebAuthnCredentialRow } from '#app/repositories/index.js'
+import type { WebAuthnCredentialRow } from '#app/shared/auth/webauthn-credential-repository.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import {
     authenticationOptions,
@@ -12,7 +12,7 @@ import {
     verifyWebAuthnCeremony,
     type CeremonyPurpose,
 } from './webauthn-ceremony-service.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#vendor/utils/logger.js', () => ({
     default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },

@@ -13,14 +13,14 @@ const { changePassword, renewSession, closeUserConnections } = vi.hoisted(() => 
 }))
 
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
 
@@ -177,7 +177,7 @@ describe('CredentialsController.changePassword', () => {
     })
 
     it('answers 401 session_revoked without renewing when the session was revoked', async () => {
-        const { sessionRevoked } = await import('#app/services/shared/errors.js')
+        const { sessionRevoked } = await import('#app/shared/errors/errors.js')
         changePassword.mockResolvedValue(Result.err(sessionRevoked()))
         const context = createContext()
 

@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
-import type { SupportMessageId } from '#app/domain/ids.js'
+import type { SupportMessageId } from '#app/shared/domain/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classifyError } from '#vendor/utils/network/errors/classify-error.js'
 
@@ -78,18 +78,18 @@ vi.mock('./support-query-translation-service.js', () => ({
     supportQueryTranslationService: supportQueryTranslationServiceMock,
 }))
 
-vi.mock('#app/services/communication/broadcast-service.js', () => ({
+vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: broadcastServiceMock,
 }))
 // The stream goes to the asking connection while it is registered.
 const registryMock = vi.hoisted(() => ({
     getConnection: vi.fn<() => object | undefined>(() => ({})),
 }))
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: registryMock,
 }))
 
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: llmUsageServiceMock,
 }))
 
@@ -105,11 +105,11 @@ vi.mock('#logger', () => ({
     default: loggerMock,
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
 }))
 
-vi.mock('#app/services/ai/usage/llm-budget-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-budget-service.js', () => ({
     reserveDailyTokens: reserveDailyTokensMock,
 }))
 
@@ -744,7 +744,7 @@ describe('supportService', () => {
             // A short lease the live answer keeps renewing, and a ceiling on the whole answer
             // (three provider calls and the database) after which the lease is abandoned.
             // Told lost the longest database write before the key can expire.
-            const { DATABASE_WRITE_BOUND_MS } = await import('#app/services/shared/redis-lease.js')
+            const { DATABASE_WRITE_BOUND_MS } = await import('#vendor/utils/redis/redis-lease.js')
             const lease = acquireSupportLockMock.mock.calls[0]?.[1] as {
                 ttlMs: number
                 renewEveryMs: number

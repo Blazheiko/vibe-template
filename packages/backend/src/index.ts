@@ -2,34 +2,37 @@ import 'dotenv/config'
 // @module-slot bootstrap
 import '#app/modules/sentry/bootstrap.js'
 import process from 'node:process'
+// The reporters of the error-reporter port, registered before anything can report.
+import '#app/start/error-reporters.js'
 import logger from '#vendor/utils/logger.js'
 import { toSafeError } from '#vendor/utils/errors/scrub-error.js'
 import { initServer, stopServer } from '#vendor/start/server.js'
 import configApp from '#config/app.js'
 import { createWsRoutesByUrl, routesHandler } from '#vendor/start/router.js'
-import httpRoutes from '#app/routes/http-routes.js'
-import wsRoutes from '#app/routes/ws-routes.js'
+import httpRoutes from '#app/http/http-routes.js'
+import wsRoutes from '#app/http/ws-routes.js'
+import { appMiddlewares } from '#app/http/kernel.js'
 import { getDummyPasswordHash } from '#app/features/auth/index.js'
 import '#app/start/index.js'
 import { validateRuntimeConfig } from '#app/start/validate-runtime-config.js'
-import { errorReporter } from '#app/services/observability/error-reporter.js'
+import { errorReporter } from '#vendor/utils/observability/error-reporter.js'
 import { pool } from '#database/db.js'
-import { wsRoleSync } from '#app/websocket/ws-role-sync.js'
-import { wsSessionAuthSync } from '#app/websocket/ws-session-auth-sync.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import { userEventBus } from '#app/services/communication/user-event-bus.js'
-import { announceSessionListChanged } from '#app/services/communication/session-list-announcer.js'
+import { wsRoleSync } from '#app/realtime/ws-role-sync.js'
+import { wsSessionAuthSync } from '#app/realtime/ws-session-auth-sync.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
+import { userEventBus } from '#app/realtime/user-event-bus.js'
+import { announceSessionListChanged } from '#app/realtime/session-list-announcer.js'
 import { onSessionListChanged } from '#vendor/utils/session/session-list-events.js'
 import { onSessionAuthRaised } from '#vendor/utils/session/session-auth-events.js'
-import { announceSessionAuthChanged } from '#app/services/communication/session-auth-announcer.js'
-import { websocketCoordinator } from '#app/websocket/ws-coordinator.js'
+import { announceSessionAuthChanged } from '#app/realtime/session-auth-announcer.js'
+import { websocketCoordinator } from '#app/realtime/ws-coordinator.js'
 import { sessionCheckPool } from '#database/session-check-db.js'
 import readinessProbe from '#database/readiness-probe.js'
 import redis, { redisHealth } from '#database/redis.js'
 import rateLimitRedis, { connectRateLimitRedis } from '#database/redis-rate-limit.js'
 import schedulerConfig from '#config/scheduler.js'
 import { createAppScheduler } from '#app/scheduler/app-scheduler.js'
-import type { Scheduler } from '#app/scheduler/scheduler.js'
+import type { Scheduler } from '#vendor/scheduler/scheduler.js'
 // @module-imports
 import { aiModuleStartup } from '#app/modules/ai/startup.js'
 
@@ -72,6 +75,7 @@ const start = async (): Promise<void> => {
             wsRoutesByUrl: createWsRoutesByUrl(processedWsRoutes),
             sourceHttpRoutes: httpRoutes,
             sourceWsRoutes: wsRoutes,
+            middlewares: appMiddlewares,
         })
 
         wsRoleSync.start()

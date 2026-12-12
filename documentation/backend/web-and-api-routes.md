@@ -13,7 +13,7 @@ sidebar:
 | **Веб-маршрут**            | SPA з `packages/frontend` у браузері користувача           | cookie сесії, яку браузер надсилає сам   | `session_web`, `csrf_guard`                      |
 | **Маршрут публічного API** | інший сервер, мобільний застосунок, скрипт, чужий фронтенд | заголовок запиту, який клієнт додає явно | немає (`session_web` і `csrf_guard` не потрібні) |
 
-Обидва види оголошуються однаково, через `defineRoute({ contract, schemas, handler, ... })` у `routes.ts` фічі (`app/features/<назва>/`), з контрактом у `shared/contracts` (у нової фічі — `shared/features/<name>/contract`) і схемами поруч із маршрутом ([Маршрутизація](/backend/routing#http-маршрути-defineroute)); [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) збирає їх у таблицю маршрутів. Вони мають однакову валідацію, ліміти та заголовки безпеки. Відрізняються лише групою, у якій лежить маршрут. Ця сторінка пояснює, чому так, як обрати правильну групу і що ламається, якщо помилитися.
+Обидва види оголошуються однаково, через `defineRoute({ contract, schemas, handler, ... })` у `routes.ts` фічі (`app/features/<назва>/`), з контрактом у `shared/contracts` (у нової фічі — `shared/features/<name>/contract`) і схемами поруч із маршрутом ([Маршрутизація](/backend/routing#http-маршрути-defineroute)); [`http-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) збирає їх у таблицю маршрутів. Вони мають однакову валідацію, ліміти та заголовки безпеки. Відрізняються лише групою, у якій лежить маршрут. Ця сторінка пояснює, чому так, як обрати правильну групу і що ламається, якщо помилитися.
 
 ::: tip Правило в одному реченні
 Маршрут, який викликає наш фронтенд, кладіть у групу з `middlewares: ['session_web', 'csrf_guard', ...]`. Маршрут для зовнішніх клієнтів кладіть в окрему групу без цих двох middleware і не читайте в ньому cookie.
@@ -32,7 +32,7 @@ CSRF-атака можлива лише тоді, коли браузер **са
 
 ## Що роблять `session_web` і `csrf_guard`
 
-Обидва middleware зареєстровано в [`kernel.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/kernel.ts), повний опис — у [Middleware](/backend/middlewares).
+Обидва middleware зареєстровано в [`kernel.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/kernel.ts), повний опис — у [Middleware](/backend/middlewares).
 
 **`session_web`** ([session-web.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/middlewares/ws/session-web.ts)) читає cookie сесії і заповнює `context.session` та `context.auth`:
 
@@ -40,7 +40,7 @@ CSRF-атака можлива лише тоді, коли браузер **са
 - cookie залогіненої сесії → сесія читається з Redis, а `userToken` звіряється з `users.session_token` у базі, щоб відкликана сесія не пройшла ([ADR 0002](/backend/auth#відкликання-сесіи));
 - після ланцюжка middleware додає `csrfToken` у відповіді, які сформували самі middleware (`401` від `auth_guard`, `403` від `csrf_guard`), щоб анонімний клієнт міг отримати токен.
 
-**`csrf_guard`** ([csrf-guard.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/middlewares/csrf-guard.ts)) перевіряє лише `post`, `put`, `patch` і `delete`. `GET` проходить без перевірок. Для небезпечних методів він по черзі перевіряє `Sec-Fetch-Site`, `Origin`/`Referer` (список `CSRF_ALLOWED_ORIGINS`) і заголовок `x-csrf-token`, який має збігтися з токеном **сесії**. Тому `csrf_guard` не працює без `session_web` перед ним: без сесії немає токена, з яким можна порівняти. Деталі — у [Безпека → CSRF](/backend/security#csrf).
+**`csrf_guard`** ([csrf-guard.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/csrf-guard.ts)) перевіряє лише `post`, `put`, `patch` і `delete`. `GET` проходить без перевірок. Для небезпечних методів він по черзі перевіряє `Sec-Fetch-Site`, `Origin`/`Referer` (список `CSRF_ALLOWED_ORIGINS`) і заголовок `x-csrf-token`, який має збігтися з токеном **сесії**. Тому `csrf_guard` не працює без `session_web` перед ним: без сесії немає токена, з яким можна порівняти. Деталі — у [Безпека → CSRF](/backend/security#csrf).
 
 Що ці middleware коштують на кожен запит:
 
@@ -119,7 +119,7 @@ export const noteRoutes = authenticatedGroup({
 },
 ```
 
-`publicOrderContracts` — теж приклад: таку групу контрактів треба оголосити в `shared/contracts` зі шляхами від `/v1`, бо шлях контракту має починатися з префікса групи; схеми названо поруч з кожним маршрутом. Маршрути отримають адреси `/api/v1/orders/:id` і `/api/v1/orders` (глобальний префікс `API_PATH_PREFIX` додається до всіх маршрутів, див. [Маршрутизація → Групи та префікси](/backend/routing#групи-та-префікси)). У репозиторії вже є три маршрути без `session_web`: `GET /api/ping` і `GET /api/ready` ([`features/health`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)) та `GET /api/auth/methods`. Їх перелічує [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts): новий маршрут публічного API додається в цей перелік, щоб веб-маршрут, який загубив middleware групи, не пройшов непомітно.
+`publicOrderContracts` — теж приклад: таку групу контрактів треба оголосити в `shared/contracts` зі шляхами від `/v1`, бо шлях контракту має починатися з префікса групи; схеми названо поруч з кожним маршрутом. Маршрути отримають адреси `/api/v1/orders/:id` і `/api/v1/orders` (глобальний префікс `API_PATH_PREFIX` додається до всіх маршрутів, див. [Маршрутизація → Групи та префікси](/backend/routing#групи-та-префікси)). У репозиторії вже є три маршрути без `session_web`: `GET /api/ping` і `GET /api/ready` ([`features/health`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)) та `GET /api/auth/methods`. Їх перелічує [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/web-and-api-routes.spec.ts): новий маршрут публічного API додається в цей перелік, щоб веб-маршрут, який загубив middleware групи, не пройшов непомітно.
 
 ### Що отримує handler
 
@@ -143,7 +143,7 @@ export const noteRoutes = authenticatedGroup({
 :::
 
 ```ts
-// src/app/middlewares/api-key-guard.ts (приклад)
+// src/app/http/api-key-guard.ts (приклад)
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
 
 const apiKeyGuard: Middleware = async (
@@ -213,7 +213,7 @@ Middleware групи додаються **перед** middleware маршру�
 | `session_web` без `csrf_guard` на маршруті, що змінює дані                    | **CSRF-вразливість**: чужа сторінка може надіслати запит від імені залогіненого користувача, і cookie підтвердить його особу. Тести і typecheck цього не помітять |
 | `csrf_guard` перед `session_web`                                              | те саме, що `csrf_guard` без `session_web`: guard виконується до того, як з'явилася сесія                                                                         |
 
-Останні два випадки ловить тест [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts): він вимагає, щоб у кожного маршруту з `session_web` одразу за ним стояв `csrf_guard`, і щоб кожен `POST`/`PUT`/`PATCH`/`DELETE` у `http-routes.ts` мав `csrf_guard`. Коли в шаблоні з'явиться перший маршрут публічного API, що змінює дані, другу перевірку треба буде звузити до веб-груп, наприклад виключивши префікс API.
+Останні два випадки ловить тест [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/web-and-api-routes.spec.ts): він вимагає, щоб у кожного маршруту з `session_web` одразу за ним стояв `csrf_guard`, і щоб кожен `POST`/`PUT`/`PATCH`/`DELETE` у `http-routes.ts` мав `csrf_guard`. Коли в шаблоні з'явиться перший маршрут публічного API, що змінює дані, другу перевірку треба буде звузити до веб-груп, наприклад виключивши префікс API.
 
 ## Як обрати групу для нового маршруту
 

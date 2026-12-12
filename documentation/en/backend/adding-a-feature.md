@@ -56,7 +56,7 @@ The code below is the output of `pnpm gen:resource notes` without the get, updat
 | 7    | `packages/backend/src/app/features/notes/note-controller.ts`        | new       | as generated                        |
 | 8    | `packages/shared/src/features/notes/contract.ts`                    | new       | as generated                        |
 | 8    | `packages/backend/src/app/features/notes/routes.ts`                 | new       | as generated, + limits, permissions |
-| 8    | `packages/backend/src/app/routes/http-routes.ts`                    | edit      | as generated                        |
+| 8    | `packages/backend/src/app/http/http-routes.ts`                      | edit      | as generated                        |
 | 9    | `packages/backend/src/app/features/notes/note-service.spec.ts`      | new       | you edit: tests of the rules        |
 
 12 files: 8 new, 3 edits and the generated migration. `pnpm gen:resource notes` writes all twelve (the last column says which of them you then change by hand), and next to them `note-transformer.spec.ts`, `note-repository.pg.test.ts`, `index.ts` (what other features may import) and the documentation stub `documentation/backend/notes.md` with its `en/` twin.
@@ -136,7 +136,7 @@ No manual rebuild of the package is needed. The dev server (`pnpm dev`) and Vite
 
 Add the table to the end of [packages/backend/src/database/schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts). All the helpers you need (`pgTable`, `bigserial`, `bigint`, `varchar`, `text`, `timestamp`, `index`) are already imported there, and `users` is declared higher up in the file.
 
-The id of a row is a branded type ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)): declare it once in [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts), after the other `defineRowId` lines, as `export const NoteId = defineRowId('NoteId')` and `export type NoteId = RowIdOf<typeof NoteId>`, and add `NoteId` to the `import type { … } from './ids.js'` of `schema.ts`. The value holds the constructors: `NoteId.parse(raw)` for an id from a path or a query (`null` when the text is not an id), `NoteId.of(raw)` for an id the app wrote itself; [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) re-exports them, and `toEntityId` takes the brand of any row id. `.$type<…>()` changes only the TypeScript type: the migration is the same. Then a note id and a user id cannot be swapped, and outside text becomes a `NoteId` only through `NoteId.parse`; a cast (`as NoteId`) outside `app/domain` and `database/ids.ts` is an ESLint error (`local/no-brand-cast`), and so is a cast to a container of the brand (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) or to a type parameter constrained to it (feat-271).
+The id of a row is a branded type ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)): declare it once in [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts), after the other `defineRowId` lines, as `export const NoteId = defineRowId('NoteId')` and `export type NoteId = RowIdOf<typeof NoteId>`, and add `NoteId` to the `import type { … } from './ids.js'` of `schema.ts`. The value holds the constructors: `NoteId.parse(raw)` for an id from a path or a query (`null` when the text is not an id), `NoteId.of(raw)` for an id the app wrote itself; [app/shared/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/ids.ts) re-exports them, and `toEntityId` takes the brand of any row id. `.$type<…>()` changes only the TypeScript type: the migration is the same. Then a note id and a user id cannot be swapped, and outside text becomes a `NoteId` only through `NoteId.parse`; a cast (`as NoteId`) outside `app/shared/domain` and `database/ids.ts` is an ESLint error (`local/no-brand-cast`), and so is a cast to a container of the brand (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) or to a type parameter constrained to it (feat-271).
 
 ```ts
 export const notes = pgTable(
@@ -203,7 +203,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import { db } from '#database/db.js'
 import { notes } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /** The most rows one list returns. */
 export const NOTE_LIST_LIMIT = 100
@@ -251,7 +251,7 @@ The transformer turns a DB row into a public DTO: an id → `EntityId` with `toE
 import { toIsoDateTime } from 'shared/brand'
 import type { Note } from 'shared/features/notes/schemas'
 
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 import type { NoteRow } from './note-repository.js'
 
 // The wire form of a row. Every field the client gets is named here: a new column of the table
@@ -279,15 +279,15 @@ The transformer imports only the row type of the repository (`import type`): at 
 
 ## Step 6. Service
 
-The service holds the business logic. It returns expected outcomes (not found, conflict, limit) as `AppResult<T>` (a `Result` from `better-result`, see [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts)). Repository calls are not wrapped: a DB failure is thrown, and the transport responds with 500, a log entry and a Sentry event ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
+The service holds the business logic. It returns expected outcomes (not found, conflict, limit) as `AppResult<T>` (a `Result` from `better-result`, see [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts)). Repository calls are not wrapped: a DB failure is thrown, and the transport responds with 500, a log entry and a Sentry event ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
 
 ```ts
 // packages/backend/src/app/features/notes/note-service.ts
 import { Result } from 'better-result'
 import type { CreateNoteInput, Note } from 'shared/features/notes/schemas'
 
-import type { UserId } from '#app/domain/ids.js'
-import type { AppResult } from '#app/services/shared/errors.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
 import { noteRepository } from './note-repository.js'
 import { noteTransformer } from './note-transformer.js'
 
@@ -323,10 +323,10 @@ The controller is a thin layer. Its routes belong to an authenticated group (nex
 import type { CreateNoteInput, GetNotesResponse, NoteResponse } from 'shared/features/notes/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import type { SuccessValue } from '#app/routing/contract-route.js'
-import type { UserId } from '#app/domain/ids.js'
-import type { AppResult } from '#app/services/shared/errors.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import type { SuccessValue } from '#app/http/contract-route.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
 import { noteService } from './note-service.js'
 
 // The notes of the signed-in user. The handlers belong to an authenticated group: each
@@ -349,7 +349,7 @@ If an action has nothing to return (for example, a delete), a handler **not** wr
 
 ## Step 8. Contract and routes
 
-Every HTTP route of the application is declared through a contract, with its schemas next to it ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Routing](/en/backend/routing#http-routes-defineroute)). ESLint forbids the helper for a route without a contract (`defineRawRoute`) in application code, and a route without a contract, without schemas next to it or without a response schema fails the test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts). The notes need three parts: the contract in `shared/src/features/notes/`, the feature's `routes.ts` and one line in the route table.
+Every HTTP route of the application is declared through a contract, with its schemas next to it ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Routing](/en/backend/routing#http-routes-defineroute)). ESLint forbids the helper for a route without a contract (`defineRawRoute`) in application code, and a route without a contract, without schemas next to it or without a response schema fails the test [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-contracts.spec.ts). The notes need three parts: the contract in `shared/src/features/notes/`, the feature's `routes.ts` and one line in the route table.
 
 **The contract.** It describes the method, the full path under the API prefix and the types of the body, query and response. The browser imports it, so the schemas are imported only as types (`import type`): at run time the contract is `{ method, path }`, and the frontend bundle gets no ArkType ([`check-bundle-graph`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/scripts/check-bundle-graph.mjs) fails on a value import of `schemas.ts`).
 
@@ -386,7 +386,7 @@ import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     fromResult,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 import NoteController from './note-controller.js'
 
 // The notes of the signed-in user: each route names its contract and its schemas here
@@ -412,7 +412,7 @@ export const noteRoutes = authenticatedGroup({
 })
 ```
 
-**The route table.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) only collects the routes of the features. Import the group after the other `#app/features/…/routes.js` imports and add it as the last element of the array, before `] satisfies HttpRouteList`:
+**The route table.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) only collects the routes of the features. Import the group after the other `#app/features/…/routes.js` imports and add it as the last element of the array, before `] satisfies HttpRouteList`:
 
 ```ts
 import { noteRoutes } from '#app/features/notes/routes.js'
@@ -427,7 +427,7 @@ The route does not write `url`, `method`, `validator` or `ResponseSchema`: `defi
 
 `authenticatedGroup` runs the group's `middlewares` (`session_web` + `csrf_guard`, the same set as for the `avatar` group), then `auth_guard`, and the handler is never called without a signed-in user (`401`). So `POST` requires a session and a CSRF token (details in [Routing](/en/backend/routing) and [Middleware](/en/backend/middlewares)). A group that holds anonymous routes too declares those with `defineRoute` and wraps an authenticated one in `signedInRoute(defineAuthenticatedRoute(...))`.
 
-**An admin route** needs a permission: add it to the group's `permissions` (`permissions: ['kb.write']`, checked as `can:kb.write` after `auth_guard`) or to the route's `middlewares` (`['can:kb.write']`; for WS `ws_can:<permission>`), a new permission goes into the catalog `shared/src/access`. Put the route and its permission into the independent table `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), otherwise the matrix test fails. Details: [How to add a role or a permission](/en/reference/roles-capabilities#how-to-add-a-role-or-a-permission).
+**An admin route** needs a permission: add it to the group's `permissions` (`permissions: ['kb.write']`, checked as `can:kb.write` after `auth_guard`) or to the route's `middlewares` (`['can:kb.write']`; for WS `ws_can:<permission>`), a new permission goes into the catalog `shared/src/access`. Put the route and its permission into the independent table `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) in [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-permissions.spec.ts), otherwise the matrix test fails. Details: [How to add a role or a permission](/en/reference/roles-capabilities#how-to-add-a-role-or-a-permission).
 
 Middleware names are typed: the route and its group accept only the names of the HTTP kernel (`HttpMiddlewareName`), so a typo, a permission outside the catalog or a `ws_can:` name in an HTTP route fails `tsc`. The same holds for `queryArrays`: only keys of the contract's query ([Routing](/en/backend/routing#access-and-limits)).
 
@@ -457,7 +457,7 @@ Service tests live next to the code and mock the repository module of the featur
 import { Result } from 'better-result'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { NoteId } from '#app/domain/ids.js'
+import type { NoteId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
 const repository = {
@@ -517,7 +517,7 @@ The transformer is not mocked here, so the test checks the real serialization (`
 ```bash
 pnpm typecheck
 pnpm --filter backend test
-npx eslint packages/backend/src/app/features/notes packages/backend/src/app/routes \
+npx eslint packages/backend/src/app/features/notes packages/backend/src/app/http \
   packages/backend/src/database packages/shared/src/features/notes
 ```
 

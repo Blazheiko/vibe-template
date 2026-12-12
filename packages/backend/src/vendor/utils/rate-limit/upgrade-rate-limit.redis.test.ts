@@ -24,10 +24,8 @@ vi.mock('#config/rate-limit.js', () => ({
         configError: null,
     },
 }))
-vi.mock('#config/throttle-policies.js', () => ({
-    throttlePolicies: {
-        wsUpgradeShared: { scope: 'upgrade', limit: 3, windowMs: 60_000 },
-    },
+vi.mock('#config/ws-upgrade-throttle.js', () => ({
+    wsUpgradeShared: { scope: 'upgrade', limit: 3, windowMs: 60_000 },
 }))
 
 const client = createTestRedis()

@@ -35,8 +35,6 @@ vi.mock('#config/cors.js', async (importOriginal) => {
     }
 })
 
-vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/routes/ws-routes.js', () => ({ default: [] }))
 let currentIp = '127.0.0.1'
 vi.mock('#vendor/utils/network/get-ip.js', () => ({
     default: () => currentIp,
@@ -158,6 +156,7 @@ const loadServer = async (
     })
     const { initServer } = await import('./server.js')
     await initServer({
+        middlewares: { http: {}, ws: {} },
         httpRoutes: routes.map((route) => ({
             ...route,
             url: route.url.replace(/^api\//, `${pathPrefix}/`),

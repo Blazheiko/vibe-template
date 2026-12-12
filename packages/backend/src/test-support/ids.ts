@@ -1,5 +1,5 @@
 import type { EntityId } from 'shared/brand'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /**
  * A user id for a test: fixtures and mocks name users by small numbers. Tests may brand

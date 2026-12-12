@@ -78,7 +78,7 @@ callApi(pushSubscriptionContracts.list)
 ### 4. Серверні політики — поза контрактом
 
 ```ts
-// packages/backend/src/app/routes/http-routes.ts
+// packages/backend/src/app/http/http-routes.ts
 defineRoute({
     contract: pushSubscriptionContracts.create,
     handler: PushSubscriptionController.createSubscription.bind(PushSubscriptionController),
@@ -88,7 +88,7 @@ defineRoute({
 
 Схеми — у реєстрі (рішення 6).
 
-- `defineRoute` (з `app/routes/contract-schemas/index.ts`) — єдиний спосіб оголосити маршрут застосунку (feat-170). Метод і шлях беруться з контракту; `url` і `method` у маршруті не повторюються. Під час міграції це була окрема функція `defineContractRoute`, бо перевантаження старого `defineRoute` ламало виведення типів; старий хелпер без контракту тепер `defineRawRoute` (`app/routing/define-raw-route.ts`) і лишився лише для тестів HTTP-машинерії: ESLint забороняє його імпорт поза тестами, а `route-contracts.spec.ts` падає, якщо маршрут таблиці не має контракту, запису реєстру чи схеми тіла для post/put/patch.
+- `defineRoute` (з `app/http/contract-schemas/index.ts`) — єдиний спосіб оголосити маршрут застосунку (feat-170). Метод і шлях беруться з контракту; `url` і `method` у маршруті не повторюються. Під час міграції це була окрема функція `defineContractRoute`, бо перевантаження старого `defineRoute` ламало виведення типів; старий хелпер без контракту тепер `defineRawRoute` (`vendor/routing/define-raw-route.ts`) і лишився лише для тестів HTTP-машинерії: ESLint забороняє його імпорт поза тестами, а `route-contracts.spec.ts` падає, якщо маршрут таблиці не має контракту, запису реєстру чи схеми тіла для post/put/patch.
 - Схеми записано в реєстрі (рішення 6) і звіряються з типами контракту компілятором: вхід схеми тіла дорівнює типу тіла; `QueryInputOf` query-схеми дорівнює query контракту (до feat-183 — лише ключі); успішні гілки схеми відповіді дорівнюють типу відповіді. Схема іншого маршруту, пропущена схема або зайва схема — помилка `pnpm typecheck` з назвою причини (`__contractMismatch`).
 - Middleware, guards, ліміти запитів, `allowedContentTypes`, `maxBodySize`, групи маршрутів лишаються конфігурацією бекенду. Контракт про них нічого не каже, і клієнт про них не знає.
 - Маршрут лишається у своїй групі (вона дає middleware і ліміти). Роутер на старті перевіряє, що шлях контракту починається з префікса групи: контракт `/admin/users` у групі `auth` зупиняє запуск.
@@ -104,7 +104,7 @@ defineRoute({
 ### 6. Реєстр схем (feat-172, 2026-11-11)
 
 ```ts
-// packages/backend/src/app/routes/contract-schemas/push-subscriptions.ts
+// packages/backend/src/app/http/contract-schemas/push-subscriptions.ts
 export const pushSubscriptionSchemas = contractSchemas(pushSubscriptionContracts, {
     create: {
         body: CreateSubscriptionInputSchema,
@@ -114,7 +114,7 @@ export const pushSubscriptionSchemas = contractSchemas(pushSubscriptionContracts
 })
 ```
 
-- **Де живе — у бекенді** (`app/routes/contract-schemas/`, машинерія — `app/routing/contract-registry.ts`), а не в серверному subpath `shared`. Причини: (1) прив'язка схем до маршруту — справа сервера (обгортка `defaultValidator`, політика зайвих ключів query) і нікому, крім бекенду, не потрібна; (2) playground отримує схеми з серіалізованих маршрутів `/doc/routes`, а не з `shared`; (3) поза `shared` реєстр неможливо випадково імпортувати у фронтенд.
+- **Де живе — у бекенді** (`app/http/contract-schemas/`, машинерія — `app/http/contract-registry.ts`), а не в серверному subpath `shared`. Причини: (1) прив'язка схем до маршруту — справа сервера (обгортка `defaultValidator`, політика зайвих ключів query) і нікому, крім бекенду, не потрібна; (2) playground отримує схеми з серіалізованих маршрутів `/doc/routes`, а не з `shared`; (3) поза `shared` реєстр неможливо випадково імпортувати у фронтенд.
 - **Ключ — `<метод> <шлях>` контракту.** Маршрут вказує лише `contract`; і тип, і запис під час виконання знаходяться за цим ключем. Два контракти з однаковим методом і шляхом були б помилкою й без реєстру.
 - **Повнота групи — у компіляторі.** `contractSchemas(group, entries)` вимагає запис для кожного контракту групи; перевірки запису ті самі, що в пілоті були на полях маршруту. Контракт без запису в маршруті — помилка компіляції, а на старті сервер не запускається.
 - Серіалізація маршрутів для playground не змінилася (порівняно побайтно на 12 маршрутах пілота).
@@ -181,7 +181,7 @@ export const pushSubscriptionSchemas = contractSchemas(pushSubscriptionContracts
 (6 маршрутів: query, тіло, параметр шляху).
 
 ```ts
-// packages/backend/src/app/features/notifications/routes.ts (feat-368; у пілоті — app/routes/http/)
+// packages/backend/src/app/features/notifications/routes.ts (feat-368; у пілоті — app/http/http/)
 export const notificationRoutes = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({
@@ -199,7 +199,7 @@ export const notificationRoutes = authenticatedGroup({
 })
 ```
 
-- **Схеми — у виклику маршруту** (`app/routing/contract-route.ts`: `defineRoute`,
+- **Схеми — у виклику маршруту** (`app/http/contract-route.ts`: `defineRoute`,
   `defineAuthenticatedRoute`). Звірка з типами контракту та сама, що для запису реєстру
   (`EntryCheck`); тип `body`/`query` у хендлері — вихід схеми. Окремий `bindContract` і
   server-only subpath `shared` не знадобилися: зв'язаний контракт ніде не використовується
@@ -253,7 +253,7 @@ export const notificationRoutes = authenticatedGroup({
 крок входу (публічний) і step-up (`auth/reauth*`). Маршрути step-up стоять між `logout` і
 `recoveryFinish`, тож жодна окрема група на одному місці їх не вмістить. Їхні хендлери
 отримують `(context, userId)` через `signedInRoute(defineAuthenticatedRoute({ … }))`
-(`app/routing/contract-route.ts`).
+(`app/http/contract-route.ts`).
 
 - **Гарантії.** `auth_guard` стає першим власним middleware маршруту: ланцюжок — middleware групи,
   `auth_guard`, решта middleware маршруту, як в `authenticatedGroup`. Обгортка хендлера та сама:
@@ -272,12 +272,12 @@ export const notificationRoutes = authenticatedGroup({
 Крок 3 Ф2 закінчено: останні два маршрути реєстру, `ping` і `ready`, переїхали у фічу
 `app/features/health/` (`routes.ts` зі схемами біля маршруту, `health-controller.ts`,
 `readiness-service.ts`, `health-repository.ts`). Кожен HTTP-маршрут застосунку тепер оголошено
-одним способом: `defineRoute` / `defineAuthenticatedRoute` з `app/routing/contract-route.ts`,
+одним способом: `defineRoute` / `defineAuthenticatedRoute` з `app/http/contract-route.ts`,
 схеми — у `schemas` маршруту.
 
-- **Прибрано для HTTP:** `app/routes/contract-schemas/main.ts`, `defineRoute` з
-  `app/routes/contract-schemas/index.ts` і `contractRouteDefiner` з
-  `app/routing/contract-registry.ts`. Маршрут HTTP-контракту з реєстру зібрати більше нічим.
+- **Прибрано для HTTP:** `app/http/contract-schemas/main.ts`, `defineRoute` з
+  `app/http/contract-schemas/index.ts` і `contractRouteDefiner` з
+  `app/http/contract-registry.ts`. Маршрут HTTP-контракту з реєстру зібрати більше нічим.
   `toContractRoute` (контракт + схеми → `RouteItem`) переїхав у `contract-route.ts`, його єдиного
   користувача.
 - **Лишилося для WS (до кроку 4):** `contractSchemas`, `mergeContractSchemas` і
@@ -309,11 +309,11 @@ export const notificationRoutes = authenticatedGroup({
 ## Доповнення 2026-12-08 (feat-387): реєстру схем немає й для WS
 
 Крок 4 Ф2: WS-маршрути теж називають схеми поруч із собою, `defineWsRoute({ contract, schemas,
-handler })` з `app/routing/contract-route.ts` у `ws-routes.ts` фічі ([ADR 0006, доповнення
+handler })` з `app/http/contract-route.ts` у `ws-routes.ts` фічі ([ADR 0006, доповнення
 2026-12-08](./0006-websocket-contracts.md)). Глобального реєстру схем у застосунку більше немає:
-`app/routes/contract-schemas/` і реєстрові частини `contract-registry.ts` (`contractSchemas`,
+`app/http/contract-schemas/` і реєстрові частини `contract-registry.ts` (`contractSchemas`,
 `mergeContractSchemas`, `contractWsRouteDefiner`) видалено, а сам файл перейменовано на
-[`app/routing/contract-types.ts`](../../packages/backend/src/app/routing/contract-types.ts): там лишилися
+[`vendor/routing/contract-types.ts`](../../packages/backend/src/vendor/routing/contract-types.ts): там лишилися
 спільні типи (`EntryCheck`, `SchemaEntry`, `ParamsOf`, `HttpRouteList` / `WsRouteList`, `RouteSettings`).
 `route-contracts.spec.ts` перевіряє схеми поруч для HTTP і WS однаково.
 
@@ -369,7 +369,7 @@ get /notes, post /notes`; саме виявлення папок перевір�
 - **Кількість.** `notes` руками — **12 файлів**: 8 нових (`shared/src/features/notes/schemas.ts`,
   `contract.ts`; `app/features/notes/note-repository.ts`, `note-transformer.ts`, `note-service.ts`,
   `note-controller.ts`, `routes.ts`, `note-service.spec.ts`), 3 правки (`database/schema.ts`,
-  `database/ids.ts`, `app/routes/http-routes.ts`) і згенерована міграція. Було 17: −3 правки index
+  `database/ids.ts`, `app/http/http-routes.ts`) і згенерована міграція. Було 17: −3 правки index
   `shared`, −1 файл (вхідні й вихідні схеми в одному `schemas.ts`), −1 правка
   `frontend/src/utils/api.ts`, яку туторіал більше не рахує: це код інтерфейсу, генератор його не
   пише, і сторінка так і каже. Разом із ним — 13. Рішення власника (2026-12-08): лік — 12, виклик

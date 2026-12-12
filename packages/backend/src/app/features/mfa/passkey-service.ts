@@ -9,7 +9,7 @@ import {
     addMs,
     toMs,
 } from 'shared/brand'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { nanoid } from 'nanoid'
 import {
     MFA_REASONS,
@@ -21,15 +21,15 @@ import type { RegistrationResponse } from 'shared/schemas'
 import type { PasskeyDeviceType } from 'shared/responses'
 
 import webauthnConfig from '#config/webauthn.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
-    userRepository,
     webauthnCredentialRepository,
     type WebAuthnCredentialRow,
-} from '#app/repositories/index.js'
+} from '#app/shared/auth/webauthn-credential-repository.js'
 import { withTransaction } from '#database/transaction.js'
-import { auditService } from '#app/services/audit/audit-service.js'
-import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
-import { signInCapability } from '#app/services/auth/sign-in-capability.js'
+import { auditService } from '#app/shared/audit/audit-service.js'
+import { withProof, withRole, type UserAuditActor } from '#app/shared/audit/audit-actor.js'
+import { signInCapability } from '#app/shared/auth/sign-in-capability.js'
 import {
     badRequest,
     conflict,
@@ -37,7 +37,7 @@ import {
     sessionRevoked,
     type AppError,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { isUniqueViolation } from '#database/db-errors.js'
@@ -46,15 +46,15 @@ import {
     hasRecoveryContactOf,
     loadMfaAccount,
     mfaEnabledOf,
-} from '#app/services/auth/mfa/mfa-account.js'
+} from '#app/shared/auth/mfa/mfa-account.js'
 import { announceMfaChange } from './mfa-notice-service.js'
 import { recoveryCodes } from './recovery-codes-service.js'
 import {
     isAcceptedProof,
     keptProofRefusal,
     requireProof,
-} from '#app/services/auth/mfa/require-proof.js'
-import { staffFactorLossError } from '#app/services/auth/mfa/staff-policy.js'
+} from '#app/shared/auth/mfa/require-proof.js'
+import { staffFactorLossError } from '#app/shared/auth/mfa/staff-policy.js'
 import {
     ceremonyBinding,
     fromBase64Url,
@@ -62,7 +62,7 @@ import {
     registrationOptions,
     verifyWebAuthnCeremony,
 } from './webauthn-ceremony-service.js'
-import { type UserId, type PasskeyId, toEntityId } from '#app/domain/ids.js'
+import { type UserId, type PasskeyId, toEntityId } from '#app/shared/domain/ids.js'
 
 // The passkeys of the signed-in
 // user. A registration is two requests: the options put a challenge and an enrollment id into the

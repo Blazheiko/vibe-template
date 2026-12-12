@@ -135,6 +135,7 @@ beforeAll(async () => {
     const server = await import('./server.js')
     stopServer = server.stopServer
     await server.initServer({
+        middlewares: { http: {}, ws: {} },
         httpRoutes: routes,
         wsRoutesByUrl: new Map(),
         sourceHttpRoutes: [],

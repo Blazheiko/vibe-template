@@ -1,4 +1,4 @@
-import type { DocRoutesPolicy } from '#vendor/utils/routing/doc-routes-policy.js'
+import type { DocRoutesPolicy } from '#vendor/routing/doc-routes-policy.js'
 
 /**
  * The cases of the `/doc/routes` rule (docRoutesPolicy), as environment variables. One table for

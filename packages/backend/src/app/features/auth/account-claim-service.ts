@@ -1,15 +1,12 @@
-import { type SessionToken, newSessionToken } from '#app/domain/secrets.js'
+import { type SessionToken, newSessionToken } from '#app/shared/domain/secrets.js'
 import logger from '#logger'
-import {
-    emailLinkVerificationRepository,
-    emailVerificationRepository,
-    passwordResetRepository,
-    userRepository,
-    type UserRow,
-    recoveryCodeRepository,
-    webauthnCredentialRepository,
-    totpFactorRepository,
-} from '#app/repositories/index.js'
+import { emailLinkVerificationRepository } from '#app/shared/auth/email-link-verification-repository.js'
+import { emailVerificationRepository } from '#app/shared/auth/email-verification-repository.js'
+import { passwordResetRepository } from '#app/shared/auth/password-reset-repository.js'
+import { userRepository, type UserRow } from '#app/shared/user/user-repository.js'
+import { recoveryCodeRepository } from '#app/shared/auth/recovery-code-repository.js'
+import { webauthnCredentialRepository } from '#app/shared/auth/webauthn-credential-repository.js'
+import { totpFactorRepository } from '#app/shared/auth/totp-factor-repository.js'
 import type { DbTransaction } from '#database/transaction.js'
 import {
     modulePorts,
@@ -17,13 +14,13 @@ import {
     type ModuleClaimEffects,
     type ModuleTokenRepository,
 } from '#app/ports/index.js'
-import type { AuditEventInput } from '#app/services/audit/audit-service.js'
-import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { AuditEventInput } from '#app/shared/audit/audit-service.js'
+import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
 import { invalidatePendingPhoneChallenges } from './phone-challenge-service.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import type { UserId } from '#app/domain/ids.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // An account whose address was never verified may have been created by somebody
 // who does not own that mailbox. The first proof of owning the mailbox (an authoritative

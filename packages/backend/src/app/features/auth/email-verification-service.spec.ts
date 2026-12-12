@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testRequest } from '../../../test-support/audit-actor.js'
@@ -43,30 +43,34 @@ const originalEnv = { ...process.env }
 
 const consumeAuthThrottleMock = vi.fn()
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
 }))
 
 // A stand-in for the transaction `withTransaction` hands to the repositories; the real
 // commit/rollback behaviour is proved against PostgreSQL (one-time-token-race.pg.test.ts).
 const TX = vi.hoisted(() => ({ transaction: true }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
     emailVerificationRepository: emailVerificationRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
     emailLinkVerificationRepository: emailLinkVerificationRepositoryMock,
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX),
 }))
 
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: emailServiceMock,
 }))
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Profile } from 'shared'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { UserRow } from '#app/repositories/index.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { initUserTransformer } from './init-user-transformer.js'

@@ -1,22 +1,23 @@
 import { hashPassword, validatePassword } from 'metautil'
 import { toIsoDateTime, type IsoDateTime } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import {
     presentedSessionTokenOf,
     type SessionToken,
     newSessionToken,
     sessionIdOf,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 import { Result } from 'better-result'
 import type { Auth, LoginOrigin, Session } from '#vendor/types/types.js'
-import { notifyNewSignIn } from '#app/services/auth/new-sign-in-notice.js'
-import { smsAuthChallengeRepository, userRepository } from '#app/repositories/index.js'
+import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'
+import { smsAuthChallengeRepository } from '#app/shared/auth/sms-auth-challenge-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { withTransaction } from '#database/transaction.js'
-import { withTransactionResult } from '#app/services/shared/transaction-result.js'
-import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import type { UserRow } from '#app/repositories/index.js'
-import { userTransformer } from '#app/transformers/index.js'
+import { withTransactionResult } from '#app/shared/db/transaction-result.js'
+import { withProof, withRole, type UserAuditActor } from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import type { UserRow } from '#app/shared/user/user-repository.js'
+import { userTransformer } from '#app/shared/user/user-transformer.js'
 import {
     badRequest,
     conflict,
@@ -27,20 +28,20 @@ import {
     rateLimited,
     unauthorized,
     type AppResult,
-} from '#app/services/shared/errors.js'
-import { generateWsToken } from '#app/services/auth/generate-ws-token-service.js'
-import { getWsUrl } from '#app/services/communication/get-ws-url-service.js'
+} from '#app/shared/errors/errors.js'
+import { generateWsToken } from '#app/shared/auth/generate-ws-token-service.js'
+import { getWsUrl } from '#app/realtime/get-ws-url-service.js'
 import { emailVerificationService } from './email-verification-service.js'
 import { isUniqueViolation } from '#database/db-errors.js'
 import { getDummyPasswordHash } from './dummy-password-hash.js'
 import type { AcceptedProof, SessionAuthState } from 'shared/mfa'
-import { loadMfaAccount } from '#app/services/auth/mfa/mfa-account.js'
-import { requireProof } from '#app/services/auth/mfa/require-proof.js'
+import { loadMfaAccount } from '#app/shared/auth/mfa/mfa-account.js'
+import { requireProof } from '#app/shared/auth/mfa/require-proof.js'
 import logger from '#vendor/utils/logger.js'
 import { maskPhoneForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
 import { authConfig } from '#config/auth.js'
-import { consumeAuthThrottle, resetAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
-import { enforceEmailLinkThrottles, enforceThrottle } from '#app/services/auth/enforce-throttle.js'
+import { consumeAuthThrottle, resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
+import { enforceEmailLinkThrottles, enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import { retirePendingResets } from './phone-challenge-service.js'
 import {
     findSmsChallenge,
@@ -55,7 +56,7 @@ import {
     normalizeEmail,
     normalizePhone,
     REGISTER_PHONE_FLOW,
-} from '#app/services/auth/auth-normalize.js'
+} from '#app/shared/auth/auth-normalize.js'
 import { throttlePolicies, type ThrottlePolicy } from '#config/throttle-policies.js'
 import { extractChallengeSessionId, extractChallengeUserId } from './sms-auth-challenge-metadata.js'
 import { looksLikePhoneNumber } from 'shared/utils'
@@ -75,11 +76,11 @@ import { getSessionCsrfToken } from '#vendor/utils/session/csrf-token.js'
 import { SessionDeletionDeferredError } from '#vendor/utils/session/session-deletion-lock.js'
 import { destroyAllSessions } from '#vendor/utils/session/redis-session-storage.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
 import { modulePorts, type LogoutInput } from '#app/ports/index.js'
-import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'
+import { authSuccessPayload, type AuthSuccessPayload } from '#app/shared/auth/auth-success.js'
 import { startSecondStepIfRequired, type SecondStepRequired } from '#app/features/mfa/index.js'
-import { toEntityId, UserId, type SmsChallengeId } from '#app/domain/ids.js'
+import { toEntityId, UserId, type SmsChallengeId } from '#app/shared/domain/ids.js'
 
 interface GenericAcceptedPayload {
     status: 'success'

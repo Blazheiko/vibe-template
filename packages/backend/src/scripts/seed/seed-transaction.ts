@@ -1,5 +1,5 @@
-import type { AuditLogger } from '#app/services/audit/audit-actor.js'
-import { auditService } from '#app/services/audit/audit-service.js'
+import type { AuditLogger } from '#app/shared/audit/audit-actor.js'
+import { auditService } from '#app/shared/audit/audit-service.js'
 import type { SeedReport } from './run-seed.js'
 
 /**

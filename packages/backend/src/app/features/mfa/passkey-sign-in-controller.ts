@@ -1,6 +1,6 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import { respond } from '#app/shared/errors/controller-error.js'
 import type { EmptyFormInput, PasskeyLoginInput } from 'shared/schemas'
 import type {
     LoginResponse,

@@ -1,14 +1,14 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { OtpCode, OtpHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { OtpCode, OtpHash } from '#app/shared/domain/secrets.js'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import { appErrorMessage } from '../../services/shared/errors.js'
-import type * as OtpHashModule from '../../services/auth/otp-verification-hash.js'
+import { appErrorMessage } from '../../shared/errors/errors.js'
+import type * as OtpHashModule from '../../shared/auth/otp-verification-hash.js'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
-import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
+import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
@@ -30,14 +30,14 @@ const silent = vi.hoisted(() => {
 })
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
 
 // Counts the comparisons, keeps the real hash check.
 const comparisons = vi.hoisted(() => ({ count: 0 }))
-vi.mock('#app/services/auth/otp-verification-hash.js', async (importOriginal) => {
+vi.mock('#app/shared/auth/otp-verification-hash.js', async (importOriginal) => {
     const actual = await importOriginal<typeof OtpHashModule>()
     return {
         ...actual,
@@ -55,12 +55,13 @@ describeIf(hasPg)('SMS attempt budget on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges, users } = await import('#database/schema.js')
-    const { smsAuthChallengeRepository } = await import('#app/repositories/index.js')
+    const { smsAuthChallengeRepository } =
+        await import('#app/shared/auth/sms-auth-challenge-repository.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { confirmChallenge, verifySmsCode } =
         await import('#app/features/auth/sms-challenge-service.js')
-    const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
+    const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]

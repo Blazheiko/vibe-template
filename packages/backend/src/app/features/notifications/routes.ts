@@ -18,7 +18,7 @@ import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     fromResult,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 
 // The notification center: each route names its contract and its schemas here
 // (docs/adr/0005-route-contracts.md, "Схеми біля маршруту").

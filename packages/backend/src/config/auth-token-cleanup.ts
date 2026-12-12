@@ -1,6 +1,6 @@
 import { env } from 'node:process'
 
-import { parseScheduleDuration } from '#app/scheduler/schedule.js'
+import { parseScheduleDuration } from '#vendor/scheduler/schedule.js'
 
 // The auth-token-cleanup job (app/features/auth/jobs.ts). Kept out of
 // config/auth.ts, which most of the auth code imports, so that only the job and the startup check

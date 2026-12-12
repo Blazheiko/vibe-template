@@ -25,7 +25,7 @@ The backend is a single Node.js process that:
 3. runs business logic, reads and writes data in PostgreSQL, keeps sessions in Redis;
 4. returns a [JSON response](/en/reference/glossary#json) or sends an event through the WebSocket.
 
-It is written on [uWebSockets.js](https://github.com/uNetworking/uWebSockets.js), a very fast server written in C++. There is no Express, Fastify or NestJS here: instead, the `src/vendor/` directory holds a small custom "core" that handles routing, request body reading, sessions, limits and logging. You don't need to change it to add a feature: all your code lives in `src/app/`.
+It is written on [uWebSockets.js](https://github.com/uNetworking/uWebSockets.js), a very fast server written in C++. There is no Express, Fastify or NestJS here: instead, the `src/vendor/` directory holds a small custom "core" that handles routing, validation, request body reading, sessions, limits, logging and scheduled jobs. You don't need to change it to add a feature: all your code lives in `src/app/`, a feature in `app/features/<name>/`, what several features share in `app/shared/`. The core imports nothing from `app/`: the application hands it the routes and the middleware at startup ([the core boundary](/en/backend/architecture#the-vendor-app-boundary)).
 
 ::: tip Why not Express?
 uWebSockets.js is one of the fastest HTTP/WebSocket servers for Node.js according to [the author's public benchmarks](https://github.com/uNetworking/uWebSockets/tree/master/benchmarks). The repository has no measurements of its own for this template, so the real gain depends on your load: if most of the time goes to DB or AI requests, the server speed matters much less. The second advantage is that HTTP and WebSocket work in one process. The price is that it has no [middleware](/en/reference/glossary#middleware) ecosystem like Express. The template fills this gap: CORS, CSRF, sessions, rate limiting, validation and static files are already written and tested.
@@ -68,14 +68,14 @@ Some steps are omitted here: CORS headers, the `Content-Type` and body size chec
 
 Beginners often think it is simpler to write everything in one handler. On a small project that works, but as it grows such code becomes hard to test and change. Layers separate responsibilities:
 
-| Layer       | Responsible for                        | What must **not** be here            | Where it lives                                                                                                    |
-| ----------- | -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/routes/http-routes.ts`, feature routes in `app/features/<name>/routes.ts` and `ws-routes.ts` |
-| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/middlewares/`, registry in `kernel.ts`                                                                       |
-| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                                  |
-| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/services/`                                                |
-| Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/repositories/`                                         |
-| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/transformers/`                                        |
+| Layer       | Responsible for                        | What must **not** be here            | Where it lives                                                                                                  |
+| ----------- | -------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Route       | URL, method, schema, middleware, limit | Logic                                | registration in `app/http/http-routes.ts`, feature routes in `app/features/<name>/routes.ts` and `ws-routes.ts` |
+| Middleware  | Checks before the handler              | Business rules of a specific feature | `app/http/`, registry in `kernel.ts`                                                                            |
+| Controller  | "Translate" HTTP into a service call   | SQL, complex calculations            | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                                |
+| Service     | Business logic, decisions, errors      | Direct access to tables              | `app/features/<name>/*-service.ts`; shared ones in `app/shared/<domain>/`                                       |
+| Repository  | Database queries                       | Logging, business decisions          | `app/features/<name>/*-repository.ts`; shared ones in `app/shared/<domain>/`                                    |
+| Transformer | The shape of data for the client       | Database calls                       | `app/features/<name>/*-transformer.ts`; shared ones in `app/shared/<domain>/`                                   |
 
 What this gives in practice:
 
@@ -107,7 +107,7 @@ A route answers the question "what happens when someone calls this address". The
 | **Schemas**  | The kitchen check: are all ingredients present         | schemas that validate the body, query and response at run time | next to the route, in the feature's `routes.ts`      |
 | **Route**    | Who cooks the dish and who is let into the dining room | controller handler, middleware, rate limit, description        | `packages/backend/src/app/features/<name>/routes.ts` |
 
-The schemas and the route are written in one call, but each answers its own question. `app/routes/http-routes.ts` only collects the routes of the features into the route table.
+The schemas and the route are written in one call, but each answers its own question. `app/http/http-routes.ts` only collects the routes of the features into the route table.
 
 There is one new word: **contract**. It is an agreement between client and server about what a call looks like and what comes back. It is written once, and both sides read it.
 
@@ -319,14 +319,14 @@ export const users = pgTable('users', {
 })
 ```
 
-From it, `db:generate` generates the SQL migration, and the repository derives the row types ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)):
+From it, `db:generate` generates the SQL migration, and the repository derives the row types ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts)):
 
 ```ts
 export type UserRow = InferSelectModel<typeof users> // what SELECT returns
 export type UserInsert = InferInsertModel<typeof users> // what can be passed to INSERT
 ```
 
-Then the type goes down the chain: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) lists the fields of the public shape, and its type is `Required<AuthUser>` from the schema in `shared`. Add a column in `schema.ts` and it shows up in `UserRow`, but not in the answer: it has to be added to the transformer and to the schema. So the password will not get there, because nobody lists it.
+Then the type goes down the chain: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.ts) lists the fields of the public shape, and its type is `Required<AuthUser>` from the schema in `shared`. Add a column in `schema.ts` and it shows up in `UserRow`, but not in the answer: it has to be added to the transformer and to the schema. So the password will not get there, because nobody lists it.
 
 ### What this approach does not do
 

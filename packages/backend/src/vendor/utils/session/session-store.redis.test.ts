@@ -1,5 +1,6 @@
 import { seconds } from 'shared/brand'
 import type { Redis } from 'ioredis'
+import type { HttpMiddlewareMap } from '#vendor/types/types.js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -44,35 +45,31 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 // users.sessionToken by user id: what logout-all rotates and the guard compares.
 const fakeUsers = vi.hoisted(() => ({ tokens: new Map<string, string>() }))
-vi.mock('#app/repositories/index.js', async (importActual) => {
-    const actual = await importActual<Record<string, unknown>>()
-    return {
-        ...actual,
-        passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
-        userRepository: {
-            findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
-            update: (id: bigint, data: { sessionToken?: string }) => {
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                return Promise.resolve({ id })
-            },
-            // logout-all rotates only while the presented token is current.
-            updateIfSessionToken: (
-                id: bigint,
-                expected: string,
-                data: { sessionToken?: string },
-            ) => {
-                if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                // A user row has a phone column; these users have none (feat-121 reads it).
-                return Promise.resolve({ id, phone: null })
-            },
+vi.mock('#app/shared/auth/password-reset-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
+}))
+vi.mock('#app/shared/user/user-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    userRepository: {
+        findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
+        update: (id: bigint, data: { sessionToken?: string }) => {
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            return Promise.resolve({ id })
         },
-    }
-})
+        // logout-all rotates only while the presented token is current.
+        updateIfSessionToken: (id: bigint, expected: string, data: { sessionToken?: string }) => {
+            if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            // A user row has a phone column; these users have none (feat-121 reads it).
+            return Promise.resolve({ id, phone: null })
+        },
+    },
+}))
 // logout-all rotates the token and retires the reset links in one transaction; there is no
 // database in this suite.
 vi.mock('#database/transaction.js', () => ({
@@ -111,10 +108,15 @@ const { createSignedToken } = await import('./token-handler.js')
 const { default: sessionConfig } = await import('#config/session.js')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
+// The two core middlewares these sessions run, as initServer would pass them to an HTTP handler.
+const httpMiddlewares: HttpMiddlewareMap = {
+    session_web: (await import('#vendor/utils/middlewares/ws/session-web.js')).default,
+    auth_guard: (await import('#vendor/utils/middlewares/core/auth-guard.js')).default,
+}
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { registerSessionTokenChecker } = await import('./session-token-check.js')
-const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
+const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
 
 registerSessionTokenChecker(checkSessionTokenText)
 
@@ -178,7 +180,7 @@ const authenticates = async (
     options: { allowInRecovery?: boolean } = {},
 ): Promise<boolean> => {
     const probe = createRequest(sessionId, options)
-    return executeMiddlewares(['session_web', 'auth_guard'], probe.context)
+    return executeMiddlewares(['session_web', 'auth_guard'], probe.context, httpMiddlewares)
 }
 
 beforeAll(async () => {
@@ -237,7 +239,11 @@ describe.skipIf(!hasRedis)('RequestSession with a vanishing or too old record (f
         deleteBeforeNextWrite('repair')
         const request = createRequest('repair')
 
-        const passed = await executeMiddlewares(['session_web', 'auth_guard'], request.context)
+        const passed = await executeMiddlewares(
+            ['session_web', 'auth_guard'],
+            request.context,
+            httpMiddlewares,
+        )
 
         expect(passed).toBe(false)
         expect(request.responseData.status).toBe(401)
@@ -379,9 +385,13 @@ describe.skipIf(!hasRedis)(
         it('is true while the record exists and false after a logout in another tab', async () => {
             await save('stored')
             const request = createRequest('stored')
-            expect(await executeMiddlewares(['session_web', 'auth_guard'], request.context)).toBe(
-                true,
-            )
+            expect(
+                await executeMiddlewares(
+                    ['session_web', 'auth_guard'],
+                    request.context,
+                    httpMiddlewares,
+                ),
+            ).toBe(true)
 
             expect(await request.context.session.isStored()).toBe(true)
             // The logout in another tab: the record goes, users.session_token stays.
@@ -488,7 +498,13 @@ describe.skipIf(!hasRedis)('session auth state (feat-245)', () => {
             },
         })
         const request = createRequest('renew')
-        expect(await executeMiddlewares(['session_web', 'auth_guard'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(
+                ['session_web', 'auth_guard'],
+                request.context,
+                httpMiddlewares,
+            ),
+        ).toBe(true)
         const { authService } = await import('#app/features/auth/auth-service.js')
         const renewed = await authService.renewSession(
             request.context.auth,
@@ -519,7 +535,7 @@ describe.skipIf(!hasRedis)('pending sign-in and its activation (feat-245)', () =
     /** A request of an anonymous visitor, past session_web: what the second step runs in. */
     const anonymousRequest = async () => {
         const request = createRequest('no-such-session')
-        await executeMiddlewares(['session_web'], request.context)
+        await executeMiddlewares(['session_web'], request.context, httpMiddlewares)
         return request
     }
 

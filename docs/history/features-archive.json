@@ -2622,6 +2622,118 @@
             "status": "done",
             "prs": [1252],
             "evidence": "PR #1252. test:e2e reports in playwright-report/e2e + test-results/e2e (other suites' reports survive); live-e2e.mjs clears only selected suites; nightly browsers/sentry in a mocked job without services (composite action playwright-browsers); base e2e split to feat-428. make check exit 0 (scripts 246); docs passed; CI 48855605870 and E2E extra 48855600462 green (browsers 171 + 1 flaky, sentry 9)."
+        },
+        {
+            "id": "feat-429",
+            "name": "Backend: vendor→app boundary check, validate/ and state/ into vendor/",
+            "status": "done",
+            "prs": [1256],
+            "evidence": "PR #1256. layering.spec.ts core boundary (VENDOR_TO_APP_BASELINE 3 pairs + 2 chains, VENDOR_SPECS_APP_DEPS 26 specs after step A), code-link check of the docs (skipped in generated projects), app/validate → vendor/validation, app/state → vendor/start. make check exit 0 (backend 4357, documentation 41); base profile make check exit 0; docs passed; golden path by hand."
+        },
+        {
+            "id": "feat-432",
+            "name": "Backend: delete unused browser-language",
+            "status": "done",
+            "prs": [1257],
+            "evidence": "PR #1257. app/services/shared/browser-language{,.spec}.ts deleted (no production consumer, no doc mention). make check exit 0 (backend 4354, documentation 41, scripts 246)."
+        },
+        {
+            "id": "feat-430",
+            "name": "Backend: route assembly and middleware executor into vendor/",
+            "status": "done",
+            "prs": [1258],
+            "evidence": "PR #1258. vendor/routing (assemble-route, raw definitions, contract-types, merged utils/routing); initServer hands the middleware maps to the executor; every spec specifier resolves (layering.spec). make check green with a generated resource (upload-limits.transport flake 7/7 alone), backend 4361; test-redis 257, test-pg 739 (0 skipped); docs passed; golden path HTTP 401/403/200 and WS ws_can 403."
+        },
+        {
+            "id": "feat-431",
+            "name": "Backend: boundary and scheduler-engine dependencies into vendor/",
+            "status": "done",
+            "prs": [1259],
+            "evidence": "PR #1259. Error-reporter port in vendor/utils/observability (reporters in app/start/error-reporters.ts, sentry-service in modules/sentry), redis-lease/checkpoint/purge-counts in vendor, config/ws-url.ts, config/ws-upgrade-throttle.ts; VENDOR_TO_APP_BASELINE empty. make check green (upload-limits flake; backend 4363 alone); test-redis 257, test-pg 739 (0 skipped); base and full profiles make check exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-433",
+            "name": "Backend: scheduler engine into vendor/scheduler",
+            "status": "done",
+            "prs": [1260],
+            "evidence": "PR #1260. Engine (scheduler, schedule, job, job-lease, scheduler-state) in vendor/scheduler; jobs and app-scheduler stay; layering rules cover it; readiness test split into app/features/health. make check green with a probe job by the updated skill (upload-limits flake; backend 4363 alone); test-redis 257, test-pg 739 (0 skipped); base profile exit 0; job:run dry-run ok for 4 jobs; docs passed."
+        },
+        {
+            "id": "feat-434",
+            "name": "Backend: app/shared — domain, errors, http, auth + MFA",
+            "status": "done",
+            "prs": [1261],
+            "evidence": "PR #1261. app/shared/{domain,errors,http,auth(+mfa)}; layering reads app/shared by suffix (SHARED_UNSUFFIXED_SERVICES, 11 entries); no-brand-cast on app/shared/domain. make check with a generated resource (backend 4375, scripts 248); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-435",
+            "name": "Backend: app/shared — audit, user, notifications, communication, rest of services/shared",
+            "status": "done",
+            "prs": [1262],
+            "evidence": "PR #1262. app/shared/{audit,user,notifications,communication,db}, upload-limits in app/shared/http, transformers barrel removed. make check exit 0 with a generated resource (backend 4375, scripts 248); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-436",
+            "name": "Backend: AI and OAuth code into their owners, repositories barrel removed",
+            "status": "done",
+            "prs": [1263],
+            "evidence": "PR #1263. services/ai, repositories/ai, actions/types in modules/ai; repositories/oauth in features/oauth; repositories barrel removed (codemod over imports and vi.mock). make check exit 0 with a generated resource (backend 4373); test-redis 257, test-pg 739 (0 skipped); base exit 0, full green after load-related auth/oauth timeouts reran 229/229; golden path; docs passed."
+        },
+        {
+            "id": "feat-437",
+            "name": "Backend: app/http and app/realtime",
+            "status": "done",
+            "prs": [1264],
+            "evidence": "PR #1264. app/http (routes, middlewares, routing) and app/realtime (websocket, communication, admin); app/ root is features, modules, shared, http, realtime, scheduler, ports, start; layering reads app/realtime by suffix. make check exit 0 with a generated resource (backend 4373); test-redis 257, test-pg 739 (0 skipped); base and full profiles exit 0 + golden path (Support WS routes in full only); docs passed."
+        },
+        {
+            "id": "feat-438",
+            "name": "Backend architecture documentation for the vendor/app split",
+            "status": "done",
+            "prs": [1265],
+            "evidence": "PR #1265. architecture.md (table + vendor/app boundary), backend README structure, guide pages, glossaries, AGENTS.md structure line, backend-feature placement rule. make check exit 0; docs build + verify passed; structure checked against ls."
+        },
+        {
+            "id": "feat-439",
+            "name": "Backend app/vendor split: review fixes",
+            "status": "done",
+            "prs": [1266],
+            "evidence": "PR #1266. .d.ts in the boundary graph; module repositories/services/answer layers under the layer rules; initServer refuses a second start and sets the middleware maps after listen; architecture docs below the table. make check exit 0 (backend 4366); test-redis 257, test-pg 739 (0 skipped); docs passed; golden path."
+        },
+        {
+            "id": "feat-440",
+            "name": "Backend app/vendor split: second review fixes",
+            "status": "done",
+            "prs": [1267],
+            "evidence": "PR #1267. initServer reserves a starting state before route registration (server-start-once.spec: two concurrent calls, one start); module repository test no longer pins the list. make check exit 0 (backend 4367); test-redis 257, test-pg 739 (0 skipped); golden path."
+        },
+        {
+            "id": "feat-442",
+            "name": "Backend: middleware maps passed to the handlers instead of a singleton",
+            "status": "done",
+            "prs": [1268],
+            "evidence": "PR #1268. middleware-maps.ts singleton removed; maps passed initServer → HTTP handler / WS onMessage → dispatcher → executor; kernel-server WS case through fakeApp.ws. make check exit 0 (backend 4368); test-redis 257, test-pg 739 (0 skipped); docs passed; golden path."
+        },
+        {
+            "id": "feat-441",
+            "name": "Backend app/vendor split: check gaps, dead mocks, stale docs",
+            "status": "done",
+            "prs": [1269],
+            "evidence": "PR #1269. Layer rules for module answer layers, module tables, all transformers and module helpers; vi.mock(call) reported; ESLint route-helper block effective; 15 dead vendor mocks removed (VENDOR_SPECS_APP_DEPS 18 → 3); stale docs fixed. make check exit 0 (backend 4373); test-redis 257, test-pg 739 (0 skipped); base profile exit 0 + golden path; docs passed."
+        },
+        {
+            "id": "feat-443",
+            "name": "Backend app/vendor split: layer-rule polish",
+            "status": "done",
+            "prs": [1270],
+            "evidence": "PR #1270. Transformer rule forbids any service even as a type; a module's index.ts re-exports no store; docs polish. make check green (upload-limits flake; backend 4374 alone); docs passed; base profile exit 0 + golden path."
+        },
+        {
+            "id": "feat-444",
+            "name": "Backend: a failed server start is final",
+            "status": "done",
+            "prs": [1271],
+            "evidence": "PR #1271. initServer ends in a failed state when listen fails and refuses every later start (no start beside a failed attempt's routes); lifecycle spec on its own module instance. make check exit 0 (backend 4374); test-pg 739, test-redis 257 (0 skipped); docs passed; golden path."
         }
     ]
 }

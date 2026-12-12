@@ -1,10 +1,11 @@
 ---
 name: scheduled-job
 description: >
-    Adds a background job to the backend scheduler (app/scheduler): a clean-up, retention or other
-    periodic work run by defineJob on a schedule. Use it when the user wants something to run on a
-    schedule, every N minutes or daily, a periodic purge or retention, a cron-like task, or a new
-    entry in app/scheduler/jobs.
+    Adds a background job to the backend scheduler (engine in vendor/scheduler, jobs in
+    app/scheduler/jobs or a feature's jobs.ts): a clean-up, retention or other periodic work run by
+    defineJob on a schedule. Use it when the user wants something to run on a schedule, every N
+    minutes or daily, a periodic purge or retention, a cron-like task, or a new entry in
+    app/scheduler/jobs.
 ---
 
 # Scheduled job
@@ -29,14 +30,17 @@ same PR.
 
 Each step is done when its check holds.
 
-1. **Service method.** In `app/services/<domain>/<job>-service.ts` (a feature's job:
-   `app/features/<name>/<job>-service.ts`), it takes the cut-off or plan,
-   `dryRun` and `checkpoint`, and returns `PurgeCounts`; it calls `checkpoint()` immediately before every query
-   and loops until a batch comes back short. Done: the service imports no `app/scheduler`, and
-   no query runs without a `checkpoint()` right before it.
+1. **Service method.** In the owner of the data: a feature (`app/features/<name>/<job>-service.ts`),
+   a domain several features share (`app/shared/<domain>/<job>-service.ts`) or an optional module
+   (`app/modules/<name>/`), never a folder of its own. It takes the cut-off or plan,
+   `dryRun` and `checkpoint` (`Checkpoint` of `vendor/utils/db/checkpoint.ts`), and returns
+   `PurgeCounts` (`vendor/utils/db/purge-counts.ts`); it calls `checkpoint()` immediately before
+   every query and loops until a batch comes back short. Done: the service imports neither
+   `app/scheduler` nor the engine `vendor/scheduler` (only the two types above), and no query runs
+   without a `checkpoint()` right before it.
 2. **Repository batch.** The batch statement is
    `= ANY(ARRAY(SELECT id … WHERE <condition> ORDER BY <indexed column> LIMIT n))`, and the
-   condition's column has an index (a migration if it is missing). Model: `expired-rows.ts`.
+   condition's column has an index (a migration if it is missing). Model: `expired-rows-repository.ts`.
    Done: `ORDER BY` names the indexed column, and the index exists in `database/schema.ts`.
 3. **Config.** Job variables live in `config/<job>.ts` with a `configError`, registered in
    `app/start/validate-runtime-config.ts`, and in `packages/backend/.env.optional.example`. Done: no

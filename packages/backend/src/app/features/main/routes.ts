@@ -1,7 +1,7 @@
 import { InitResponseSchema, UpdateWsTokenResponseSchema } from 'shared/responses'
 import { mainContracts as contracts } from 'shared/contracts'
 
-import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
+import { authenticatedGroup, defineAuthenticatedRoute } from '#app/http/contract-route.js'
 import MainController from './main-controller.js'
 
 // The app state of the signed-in user: each route names its contract and its schemas here

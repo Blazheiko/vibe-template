@@ -89,7 +89,7 @@ Change the layers together; each generated test shows what its layer owns.
   generate again, then edit the table before anything is migrated. Never edit an applied migration.
 - **Row ids** (ADR 0007): declared once in `database/ids.ts` (`defineRowId`, done by the generator);
   outside text becomes an id only through `<One>Id.parse(raw)` (a path, a query) — a cast
-  (`as NoteId`) fails `local/no-brand-cast` outside `app/domain` and tests. Repository and service
+  (`as NoteId`) fails `local/no-brand-cast` outside `app/shared/domain` and tests. Repository and service
   methods take the owner first: `(userId, id, data)`.
 - **Schemas** (`packages/shared/src/features/<name>/schemas.ts`, one file, imported as
   `shared/features/<name>/schemas`; no index to edit): request schemas — ArkType from
@@ -105,7 +105,7 @@ Change the layers together; each generated test shows what its layer owns.
   query is scoped by `userId`; methods that may run in a transaction take `executor = db`
   (`DbExecutor` from `#database/transaction.js`).
 - **Service** (`<one>-service.ts` + spec): expected outcomes are `AppResult` built with
-  `#app/services/shared/errors.js` (`notFound`, `badRequest`, `conflict`, `forbidden`, …); database
+  `#app/shared/errors/errors.js` (`notFound`, `badRequest`, `conflict`, `forbidden`, …); database
   failures are not wrapped (they throw → 500, ADR 0004). No `#database/db.js` or `#database/schema.js`
   (the database helpers `#database/transaction.js` and `#database/db-errors.js` are allowed), no HTTP.
   A multi-step write that must roll back on `Result.err` uses `withTransactionResult`.
@@ -135,11 +135,11 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 
 - **Admin / permission**: `authenticatedGroup({ …, permissions: ['<permission>'] })`; a new permission
   goes into `PERMISSIONS`/`ROLE_DEFINITIONS` of `shared/src/access/index.ts`; every admin route gets a
-  row in `HTTP_ROUTE_PERMISSION` of `app/routes/route-permissions.spec.ts`.
+  row in `HTTP_ROUTE_PERMISSION` of `app/http/route-permissions.spec.ts`.
 - **Public route**: a plain group with `defineRoute` and `session_web`/`csrf_guard` (see
   `push-subscriptions/routes.ts`), placed before the authenticated group of the same prefix.
 - **Account claim must undo the write** (feat-098): the service runs it in
-  `withCurrentSession(userId, presentedSessionToken, (tx) => …)` (`#app/services/auth/session-guard.js`);
+  `withCurrentSession(userId, presentedSessionToken, (tx) => …)` (`#app/shared/auth/session-guard.js`);
   the controller passes `presentedSessionTokenOf(context.auth.getPresentedUserToken())`.
 - **Uploads**: `multipartContract` + `multipartBodyLimit(...)`, `signedInBeforeBody: true`
   (see `features/avatar`).
@@ -158,16 +158,16 @@ ADR 0006 (addendum 2026-12-08): a WS route names its schemas next to it, like an
   (no `.bind`) taking `WsContext<Payload>`: payload via `getTypedPayload(context)`, the user from
   `context.userData` (`UserId.parse(userData?.userId)`, `null` → `appErrorToPayload(unauthorized())`),
   service errors via `mapWsControllerError` / `respondWs`. It calls its feature's services
-  directly (`./<name>-service.js`); shared WS infrastructure (`app/websocket`,
-  `services/admin/admin-ws-channel-service.ts`, `services/communication`) stays where it is.
+  directly (`./<name>-service.js`); shared WS infrastructure (`app/realtime`: the coordinator, presence, the `admin` channel) stays
+  where it is.
 - **Routes**: `app/features/<name>/ws-routes.ts` exports `<name>WsRoutes: WsRouteList` with
   `defineWsRoute({ contract, schemas: { body?, response }, handler, description })` from
-  `#app/routing/contract-route.js`, in a group whose `prefix` starts the contract path, with a
+  `#app/http/contract-route.js`, in a group whose `prefix` starts the contract path, with a
   group `rateLimit`; a protected route gets `middlewares: ['ws_can:<permission>']` (and a row in
   `WS_ROUTE_PERMISSION` of `route-permissions.spec.ts` if it is under `admin`). `schemas` are
   checked against the contract (`EntryCheck`): wrong/missing/extra `body`, another `response`, a
   `query`, `any` all fail `pnpm typecheck`; the handler sees the body schema's output.
-- **Registration**: add `...<name>WsRoutes` to `app/routes/ws-routes.ts` (registration only;
+- **Registration**: add `...<name>WsRoutes` to `app/http/ws-routes.ts` (registration only;
   `layering.spec.ts` lets it import a feature's `ws-routes.ts` and nothing else of the feature).
 - **Frontend**: `callWs(contract, payload)`; push events via `broadcastService` and a guard in
   `ws-payload-guards.ts`.
@@ -197,9 +197,9 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
   (a file with no layer suffix), a repository or a transformer never takes another feature's
   service; the service of its own feature passes what it needs as an argument.
 - Controllers and routes never import repositories or the database helpers
-  (`#database/transaction.js`, `db-errors.js`, `db-clock.js`, imported by their own path, never
-  through the repositories barrel); services never import `#database/db.js` or `#database/schema.js`;
-  repositories do not log; transformers are pure (a repository row type only).
+  (`#database/transaction.js`, `db-errors.js`, `db-clock.js`, imported by their own path); services never import the database modules (`#database/db.js`, `#database/schema.js`,
+  `#database/relations.js`, a module's tables `#database/modules/*.js`); repositories do not log;
+  transformers are pure (a repository row type only; no service, not even as a type, no database module).
 - No row type (`$inferSelect`, `database/schema` types) in controllers or `shared`; never a
   `bigint` or `Date` in an answer — always through the transformer.
 - `shared`: types and schemas only, no Node imports; contracts import schemas as types only. A new
@@ -207,3 +207,7 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
   written before keep `shared/src/contracts/`, `schemas/`, `responses/` (do not migrate them).
 - Aliases `#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*`, `#logger`; no runtime
   import cycles.
+- The feature's code stays in `app/features/<name>/`. Code that several features need goes into a
+  domain of `app/shared/<domain>/` (same layer suffixes, no `index.ts`, never an optional module),
+  code of an optional module into `app/modules/<name>/`. Nothing of the application goes into
+  `vendor/` (the core imports nothing from `app/`; `layering.spec.ts`, "core boundary").

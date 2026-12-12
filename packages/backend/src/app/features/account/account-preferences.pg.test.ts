@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { eq, sql } from 'drizzle-orm'
@@ -29,7 +29,8 @@ describeIf(hasPg)('user_preferences on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
-    const { userPreferencesRepository } = await import('#app/repositories/index.js')
+    const { userPreferencesRepository } =
+        await import('#app/shared/user/user-preferences-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
 
     let userId = uid(0)

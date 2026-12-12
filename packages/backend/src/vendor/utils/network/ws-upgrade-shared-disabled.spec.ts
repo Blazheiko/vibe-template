@@ -13,16 +13,14 @@ vi.mock('#config/rate-limit.js', () => ({
     },
 }))
 // WS_UPGRADE_SHARED_RATE_LIMIT_MAX=0
-vi.mock('#config/throttle-policies.js', () => ({
-    throttlePolicies: {
-        wsUpgradeShared: { scope: 'upgrade', limit: 0, windowMs: 60_000 },
-    },
+vi.mock('#config/ws-upgrade-throttle.js', () => ({
+    wsUpgradeShared: { scope: 'upgrade', limit: 0, windowMs: 60_000 },
 }))
 const evalMock = vi.fn()
 vi.mock('#database/redis-rate-limit.js', () => ({
     default: { eval: evalMock },
 }))
-vi.mock('../routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
+vi.mock('#vendor/routing/ws-api-dispatcher.js', () => ({ default: vi.fn() }))
 vi.mock('../session/session-handler.js', () => ({ wsSessionHandler: vi.fn() }))
 vi.mock('./get-ip.js', () => ({ default: () => '10.4.0.1' }))
 

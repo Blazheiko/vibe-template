@@ -1,11 +1,11 @@
 import type { HttpContext } from '#vendor/types/types.js'
 import type { AdminAuditEventsQuery } from 'shared/schemas'
 import type { AdminAuditEventsResponse } from 'shared/responses'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { UserId } from '#app/domain/ids.js'
-import { badRequest } from '#app/services/shared/errors.js'
+import { mapControllerError, respond } from '#app/shared/errors/controller-error.js'
+import { UserId } from '#app/shared/domain/ids.js'
+import { badRequest } from '#app/shared/errors/errors.js'
 import { auditEventsQueryService } from './audit-events-query-service.js'
-import { guardedRoleOf } from '#app/controllers/shared/audit-actor.js'
+import { guardedRoleOf } from '#app/shared/http/audit-actor.js'
 import { roleHasPermission } from 'shared/access'
 
 // GET /admin/audit-events. The query schema has checked the shape of every filter;

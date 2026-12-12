@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { OtpHash, SessionToken, TokenHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { OtpHash, SessionToken, TokenHash } from '#app/shared/domain/secrets.js'
 import { hashPassword } from 'metautil'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
@@ -11,10 +11,10 @@ import {
     createTestRedis,
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
-import { appErrorMessage } from '../../services/shared/errors.js'
+import { appErrorMessage } from '../../shared/errors/errors.js'
 import type { SessionAuthState } from 'shared/mfa'
 import { testUserActor } from '../../../test-support/audit-actor.js'
-import type { OneTimeTokenRowId, SmsChallengeId, UserId } from '#app/domain/ids.js'
+import type { OneTimeTokenRowId, SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
@@ -72,8 +72,9 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')
-    const { RESET_PHONE_FLOW } = await import('#app/services/auth/auth-normalize.js')
-    const { passwordResetRepository } = await import('#app/repositories/index.js')
+    const { RESET_PHONE_FLOW } = await import('#app/shared/auth/auth-normalize.js')
+    const { passwordResetRepository } =
+        await import('#app/shared/auth/password-reset-repository.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { stepUpService } = await import('#app/features/mfa/step-up-service.js')
 

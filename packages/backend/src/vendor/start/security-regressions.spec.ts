@@ -2,7 +2,7 @@ import { type } from '@arktype/type'
 import type * as uWS from 'uWebSockets.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import type { HttpContext } from '#vendor/types/types.js'
 import { applyDocRoutesEnv, DOC_ROUTES_CASES } from '../../test-support/doc-routes-cases.js'
 
@@ -51,8 +51,6 @@ vi.mock('#config/cors.js', async (importOriginal) => {
     }
 })
 
-vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/routes/ws-routes.js', () => ({ default: [] }))
 vi.mock('#vendor/utils/network/get-ip.js', () => ({
     default: () => '127.0.0.1',
 }))
@@ -136,6 +134,7 @@ const loadServer = async (app: Record<string, unknown> = {}) => {
     })
     const { initServer } = await import('./server.js')
     await initServer({
+        middlewares: { http: {}, ws: {} },
         httpRoutes: routes.map((route) => ({ ...route, responseCheck: null })),
         wsRoutesByUrl: new Map(),
         sourceHttpRoutes: [],

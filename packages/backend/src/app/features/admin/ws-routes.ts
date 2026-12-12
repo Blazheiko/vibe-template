@@ -1,12 +1,12 @@
 import { AdminOnlineUsersWsResponseSchema } from 'shared/responses'
 import { adminWsContracts } from 'shared/contracts'
 
-import type { WsRouteList } from '#app/routing/contract-types.js'
-import { defineWsRoute } from '#app/routing/contract-route.js'
+import type { WsRouteList } from '#app/http/kernel.js'
+import { defineWsRoute } from '#app/http/contract-route.js'
 import AdminWsController from './admin-ws-controller.js'
 
 // The WS routes of the admin channel (docs/adr/0006-websocket-contracts.md): each names its
-// contract and its schemas here; app/routes/ws-routes.ts registers them.
+// contract and its schemas here; app/http/ws-routes.ts registers them.
 export const adminWsRoutes: WsRouteList = [
     {
         group: [

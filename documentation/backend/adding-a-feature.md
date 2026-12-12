@@ -56,7 +56,7 @@ Claude Code може пройти ці кроки сам: у репозитор�
 | 7    | `packages/backend/src/app/features/notes/note-controller.ts`        | новий       | як згенеровано                    |
 | 8    | `packages/shared/src/features/notes/contract.ts`                    | новий       | як згенеровано                    |
 | 8    | `packages/backend/src/app/features/notes/routes.ts`                 | новий       | як згенеровано, + ліміти, дозволи |
-| 8    | `packages/backend/src/app/routes/http-routes.ts`                    | правка      | як згенеровано                    |
+| 8    | `packages/backend/src/app/http/http-routes.ts`                      | правка      | як згенеровано                    |
 | 9    | `packages/backend/src/app/features/notes/note-service.spec.ts`      | новий       | правите: тести правил             |
 
 12 файлів: 8 нових, 3 правки й згенерована міграція. `pnpm gen:resource notes` пише всі дванадцять (остання колонка каже, які з них ви потім правите руками), а поруч із ними — `note-transformer.spec.ts`, `note-repository.pg.test.ts`, `index.ts` (що можуть імпортувати інші фічі) і заготовку документації `documentation/backend/notes.md` з її `en/`-двійником.
@@ -136,7 +136,7 @@ export type NoteResponse = WithCanonicalError<typeof NoteResponseSchema.infer>
 
 Додайте таблицю в кінець [packages/backend/src/database/schema.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts). Усі потрібні хелпери (`pgTable`, `bigserial`, `bigint`, `varchar`, `text`, `timestamp`, `index`) там уже імпортовано, а `users` оголошено вище у файлі.
 
-Id рядка — брендований тип ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)). Оголосіть його один раз у [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts), після інших рядків `defineRowId`: `export const NoteId = defineRowId('NoteId')` і `export type NoteId = RowIdOf<typeof NoteId>`, та додайте `NoteId` до `import type { … } from './ids.js'` у `schema.ts`. Значення дає конструктори: `NoteId.parse(raw)` для id зі шляху чи query (`null`, якщо рядок не id), `NoteId.of(raw)` для id, який записав сам застосунок; [app/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/domain/ids.ts) реекспортує їх, а `toEntityId` приймає будь-який бренд id рядка. `.$type<…>()` змінює лише тип TypeScript: міграція та сама. Тоді id нотатки й id користувача не переплутати, а зовнішній рядок стає `NoteId` лише через `NoteId.parse`. Приведення (`as NoteId`) поза `app/domain` і `database/ids.ts` — помилка ESLint (`local/no-brand-cast`), так само як приведення до контейнера бренду (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) чи до параметра типу, обмеженого ним (feat-271).
+Id рядка — брендований тип ([ADR 0007](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0007-branded-types.md)). Оголосіть його один раз у [database/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/ids.ts), після інших рядків `defineRowId`: `export const NoteId = defineRowId('NoteId')` і `export type NoteId = RowIdOf<typeof NoteId>`, та додайте `NoteId` до `import type { … } from './ids.js'` у `schema.ts`. Значення дає конструктори: `NoteId.parse(raw)` для id зі шляху чи query (`null`, якщо рядок не id), `NoteId.of(raw)` для id, який записав сам застосунок; [app/shared/domain/ids.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/ids.ts) реекспортує їх, а `toEntityId` приймає будь-який бренд id рядка. `.$type<…>()` змінює лише тип TypeScript: міграція та сама. Тоді id нотатки й id користувача не переплутати, а зовнішній рядок стає `NoteId` лише через `NoteId.parse`. Приведення (`as NoteId`) поза `app/shared/domain` і `database/ids.ts` — помилка ESLint (`local/no-brand-cast`), так само як приведення до контейнера бренду (`as NoteId[]`, `as Promise<NoteId>`, `as Record<string, NoteId>`) чи до параметра типу, обмеженого ним (feat-271).
 
 ```ts
 export const notes = pgTable(
@@ -203,7 +203,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 import { db } from '#database/db.js'
 import { notes } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /** The most rows one list returns. */
 export const NOTE_LIST_LIMIT = 100
@@ -251,7 +251,7 @@ Transformer перетворює рядок БД на публічний DTO: id
 import { toIsoDateTime } from 'shared/brand'
 import type { Note } from 'shared/features/notes/schemas'
 
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 import type { NoteRow } from './note-repository.js'
 
 // The wire form of a row. Every field the client gets is named here: a new column of the table
@@ -279,15 +279,15 @@ Transformer імпортує лише тип рядка з repository (`import t
 
 ## Крок 6. Service
 
-Сервіс містить бізнес-логіку. Очікувані результати (не знайдено, конфлікт, ліміт) він повертає як `AppResult<T>` (`Result` з `better-result`, див. [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts)). Виклики repository не обгортаються: збій БД кидається, і транспорт відповідає 500 з логом і подією в Sentry ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
+Сервіс містить бізнес-логіку. Очікувані результати (не знайдено, конфлікт, ліміт) він повертає як `AppResult<T>` (`Result` з `better-result`, див. [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts)). Виклики repository не обгортаються: збій БД кидається, і транспорт відповідає 500 з логом і подією в Sentry ([ADR 0004](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0004-result-for-expected-outcomes.md)).
 
 ```ts
 // packages/backend/src/app/features/notes/note-service.ts
 import { Result } from 'better-result'
 import type { CreateNoteInput, Note } from 'shared/features/notes/schemas'
 
-import type { UserId } from '#app/domain/ids.js'
-import type { AppResult } from '#app/services/shared/errors.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
 import { noteRepository } from './note-repository.js'
 import { noteTransformer } from './note-transformer.js'
 
@@ -323,10 +323,10 @@ export const noteService = {
 import type { CreateNoteInput, GetNotesResponse, NoteResponse } from 'shared/features/notes/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import type { SuccessValue } from '#app/routing/contract-route.js'
-import type { UserId } from '#app/domain/ids.js'
-import type { AppResult } from '#app/services/shared/errors.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import type { SuccessValue } from '#app/http/contract-route.js'
+import type { UserId } from '#app/shared/domain/ids.js'
+import type { AppResult } from '#app/shared/errors/errors.js'
 import { noteService } from './note-service.js'
 
 // The notes of the signed-in user. The handlers belong to an authenticated group: each
@@ -349,7 +349,7 @@ Handlers — стрілкові властивості: маршрут пере�
 
 ## Крок 8. Контракт і маршрути
 
-Кожен HTTP-маршрут застосунку оголошено через контракт, зі схемами поруч ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Маршрутизація](/backend/routing#http-маршрути-defineroute)). Хелпер маршруту без контракту (`defineRawRoute`) у коді застосунку забороняє ESLint, а маршрут без контракту, без схем поруч чи без схеми відповіді не пройде тест [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-contracts.spec.ts). Для нотаток потрібні три частини: контракт у `shared/src/features/notes/`, `routes.ts` фічі й один рядок у таблиці маршрутів.
+Кожен HTTP-маршрут застосунку оголошено через контракт, зі схемами поруч ([ADR 0005](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md), [Маршрутизація](/backend/routing#http-маршрути-defineroute)). Хелпер маршруту без контракту (`defineRawRoute`) у коді застосунку забороняє ESLint, а маршрут без контракту, без схем поруч чи без схеми відповіді не пройде тест [`route-contracts.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-contracts.spec.ts). Для нотаток потрібні три частини: контракт у `shared/src/features/notes/`, `routes.ts` фічі й один рядок у таблиці маршрутів.
 
 **Контракт.** Він описує метод, повний шлях під API-префіксом і типи тіла, query й відповіді. Його імпортує браузер, тож схеми імпортуються лише як типи (`import type`): під час виконання контракт — це `{ method, path }`, і ArkType у бандл фронтенду не потрапляє ([`check-bundle-graph`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/scripts/check-bundle-graph.mjs) падає на імпорті значення з `schemas.ts`).
 
@@ -386,7 +386,7 @@ import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     fromResult,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 import NoteController from './note-controller.js'
 
 // The notes of the signed-in user: each route names its contract and its schemas here
@@ -412,7 +412,7 @@ export const noteRoutes = authenticatedGroup({
 })
 ```
 
-**Таблиця маршрутів.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts) лише збирає маршрути фіч. Імпортуйте групу після інших імпортів `#app/features/…/routes.js` і додайте її останнім елементом масиву, перед `] satisfies HttpRouteList`:
+**Таблиця маршрутів.** [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) лише збирає маршрути фіч. Імпортуйте групу після інших імпортів `#app/features/…/routes.js` і додайте її останнім елементом масиву, перед `] satisfies HttpRouteList`:
 
 ```ts
 import { noteRoutes } from '#app/features/notes/routes.js'
@@ -427,7 +427,7 @@ import { noteRoutes } from '#app/features/notes/routes.js'
 
 `authenticatedGroup` запускає `middlewares` групи (`session_web` + `csrf_guard`, той самий набір, що в групи `avatar`), далі `auth_guard`, і handler ніколи не викликається без користувача, що увійшов (`401`). Отже, `POST` вимагає сесії й CSRF-токена (деталі — у [Маршрутизації](/backend/routing) і [Middleware](/backend/middlewares)). Група, де є й анонімні маршрути, оголошує їх через `defineRoute`, а захищений загортає в `signedInRoute(defineAuthenticatedRoute(...))`.
 
-**Адмінському маршруту** потрібен дозвіл: додайте його в `permissions` групи (`permissions: ['kb.write']`, перевіряється як `can:kb.write` після `auth_guard`) або в `middlewares` маршруту (`['can:kb.write']`; для WS — `ws_can:<дозвіл>`), новий дозвіл — у каталог `shared/src/access`. Маршрут і його дозвіл впишіть у незалежну таблицю `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) у [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/route-permissions.spec.ts), інакше тест матриці впаде. Докладніше: [Як додати роль або дозвіл](/reference/roles-capabilities#як-додати-роль-або-дозвіл).
+**Адмінському маршруту** потрібен дозвіл: додайте його в `permissions` групи (`permissions: ['kb.write']`, перевіряється як `can:kb.write` після `auth_guard`) або в `middlewares` маршруту (`['can:kb.write']`; для WS — `ws_can:<дозвіл>`), новий дозвіл — у каталог `shared/src/access`. Маршрут і його дозвіл впишіть у незалежну таблицю `HTTP_ROUTE_PERMISSION` (WS: `WS_ROUTE_PERMISSION`) у [`route-permissions.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-permissions.spec.ts), інакше тест матриці впаде. Докладніше: [Як додати роль або дозвіл](/reference/roles-capabilities#як-додати-роль-або-дозвіл).
 
 Імена middleware типізовані: маршрут і його група приймають лише імена HTTP-ядра (`HttpMiddlewareName`), тож описка, дозвіл поза каталогом чи ім'я `ws_can:` в HTTP-маршруті не пройдуть `tsc`. Так само `queryArrays`: лише ключі query контракту ([Маршрутизація](/backend/routing#доступ-і-обмеження)).
 
@@ -457,7 +457,7 @@ export const noteApi = {
 import { Result } from 'better-result'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { NoteId } from '#app/domain/ids.js'
+import type { NoteId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 
 const repository = {
@@ -517,7 +517,7 @@ Transformer тут не мокається, тож тест перевіряє �
 ```bash
 pnpm typecheck
 pnpm --filter backend test
-npx eslint packages/backend/src/app/features/notes packages/backend/src/app/routes \
+npx eslint packages/backend/src/app/features/notes packages/backend/src/app/http \
   packages/backend/src/database packages/shared/src/features/notes
 ```
 

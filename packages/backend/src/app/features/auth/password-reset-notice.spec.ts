@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const send = vi.hoisted(() => vi.fn())
 const findByUserId = vi.hoisted(() => vi.fn())
 const logger = vi.hoisted(() => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }))
-vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: { send } }))
+vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
 // A module that links sign-in methods (app/ports), standing for oauth: its providers of the account.
 vi.mock('#app/ports/index.js', () => ({
     signInMethodSources: () => [

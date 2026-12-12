@@ -13,10 +13,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: mocks.security },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: { send: mocks.send },
 }))
-vi.mock('#app/repositories/index.js', () => ({ userRepository: { findById: mocks.findById } }))
+vi.mock('#app/shared/user/user-repository.js', () => ({
+    userRepository: { findById: mocks.findById },
+}))
 vi.mock('#vendor/utils/logger.js', () => ({ default: { warn: mocks.warn, info: vi.fn() } }))
 
 const { announceMfaChange, renderMfaNoticeEmail } = await import('./mfa-notice-service.js')

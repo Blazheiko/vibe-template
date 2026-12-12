@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { eq } from 'drizzle-orm'
@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import type { PushSubscriptionId, UserId } from '#app/domain/ids.js'
+import type { PushSubscriptionId, UserId } from '#app/shared/domain/ids.js'
 
 // The session token handler (loaded with the real route table) refuses to import
 // without a key of at least 32 characters; this one signs nothing here.
@@ -83,7 +83,7 @@ vi.mock('#vendor/utils/middlewares/ws/session-web.js', () => ({
         await next()
     },
 }))
-vi.mock('#app/middlewares/csrf-guard.js', () => ({
+vi.mock('#app/http/csrf-guard.js', () => ({
     default: async (_context: unknown, next: () => Promise<void>): Promise<void> => {
         await next()
     },
@@ -195,10 +195,11 @@ describeIf(hasPg)('push subscription ownership over HTTP on PostgreSQL', async (
             onDisconnected: () => Promise.resolve(),
         })
         const { routesHandler } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,

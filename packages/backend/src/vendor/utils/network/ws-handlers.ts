@@ -1,6 +1,6 @@
 import logger from '#vendor/utils/logger.js'
 import { abortConnection } from './ws-connection-signal.js'
-import wsApiHandler from '#vendor/utils/routing/ws-api-dispatcher.js'
+import wsApiHandler from '#vendor/routing/ws-api-dispatcher.js'
 import { generateUUID } from 'metautil'
 import type { HttpRequest, HttpResponse, us_socket_context_t } from '#vendor/start/server.js'
 
@@ -10,6 +10,7 @@ import type {
     WsResponseData,
     WsMessage,
     WsRoutes,
+    WsMiddlewareMap,
 } from '#vendor/types/types.js'
 import { wsSessionHandler } from '#vendor/utils/session/session-handler.js'
 import { touchSessionFromWs } from '#vendor/utils/session/ws-session-touch.js'
@@ -36,10 +37,10 @@ import {
     releaseWsConnection,
 } from '#vendor/utils/rate-limit/ws-connection-limit.js'
 import { clientKey } from '#vendor/utils/rate-limit/rate-limit-store.js'
-import { findWsRoute } from '#vendor/utils/routing/ws-route-lookup.js'
+import { findWsRoute } from '#vendor/routing/ws-route-lookup.js'
 import type { Validator } from '#vendor/contracts/validator.js'
 import type { SessionAuthState } from 'shared/mfa'
-import { ValidationError } from '#app/validate/errors/validation-error.js'
+import { ValidationError } from '#vendor/validation/errors/validation-error.js'
 import { MalformedBodyError } from '#vendor/utils/network/errors/malformed-body-error.js'
 import {
     classifiedErrorBody,
@@ -302,6 +303,7 @@ const onMessage = async (
     wsMessage: ArrayBuffer,
     isBinary: boolean,
     wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
 ): Promise<void> => {
     const userData = ws.getUserData()
     // The protocol is text only. A binary frame used to be dropped before the
@@ -344,7 +346,7 @@ const onMessage = async (
     }
 
     try {
-        await handleAdmittedMessage(ws, jsonMessage, userData, wsRoutesByUrl)
+        await handleAdmittedMessage(ws, jsonMessage, userData, wsRoutesByUrl, wsMiddlewares)
     } finally {
         releaseWsHandler(budget)
     }
@@ -355,6 +357,7 @@ const handleAdmittedMessage = async (
     jsonMessage: string,
     userData: UserConnection,
     wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
 ): Promise<void> => {
     let parsedMessage: unknown
     try {
@@ -410,7 +413,7 @@ const handleAdmittedMessage = async (
             // An authenticated message (not a heartbeat) counts as activity.
             void touchSessionFromWs(userData)
             // The dispatcher always answers.
-            const result = await wsApiHandler(message, ws, userData, wsRoutesByUrl)
+            const result = await wsApiHandler(message, ws, userData, wsRoutesByUrl, wsMiddlewares)
             sendJson(ws, result, userData)
         }
     } catch (err: unknown) {

@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -8,10 +8,10 @@ import {
     appErrorMessage,
     appErrorStatus,
     type AppError,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { emailVerificationService } from './email-verification-service.js'
 import { testRequest } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
 const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
@@ -49,23 +49,27 @@ const TX = vi.hoisted(() => ({ transaction: true }))
 const withTransactionMock = vi.fn(<T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX))
 
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
     emailVerificationRepository: verificationRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
     emailLinkVerificationRepository: linkRepositoryMock,
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: (work: (tx: unknown) => Promise<unknown>) => withTransactionMock(work),
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
 }))
 vi.mock('#logger', () => ({ default: loggerMock }))

@@ -17,13 +17,13 @@ import {
 } from 'shared/responses'
 import { knowledgeBaseContracts, supportContracts } from 'shared/contracts'
 
-import type { HttpRouteList } from '#app/routing/contract-types.js'
-import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
+import type { HttpRouteList } from '#app/http/kernel.js'
+import { authenticatedGroup, defineAuthenticatedRoute } from '#app/http/contract-route.js'
 import {
     KB_ARTICLE_MAX_BODY_BYTES,
     KB_SCREENSHOT_MAX_FILE_BYTES,
     multipartBodyLimit,
-} from '#app/services/shared/upload-limits.js'
+} from '#app/shared/http/upload-limits.js'
 import AdminKnowledgeBaseController from './admin-knowledge-base-controller.js'
 import SupportController from './support-controller.js'
 

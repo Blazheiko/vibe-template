@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const adapter = { isConfigured: vi.fn(() => true), streamText: vi.fn() }
 const getTextAdapterForModel = vi.fn((_model: string | null) => adapter)
-vi.mock('#app/services/ai/ai-provider.js', () => ({ getTextAdapterForModel }))
+vi.mock('#app/modules/ai/ai-provider.js', () => ({ getTextAdapterForModel }))
 const getContent = vi.fn((): string => '')
 const getModel = vi.fn((_stage: string): string | null => null)
 vi.mock('#app/features/prompts/prompt-service.js', () => ({

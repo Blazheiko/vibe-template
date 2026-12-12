@@ -1,5 +1,6 @@
-import { userOnlineRepository, userRepository } from '#app/repositories/index.js'
-import { asCursor } from '#app/domain/wire.js'
+import { userOnlineRepository } from '#app/shared/communication/user-online-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
+import { asCursor } from '#app/shared/domain/wire.js'
 import {
     toIsoDateTime,
     toIsoDateTimeOrNull,
@@ -9,7 +10,7 @@ import {
 } from 'shared/brand'
 import { MAX_PAGE_LIMIT } from 'shared/schemas'
 import logger from '#vendor/utils/logger.js'
-import { type UserOnlineId, type UserId, toEntityId } from '#app/domain/ids.js'
+import { type UserOnlineId, type UserId, toEntityId } from '#app/shared/domain/ids.js'
 
 interface AdminOnlineHistoryFilters {
     userId?: UserId

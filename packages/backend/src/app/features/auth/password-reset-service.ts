@@ -2,11 +2,9 @@ import { hashPassword } from 'metautil'
 import { ms, nowUnixMs, toIsoDateTime, type IsoDateTime } from 'shared/brand'
 import appConfig from '#config/app.js'
 import logger from '#logger'
-import {
-    smsAuthChallengeRepository,
-    passwordResetRepository,
-    userRepository,
-} from '#app/repositories/index.js'
+import { smsAuthChallengeRepository } from '#app/shared/auth/sms-auth-challenge-repository.js'
+import { passwordResetRepository } from '#app/shared/auth/password-reset-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
     addressMatches,
     claimEvent,
@@ -14,9 +12,9 @@ import {
     destroySessionsQuietly,
     invalidatePendingPhoneChallenges,
 } from './account-claim-service.js'
-import { emailService } from '#app/services/notifications/email-service.js'
-import { consumeAuthThrottle, resetAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
+import { consumeAuthThrottle, resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import {
     findSmsChallenge,
     confirmChallenge,
@@ -27,35 +25,35 @@ import {
     splitSessionChallenges,
     verifySmsCode,
 } from './sms-challenge-service.js'
-import { type ProofHolderAuditActor } from '#app/services/audit/audit-actor.js'
-import { auditService } from '#app/services/audit/audit-service.js'
-import { withTransactionResult } from '#app/services/shared/transaction-result.js'
+import { type ProofHolderAuditActor } from '#app/shared/audit/audit-actor.js'
+import { auditService } from '#app/shared/audit/audit-service.js'
+import { withTransactionResult } from '#app/shared/db/transaction-result.js'
 import {
     findUsableToken,
     issueTokenLocked,
     runTokenTransaction,
-} from '#app/services/auth/one-time-token.js'
+} from '#app/shared/auth/one-time-token.js'
 import {
     mailAddresseeName,
     renderBrandedEmail,
     type RenderedEmail,
-} from '#app/services/notifications/email-templates.js'
+} from '#app/shared/notifications/email-templates.js'
 import {
     isChallengeExpired,
     normalizeEmail,
     normalizePhone,
     RESET_PHONE_FLOW,
-} from '#app/services/auth/auth-normalize.js'
+} from '#app/shared/auth/auth-normalize.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import { authConfig } from '#config/auth.js'
 import { extractChallengeUserId } from './sms-auth-challenge-metadata.js'
-import { otpHashKey } from '#app/services/auth/otp-verification-hash.js'
+import { otpHashKey } from '#app/shared/auth/otp-verification-hash.js'
 import {
     newSessionToken,
     rawTokenOf,
     unguessableOtpHash,
     type OtpHash,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 import { Result } from 'better-result'
 import {
     appErrorMessage,
@@ -65,12 +63,12 @@ import {
     internalMessage,
     notFound,
     rateLimited,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import { maskEmailForLogs, maskPhoneForLogs } from '#vendor/utils/helpers/mask-sensitive.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { announcePasswordReset } from './password-reset-notice-service.js'
 import { PRODUCT } from 'shared/product'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const PASSWORD_RESET_TTL_MS = ms(60 * 60 * 1000)
 export const GENERIC_RESET_MESSAGE =

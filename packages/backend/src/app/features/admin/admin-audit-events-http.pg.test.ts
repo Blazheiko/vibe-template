@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { randomUUID } from 'node:crypto'
 
 import { eq, inArray } from 'drizzle-orm'
@@ -16,7 +16,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import { isStaffRole, type Role } from 'shared/access'
 import type { AuditAction, AuditTargetType } from 'shared/audit'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-235 T6 and T6a: GET /admin/audit-events over HTTP with the real route table, session_web,
 // csrf_guard, auth_guard and admin_guard, against a real PostgreSQL and Redis: who may read the
@@ -96,7 +96,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -117,7 +117,7 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
         }
     const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { auditEventsRepository } = await import('#app/repositories/index.js')
+    const { auditEventsRepository } = await import('#app/shared/audit/audit-events-repository.js')
 
     await import('#app/start/index.js')
 
@@ -267,11 +267,12 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
         await redisAdmin.connect()
         await redisClient.connect()
         const { routesHandler, createWsRoutesByUrl } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
-        const { default: wsRoutes } = await import('#app/routes/ws-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
+        const { default: wsRoutes } = await import('#app/http/ws-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

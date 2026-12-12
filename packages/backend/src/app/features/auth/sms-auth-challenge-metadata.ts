@@ -1,6 +1,6 @@
-import { rateLimited, type AppError } from '#app/services/shared/errors.js'
+import { rateLimited, type AppError } from '#app/shared/errors/errors.js'
 import { diffMs, nowUnixMs, seconds, toSecondsCeil, unixMs } from 'shared/brand'
-import { UserId } from '#app/domain/ids.js'
+import { UserId } from '#app/shared/domain/ids.js'
 
 export function extractChallengeUserId(metadata: unknown): UserId | null {
     if (

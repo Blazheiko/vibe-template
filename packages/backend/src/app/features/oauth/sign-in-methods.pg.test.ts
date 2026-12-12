@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { OAuthAccountId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { OAuthAccountId } from '#app/shared/domain/ids.js'
 import { eq } from 'drizzle-orm'
 import { afterAll, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
@@ -10,7 +10,7 @@ import { testUserActor } from '../../../test-support/audit-actor.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-199 (security review 2026-11-12, M-2) against a real PostgreSQL: a link is removed only
 // for its own account, and two removals at once never take the last way in. The notices are not
@@ -33,7 +33,8 @@ describeIf(hasPg)('sign-in methods on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { hashPassword } = await import('metautil')
-    const { oauthAccountRepository } = await import('#app/repositories/index.js')
+    const { oauthAccountRepository } =
+        await import('#app/features/oauth/oauth-account-repository.js')
     const { signInMethodsService } = await import('#app/features/oauth/sign-in-methods-service.js')
 
     const PASSWORD = 'pg-test-password-1'

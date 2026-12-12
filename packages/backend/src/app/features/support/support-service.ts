@@ -1,4 +1,4 @@
-import { leaseForDatabaseWrites } from '#app/services/shared/redis-lease.js'
+import { leaseForDatabaseWrites } from '#vendor/utils/redis/redis-lease.js'
 import {
     ms,
     seconds,
@@ -13,15 +13,15 @@ import { supportLlmService } from './support-llm-service.js'
 import supportConfig from '#config/support.js'
 import { isAppLocaleCode } from 'shared/enums'
 import { supportQueryTranslationService } from './support-query-translation-service.js'
-import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
-import { broadcastService } from '#app/services/communication/broadcast-service.js'
+import { wsConnectionRegistry } from '#app/realtime/ws-connection-registry.js'
+import { broadcastService } from '#app/realtime/broadcast-service.js'
 import { Result } from 'better-result'
 import type { BroadcastMessage } from 'shared/schemas'
 import logger from '#logger'
-import { rateLimited, type AppResult } from '#app/services/shared/errors.js'
+import { rateLimited, type AppResult } from '#app/shared/errors/errors.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { throttlePolicies, type ThrottlePolicy } from '#config/throttle-policies.js'
-import { consumeAuthThrottle } from '#app/services/auth/auth-throttle-service.js'
+import { consumeAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import {
     aiAbortKind,
     aiConfig,
@@ -33,7 +33,7 @@ import {
 } from '#app/modules/ai/index.js'
 import { BUDGET_CALLS, estimateSupportParts, reportedTokens } from './support-budget.js'
 import { acquireSupportLock, type SupportLease } from './support-inflight-lock.js'
-import { type SupportMessageId, type UserId, toEntityId } from '#app/domain/ids.js'
+import { type SupportMessageId, type UserId, toEntityId } from '#app/shared/domain/ids.js'
 
 export interface SupportChatHistoryItem {
     id: EntityId

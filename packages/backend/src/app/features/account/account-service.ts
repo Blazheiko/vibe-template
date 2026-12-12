@@ -1,18 +1,18 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import type { Profile } from 'shared'
 import type { UpdateProfileInput } from 'shared/schemas'
 import { isAllowedTimeZone } from 'shared/utils'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import {
     userPreferencesRepository,
-    userRepository,
     type UserPreferencesPatch,
-} from '#app/repositories/index.js'
+} from '#app/shared/user/user-preferences-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { withTransaction } from '#database/transaction.js'
 import { profileTransformer } from './profile-transformer.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { userEventBus } from '#app/services/communication/user-event-bus.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
+import { userEventBus } from '#app/realtime/user-event-bus.js'
 import logger from '#vendor/utils/logger.js'
 import {
     badRequest,
@@ -20,8 +20,8 @@ import {
     rateLimited,
     sessionRevoked,
     type AppResult,
-} from '#app/services/shared/errors.js'
-import type { UserId } from '#app/domain/ids.js'
+} from '#app/shared/errors/errors.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 /**
  * Whether the session record of the request is still stored: a logout in another tab deletes it

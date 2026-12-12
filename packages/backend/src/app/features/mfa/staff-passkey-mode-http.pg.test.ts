@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { randomBytes } from 'node:crypto'
 
 import { eq } from 'drizzle-orm'
@@ -18,7 +18,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import { enrollTestTotp, type TestTotp } from '../../../test-support/test-totp.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-248 over HTTP with the real
 // route table, session_web, csrf_guard, auth_guard and can:, a real PostgreSQL and Redis, and real
@@ -110,7 +110,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -118,7 +118,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
 const mails = vi.hoisted((): { to: string; text: string }[] => [])
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: {
         send: (message: { to: string; text: string }) => {
             mails.push(message)
@@ -126,7 +126,7 @@ vi.mock('#app/services/notifications/email-service.js', () => ({
         },
     },
 }))
-vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
+vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return { ...actual, notifyNewSignIn: vi.fn() }
 })
@@ -154,11 +154,12 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { staffFactor: StaffFactorMode }
     }
-    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } =
+        await import('#app/shared/auth/webauthn-credential-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
         await import('./webauthn-ceremony-service.js')
-    const { loadMfaFactors } = await import('#app/services/auth/mfa/mfa-account.js')
+    const { loadMfaFactors } = await import('#app/shared/auth/mfa/mfa-account.js')
     const { runUserMfaReset } = await import('../../../scripts/user-mfa-reset-cli.js')
 
     await import('#app/start/index.js')
@@ -301,10 +302,11 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
         await redisAdmin.connect()
         await redisClient.connect()
         const { routesHandler } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,

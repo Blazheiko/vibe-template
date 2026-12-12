@@ -1,6 +1,6 @@
 import 'dotenv/config'
 
-import { sentryService } from '#app/services/observability/sentry-service.js'
+import { sentryService } from '#app/modules/sentry/sentry-service.js'
 
 // The entry of the `sentry` module for the `bootstrap` slot: the first import of src/index.ts,
 // so the SDK is initialised (and instruments what it instruments) before the rest of the server

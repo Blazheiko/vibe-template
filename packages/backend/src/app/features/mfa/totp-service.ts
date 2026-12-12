@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
-import { asIsoDateTime } from '#app/domain/wire.js'
+import { asIsoDateTime } from '#app/shared/domain/wire.js'
 import { type IsoDateTime, nowUnixMs, type UnixMs, addMs, toIsoDateTime, toMs } from 'shared/brand'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { nanoid } from 'nanoid'
 import { PRODUCT } from 'shared/product'
 import {
@@ -17,14 +17,14 @@ import mfaConfig from '#config/mfa.js'
 import { throttlePolicies } from '#config/throttle-policies.js'
 import {
     totpFactorRepository,
-    userRepository,
     type TotpFactorRow,
-} from '#app/repositories/index.js'
+} from '#app/shared/auth/totp-factor-repository.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import { withTransaction, type DbExecutor } from '#database/transaction.js'
-import { auditService } from '#app/services/audit/audit-service.js'
-import { withProof, withRole, type UserAuditActor } from '#app/services/audit/audit-actor.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { signInCapability } from '#app/services/auth/sign-in-capability.js'
+import { auditService } from '#app/shared/audit/audit-service.js'
+import { withProof, withRole, type UserAuditActor } from '#app/shared/audit/audit-actor.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
+import { signInCapability } from '#app/shared/auth/sign-in-capability.js'
 import {
     badRequest,
     conflict,
@@ -34,7 +34,7 @@ import {
     sessionRevoked,
     type AppError,
     type AppResult,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import {
@@ -43,8 +43,8 @@ import {
     mfaEnabledOf,
     proofAccountOf,
     type MfaAccount,
-} from '#app/services/auth/mfa/mfa-account.js'
-import { mfaSecretBox, totpSecretOwner } from '#app/services/auth/mfa/mfa-secret-box.js'
+} from '#app/shared/auth/mfa/mfa-account.js'
+import { mfaSecretBox, totpSecretOwner } from '#app/shared/auth/mfa/mfa-secret-box.js'
 import { retirePendingContactLinks } from './contact-links-service.js'
 import { announceMfaChange } from './mfa-notice-service.js'
 import { recoveryCodes } from './recovery-codes-service.js'
@@ -52,16 +52,16 @@ import {
     isAcceptedProof,
     keptProofRefusal,
     requireProof,
-} from '#app/services/auth/mfa/require-proof.js'
-import { staffFactorFor, staffFactorLossError } from '#app/services/auth/mfa/staff-policy.js'
+} from '#app/shared/auth/mfa/require-proof.js'
+import { staffFactorFor, staffFactorLossError } from '#app/shared/auth/mfa/staff-policy.js'
 import {
     base32Decode,
     base32Encode,
     generateTotpSecret,
     matchTotpStep,
     otpauthUri,
-} from '#app/services/auth/mfa/totp.js'
-import type { TotpFactorId, UserId } from '#app/domain/ids.js'
+} from '#app/shared/auth/mfa/totp.js'
+import type { TotpFactorId, UserId } from '#app/shared/domain/ids.js'
 
 // The TOTP factor of the signed-in user.
 

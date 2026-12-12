@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { Result } from 'better-result'
@@ -24,12 +24,12 @@ const silent = vi.hoisted(() => {
     return logger
 })
 // The event to the user's connections is not under test here.
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser: () => Promise.resolve() },
 }))
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/enforce-throttle.js', async () => {
+vi.mock('#app/shared/auth/enforce-throttle.js', async () => {
     const { Result: R } = await import('better-result')
     return { enforceThrottle: () => Promise.resolve(R.ok(undefined)) }
 })
@@ -39,7 +39,8 @@ describeIf(hasPg)('accountService on PostgreSQL', async () => {
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { accountService } = await import('./account-service.js')
-    const { userPreferencesRepository } = await import('#app/repositories/index.js')
+    const { userPreferencesRepository } =
+        await import('#app/shared/user/user-preferences-repository.js')
 
     const stored = () => Promise.resolve(true)
     let userId = uid(0)

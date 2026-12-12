@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { normalizeEmail } from '#app/domain/email.js'
+import { normalizeEmail } from '#app/shared/domain/email.js'
 
 import { sql } from 'drizzle-orm'
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres'
 
 import type { DbTransaction } from '#database/transaction.js'
-import { systemActor } from '#app/services/audit/audit-actor.js'
-import { auditService, type RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import { mfaSecretBox, totpSecretOwner } from '#app/services/auth/mfa/mfa-secret-box.js'
+import { systemActor } from '#app/shared/audit/audit-actor.js'
+import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import { mfaSecretBox, totpSecretOwner } from '#app/shared/auth/mfa/mfa-secret-box.js'
 import { totpFactors, users } from '../../database/schema.js'
 import type { ExistingUser, SeedStore } from './run-seed.js'
 

@@ -14,11 +14,11 @@ import type {
 } from 'shared/responses'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import type { SuccessValue } from '#app/routing/contract-route.js'
-import { NotificationId, type UserId } from '#app/domain/ids.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import type { SuccessValue } from '#app/http/contract-route.js'
+import { NotificationId, type UserId } from '#app/shared/domain/ids.js'
 import { notificationCenterService } from './notification-center-service.js'
-import { badRequest, notFound, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, notFound, type AppResult } from '#app/shared/errors/errors.js'
 
 // The notification center of the signed-in user. The handlers belong to an authenticated group:
 // each gets the user id, and answers an AppResult the route turns into the body. An id is parsed

@@ -1,13 +1,11 @@
-import {
-    emailLinkVerificationRepository,
-    emailVerificationRepository,
-    passwordResetRepository,
-    smsAuthChallengeRepository,
-} from '#app/repositories/index.js'
+import { emailLinkVerificationRepository } from '#app/shared/auth/email-link-verification-repository.js'
+import { emailVerificationRepository } from '#app/shared/auth/email-verification-repository.js'
+import { passwordResetRepository } from '#app/shared/auth/password-reset-repository.js'
+import { smsAuthChallengeRepository } from '#app/shared/auth/sms-auth-challenge-repository.js'
 import { moduleTokenRepositories } from '#app/ports/index.js'
-import type { ExpiredRowsRepository } from '#app/repositories/auth/expired-rows.js'
-import { noCheckpoint, type Checkpoint } from '#app/services/shared/checkpoint.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
+import type { ExpiredRowsRepository } from '#app/shared/auth/expired-rows-repository.js'
+import { noCheckpoint, type Checkpoint } from '#vendor/utils/db/checkpoint.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
 
 // Deletes one-time tokens and SMS challenges long past their expiry. Nothing reads
 // such a row except to answer "used" or "expired" instead of "invalid" (see

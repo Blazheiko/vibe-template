@@ -1,8 +1,8 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
-import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
+import { presentedSessionTokenOf } from '#app/shared/domain/secrets.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import { respond } from '#app/shared/errors/controller-error.js'
+import { auditActorFrom } from '#app/shared/http/audit-actor.js'
 import type { TotpConfirmInput } from 'shared/schemas'
 import type {
     MfaStatusResponse,
@@ -11,7 +11,7 @@ import type {
     TotpDisableResponse,
     TotpSetupResponse,
 } from 'shared/responses'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { totpService, type TotpRequest } from './totp-service.js'
 
 // The second factors of the signed-in account.

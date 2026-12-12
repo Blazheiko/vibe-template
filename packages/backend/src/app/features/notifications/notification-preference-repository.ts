@@ -7,7 +7,7 @@ import type {
     NotificationChannel,
     NotificationPreferenceRow,
 } from 'shared/notifications'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const t = notificationPreferences
 

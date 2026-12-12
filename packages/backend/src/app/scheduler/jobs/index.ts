@@ -1,4 +1,4 @@
-import type { Job } from '../job.js'
+import type { Job } from '#vendor/scheduler/job.js'
 import { authTokenCleanupJob } from '#app/features/auth/jobs.js'
 import { auditEventsRetentionJob } from './audit-events-retention.js'
 import { notificationsRetentionJob } from '#app/features/notifications/jobs.js'

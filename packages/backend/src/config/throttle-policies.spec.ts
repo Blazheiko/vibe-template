@@ -103,6 +103,27 @@ describe('throttlePolicies registry', () => {
         expect(validateThrottlePolicies({ a: policy({ windowMs: ms(0) }) })).toHaveLength(1)
     })
 
+    // The core reads wsUpgradeShared from its own file (config/ws-upgrade-throttle.ts); the
+    // registry holds that very object, so its checks and its startup error cover it.
+    it('holds the WS upgrade policy the core reads, not a copy', async () => {
+        const { throttlePolicies } = await load()
+        const { wsUpgradeShared } = await import('./ws-upgrade-throttle.js')
+        expect(throttlePolicies.wsUpgradeShared).toBe(wsUpgradeShared)
+    })
+
+    it('turns a WS_UPGRADE_SHARED_RATE_LIMIT_MAX that does not parse into a startup config error', async () => {
+        process.env['WS_UPGRADE_SHARED_RATE_LIMIT_MAX'] = 'abc'
+        const { throttlePolicyConfigError } = await load()
+        expect(throttlePolicyConfigError).toContain('WS_UPGRADE_SHARED_RATE_LIMIT_MAX')
+    })
+
+    it('flags a policy that takes the scope of the WS upgrade policy', async () => {
+        const { throttlePolicies, validateThrottlePolicies } = await load()
+        expect(
+            validateThrottlePolicies({ ...throttlePolicies, other: policy({ scope: 'upgrade' }) }),
+        ).toEqual(['other: duplicate scope "upgrade"'])
+    })
+
     it('turns 0 from env for an auth policy into a startup config error', async () => {
         process.env['AUTH_SMS_MAX_SENDS_PER_PHONE_PER_HOUR'] = '0'
         const { throttlePolicyConfigError } = await load()
@@ -112,13 +133,22 @@ describe('throttlePolicies registry', () => {
 
 describe('consumeAuthThrottle call sites', () => {
     it('pass a registry policy, never an inline options object', async () => {
-        const dir = path.join(import.meta.dirname, '../app/services')
+        // Every caller: the shared auth code, the features and the modules (app/services is gone
+        // since step E of docs/plan/backend-app-vendor-split.md).
+        const dir = path.join(import.meta.dirname, '../app')
         const files = (await fs.readdir(dir, { recursive: true })).filter(
             (f) => f.endsWith('.ts') && !f.endsWith('.spec.ts') && !f.endsWith('.test.ts'),
         )
+        // A scan that reads no caller would pass on anything.
+        let callers = 0
         const offenders: string[] = []
         for (const file of files) {
             const source = await fs.readFile(path.join(dir, file), 'utf8')
+            if (
+                source.includes('consumeAuthThrottle(') &&
+                !file.endsWith('auth-throttle-service.ts')
+            )
+                callers++
             if (/consumeAuthThrottle\(\s*\{/.test(source)) offenders.push(file)
             for (const m of source.matchAll(/consumeAuthThrottle\(\s*([\w.]+)/g)) {
                 const arg = m[1] ?? ''
@@ -126,6 +156,7 @@ describe('consumeAuthThrottle call sites', () => {
                     offenders.push(`${file}: ${arg}`)
             }
         }
+        expect(callers).toBeGreaterThan(0)
         expect(offenders).toEqual([])
     })
 })

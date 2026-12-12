@@ -31,7 +31,7 @@ const tester = new RuleTester({
 })
 
 // better-result comes from the ambient module of fixtures/better-result.d.ts. AppResult is the
-// alias of packages/backend (services/shared/errors.ts) and Renamed a second step of aliases: the
+// alias of packages/backend (app/shared/errors/errors.ts) and Renamed a second step of aliases: the
 // rule finds the type by the declaration of Ok / Err, not by a name. Thenable stands in for
 // Promise (written before feat-333 found the single-run cause of the CI failures; `await` takes
 // any object with `then`).

@@ -1,5 +1,5 @@
 import { createServer, connect, type Server, type Socket } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../test-support/ids.js'
 
 import { eq } from 'drizzle-orm'
@@ -38,7 +38,7 @@ describeIf(hasPg)('session-check pool on PostgreSQL', async () => {
     const { sessionCheckPool, createSessionCheckPool, SESSION_CHECK_POOL_MAX } =
         await import('#database/session-check-db.js')
     const { connectionOptions } = await import('#database/pool-options.js')
-    const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
+    const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
 
     const now = Date.now()
     let userId = uid(0)

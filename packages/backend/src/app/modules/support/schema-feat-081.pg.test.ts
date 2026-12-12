@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterAll, expect, it, vi } from 'vitest'
 

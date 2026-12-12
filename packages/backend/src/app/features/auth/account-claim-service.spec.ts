@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { normalizeEmail, type NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import { normalizeEmail, type NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 
 // The claim of an account whose address was never verified. Here: what it writes and
@@ -31,21 +31,34 @@ const mocks = vi.hoisted(() => {
 vi.mock('#app/ports/index.js', async () =>
     (await import('../../../test-support/fake-module-ports.js')).fakeModulePorts(mocks),
 )
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: mocks.userRepository,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
     emailVerificationRepository: mocks.emailVerificationRepository,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
     emailLinkVerificationRepository: mocks.emailLinkVerificationRepository,
+}))
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: mocks.passwordResetRepository,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: mocks.smsAuthChallengeRepository,
-    // A claim removes the second factors too.
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: mocks.totpFactorRepository,
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: mocks.recoveryCodeRepository,
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: mocks.webauthnCredentialRepository,
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: mocks.destroyAllSessions,
 }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections: mocks.closeUserConnections },
 }))
 vi.mock('nanoid', () => ({ nanoid: () => 'rotated-token' }))

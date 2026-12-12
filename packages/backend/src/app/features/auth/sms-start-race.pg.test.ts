@@ -14,7 +14,8 @@ describeIf(hasPg)('two SMS starts for one phone on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { smsAuthChallenges } = await import('#database/schema.js')
-    const { smsAuthChallengeRepository } = await import('#app/repositories/index.js')
+    const { smsAuthChallengeRepository } =
+        await import('#app/shared/auth/sms-auth-challenge-repository.js')
     const { findPendingChallenge, openChallenge } = await import('./sms-challenge-service.js')
 
     const phones: string[] = []

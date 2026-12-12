@@ -5,14 +5,14 @@
 // (routes.ts, jobs.ts, startup.ts, config.ts, seed.ts), never through this file.
 
 export { promptService, type PromptType } from '#app/features/prompts/index.js'
-export { getTextAdapterForModel } from '#app/services/ai/ai-provider.js'
-export { aiAbortKind } from '#app/services/ai/ai-request-signal.js'
-export { openaiEmbeddingAdapter } from '#app/services/ai/adapters/openai-embedding-adapter.js'
-export type { TextUsageCompleteHandler, TokenUsage } from '#app/services/ai/types.js'
-export { llmUsageService } from '#app/services/ai/usage/llm-usage-service.js'
+export { getTextAdapterForModel } from '#app/modules/ai/ai-provider.js'
+export { aiAbortKind } from '#app/modules/ai/ai-request-signal.js'
+export { openaiEmbeddingAdapter } from '#app/modules/ai/adapters/openai-embedding-adapter.js'
+export type { TextUsageCompleteHandler, TokenUsage } from '#app/modules/ai/types.js'
+export { llmUsageService } from '#app/modules/ai/usage/llm-usage-service.js'
 export {
     reserveDailyTokens,
     type TokenReservation,
-} from '#app/services/ai/usage/llm-budget-service.js'
-export { reportedTokens, tokensOfText } from '#app/services/ai/usage/token-estimate.js'
+} from '#app/modules/ai/usage/llm-budget-service.js'
+export { reportedTokens, tokensOfText } from '#app/modules/ai/usage/token-estimate.js'
 export { default as aiConfig } from '#config/ai.js'

@@ -28,13 +28,13 @@ import {
 import { authContracts, mfaContracts, passkeyContracts } from 'shared/contracts'
 
 import type { RouteItem, groupRouteItem } from '#vendor/types/types.js'
-import type { HttpMiddlewareName } from '#app/middlewares/kernel.js'
+import type { HttpMiddlewareName } from '#app/http/kernel.js'
 import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     defineRoute,
     signedInRoute,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 import MfaController from './mfa-controller.js'
 import MfaSignInController from './mfa-sign-in-controller.js'
 import PasskeyController from './passkey-controller.js'

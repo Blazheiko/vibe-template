@@ -1,13 +1,13 @@
 import { createServer } from 'node:net'
 import { seconds, nowUnixMs } from 'shared/brand'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import {
     type MfaTicketId,
     type NormalizedRecoveryCode,
     type RawRecoveryCode,
     type SessionToken,
     sessionIdOf,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 
 import { and, eq, isNull } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -15,7 +15,7 @@ import type * as SessionIndex from '#vendor/utils/session/session-index.js'
 import type * as SessionStorage from '#vendor/utils/session/redis-session-storage.js'
 import type * as Transaction from '#database/transaction.js'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type * as WsTokenService from '#app/services/auth/generate-ws-token-service.js'
+import type * as WsTokenService from '#app/shared/auth/generate-ws-token-service.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
@@ -26,7 +26,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-245 over HTTP: a real uWebSockets.js server
 // with the real routes and session layer, a real PostgreSQL and Redis. The password sign-in of an
@@ -122,7 +122,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -131,7 +131,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 const newSignIn = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
+vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return { ...actual, notifyNewSignIn: newSignIn }
 })
@@ -173,7 +173,7 @@ const inject = vi.hoisted((): Injected => ({
     activateBug: false,
     wsToken: false,
 }))
-vi.mock('#app/services/auth/generate-ws-token-service.js', async (importActual) => {
+vi.mock('#app/shared/auth/generate-ws-token-service.js', async (importActual) => {
     const actual = await importActual<typeof WsTokenService>()
     const { RedisUnavailableError } =
         await import('#vendor/utils/network/errors/redis-unavailable-error.js')
@@ -301,14 +301,14 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     const { mfaBindCookieName, mfaTicketCookieName } =
         await import('#vendor/utils/session/request-session.js')
     const { getSession } = await import('#vendor/utils/session/redis-session-storage.js')
-    const { totpFactorRepository, userRepository } = await import('#app/repositories/index.js')
+    const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { RedisUnavailableError } =
         await import('#vendor/utils/network/errors/redis-unavailable-error.js')
     const { recoveryCodes } = await import('./recovery-codes-service.js')
-    const { mfaSecretBox, totpSecretOwner } =
-        await import('#app/services/auth/mfa/mfa-secret-box.js')
-    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')
+    const { mfaSecretBox, totpSecretOwner } = await import('#app/shared/auth/mfa/mfa-secret-box.js')
+    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/shared/auth/mfa/totp.js')
     const { mfaTicketStore } = await import('./mfa-ticket.js')
     const { default: mfaConfig } = await import('#config/mfa.js')
     /** Past the reservation TTL: the capture finds the reservation lapsed. */
@@ -445,10 +445,11 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
         await admin.connect()
         await redisClient.connect()
         const { routesHandler } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,
@@ -718,7 +719,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
             .where(and(eq(mfaRecoveryCodes.userId, user.row.id), isNull(mfaRecoveryCodes.usedAt)))
         const lastCode = last ?? ('' as RawRecoveryCode)
         await withTransaction(async (tx) => {
-            const { recoveryCodeRepository } = await import('#app/repositories/index.js')
+            const { recoveryCodeRepository } =
+                await import('#app/shared/auth/recovery-code-repository.js')
             const { normalizeRecoveryCode, hashRecoveryCode } =
                 await import('./recovery-codes-service.js')
             await recoveryCodeRepository.replaceBatch(
@@ -1016,7 +1018,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     it('recovery: single TOTP lost, last code, replace, new codes, finish, sign in again', async () => {
         const user = await mfaUser('mfa-recovery-path')
         const last = user.codes[9] ?? ('' as RawRecoveryCode)
-        const { recoveryCodeRepository } = await import('#app/repositories/index.js')
+        const { recoveryCodeRepository } =
+            await import('#app/shared/auth/recovery-code-repository.js')
         const { normalizeRecoveryCode, hashRecoveryCode } =
             await import('./recovery-codes-service.js')
         await withTransaction((tx) =>
@@ -1062,7 +1065,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
 
         const setup = browser.keep(await browser.request('POST', '/account/mfa/totp/setup', {}))
         expect(setup.status).toBe(200)
-        const { base32Decode } = await import('#app/services/auth/mfa/totp.js')
+        const { base32Decode } = await import('#app/shared/auth/mfa/totp.js')
         const newSecret = base32Decode(String(setup.body['secret']))
         const confirmed = browser.keep(
             await browser.request('POST', '/account/mfa/totp/confirm', {
@@ -1218,8 +1221,7 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
     describeIf(hasPg && hasRedis)(
         'a failed activation tail repeated by the browser itself (Р4, Р8, Р13)',
         async () => {
-            const { wsConnectionRegistry } =
-                await import('#app/websocket/ws-connection-registry.js')
+            const { wsConnectionRegistry } = await import('#app/realtime/ws-connection-registry.js')
             const { registerSessionDeletionLock } =
                 await import('#vendor/utils/session/session-deletion-lock.js')
             const { sessionDeletionLock } =
@@ -1882,7 +1884,8 @@ describeIf(hasPg && hasRedis)('second sign-in step over HTTP (feat-245 M8)', asy
 
     describeIf(hasPg && hasRedis)('a passkey as the second step (feat-246 P4)', async () => {
         const { default: webauthnConfig } = await import('#config/webauthn.js')
-        const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+        const { webauthnCredentialRepository } =
+            await import('#app/shared/auth/webauthn-credential-repository.js')
         const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
             await import('./webauthn-ceremony-service.js')
         const { randomBytes } = await import('node:crypto')

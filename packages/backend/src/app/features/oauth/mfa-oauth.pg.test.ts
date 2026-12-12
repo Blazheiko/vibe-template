@@ -1,6 +1,6 @@
 import { nowUnixMs } from 'shared/brand'
 import { and, eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
@@ -12,7 +12,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { testRequest } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-245 on a real PostgreSQL
 // and Redis, with the real session layer: an OAuth sign-in of an account with a second factor
@@ -57,14 +57,14 @@ vi.mock('#database/redis.js', async () => {
     })
     return { default: client, redisHealth, withRedis: createWithRedis(client, redisHealth) }
 })
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', async () => {
+vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return { emailService: { send: () => Promise.resolve(R.ok({ id: 'mail' })) } }
 })
@@ -112,15 +112,16 @@ describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)'
     const { createResponseData } = await import('#vendor/utils/network/response-data.js')
     const { default: executeMiddlewares } =
         await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
+    // The application's kernel, as initServer receives it in src/index.ts.
+    const { appMiddlewares } = await import('#app/http/kernel.js')
     const { mfaTicketCookieName } = await import('#vendor/utils/session/request-session.js')
     const { oauthService } = await import('./oauth-service.js')
     const { completeSecondStep } = await import('#app/features/mfa/mfa-sign-in-service.js')
-    const { totpFactorRepository } = await import('#app/repositories/index.js')
+    const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { recoveryCodes } = await import('#app/features/mfa/recovery-codes-service.js')
-    const { mfaSecretBox, totpSecretOwner } =
-        await import('#app/services/auth/mfa/mfa-secret-box.js')
-    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/services/auth/mfa/totp.js')
+    const { mfaSecretBox, totpSecretOwner } = await import('#app/shared/auth/mfa/mfa-secret-box.js')
+    const { generateTotpSecret, hotp, totpStepAt } = await import('#app/shared/auth/mfa/totp.js')
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
@@ -162,7 +163,7 @@ describeIf(hasPg && hasRedis)('OAuth sign-in with a second factor (feat-245 M8)'
             } as never,
             responseData,
         )
-        await executeMiddlewares(['session_web'], context)
+        await executeMiddlewares(['session_web'], context, appMiddlewares.http)
         const keep = (): void => {
             for (const [name, cookie] of responseData.cookies) {
                 const value = (cookie as { value: string }).value

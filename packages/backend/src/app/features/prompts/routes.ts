@@ -7,8 +7,8 @@ import {
 } from 'shared/responses'
 import { promptContracts } from 'shared/contracts'
 
-import { authenticatedGroup, defineAuthenticatedRoute } from '#app/routing/contract-route.js'
-import { PROMPT_MAX_BODY_BYTES } from '#app/services/shared/upload-limits.js'
+import { authenticatedGroup, defineAuthenticatedRoute } from '#app/http/contract-route.js'
+import { PROMPT_MAX_BODY_BYTES } from '#app/shared/http/upload-limits.js'
 import PromptController from './prompt-controller.js'
 
 // The Support AI prompts, for a user with prompts.manage: each route names its contract and its

@@ -6,7 +6,7 @@ const { captureExceptionMock, captureMessageMock } = vi.hoisted(() => ({
     captureMessageMock: vi.fn(),
 }))
 
-vi.mock('#app/services/observability/error-reporter.js', () => ({
+vi.mock('#vendor/utils/observability/error-reporter.js', () => ({
     errorReporter: {
         captureException: captureExceptionMock,
         captureMessage: captureMessageMock,

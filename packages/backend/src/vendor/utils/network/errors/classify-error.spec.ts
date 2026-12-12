@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { ParameterValidationError } from '#app/validate/checkers/parameter-checker.js'
-import { ValidationError } from '#app/validate/errors/validation-error.js'
+import { ParameterValidationError } from '#vendor/validation/checkers/parameter-checker.js'
+import { ValidationError } from '#vendor/validation/errors/validation-error.js'
 import { classifiedErrorBody, classifyError, logClassifiedError } from './classify-error.js'
 import { HttpError } from './http-error.js'
 import { MalformedBodyError } from './malformed-body-error.js'

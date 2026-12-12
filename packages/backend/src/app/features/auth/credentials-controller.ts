@@ -1,9 +1,9 @@
-import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
-import { UserId } from '#app/domain/ids.js'
+import { presentedSessionTokenOf, sessionIdOf } from '#app/shared/domain/secrets.js'
+import { UserId } from '#app/shared/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { auditActorFrom, proofHolderActor } from '#app/controllers/shared/audit-actor.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import { mapControllerError, respond } from '#app/shared/errors/controller-error.js'
+import { auditActorFrom, proofHolderActor } from '#app/shared/http/audit-actor.js'
 import { authService } from './auth-service.js'
 import { getSessionIdForPhoneBoundFlow } from './phone-bound-session.js'
 import { Result } from 'better-result'
@@ -33,7 +33,7 @@ import type {
 } from 'shared/schemas'
 import { emailVerificationService } from './email-verification-service.js'
 import { GENERIC_RESET_MESSAGE, passwordResetService } from './password-reset-service.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
 
 // The password change and reset, the email verification and the phone and email links. The
 // handlers of the signed-in routes get the user id from signedInRoute (routes.ts); the reset and

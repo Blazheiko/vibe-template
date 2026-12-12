@@ -1,13 +1,13 @@
 import { asc, eq } from 'drizzle-orm'
-import type { OtpCode, SessionToken } from '#app/domain/secrets.js'
+import type { OtpCode, SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
-import { appErrorMessage } from '#app/services/shared/errors.js'
-import type { SmsChallengeId, UserId } from '#app/domain/ids.js'
+import { appErrorMessage } from '#app/shared/errors/errors.js'
+import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-235 (Р3, T5.5) on a real PostgreSQL: linking a phone confirms its SMS code in the
 // transaction that writes the number and the `auth.phone.linked` event, under the user's row
@@ -27,7 +27,7 @@ const silent = vi.hoisted(() => {
 })
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -39,10 +39,10 @@ describeIf(hasPg)('phone link and its audit event on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { auditEvents, smsAuthChallenges, users } = await import('#database/schema.js')
-    const { userRepository } = await import('#app/repositories/index.js')
-    const { auditService } = await import('#app/services/audit/audit-service.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
+    const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
-    const { hashOtpVerificationCode } = await import('#app/services/auth/otp-verification-hash.js')
+    const { hashOtpVerificationCode } = await import('#app/shared/auth/otp-verification-hash.js')
     const { authConfig: readonlyAuthConfig } = await import('#config/auth.js')
     const authConfig = readonlyAuthConfig as {
         -readonly [K in keyof typeof readonlyAuthConfig]: (typeof readonlyAuthConfig)[K]

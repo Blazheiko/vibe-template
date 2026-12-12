@@ -1,8 +1,8 @@
 import { nowUnixMs } from 'shared/brand'
 import authTokenCleanupConfig from '#config/auth-token-cleanup.js'
 import { authTokenCleanupService, type PurgeExpiredOptions } from './auth-token-cleanup-service.js'
-import type { PurgeCounts } from '#app/services/shared/purge-counts.js'
-import { defineJob, type Job } from '#app/scheduler/job.js'
+import type { PurgeCounts } from '#vendor/utils/db/purge-counts.js'
+import { defineJob, type Job } from '#vendor/scheduler/job.js'
 
 // The scheduled jobs of the feature, registered by app/scheduler/jobs/index.ts (the only importer
 // of this file, as http-routes.ts is of routes.ts). Deletes one-time tokens and SMS challenges

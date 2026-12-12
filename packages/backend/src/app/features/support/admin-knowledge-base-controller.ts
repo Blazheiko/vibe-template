@@ -1,7 +1,7 @@
 import { Result } from 'better-result'
-import { SupportArticleId, type UserId } from '#app/domain/ids.js'
+import { SupportArticleId, type UserId } from '#app/shared/domain/ids.js'
 import type { HttpContext } from '#vendor/types/types.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { knowledgeBaseContracts } from 'shared/contracts'
 import type {
     SupportKnowledgeBaseDeleteResponse,
@@ -16,10 +16,10 @@ import type {
     SupportKnowledgeBaseCreateInput,
     SupportKnowledgeBaseUpdateInput,
 } from 'shared/schemas'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { badRequest, conflict } from '#app/services/shared/errors.js'
-import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import { mapControllerError, respond } from '#app/shared/errors/controller-error.js'
+import { badRequest, conflict } from '#app/shared/errors/errors.js'
+import { auditActorFrom } from '#app/shared/http/audit-actor.js'
 import { knowledgeBaseService } from './knowledge-base-service.js'
 import { knowledgeBaseInitService } from './knowledge-base-init-service.js'
 

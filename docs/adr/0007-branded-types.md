@@ -25,12 +25,12 @@ Id рядків БД — це `bigint` у бекенді й рядок на др
    `.$type<…>()`, тож рядки з репозиторіїв брендовані самі. `$type` додається в тій самій фічі, що й сигнатури домену:
    брендована колонка не приймає `bigint` в `eq()` і `.values()`. На дроті id лишається рядком (`EntityId`).
 4. **Конструктор для кожного бренду (Р4).** `parseUserId(raw): UserId | null`, `parseOAuthAccountId` тощо в
-   [`app/domain/ids.ts`](../../packages/backend/src/app/domain/ids.ts); публічного `parseId<B>` немає, бо він дозволяв
+   [`app/shared/domain/ids.ts`](../../packages/backend/src/app/shared/domain/ids.ts); публічного `parseId<B>` немає, бо він дозволяв
    би викликачеві обрати бренд, тобто був би тим самим приведенням. Перевірку робить `isValidEntityId` (feat-262).
    `toEntityId` перетворює id на рядок у трансформерах.
 5. **Зовнішнє значення стає брендом лише через схему або конструктор (Р10).** Приведення до бренду (`as UserId`,
    `<UserId>x`, `as unknown as UserId`) дозволене лише в модулях-конструкторах: `shared/src/brand/**`,
-   `database/ids.ts`, `app/domain/**` і тестах. Модулі `app/domain/**` не мають `#`-імпортів, бо `database/schema.ts`
+   `database/ids.ts`, `app/shared/domain/**` і тестах. Модулі `app/shared/domain/**` не мають `#`-імпортів, бо `database/schema.ts`
    імпортує їх відносно, а drizzle-kit виконує схему без аліасів.
 6. **Порядок аргументів (Р11): спершу scope (власник), потім ключ рядка, потім дані** — `findForUser(userId, id)`,
    `updateByEndpoint(userId, endpoint, data)`. Два id одного бренду (адміністратор і цільовий користувач) передаються
@@ -64,14 +64,14 @@ Id рядків БД — це `bigint` у бекенді й рядок на др
   лише коли параметр уже несе всі бренди цільового типу. Тож `(v: RawToken): v is TokenHash` чи запис, у якого
   `email: string` стає `NormalizedEmail`, — теж помилка, а звуження `(v: UserId | null): v is UserId` — ні.
 - Відповіді й broadcast-події несуть `EntityId`, `IsoDateTime`, `Cursor` і `SessionPublicId` (feat-268): бекенд
-  брендує значення через `toEntityId`, `toIsoDateTime` і конструктори `app/domain/wire.ts`, фронтенд отримує типи з
+  брендує значення через `toEntityId`, `toIsoDateTime` і конструктори `app/shared/domain/wire.ts`, фронтенд отримує типи з
   `shared/responses`, а правило `no-brand-cast` діє й у `packages/frontend`. Брендоване поле query надсилається
   рядком (`QueryWireValue` знімає бренд). На фронтенді id різних сутностей лишаються одним `EntityId`.
 
 ## Доповнення 2026-12-07 (feat-367): id рядка — одне оголошення
 
 План `docs/plan/template-simplification-plan.md`, Ф3. Нова таблиця вимагала чотирьох правок у двох файлах: тип у
-`database/ids.ts`, а в `app/domain/ids.ts` — реекспорт, `parseXId` і рядок об'єднання `RowId`. Тепер — одне місце:
+`database/ids.ts`, а в `app/shared/domain/ids.ts` — реекспорт, `parseXId` і рядок об'єднання `RowId`. Тепер — одне місце:
 
 ```ts
 // packages/backend/src/database/ids.ts
@@ -85,6 +85,6 @@ export type NoteId = RowIdOf<typeof NoteId>
   `parseId<B>` так і не з'явився, приведення — лише всередині `defineRowId` у `database/ids.ts`.
 - **`RowId` — будь-який бренд `bigint`** (`Brand<bigint, string>`), а не перелік: голий `bigint` під нього не підходить,
   а інших брендів `bigint`, крім id, немає. `toEntityId` не потребує правки для нової таблиці.
-- `app/domain/ids.ts` реекспортує `database/ids.ts` і тримає лише нетипові id (`SmsChallengeId` — рядок-nanoid) та
+- `app/shared/domain/ids.ts` реекспортує `database/ids.ts` і тримає лише нетипові id (`SmsChallengeId` — рядок-nanoid) та
   `toEntityId`.
 - `shared/brand` і `shared/brands` лишаються окремо (Р2): перший без ArkType, його імпортує фронтенд як значення.

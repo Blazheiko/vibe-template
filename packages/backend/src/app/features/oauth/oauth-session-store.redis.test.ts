@@ -53,35 +53,31 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 // users.sessionToken by user id: what logout-all rotates and the guard compares.
 const fakeUsers = vi.hoisted(() => ({ tokens: new Map<string, string>() }))
-vi.mock('#app/repositories/index.js', async (importActual) => {
-    const actual = await importActual<Record<string, unknown>>()
-    return {
-        ...actual,
-        passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
-        userRepository: {
-            findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
-            update: (id: bigint, data: { sessionToken?: string }) => {
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                return Promise.resolve({ id })
-            },
-            // logout-all rotates only while the presented token is current.
-            updateIfSessionToken: (
-                id: bigint,
-                expected: string,
-                data: { sessionToken?: string },
-            ) => {
-                if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
-                if (data.sessionToken !== undefined) {
-                    fakeUsers.tokens.set(String(id), data.sessionToken)
-                }
-                // A user row has a phone column; these users have none (feat-121 reads it).
-                return Promise.resolve({ id, phone: null })
-            },
+vi.mock('#app/shared/auth/password-reset-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    passwordResetRepository: { invalidatePendingByUserId: () => Promise.resolve(0) },
+}))
+vi.mock('#app/shared/user/user-repository.js', async (importActual) => ({
+    ...(await importActual<Record<string, unknown>>()),
+    userRepository: {
+        findSessionToken: (id: bigint) => Promise.resolve(fakeUsers.tokens.get(String(id))),
+        update: (id: bigint, data: { sessionToken?: string }) => {
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            return Promise.resolve({ id })
         },
-    }
-})
+        // logout-all rotates only while the presented token is current.
+        updateIfSessionToken: (id: bigint, expected: string, data: { sessionToken?: string }) => {
+            if (fakeUsers.tokens.get(String(id)) !== expected) return Promise.resolve(undefined)
+            if (data.sessionToken !== undefined) {
+                fakeUsers.tokens.set(String(id), data.sessionToken)
+            }
+            // A user row has a phone column; these users have none (feat-121 reads it).
+            return Promise.resolve({ id, phone: null })
+        },
+    },
+}))
 // logout-all rotates the token and retires the reset links in one transaction; there is no
 // database in this suite.
 vi.mock('#database/transaction.js', () => ({
@@ -120,10 +116,12 @@ const { createSignedToken } = await import('#vendor/utils/session/token-handler.
 const { default: sessionConfig } = await import('#config/session.js')
 const { default: executeMiddlewares } =
     await import('#vendor/utils/middlewares/core/execute-httpMiddlewares.js')
+// The application's kernel, as initServer receives it in src/index.ts.
+const { appMiddlewares } = await import('#app/http/kernel.js')
 const { default: createContext } = await import('#vendor/utils/context/http-context.js')
 const { createResponseData } = await import('#vendor/utils/network/response-data.js')
 const { registerSessionTokenChecker } = await import('#vendor/utils/session/session-token-check.js')
-const { checkSessionTokenText } = await import('#app/services/auth/session-token-check.js')
+const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
 
 registerSessionTokenChecker(checkSessionTokenText)
 
@@ -201,7 +199,9 @@ describe.skipIf(!hasRedis)('the OAuth redirect with a vanishing record (feat-111
         const { default: OAuthController } = await import('#app/features/oauth/oauth-controller.js')
         const request = createRequest('oauth')
         request.context.httpData.params = { provider: 'google' }
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(['session_web'], request.context, appMiddlewares.http),
+        ).toBe(true)
         // A logout in another tab, after this request restored the session.
         await admin.del(`session:${USER_TOKEN}:oauth`)
 
@@ -223,7 +223,9 @@ describe.skipIf(!hasRedis)('OAuth callback after a logout in another tab (feat-1
         const request = createRequest('cb')
         request.context.httpData.params = { provider: 'google' }
         request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(['session_web'], request.context, appMiddlewares.http),
+        ).toBe(true)
         // The barrier: this request has read the state; the logout lands now.
         await admin.del(`session:${USER_TOKEN}:cb`)
 
@@ -251,7 +253,9 @@ describe.skipIf(!hasRedis)('OAuth callback after a logout in another tab (feat-1
         const request = createRequest('cb-ok')
         request.context.httpData.params = { provider: 'google' }
         request.context.httpData.query = { code: 'code-1', state: 'state-1' } as never
-        expect(await executeMiddlewares(['session_web'], request.context)).toBe(true)
+        expect(
+            await executeMiddlewares(['session_web'], request.context, appMiddlewares.http),
+        ).toBe(true)
 
         await OAuthController.callback(request.context as never)
 
@@ -282,8 +286,12 @@ describe.skipIf(!hasRedis)(
             const first = callbackRequest('twice', 'A')
             const second = callbackRequest('twice', 'A')
             // Both read the session (snapshot A) before either consumes it.
-            expect(await executeMiddlewares(['session_web'], first.context)).toBe(true)
-            expect(await executeMiddlewares(['session_web'], second.context)).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], first.context, appMiddlewares.http),
+            ).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], second.context, appMiddlewares.http),
+            ).toBe(true)
 
             const payloads = await Promise.all([
                 OAuthController.callback(first.context as never),
@@ -305,7 +313,9 @@ describe.skipIf(!hasRedis)(
             const { default: OAuthController } =
                 await import('#app/features/oauth/oauth-controller.js')
             const late = callbackRequest('replaced', 'A')
-            expect(await executeMiddlewares(['session_web'], late.context)).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], late.context, appMiddlewares.http),
+            ).toBe(true)
             // A new OAuth start in another tab, after the late callback read A.
             await storage.updateSessionData(
                 'replaced',
@@ -333,7 +343,9 @@ describe.skipIf(!hasRedis)(
                 await import('#app/features/oauth/oauth-controller.js')
             // The callback of google, with the state the session holds for github.
             const wrong = callbackRequest('mixup', 'A')
-            expect(await executeMiddlewares(['session_web'], wrong.context)).toBe(true)
+            expect(
+                await executeMiddlewares(['session_web'], wrong.context, appMiddlewares.http),
+            ).toBe(true)
 
             const payload = await OAuthController.callback(wrong.context as never)
 

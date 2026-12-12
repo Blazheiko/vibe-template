@@ -250,7 +250,7 @@ Packages can also be started separately: `make dev-backend` / `make dev-frontend
 
 ## 5. Health check
 
-The `GET /ping` route is declared in [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts). HTTP routes have the prefix `API_PATH_PREFIX`, `api` by default:
+The `GET /ping` route is declared in [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts). HTTP routes have the prefix `API_PATH_PREFIX`, `api` by default:
 
 ```bash
 curl -i http://127.0.0.1:3000/api/ping

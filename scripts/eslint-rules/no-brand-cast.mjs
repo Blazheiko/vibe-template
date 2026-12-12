@@ -41,7 +41,7 @@
  * - shared/src/brand: `Brand<T, Id>`, the time and id helpers (nowUnixMs, isValidEntityId).
  * - shared/src/brands: the shared id and primitive brands with their guards and parsers
  *   (ids.ts, primitives.ts, wire.ts).
- * - backend/src/app/domain: the backend's own brands (ids, email, secrets, wire forms).
+ * - backend/src/app/shared/domain: the backend's own brands (ids, email, secrets, wire forms).
  * - backend/src/database/ids.ts: the brand of an id read back from a Drizzle column.
  * - frontend/src/utils/ws-payload-guards.ts: the WS payload guards, hand-written twins of the
  *   ArkType broadcast schemas (which brand their ids) kept out of the bundle; checked against
@@ -50,7 +50,7 @@
  */
 export const CONSTRUCTOR_MODULES = [
     /\/packages\/shared\/src\/brands?\//,
-    /\/packages\/backend\/src\/app\/domain\//,
+    /\/packages\/backend\/src\/app\/shared\/domain\//,
     /\/packages\/backend\/src\/database\/ids\.ts$/,
     /\/packages\/frontend\/src\/utils\/ws-payload-guards\.ts$/,
 ]
@@ -93,9 +93,9 @@ const rule = {
         },
         messages: {
             brandCast:
-                "Cast to the branded type '{{type}}': brand a value through its constructor (app/domain, shared/brand) or a schema, not with a cast (ADR 0007).",
+                "Cast to the branded type '{{type}}': brand a value through its constructor (app/shared/domain, shared/brand) or a schema, not with a cast (ADR 0007).",
             brandPredicate:
-                "Type predicate to the branded type '{{type}}' outside a constructor module: a guard brands a value like a cast does; put it next to the brand (shared/brand, shared/brands, app/domain) or narrow with one of those guards (ADR 0007).",
+                "Type predicate to the branded type '{{type}}' outside a constructor module: a guard brands a value like a cast does; put it next to the brand (shared/brand, shared/brands, app/shared/domain) or narrow with one of those guards (ADR 0007).",
             unknownDoubleCast:
                 "'as unknown as {{type}}' turns off the type check of the cast: rewrite it, or keep it with a reason (// eslint-disable-next-line local/no-brand-cast -- <reason>).",
             missingReason:

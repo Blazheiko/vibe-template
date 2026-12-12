@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
-import { presentedSessionTokenOf, sessionIdOf } from '#app/domain/secrets.js'
-import type { UserId } from '#app/domain/ids.js'
+import { presentedSessionTokenOf, sessionIdOf } from '#app/shared/domain/secrets.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import type { accountContracts } from 'shared/contracts'
 import type { ListSessionsQuery } from 'shared/schemas'
 import type {
@@ -11,12 +11,12 @@ import type {
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { isSessionPublicId } from '#vendor/utils/session/session-public-id.js'
-import type { ParamsOf } from '#app/routing/contract-types.js'
-import { mapControllerError, respond } from '#app/controllers/shared/controller-error.js'
-import { auditActorFrom } from '#app/controllers/shared/audit-actor.js'
+import type { ParamsOf } from '#vendor/routing/contract-types.js'
+import { mapControllerError, respond } from '#app/shared/errors/controller-error.js'
+import { auditActorFrom } from '#app/shared/http/audit-actor.js'
 import { authService } from '#app/features/auth/index.js'
-import { wsSessionRevocation } from '#app/services/auth/ws-session-revocation.js'
-import { notFound, sessionRevoked, unauthorized } from '#app/services/shared/errors.js'
+import { wsSessionRevocation } from '#app/shared/auth/ws-session-revocation.js'
+import { notFound, sessionRevoked, unauthorized } from '#app/shared/errors/errors.js'
 import { sessionListService } from './session-list-service.js'
 
 type Ac = typeof accountContracts

@@ -658,13 +658,13 @@ source files:
 - Frontend routes and views: `packages/frontend/src/router/index.ts`,
   `packages/frontend/src/views`, `packages/frontend/src/components`,
   `packages/frontend/src/stores`, `packages/frontend/src/utils`.
-- Backend HTTP routes: `packages/backend/src/app/routes/http-routes.ts`.
-- Backend WebSocket routes: `packages/backend/src/app/routes/ws-routes.ts`.
+- Backend HTTP routes: `packages/backend/src/app/http/http-routes.ts`.
+- Backend WebSocket routes: `packages/backend/src/app/http/ws-routes.ts`.
 - Backend services: `packages/backend/src/app/services`.
 - Database schema: `packages/backend/src/database/schema.ts`.
 - Shared contracts: `packages/shared/src`.
 - API playground: github.com/Blazheiko/api-playground (route map:
-  `packages/backend/src/vendor/utils/routing/serialize-routes.ts`).
+  `packages/backend/src/vendor/routing/serialize-routes.ts`).
 - Deployment and operations: `Dockerfile`,
   `packages/backend/.env.example`, package-level `package.json` files.
 

@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto'
 import { PENDING_SMS_CODE_HASH_PLACEHOLDER } from './sms-auth-challenge-constants.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 const userRepositoryMock = {
     findByEmail: vi.fn(),
@@ -43,7 +43,7 @@ const emailServiceMock = {
 
 const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complete: true }))
 const hashPasswordMock = vi.fn()
-// Hoisted: the schema imports nanoid through app/domain/secrets.ts when the mocks load.
+// Hoisted: the schema imports nanoid through app/shared/domain/secrets.ts when the mocks load.
 const nanoidMock = vi.hoisted(() => vi.fn(() => 'new-session-token'))
 const consumeAuthThrottleMock = vi.fn()
 const resetAuthThrottleMock = vi.fn()
@@ -69,7 +69,7 @@ const claimRepositoryMocks = vi.hoisted(() => ({
 // What the reset says about the sign-in methods still linked (own spec).
 const announcePasswordResetMock = vi.hoisted(() => vi.fn(() => Promise.resolve(['github'])))
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
@@ -90,17 +90,32 @@ vi.mock('#app/ports/index.js', async () =>
         claimRepositoryMocks,
     ),
 )
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: passwordResetRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
-    ...claimRepositoryMocks,
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
+    emailVerificationRepository: claimRepositoryMocks.emailVerificationRepository,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
+    emailLinkVerificationRepository: claimRepositoryMocks.emailLinkVerificationRepository,
+}))
+vi.mock('#app/features/oauth/oauth-link-verification-repository.js', () => ({
+    oauthLinkVerificationRepository: claimRepositoryMocks.oauthLinkVerificationRepository,
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
+    oauthAccountRepository: claimRepositoryMocks.oauthAccountRepository,
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work(TX),
 }))
 
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: emailServiceMock,
 }))
 
@@ -108,12 +123,12 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))
 
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: resetAuthThrottleMock,
 }))
 
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: {
         issueVerificationCode: issueVerificationCodeMock,
     },

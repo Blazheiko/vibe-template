@@ -49,8 +49,6 @@ vi.mock('#config/cors.js', async (importOriginal) => {
     }
 })
 
-vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/routes/ws-routes.js', () => ({ default: [] }))
 vi.mock('#vendor/utils/network/get-ip.js', () => ({
     default: () => '127.0.0.1',
 }))
@@ -170,6 +168,7 @@ const loadServer = async (mode: Mode) => {
     }))
     const { initServer } = await import('./server.js')
     await initServer({
+        middlewares: { http: {}, ws: {} },
         httpRoutes: routes.map((route) => ({ ...route, responseCheck: null })),
         wsRoutesByUrl: new Map(),
         sourceHttpRoutes: [],

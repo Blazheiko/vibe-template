@@ -2,8 +2,8 @@ import { Result } from 'better-result'
 import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 
@@ -33,7 +33,7 @@ describeIf(hasPg)('push subscriptions and the claim of an account', async () => 
     const { users } = await import('#database/schema.js')
     const { pushSubscriptions } = await import('#database/modules/push.js')
     const { withTransaction } = await import('#database/transaction.js')
-    const { userRepository } = await import('#app/repositories/index.js')
+    const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { claimLocked } = await import('#app/features/auth/index.js')
     const { pushSubscriptionService } = await import('./push-subscription-service.js')
 

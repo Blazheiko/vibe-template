@@ -1,20 +1,20 @@
 import { Result } from 'better-result'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 import type { AuthenticationResponse } from 'shared/schemas'
 
 import { throttlePolicies } from '#config/throttle-policies.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
 import {
-    userRepository,
     webauthnCredentialRepository,
     type WebAuthnCredentialRow,
-} from '#app/repositories/index.js'
+} from '#app/shared/auth/webauthn-credential-repository.js'
 import { withTransaction } from '#database/transaction.js'
-import { auditService } from '#app/services/audit/audit-service.js'
-import { proofHolderOf, type AuditRequest } from '#app/services/audit/audit-actor.js'
-import { authSuccessPayload, type AuthSuccessPayload } from '#app/services/auth/auth-success.js'
-import { enforceThrottle } from '#app/services/auth/enforce-throttle.js'
-import { notifyNewSignIn } from '#app/services/auth/new-sign-in-notice.js'
-import { internalMessage, unauthorized, type AppResult } from '#app/services/shared/errors.js'
+import { auditService } from '#app/shared/audit/audit-service.js'
+import { proofHolderOf, type AuditRequest } from '#app/shared/audit/audit-actor.js'
+import { authSuccessPayload, type AuthSuccessPayload } from '#app/shared/auth/auth-success.js'
+import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
+import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'
+import { internalMessage, unauthorized, type AppResult } from '#app/shared/errors/errors.js'
 import type { Auth, Session } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { passkeyLoginChallenges } from './passkey-login-challenges.js'

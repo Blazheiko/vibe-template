@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -20,18 +20,20 @@ const userPreferencesRepositoryMock = {
 const withTransactionMock = vi.fn((work: (tx: unknown) => Promise<unknown>) => work(TX))
 const enforceThrottleMock = vi.fn()
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/user/user-preferences-repository.js', () => ({
     userPreferencesRepository: userPreferencesRepositoryMock,
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: withTransactionMock,
 }))
-vi.mock('#app/services/auth/enforce-throttle.js', () => ({
+vi.mock('#app/shared/auth/enforce-throttle.js', () => ({
     enforceThrottle: enforceThrottleMock,
 }))
 const publishToUserMock = vi.fn((..._args: unknown[]) => Promise.resolve())
-vi.mock('#app/services/communication/user-event-bus.js', () => ({
+vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser: publishToUserMock },
 }))
 

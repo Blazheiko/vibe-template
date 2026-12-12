@@ -1,5 +1,9 @@
-import { llmUsageRepository } from '#app/repositories/index.js'
-import type { LlmTextUsageRow, TextFilter, TextStatRow } from '#app/repositories/index.js'
+import { llmUsageRepository } from '#app/modules/ai/usage/llm-usage-repository.js'
+import type {
+    LlmTextUsageRow,
+    TextFilter,
+    TextStatRow,
+} from '#app/modules/ai/usage/llm-usage-repository.js'
 
 export type { TextFilter }
 

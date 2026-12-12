@@ -1,6 +1,6 @@
-import { normalizeEmail } from '#app/services/auth/auth-normalize.js'
-import type { RecordedAuditEvent } from '#app/services/audit/audit-service.js'
-import { base32Decode } from '#app/services/auth/mfa/totp.js'
+import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
+import type { RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
+import { base32Decode } from '#app/shared/auth/mfa/totp.js'
 import type { Role } from 'shared/access'
 import type { ModuleSeedLine } from './module-seed.js'
 

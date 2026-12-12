@@ -1,6 +1,6 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { TokenHash } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { TokenHash } from '#app/shared/domain/secrets.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -15,7 +15,7 @@ import {
     sleep,
 } from '../../../test-support/redis-test-client.js'
 import { WsTestClient } from '../../../test-support/ws-test-client.js'
-import type { OneTimeTokenRowId, UserId } from '#app/domain/ids.js'
+import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-233 T4: GET /account/sessions, DELETE /account/sessions/:id and POST
 // /account/sessions/revoke-others over HTTP and WebSocket: a real uWebSockets.js server with the
@@ -94,7 +94,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -102,7 +102,7 @@ const security = vi.hoisted(() => vi.fn())
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: { send: vi.fn(() => Promise.resolve({ status: 'ok', value: undefined })) },
 }))
 
@@ -126,8 +126,7 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
     await import('#app/start/index.js')
     // What index.ts wires at startup: a sign-in or a logout announces the list change.
     const { onSessionListChanged } = await import('#vendor/utils/session/session-list-events.js')
-    const { announceSessionListChanged } =
-        await import('#app/services/communication/session-list-announcer.js')
+    const { announceSessionListChanged } = await import('#app/realtime/session-list-announcer.js')
     onSessionListChanged(announceSessionListChanged)
 
     const admin = createTestRedis(PREFIX)
@@ -302,11 +301,12 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
         await admin.connect()
         await redisClient.connect()
         const { routesHandler, createWsRoutesByUrl } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
-        const { default: wsRoutes } = await import('#app/routes/ws-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
+        const { default: wsRoutes } = await import('#app/http/ws-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: createWsRoutesByUrl(routesHandler(wsRoutes)),
             sourceHttpRoutes: httpRoutes,

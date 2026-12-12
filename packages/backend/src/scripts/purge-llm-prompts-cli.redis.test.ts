@@ -33,8 +33,8 @@ const { default: client, redisHealth } = (await import('#database/redis.js')) as
     default: Redis
     redisHealth: { stop(): void }
 }
-const { jobLeaseKey, withJobLease } = await import('#app/scheduler/job-lease.js')
-const { stateKey } = await import('#app/scheduler/scheduler-state.js')
+const { jobLeaseKey, withJobLease } = await import('#vendor/scheduler/job-lease.js')
+const { stateKey } = await import('#vendor/scheduler/scheduler-state.js')
 const { EXIT_BUSY, EXIT_INTERRUPTED, runPromptPurge } = await import('./purge-llm-prompts-cli.js')
 
 const admin = createTestRedis(PREFIX)

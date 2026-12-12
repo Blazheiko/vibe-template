@@ -3,7 +3,7 @@ import type {
     PushSubscriptionWithLogs,
 } from './push-subscription-repository.js'
 import { toIsoDateTime, toIsoDateTimeOrNull, type EntityId, type IsoDateTime } from 'shared/brand'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 import {
     pushNotificationLogTransformer,
     type SerializedPushLogSummary,

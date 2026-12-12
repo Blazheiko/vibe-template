@@ -4,7 +4,7 @@ import type { BaseType } from '@arktype/type'
 import type { Seconds, UnixMs } from 'shared/brand'
 import type { InferPayload, Validator } from '#vendor/contracts/validator.js'
 import type { BodyKind } from '#vendor/utils/network/http-request-handlers.js'
-import type { ResponseCheck } from '#vendor/utils/validation/validate-response.js'
+import type { ResponseCheck } from '#vendor/validation/validate-response.js'
 import type { WsMessageBudgetState } from '#vendor/utils/rate-limit/ws-message-budget.js'
 import type { WsErrorBody, WsReplyEnvelope, WsRequestEnvelope } from 'shared/ws-client'
 import type { Role } from 'shared/access'
@@ -120,6 +120,21 @@ export type Middleware<TContext = HttpContext> = (
     context: TContext,
     next: () => Promise<void>,
 ) => Promise<void>
+
+/** The HTTP middlewares a route may name, by name. */
+export type HttpMiddlewareMap = Readonly<Record<string, Middleware>>
+/** The WS middlewares a route may name, by name. */
+export type WsMiddlewareMap = Readonly<Record<string, Middleware<WsContext>>>
+
+/**
+ * The middlewares a route may name, by name, one map per transport: a middleware gets the context
+ * type it was written for. The application builds them (its kernel) and hands them to the core
+ * with its routes, through `initServer`, which passes each map to the handlers of its transport.
+ */
+export interface MiddlewareMaps {
+    readonly http: HttpMiddlewareMap
+    readonly ws: WsMiddlewareMap
+}
 
 export interface Auth {
     getUserId: () => string | null
@@ -446,7 +461,7 @@ export type TypedHandler<TContext, TOut> = {
 /**
  * Base route configuration without handler (for defineRoute and defineRawRoute). `TMiddleware`
  * is the set of middleware names: the vendor layer knows none of them (`string`), the
- * application narrows it to the names of its kernel (app/routing).
+ * application narrows it to the names of its kernel (app/http).
  */
 export interface RouteConfig<
     TValidator extends Validator<unknown> | undefined = undefined,

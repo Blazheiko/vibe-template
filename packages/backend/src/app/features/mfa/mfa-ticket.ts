@@ -23,7 +23,7 @@ import {
     type MfaCompletionId,
     type MfaReservationId,
     type MfaTicketId,
-} from '#app/domain/secrets.js'
+} from '#app/shared/domain/secrets.js'
 import type { LoginOrigin, LoginPlan } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { isSessionDevice } from '#vendor/utils/session/session-record.js'

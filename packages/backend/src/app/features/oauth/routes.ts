@@ -17,12 +17,12 @@ import {
 import { authContracts, oauthContracts as contracts } from 'shared/contracts'
 
 import type { RateLimit } from '#vendor/types/types.js'
-import type { HttpRouteList } from '#app/routing/contract-types.js'
+import type { HttpRouteList } from '#app/http/kernel.js'
 import {
     authenticatedGroup,
     defineAuthenticatedRoute,
     defineRoute,
-} from '#app/routing/contract-route.js'
+} from '#app/http/contract-route.js'
 import OAuthController from './oauth-controller.js'
 import SignInMethodsController from './sign-in-methods-controller.js'
 

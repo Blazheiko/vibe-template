@@ -1,6 +1,6 @@
 import type { NotificationItem } from 'shared/responses'
 import { toIsoDateTime, toIsoDateTimeOrNull } from 'shared/brand'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 
 import type { NotificationRow } from './notification-repository.js'
 

@@ -1,5 +1,5 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/domain/email.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -13,7 +13,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-246 over HTTP: a real uWebSockets.js server
 // with the real routes and session layer, a real PostgreSQL and Redis, and real WebAuthn answers
@@ -94,7 +94,7 @@ vi.mock('#vendor/utils/rate-limit/http-rate-limit.js', () => ({
     default: () => true,
     checkGlobalRateLimit: () => true,
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -103,7 +103,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
 const newSignIn = vi.hoisted(() => vi.fn())
-vi.mock('#app/services/auth/new-sign-in-notice.js', async (importActual) => {
+vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return { ...actual, notifyNewSignIn: newSignIn }
 })
@@ -120,7 +120,8 @@ describeIf(hasPg && hasRedis)('passwordless sign-in over HTTP (feat-246 P3)', as
     const { default: webauthnConfig } = await import('#config/webauthn.js')
     const { getSession } = await import('#vendor/utils/session/redis-session-storage.js')
     const { default: sessionConfig } = await import('#config/session.js')
-    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } =
+        await import('#app/shared/auth/webauthn-credential-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { registrationOptions, verifyWebAuthnCeremony, ceremonyBinding } =
         await import('./webauthn-ceremony-service.js')
@@ -262,10 +263,11 @@ describeIf(hasPg && hasRedis)('passwordless sign-in over HTTP (feat-246 P3)', as
         await admin.connect()
         await redisClient.connect()
         const { routesHandler } = await import('#vendor/start/router.js')
-        const { default: httpRoutes } = await import('#app/routes/http-routes.js')
+        const { default: httpRoutes } = await import('#app/http/http-routes.js')
         const server = await import('#vendor/start/server.js')
         stopServer = server.stopServer
         await server.initServer({
+            middlewares: (await import('#app/http/kernel.js')).appMiddlewares,
             httpRoutes: routesHandler(httpRoutes),
             wsRoutesByUrl: new Map(),
             sourceHttpRoutes: httpRoutes,

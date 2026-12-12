@@ -1,7 +1,7 @@
 import { type } from '@arktype/type'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { defineRawRoute } from '#app/routing/define-raw-route.js'
+import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import type { HttpContext } from '#vendor/types/types.js'
 
 // Goes through the handler registered with uWS (server.post), the real
@@ -48,8 +48,6 @@ vi.mock('uWebSockets.js', () => ({
 vi.mock('#vendor/utils/network/get-ip.js', () => ({
     default: () => '127.0.0.1',
 }))
-vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/routes/ws-routes.js', () => ({ default: [] }))
 vi.mock('#vendor/utils/network/ws-handlers.js', () => ({
     onMessage: vi.fn(),
     onOpen: vi.fn(),
@@ -193,6 +191,7 @@ describe('HTTP body limits', () => {
     beforeAll(async () => {
         const { initServer } = await import('./server.js')
         await initServer({
+            middlewares: { http: {}, ws: {} },
             httpRoutes: [
                 route('json', { validator: type({ s: 'string' }) }),
                 route('octet', { allowedContentTypes: ['octet'] }),

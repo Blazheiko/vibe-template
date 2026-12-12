@@ -1,8 +1,8 @@
 import { unixMs } from 'shared/brand'
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { OAuthAccountId } from '#app/domain/ids.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { OAuthAccountId } from '#app/shared/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionAuthState } from 'shared/mfa'
@@ -23,18 +23,26 @@ const mocks = vi.hoisted(() => ({
 }))
 
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
         logCommitted: vi.fn(),
     },
 }))
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: mocks.userRepository,
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
     oauthAccountRepository: mocks.oauthAccountRepository,
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: mocks.totpFactorRepository,
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: mocks.webauthnCredentialRepository,
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: mocks.recoveryCodeRepository,
 }))
 vi.mock('#database/transaction.js', () => ({

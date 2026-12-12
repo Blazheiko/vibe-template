@@ -14,7 +14,7 @@ The logger is [pino](https://getpino.io) 10, a single instance exported from [lo
 
 - **Level.** `LOG_LEVEL` ([`config/logging.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/logging.ts)): `fatal`, `error`, `warn`, `info` (default), `debug`, `trace` or `silent`, case-insensitive. An unknown value stops startup (`Invalid logging configuration`).
 - **Format.** If `APP_ENV` is `prod` or `production`, logs go to stdout as JSON lines (`destination({ sync: false })`). In other environments `pino-pretty` is used with colors; the package is imported dynamically and only outside production.
-- **Streams.** `multistream` has two streams: the main one (stdout) and `reportStream` at `error` level, which hands errors to the error-reporter port [`error-reporter.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/error-reporter.ts), and that to the `sentry` module (see below). Without the module errors are only logged.
+- **Streams.** `multistream` has two streams: the main one (stdout) and `reportStream` at `error` level, which hands errors to the error-reporter port [`error-reporter.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/observability/error-reporter.ts), and that to the `sentry` module (see below). Without the module errors are only logged.
 - **Serializers.** `bigint` → string; `err` and `error` use the standard pino serializer on top of a safe copy of the error (see [DB errors in logs](#db-errors-in-logs)).
 - **Redaction.** There is no pino `redact` option. Masking is done manually: the `maskEmailForLogs`, `maskPhoneForLogs` and `maskTokenForLogs` helpers in [mask-sensitive.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/mask-sensitive.ts). The rule for a new log entry is to keep out of it what the user wrote or provided and what works as a secret: the text of a support message is logged by its length only (`originalLength`), the recipients of an email are masked, a session token is logged by its first 4 characters only (`maskTokenForLogs` in `session-handler.ts` and `ws-session-auth.ts`), a failed push is logged with the `statusCode` and the error name without the `WebPushError` object (it carries the subscription's endpoint and the headers and body of the push service's answer), and the OAuth redirect is logged with the provider only, without the URL that carries the `state`.
 
@@ -64,7 +64,7 @@ For API routes the context contains `requestId`, `userId`, `route.url`, `route.m
 
 ### Service errors (`AppError`)
 
-Services return errors as a `Result` and do not throw them, so `handleError` does not see them. They are logged by the controller layer: `mapControllerError` and `mapWsControllerError` call [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/report-app-error.ts) through the request logger. Details are in [Controllers](/en/backend/controllers#error-mapping).
+Services return errors as a `Result` and do not throw them, so `handleError` does not see them. They are logged by the controller layer: `mapControllerError` and `mapWsControllerError` call [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/report-app-error.ts) through the request logger. Details are in [Controllers](/en/backend/controllers#error-mapping).
 
 | `AppError`                                          | Level       | Fields                                  | Sentry                                           |
 | --------------------------------------------------- | ----------- | --------------------------------------- | ------------------------------------------------ |
@@ -96,7 +96,7 @@ SENTRY_TRACES_SAMPLE_RATE=0
 
 ### PII and sanitization
 
-`sendDefaultPii` was removed in Sentry 11, so [sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/sentry-service.ts) explicitly turns collection off via `dataCollection`: `userInfo`, `cookies`, `httpBodies: []`, `genAI` inputs/outputs, `databaseQueryData`, `queues`, `stackFrameVariables` — all `false`.
+`sendDefaultPii` was removed in Sentry 11, so [sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.ts) explicitly turns collection off via `dataCollection`: `userInfo`, `cookies`, `httpBodies: []`, `genAI` inputs/outputs, `databaseQueryData`, `queues`, `stackFrameVariables` — all `false`.
 
 In addition, the `sanitizeEvent` event processor:
 
@@ -161,7 +161,7 @@ Every run of a scheduler job writes one pino record with the fields `job`, `slot
 
 ### Observability services
 
-[app/services/observability](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability) has the error-reporter port `errorReporter` ([error-reporter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/error-reporter.ts): `captureException`, `captureMessage`, `flush`; the reporters of the modules at the `error-reporters` slot, without one the calls do nothing) and `sentryService` ([sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/sentry-service.ts): `init`, `isEnabled`, `captureException`, `captureMessage`, `withScope`, `flush`; its reporter `sentryErrorReporter` stands in the slot). The logger, the scheduler, the response validation and the process handlers of `index.ts` call the port, not `sentryService`. Tests are in [sentry-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/sentry-service.spec.ts).
+The error-reporter port `errorReporter` is the core's ([vendor/utils/observability/error-reporter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/observability/error-reporter.ts): `captureException`, `captureMessage`, `flush`, `registerErrorReporters`). The application registers the reporters in [app/start/error-reporters.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/error-reporters.ts) (the `error-reporters` slot), which `index.ts` imports right after the early Sentry bootstrap; before that, and without a reporter, the calls do nothing and an error is only logged. The Sentry module holds `sentryService` ([sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.ts): `init`, `isEnabled`, `captureException`, `captureMessage`, `withScope`, `flush`; its reporter `sentryErrorReporter` stands in the slot). The logger, the scheduler, the response validation and the process handlers of `index.ts` call the port, not `sentryService`. Tests are in [sentry-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.spec.ts).
 
 ## Sentry (frontend)
 

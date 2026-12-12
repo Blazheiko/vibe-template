@@ -4,10 +4,13 @@ import { describe, expect, it } from 'vitest'
 
 import {
     collectImports,
+    collectTestImports,
     extractFromText,
+    extractTestFromText,
     type ImportBinding,
     type ImportEdge,
     MODULES_DIR,
+    packageRoot,
     resolveFrom,
     srcDir,
 } from './import-graph.js'
@@ -37,7 +40,7 @@ const offenders = (
 // A feature (app/features/<name>/) holds every layer of one domain in one folder; a file's
 // layer is its name: `*-repository.ts`, `*-service.ts`, `*-controller.ts`, `*-transformer.ts`,
 // `routes.ts` (HTTP) and `ws-routes.ts` (WS). The layer rules below apply to it as to
-// app/repositories, app/services and the rest.
+// app/shared and app/realtime (by the same suffixes).
 const FEATURE = /^app\/features\/([^/]+)\//
 const featureOf = (path: string): string | undefined => FEATURE.exec(path)?.[1]
 const inFeatureAs =
@@ -85,6 +88,63 @@ const FEATURE_LAYER_IMPORTS: Readonly<Record<FeatureRole, readonly FeatureRole[]
     index: ['helper', 'service'],
 }
 
+// app/shared/<domain>/ (docs/plan/backend-app-vendor-split.md, step E): the code several features
+// share, one folder per domain (subfolders included), its layers named by suffix as in a feature.
+// It has no index.ts: a feature imports the file it needs. The layer order of a feature holds
+// inside a domain.
+const SHARED = /^app\/shared\/([^/]+)\//
+const sharedDomainOf = (path: string): string | undefined => SHARED.exec(path)?.[1]
+/**
+ * Files of app/shared that act as services without the `-service.ts` suffix (they came from
+ * app/services in steps E1 and E2, where the folder named the layer). Held to the rules of a service; the
+ * list only shrinks: renaming one to `*-service.ts` removes its entry.
+ */
+const SHARED_UNSUFFIXED_SERVICES: readonly string[] = [
+    'app/shared/audit/audit-actor.ts',
+    'app/shared/auth/auth-success.ts',
+    'app/shared/auth/enforce-throttle.ts',
+    'app/shared/auth/mfa/mfa-account.ts',
+    'app/shared/auth/mfa/privileged-actor.ts',
+    'app/shared/auth/mfa/require-proof.ts',
+    'app/shared/auth/new-sign-in-notice.ts',
+    'app/shared/auth/one-time-token.ts',
+    'app/shared/auth/session-guard.ts',
+    'app/shared/auth/session-token-check.ts',
+    'app/shared/auth/sign-in-capability.ts',
+    'app/shared/auth/ws-session-revocation.ts',
+    'app/shared/db/transaction-result.ts',
+]
+/** The layer of a file by its name alone (featureRoleOf, without the feature folder). */
+const roleBySuffix = (path: string): FeatureRole => {
+    if (path.endsWith('/index.ts')) return 'index'
+    if (/\/(ws-)?routes\.ts$/.test(path)) return 'routes'
+    if (path.endsWith('/jobs.ts')) return 'jobs'
+    if (path.endsWith('-controller.ts')) return 'controller'
+    if (path.endsWith('-service.ts')) return 'service'
+    if (path.endsWith('-transformer.ts')) return 'transformer'
+    if (path.endsWith('-repository.ts')) return 'repository'
+    return 'helper'
+}
+const sharedRoleOf = (path: string): FeatureRole =>
+    SHARED_UNSUFFIXED_SERVICES.includes(path) ? 'service' : roleBySuffix(path)
+const isSharedAs =
+    (role: FeatureRole) =>
+    (path: string): boolean =>
+        sharedDomainOf(path) !== undefined && sharedRoleOf(path) === role
+/**
+ * app/realtime (step F): the WebSocket side of the application, the coordinator, the registry,
+ * presence and the admin channel, in one folder. Its `*-service.ts` files are services; the rest
+ * is transport, held to the rules of an answer layer (no repository, no database module).
+ */
+const isRealtime = (path: string): boolean => path.startsWith('app/realtime/')
+const isRealtimeTransport = (path: string): boolean =>
+    isRealtime(path) && roleBySuffix(path) !== 'service'
+/** A service outside the features: a service of app/shared, app/realtime or a module. */
+const isAppService = (path: string): boolean =>
+    isSharedAs('service')(path) ||
+    (isRealtime(path) && roleBySuffix(path) === 'service') ||
+    (/^app\/modules\/[^/]+\//.test(path) && roleBySuffix(path) === 'service')
+
 // The database helpers that repositories and services share: the transaction and the executor
 // types (transaction.ts), the reading of PostgreSQL error codes (db-errors.ts) and the database
 // clock (db-clock.ts). They live next to the client in database/, are imported by their own path
@@ -96,12 +156,37 @@ const DATABASE_HELPERS: readonly string[] = [
     'database/db-clock.ts',
 ]
 const isDatabaseHelper = (path: string): boolean => DATABASE_HELPERS.includes(path)
+/**
+ * A file of an optional module (app/modules/<name>/, subfolders included), its layer named by
+ * suffix as in a feature: `*-repository.ts` (app/modules/ai/usage/llm-usage-repository.ts), and
+ * the entries the assembly points take (`routes.ts`, `ws-routes.ts`, `jobs.ts`).
+ */
+const isModuleFile = (path: string): boolean => /^app\/modules\/[^/]+\//.test(path)
+const isModuleRepository = (path: string): boolean =>
+    isModuleFile(path) && roleBySuffix(path) === 'repository'
+/** The answer layers of a module: its route files, its jobs and any controller. */
+const isModuleAnswerLayer = (path: string): boolean =>
+    isModuleFile(path) &&
+    (/^app\/modules\/[^/]+\/(routes|ws-routes|jobs)\.ts$/.test(path) ||
+        roleBySuffix(path) === 'controller')
+/**
+ * A seed of a module: the entry of the `seed` slot (seed.ts) and the data it reads (seed-*.ts). It
+ * writes the module tables through the client the seed runner hands it, so it reads the tables.
+ */
+const isModuleSeed = (path: string): boolean =>
+    /^app\/modules\/[^/]+\/seed(-[^/]+)?\.ts$/.test(path)
+/** A file of a module whose name names no layer (an adapter, a provider, a plan), seeds aside. */
+const isModuleHelper = (path: string): boolean =>
+    isModuleFile(path) && roleBySuffix(path) === 'helper' && !isModuleSeed(path)
+/** A transformer anywhere in app/ (a feature, app/shared, app/realtime, a module): its suffix. */
+const isTransformerFile = (path: string): boolean =>
+    path.startsWith('app/') && roleBySuffix(path) === 'transformer'
 /** A repository or a database helper: what only services and repositories reach. */
 const isRepositoryFile = (path: string): boolean =>
-    path.startsWith('app/repositories/') || isFeatureRepository(path) || isDatabaseHelper(path)
-/** A module of the app/repositories barrel (feature repositories have none). */
-const isRepositoryModule = (path: string): boolean =>
-    /^app\/repositories\/.+-repository\.ts$/.test(path)
+    isFeatureRepository(path) ||
+    isSharedAs('repository')(path) ||
+    isModuleRepository(path) ||
+    isDatabaseHelper(path)
 
 // Modules (documentation/backend/architecture.md, "Модулі"; documentation/backend/modules.md): an
 // optional part of the application that the base code reaches only at its assembly points. The
@@ -154,16 +239,15 @@ const MODULE_REQUIRES: Readonly<Record<ModuleName, readonly ModuleName[]>> = Obj
 /**
  * The assembly points: the only base files that import a module. Each holds its named slots
  * (`// @module-slot <name>`) and takes from a module only that module's entry for its slot,
- * app/modules/<name>/<entry>. The repository barrel takes a module's repository module itself:
- * the barrel is the one way into the repositories (the rules above).
+ * app/modules/<name>/<entry>.
  */
 interface AssemblyPoint {
     readonly slots: readonly string[]
     readonly entry: string | ((to: string) => boolean)
 }
 const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
-    'app/routes/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
-    'app/routes/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
+    'app/http/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
+    'app/http/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
     'app/scheduler/jobs/index.ts': { slots: ['jobs'], entry: 'jobs.ts' },
     // The early import of a module's instrumentation (`bootstrap`, first), and its startup.
     'index.ts': {
@@ -172,9 +256,8 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
     },
     'app/start/validate-runtime-config.ts': { slots: ['config'], entry: 'config.ts' },
     'scripts/seed/module-seeds.ts': { slots: ['seed'], entry: 'seed.ts' },
-    'app/repositories/index.ts': { slots: ['repositories'], entry: isRepositoryModule },
     'app/ports/index.ts': { slots: ['ports'], entry: 'ports.ts' },
-    'app/services/observability/error-reporter.ts': {
+    'app/start/error-reporters.ts': {
         slots: ['error-reporters'],
         entry: 'error-reporter.ts',
     },
@@ -299,6 +382,8 @@ const runtimeCycles = (): string[][] => {
 describe('layering', () => {
     it('reads every import form and resolves aliases and relative paths to one file', () => {
         expect(files.length).toBeGreaterThan(100)
+        // The core's declaration file is in the graph: a type it took from app/ would be an edge.
+        expect(files).toContain('vendor/types/types.d.ts')
         const kinds = new Set<string>(edges.map((edge) => edge.kind))
         expect(['import', 'export', 'dynamic'].filter((kind) => !kinds.has(kind))).toEqual([])
         expect(edges.some((edge) => edge.typeOnly && edge.kind === 'import')).toBe(true)
@@ -309,29 +394,52 @@ describe('layering', () => {
                 .map((edge) => `${edge.from} -> ${edge.specifier}`),
         ).toEqual([])
         // Negative control: both spellings of one module meet.
-        expect(resolveFrom('app/scheduler/scheduler.ts', '#app/repositories/index.js')).toBe(
-            'app/repositories/index.ts',
-        )
-        expect(resolveFrom('app/scheduler/scheduler.ts', '../repositories/index.js')).toBe(
-            'app/repositories/index.ts',
-        )
+        expect(
+            resolveFrom('app/scheduler/app-scheduler.ts', '#app/shared/user/user-repository.js'),
+        ).toBe('app/shared/user/user-repository.ts')
+        expect(
+            resolveFrom('app/scheduler/app-scheduler.ts', '../shared/user/user-repository.js'),
+        ).toBe('app/shared/user/user-repository.ts')
         expect(resolveFrom('app/features/health/readiness-service.ts', '#logger')).toBe(
             'vendor/utils/logger.ts',
         )
     })
 
-    it('controllers, middlewares and websocket do not import repositories', () => {
+    it('controllers, app/http and the realtime transport do not import repositories', () => {
         expect(
             offenders(
                 (path) =>
-                    /^app\/(controllers|middlewares|websocket)\//.test(path) ||
+                    path.startsWith('app/http/') ||
+                    isRealtimeTransport(path) ||
                     isFeatureController(path) ||
                     isFeatureRoutes(path) ||
-                    isFeatureJobs(path),
+                    isFeatureJobs(path) ||
+                    isModuleAnswerLayer(path),
                 isRepositoryFile,
             ),
         ).toEqual([])
+        // A module's repository is a repository: the one moved there in step E3 is classified as one
+        // (a new repository of a module is too; the list is not pinned).
+        const known = 'app/modules/ai/usage/llm-usage-repository.ts'
+        expect(isModuleRepository(known)).toBe(true)
+        expect(MODULE_NAMES.includes('ai') ? files.includes(known) : true).toBe(true)
     })
+
+    it.runIf(HAS_SAMPLE_MODULES)(
+        "names a module's job that imports its module's repository",
+        () => {
+            const job = 'app/modules/ai/jobs.ts'
+            const { edges: found } = extractFromText(job, [
+                "import { llmUsageRepository } from './usage/llm-usage-repository.js'",
+            ])
+            expect(found.map((edge) => edge.to)).toEqual([
+                'app/modules/ai/usage/llm-usage-repository.ts',
+            ])
+            expect(offenders(isModuleAnswerLayer, isRepositoryFile, [...edges, ...found])).toEqual([
+                `${job} -> ./usage/llm-usage-repository.js`,
+            ])
+        },
+    )
 
     it('names a controller that opens a transaction', () => {
         const transaction: ImportEdge = {
@@ -346,55 +454,9 @@ describe('layering', () => {
         ])
     })
 
-    it('outside app/repositories, repositories are imported through the barrel', () => {
-        expect(
-            offenders((path) => !path.startsWith('app/repositories/'), isRepositoryModule),
-        ).toEqual([])
-    })
-
-    // By a runtime export: an `export type { … } from` line exports no value, so a
-    // module reached only that way is still imported around the barrel. The exception is a
-    // helper of the repositories themselves: token-repository.ts holds the factory the four
-    // token repositories of auth/ are built with, and the barrel gives out only its interface.
-    const BARREL_TYPE_ONLY_MODULES = ['app/repositories/auth/token-repository.ts']
-    it('every repository module is exported by the barrel', () => {
-        const exported = new Set(
-            edges
-                .filter(
-                    (edge) =>
-                        edge.from === 'app/repositories/index.ts' &&
-                        edge.kind === 'export' &&
-                        !edge.typeOnly,
-                )
-                .map((edge) => edge.to),
-        )
-        const modules = files.filter(isRepositoryModule)
-        expect(modules.length).toBeGreaterThan(0)
-        // A stale exception (moved, renamed, or now exported) would hide a new module.
-        expect(
-            BARREL_TYPE_ONLY_MODULES.filter(
-                (module) => !modules.includes(module) || exported.has(module),
-            ),
-        ).toEqual([])
-        expect(
-            modules.filter(
-                (module) => !exported.has(module) && !BARREL_TYPE_ONLY_MODULES.includes(module),
-            ),
-        ).toEqual([])
-    })
-
-    it('the database helpers are imported by their own path, never through the repositories barrel', () => {
+    it('the database helpers are where the rules look for them', () => {
         // A moved or renamed helper would leave the rules on it checking nothing.
         expect(DATABASE_HELPERS.filter((helper) => !files.includes(helper))).toEqual([])
-        expect(
-            edges
-                .filter(
-                    (edge) =>
-                        edge.from === 'app/repositories/index.ts' &&
-                        edge.to?.startsWith('database/') === true,
-                )
-                .map((edge) => `${edge.from} -> ${edge.specifier}`),
-        ).toEqual([])
     })
 
     // A service imports database/transaction.ts, which imports the client: the helpers re-export
@@ -416,7 +478,7 @@ describe('layering', () => {
 
     it('the audit-events repository only inserts, lists and purges', async () => {
         const { auditEventsRepository } =
-            await import('#app/repositories/audit/audit-events-repository.js')
+            await import('#app/shared/audit/audit-events-repository.js')
         expect(Object.keys(auditEventsRepository).sort()).toEqual([
             'countPurgeable',
             'insert',
@@ -429,9 +491,22 @@ describe('layering', () => {
         expect(offenders(isRepositoryFile, (to) => /(^|\/)logger\.ts$/.test(to))).toEqual([])
     })
 
-    // Jobs call services, as controllers do.
+    // Jobs call services, as controllers do. The engine (vendor/scheduler) imports nothing of app/
+    // at all (core boundary); the database helpers of database/ are repository files here too.
     it('the scheduler does not import repositories', () => {
-        expect(offenders((path) => path.startsWith('app/scheduler/'), isRepositoryFile)).toEqual([])
+        const isScheduler = (path: string): boolean =>
+            path.startsWith('app/scheduler/') || path.startsWith('vendor/scheduler/')
+        expect(files.filter((path) => path.startsWith('vendor/scheduler/'))).not.toEqual([])
+        expect(
+            edges
+                .filter(
+                    (edge) =>
+                        isScheduler(edge.from) &&
+                        edge.to !== undefined &&
+                        isRepositoryFile(edge.to),
+                )
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
     })
 
     it('readiness does not depend on the scheduler', () => {
@@ -441,32 +516,50 @@ describe('layering', () => {
         expect(
             offenders(
                 (path) => path === readiness,
-                (to) => to.startsWith('app/scheduler/'),
+                (to) => to.startsWith('app/scheduler/') || to.startsWith('vendor/scheduler/'),
             ),
         ).toEqual([])
     })
 
+    // The tables (database/schema.ts, the module tables of database/modules/), the relations and
+    // the client (Redis is not a row store: its keys are read through services).
+    const isDatabaseModule = (to: string): boolean =>
+        to === 'database/schema.ts' ||
+        to === 'database/relations.ts' ||
+        to === 'database/db.ts' ||
+        /^database\/modules\/[^/]+\.ts$/.test(to)
+    const isAnyService = (path: string): boolean => isAppService(path) || isFeatureService(path)
+
     it('services do not query the database directly', () => {
-        expect(
-            offenders(
-                (path) => path.startsWith('app/services/') || isFeatureService(path),
-                (to) => to === 'database/db.ts' || to === 'database/schema.ts',
-            ),
-        ).toEqual([])
+        expect(offenders(isAnyService, isDatabaseModule)).toEqual([])
     })
+
+    // The sample reads the tables of the push module: a project without it skips it.
+    it.runIf(MODULE_NAMES.includes('push'))(
+        'names a service that reads the tables of a module',
+        () => {
+            const service = 'app/features/notifications/notification-service.ts'
+            const { edges: found } = extractFromText(service, [
+                "import type { pushSubscriptions } from '#database/modules/push.js'",
+            ])
+            expect(found.map((edge) => edge.to)).toEqual(['database/modules/push.ts'])
+            expect(offenders(isAnyService, isDatabaseModule, [...edges, ...found])).toEqual([
+                `${service} -> #database/modules/push.js`,
+            ])
+        },
+    )
 
     // A database row (`typeof table.$inferSelect`) reaches an answer only through a transformer.
     // The layers that build the answer never see the database module, not even its types; a row
     // type from a repository is closed to them by the rule on repositories above. `shared` cannot
     // import the backend at all (it is not one of its dependencies).
     const isAnswerLayer = (path: string): boolean =>
-        /^app\/(controllers|routes|routing|middlewares|websocket)\//.test(path) ||
+        path.startsWith('app/http/') ||
+        isRealtimeTransport(path) ||
         isFeatureController(path) ||
         isFeatureRoutes(path) ||
-        isFeatureJobs(path)
-    // The tables and the client (Redis is not a row store: its keys are read through services).
-    const isDatabaseModule = (to: string): boolean =>
-        to === 'database/schema.ts' || to === 'database/relations.ts' || to === 'database/db.ts'
+        isFeatureJobs(path) ||
+        isModuleAnswerLayer(path)
 
     it('controllers, routes and routing do not import the database modules', () => {
         expect(offenders(isAnswerLayer, isDatabaseModule)).toEqual([])
@@ -485,29 +578,88 @@ describe('layering', () => {
         ])
     })
 
+    it.runIf(HAS_SAMPLE_MODULES)(
+        "names a module's answer layer that reads the database or a module's tables",
+        () => {
+            const job = 'app/modules/ai/jobs.ts'
+            const routes = 'app/modules/support/routes.ts'
+            const found = [
+                ...extractFromText(job, ["import { db } from '#database/db.js'"]).edges,
+                ...extractFromText(routes, [
+                    "import type { supportChatHistory } from '#database/modules/support.js'",
+                ]).edges,
+            ]
+            expect(found.map((edge) => edge.to)).toEqual([
+                'database/db.ts',
+                'database/modules/support.ts',
+            ])
+            expect(offenders(isAnswerLayer, isDatabaseModule, [...edges, ...found])).toEqual([
+                `${job} -> #database/db.js`,
+                `${routes} -> #database/modules/support.js`,
+            ])
+        },
+    )
+
     // A transformer is a pure function of a row: it reads the row type of a repository and
-    // calls nothing.
+    // calls nothing. Any service and the database modules: not even as types (as the layer order
+    // says); a repository: its row type only, never at run time.
+    const transformerOffenders = (among: readonly ImportEdge[]): string[] => [
+        ...offenders(
+            isTransformerFile,
+            (to) => isAppService(to) || isFeatureService(to) || isDatabaseModule(to),
+            among,
+        ),
+        ...among
+            .filter(
+                (edge) =>
+                    isTransformerFile(edge.from) &&
+                    edge.to !== undefined &&
+                    isRepositoryFile(edge.to) &&
+                    !edge.typeOnly,
+            )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`),
+    ]
+
     it('transformers import no service and no repository at run time', () => {
-        const isTransformer = (path: string): boolean =>
-            path.startsWith('app/transformers/') || isFeatureTransformer(path)
-        expect(
-            offenders(
-                isTransformer,
-                (to) => to.startsWith('app/services/') || isDatabaseModule(to),
-            ),
-        ).toEqual([])
-        expect(
-            edges
-                .filter(
-                    (edge) =>
-                        isTransformer(edge.from) &&
-                        edge.to !== undefined &&
-                        isRepositoryFile(edge.to) &&
-                        !edge.typeOnly,
-                )
-                .map((edge) => `${edge.from} -> ${edge.specifier}`),
-        ).toEqual([])
+        expect(files.filter(isTransformerFile)).not.toEqual([])
+        expect(transformerOffenders(edges)).toEqual([])
     })
+
+    // The samples name files of the ai module: a project without it skips them.
+    it.runIf(HAS_SAMPLE_MODULES)(
+        'names a transformer of a feature, app/shared or a module that calls a service, a repository or the tables',
+        () => {
+            const feature = 'app/features/notifications/notification-transformer.ts'
+            const shared = 'app/shared/user/user-transformer.ts'
+            const module = 'app/modules/ai/usage/llm-usage-transformer.ts'
+            const found = [
+                ...extractFromText(feature, [
+                    "import { notificationService } from './notification-service.js'",
+                    // Not even a type of a service.
+                    "import type { NotificationService } from './notification-service.js'",
+                ]).edges,
+                ...extractFromText(shared, [
+                    "import { usersRepository } from './user-repository.js'",
+                    // A row type of a repository is allowed.
+                    "import type { UserRow } from './user-repository.js'",
+                ]).edges,
+                ...extractFromText(module, [
+                    "import type { llmTextUsage } from '#database/modules/ai.js'",
+                    "import type { LlmUsageService } from './llm-usage-service.js'",
+                ]).edges,
+            ]
+            expect(found.filter((edge) => edge.to === undefined)).toEqual([])
+            expect(transformerOffenders([...edges, ...found]).sort()).toEqual(
+                [
+                    `${feature} -> ./notification-service.js`,
+                    `${feature} -> ./notification-service.js`,
+                    `${shared} -> ./user-repository.js`,
+                    `${module} -> #database/modules/ai.js`,
+                    `${module} -> ./llm-usage-service.js`,
+                ].sort(),
+            )
+        },
+    )
 
     // A feature is entered through its index.ts; the registries take its other entries,
     // http-routes.ts its routes.ts, ws-routes.ts its ws-routes.ts and the job registry its jobs.ts
@@ -515,8 +667,8 @@ describe('layering', () => {
     // place), so a service that calls a feature loads neither its HTTP nor its WS layer nor its
     // jobs.
     // Inside the feature its files import each other freely; tests are left out of the graph.
-    const FEATURE_ROUTE_TABLE = 'app/routes/http-routes.ts'
-    const FEATURE_WS_ROUTE_TABLE = 'app/routes/ws-routes.ts'
+    const FEATURE_ROUTE_TABLE = 'app/http/http-routes.ts'
+    const FEATURE_WS_ROUTE_TABLE = 'app/http/ws-routes.ts'
     const FEATURE_JOB_REGISTRY = 'app/scheduler/jobs/index.ts'
     const featureBoundaryOffenders = (among: readonly ImportEdge[]): string[] =>
         among
@@ -644,15 +796,11 @@ describe('layering', () => {
         ).toEqual([])
     })
 
-    // A feature's files are only one domain's: no controller of app/controllers. The helpers every
-    // controller shares (app/controllers/shared: respond, mapControllerError…) are not a domain.
+    // A feature's files are only one domain's: no controller of app/shared. The helpers every
+    // controller shares (app/shared/errors: mapControllerError; app/shared/http) are no controllers.
     it('feature files import no controller outside their feature', () => {
         expect(
-            offenders(
-                (path) => featureOf(path) !== undefined,
-                (to) =>
-                    to.startsWith('app/controllers/') && !to.startsWith('app/controllers/shared/'),
-            ),
+            offenders((path) => featureOf(path) !== undefined, isSharedAs('controller')),
         ).toEqual([])
     })
 
@@ -723,6 +871,114 @@ describe('layering', () => {
         expect(helperOffenders(edges)).toEqual([])
     })
 
+    const sharedLayerOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter((edge) => {
+                const domain = sharedDomainOf(edge.from)
+                if (domain === undefined || edge.to === undefined) return false
+                if (sharedDomainOf(edge.to) !== domain) return false
+                return !FEATURE_LAYER_IMPORTS[sharedRoleOf(edge.from)].includes(
+                    sharedRoleOf(edge.to),
+                )
+            })
+            .map(
+                (edge) =>
+                    `${edge.from} (${sharedRoleOf(edge.from)}) -> ${edge.specifier} (${sharedRoleOf(edge.to ?? '')})`,
+            )
+    const sharedHelperOffenders = (among: readonly ImportEdge[]): string[] =>
+        among
+            .filter(
+                (edge) =>
+                    sharedDomainOf(edge.from) !== undefined &&
+                    sharedRoleOf(edge.from) === 'helper' &&
+                    edge.to !== undefined &&
+                    (isDatabaseModule(edge.to) || isRepositoryFile(edge.to)),
+            )
+            .map((edge) => `${edge.from} -> ${edge.specifier}`)
+
+    it('inside a domain of app/shared, the layers import in one direction, and a file without a layer reaches no database', () => {
+        expect(files.some((path) => sharedDomainOf(path) !== undefined)).toBe(true)
+        expect(sharedLayerOffenders(edges)).toEqual([])
+        expect(sharedHelperOffenders(edges)).toEqual([])
+        // A stale entry (renamed, moved, or given its suffix) would hide a new file.
+        expect(
+            SHARED_UNSUFFIXED_SERVICES.filter(
+                (path) => !files.includes(path) || roleBySuffix(path) !== 'helper',
+            ),
+        ).toEqual([])
+    })
+
+    it('names a layer of app/shared that imports a layer above it, and a helper that reaches a repository', () => {
+        const upward: ImportEdge = {
+            from: 'app/shared/auth/token-repository.ts',
+            to: 'app/shared/auth/auth-throttle-service.ts',
+            specifier: './auth-throttle-service.js',
+            kind: 'import',
+            typeOnly: false,
+        }
+        const helperToRepository: ImportEdge = {
+            from: 'app/shared/auth/auth-normalize.ts',
+            to: 'app/shared/auth/token-repository.ts',
+            specifier: './token-repository.js',
+            kind: 'import',
+            typeOnly: true,
+        }
+        expect(sharedLayerOffenders([...edges, upward, helperToRepository])).toEqual([
+            'app/shared/auth/token-repository.ts (repository) -> ./auth-throttle-service.js (service)',
+            'app/shared/auth/auth-normalize.ts (helper) -> ./token-repository.js (repository)',
+        ])
+        expect(sharedHelperOffenders([...edges, helperToRepository])).toEqual([
+            'app/shared/auth/auth-normalize.ts -> ./token-repository.js',
+        ])
+    })
+
+    // A file of a module whose name names no layer is held to the rule of a feature helper: no
+    // database module, no repository. A module's seeds write its tables and are left out.
+    const moduleHelperOffenders = (among: readonly ImportEdge[]): string[] =>
+        offenders(isModuleHelper, (to) => isDatabaseModule(to) || isRepositoryFile(to), among)
+
+    it('a module file without a layer in its name reaches no database and no repository', () => {
+        expect(moduleHelperOffenders(edges)).toEqual([])
+    })
+
+    it.runIf(HAS_SAMPLE_MODULES)(
+        'names a module helper that reaches a repository or the tables, and lets a seed write them',
+        () => {
+            const helper = 'app/modules/ai/usage/usage-audit.ts'
+            const adapter = 'app/modules/ai/adapters/openai-text-adapter.ts'
+            const seed = 'app/modules/support/seed.ts'
+            const found = [
+                ...extractFromText(helper, [
+                    "import { llmUsageRepository } from './llm-usage-repository.js'",
+                ]).edges,
+                ...extractFromText(adapter, [
+                    "import type { llmTextUsage } from '#database/modules/ai.js'",
+                ]).edges,
+                ...extractFromText(seed, [
+                    "import { llmSystemPrompts } from '#database/modules/ai.js'",
+                ]).edges,
+            ]
+            expect(found.filter((edge) => edge.to === undefined)).toEqual([])
+            expect(isModuleSeed(seed)).toBe(true)
+            expect(isModuleSeed('app/modules/support/seed-prompts.ts')).toBe(true)
+            expect(moduleHelperOffenders([...edges, ...found])).toEqual([
+                `${helper} -> ./llm-usage-repository.js`,
+                `${adapter} -> #database/modules/ai.js`,
+            ])
+        },
+    )
+
+    // An optional module is reached only at an assembly point (the module boundary below); the
+    // shared code is never one.
+    it('app/shared imports no optional module', () => {
+        expect(
+            offenders(
+                (path) => sharedDomainOf(path) !== undefined,
+                (to) => to.startsWith('app/modules/'),
+            ),
+        ).toEqual([])
+    })
+
     it('names a repository of a feature named without the -repository suffix', () => {
         const store: ImportEdge = {
             from: 'app/features/notifications/notification-store.ts',
@@ -747,13 +1003,13 @@ describe('layering', () => {
     // run time, a controller no repository, through an index as directly.
     // Scope: the walk follows index.ts files only. A file outside the features that an index
     // re-exports is classified by its folder and not followed further, and a feature helper's
-    // direct imports of app/services are not restricted here (a follow-up of feat-390).
+    // direct imports of the services of app/shared are not restricted here (a follow-up of feat-390).
     const isFeatureIndex = (path: string): boolean => /^app\/features\/[^/]+\/index\.ts$/.test(path)
     // A file outside the features that an index re-exports is held to the role of its folder.
     const roleReached = (path: string): FeatureRole => {
         if (featureOf(path) !== undefined) return featureRoleOf(path)
         if (isRepositoryFile(path) || isDatabaseModule(path)) return 'repository'
-        return path.startsWith('app/services/') ? 'service' : 'helper'
+        return isAppService(path) ? 'service' : 'helper'
     }
     // A file reached through an index; type-only when any line on the way is (`export type`).
     interface Reached {
@@ -834,36 +1090,12 @@ describe('layering', () => {
     // The rules on direct imports above that a feature file can break through another
     // feature's index: no repository in the answer layers, no database client or tables in a
     // service, a pure transformer, a helper without database and repositories.
-    const directRuleOffenders = (among: readonly ImportEdge[]): string[] => {
-        const isTransformer = (path: string): boolean =>
-            path.startsWith('app/transformers/') || isFeatureTransformer(path)
-        const runtimeRepository = among.filter(
-            (edge) =>
-                isTransformer(edge.from) &&
-                edge.to !== undefined &&
-                isRepositoryFile(edge.to) &&
-                !edge.typeOnly,
-        )
-        return [
-            ...offenders(
-                isAnswerLayer,
-                (to) => isRepositoryFile(to) || isDatabaseModule(to),
-                among,
-            ),
-            ...offenders(
-                (path) => path.startsWith('app/services/') || isFeatureService(path),
-                (to) => to === 'database/db.ts' || to === 'database/schema.ts',
-                among,
-            ),
-            ...offenders(
-                isTransformer,
-                (to) => to.startsWith('app/services/') || isDatabaseModule(to),
-                among,
-            ),
-            ...runtimeRepository.map((edge) => `${edge.from} -> ${edge.specifier}`),
-            ...helperOffenders(among),
-        ]
-    }
+    const directRuleOffenders = (among: readonly ImportEdge[]): string[] => [
+        ...offenders(isAnswerLayer, (to) => isRepositoryFile(to) || isDatabaseModule(to), among),
+        ...offenders(isAnyService, isDatabaseModule, among),
+        ...transformerOffenders(among),
+        ...helperOffenders(among),
+    ]
 
     // A module's index.ts relays the names of its module (another module imports nothing else of
     // it): an import of it by a feature counts as the imports of what it relays, so an import of
@@ -930,27 +1162,49 @@ describe('layering', () => {
 
     // The public surface of a feature is its own services: an index that handed out a shared
     // repository or the database client would let a layer reach them past the rules above.
+    // A module's index.ts (isModuleIndex above), the one way into it from another module, hands
+    // out no store either.
     const indexStoreOffenders = (among: readonly ImportEdge[]): string[] =>
         among
             .filter(
                 (edge) =>
-                    isFeatureIndex(edge.from) &&
+                    (isFeatureIndex(edge.from) || isModuleIndex(edge.from)) &&
                     edge.to !== undefined &&
                     (isRepositoryFile(edge.to) || isDatabaseModule(edge.to)),
             )
             .map((edge) => `${edge.from} -> ${edge.specifier}`)
 
-    it("a feature's index.ts re-exports no repository and no database module", () => {
+    it("a feature's or a module's index.ts re-exports no repository and no database module", () => {
         expect(indexStoreOffenders(edges)).toEqual([])
     })
+
+    // The sample is the index of the ai module: a project without it skips it.
+    it.runIf(HAS_SAMPLE_MODULES)(
+        "names a module's index.ts that re-exports its repository or tables",
+        () => {
+            const index = 'app/modules/ai/index.ts'
+            const found = extractFromText(index, [
+                "export { llmUsageRepository } from './usage/llm-usage-repository.js'",
+                "export { llmTextUsage } from '#database/modules/ai.js'",
+            ]).edges
+            expect(found.map((edge) => edge.to)).toEqual([
+                'app/modules/ai/usage/llm-usage-repository.ts',
+                'database/modules/ai.ts',
+            ])
+            expect(indexStoreOffenders([...edges, ...found])).toEqual([
+                `${index} -> ./usage/llm-usage-repository.js`,
+                `${index} -> #database/modules/ai.js`,
+            ])
+        },
+    )
 
     it("names a store reached through another feature's index.ts", () => {
         const prompts = 'app/features/prompts/index.ts'
         const transformer = 'app/features/support/support-transformer.ts'
         const relayRepository: ImportEdge = {
             from: prompts,
-            to: 'app/repositories/index.ts',
-            specifier: '#app/repositories/index.js',
+            to: 'app/shared/user/user-repository.ts',
+            specifier: '#app/shared/user/user-repository.js',
             kind: 'export',
             typeOnly: false,
             bindings: [
@@ -984,12 +1238,12 @@ describe('layering', () => {
             take('db', true),
         ]
         expect(indexStoreOffenders(among)).toEqual([
-            `${prompts} -> #app/repositories/index.js`,
+            `${prompts} -> #app/shared/user/user-repository.js`,
             `${prompts} -> #database/db.js`,
         ])
         expect(directRuleOffenders(reachedEdges(among))).toEqual([
             `${transformer} -> #app/features/prompts/index.js { db } => database/db.ts`,
-            `${transformer} -> #app/features/prompts/index.js { usersRepository } => app/repositories/index.ts`,
+            `${transformer} -> #app/features/prompts/index.js { usersRepository } => app/shared/user/user-repository.ts`,
         ])
     })
 
@@ -1246,13 +1500,13 @@ describe('module boundary', () => {
                 // The base code outside the assembly points, a value or a type.
                 edgeTo('app/features/admin/admin-service.ts', '#app/features/support/index.js'),
                 {
-                    ...edgeTo('app/services/user/user-service.ts', '#app/modules/ai/index.js'),
+                    ...edgeTo('app/shared/user/user-service.ts', '#app/modules/ai/index.js'),
                     typeOnly: true,
                 },
                 edgeTo('scripts/seed/run-seed.ts', '../../app/modules/support/seed.js'),
                 // An assembly point past the entry of its slot.
-                edgeTo('app/routes/http-routes.ts', '#app/features/prompts/routes.js'),
-                edgeTo('app/routes/http-routes.ts', '#app/modules/ai/jobs.js'),
+                edgeTo('app/http/http-routes.ts', '#app/features/prompts/routes.js'),
+                edgeTo('app/http/http-routes.ts', '#app/modules/ai/jobs.js'),
                 edgeTo(
                     'app/scheduler/jobs/index.ts',
                     '#app/scheduler/jobs/llm-prompt-retention.js',
@@ -1261,7 +1515,7 @@ describe('module boundary', () => {
                 // Across modules: past the index.ts, or one the module does not require.
                 edgeTo(
                     'app/features/support/support-llm-service.ts',
-                    '#app/services/ai/ai-provider.js',
+                    '#app/modules/ai/ai-provider.js',
                 ),
                 edgeTo('app/features/support/support-service.ts', '#app/modules/ai/routes.js'),
                 edgeTo('app/features/prompts/prompt-service.ts', '#app/features/support/index.js'),
@@ -1281,8 +1535,7 @@ describe('module boundary', () => {
                         'app/features/support/support-llm-service.ts',
                         '#app/modules/ai/index.js',
                     ),
-                    edgeTo('app/routes/http-routes.ts', '#app/modules/ai/routes.js'),
-                    edgeTo('app/repositories/index.ts', './ai/usage/llm-usage-repository.js'),
+                    edgeTo('app/http/http-routes.ts', '#app/modules/ai/routes.js'),
                     // The tables of a module it requires.
                     edgeTo('app/modules/support/seed.ts', '#database/modules/ai.js'),
                 ]),
@@ -1324,5 +1577,238 @@ describe('module boundary', () => {
                 [specifier],
             ),
         ).toEqual([`import { late } from '${specifier}'`])
+    })
+})
+
+// The core boundary (docs/plan/backend-app-vendor-split.md, step 0): vendor/ is the core (server,
+// routing, validation, middleware execution, sessions, rate limit, logger) and imports nothing
+// from app/, not even a type; the application hands the core what it needs through the core's
+// entry calls. Every import form counts: a type, a re-export, an `import()`, and a path that
+// reaches app/ through config/, database/ or any other folder outside vendor/ and app/. Specs of
+// vendor/ count too, with what they name to the test runner (`vi.mock`, `vi.importActual`).
+//
+// The violations that remain are listed by exact path; the lists only shrink. A pair whose file
+// moves keeps its entry with the new path; a link between two files not linked before is new.
+
+/** A path of the shipped code from a file of vendor/ to a file of app/, and the step that cuts it. */
+interface CoreBoundaryException {
+    readonly path: readonly string[]
+    readonly why: string
+    readonly removedBy: string
+}
+// Empty since step C (feat-431): a new path is a violation, not an entry.
+const VENDOR_TO_APP_BASELINE: readonly CoreBoundaryException[] = []
+
+/**
+ * A file of app/ a spec of vendor/ imports or mocks. `permanent`: the spec assembles the
+ * application (a server or transport spec on the real route tables, a session flow through the
+ * services of app/). `temporary`: the spec reaches app/ only because a file has not moved yet;
+ * `removedBy` names the step that ends it.
+ */
+type SpecAppDep =
+    | { readonly to: string; readonly kind: 'permanent' }
+    | { readonly to: string; readonly kind: 'temporary'; readonly removedBy: string }
+interface SpecException {
+    readonly why: string
+    readonly deps: readonly SpecAppDep[]
+}
+const permanent = (to: string): SpecAppDep => ({ to, kind: 'permanent' })
+/** A session flow through the sign-in and session services of app/ against a real Redis. */
+const SESSION_FLOW_DEPS: readonly SpecAppDep[] = [
+    permanent('app/features/notifications/user-notification-service.ts'),
+    // The repositories the flow replaces.
+    permanent('app/shared/user/user-repository.ts'),
+    permanent('app/shared/auth/password-reset-repository.ts'),
+    permanent('app/shared/auth/session-token-check.ts'),
+]
+const VENDOR_SPECS_APP_DEPS: Readonly<Record<string, SpecException>> = {
+    'vendor/start/upload-limits.transport.spec.ts': {
+        why: 'uploads at the body limits of the application routes',
+        deps: [permanent('app/shared/http/upload-limits.ts')],
+    },
+    'vendor/utils/session/logout-all.redis.test.ts': {
+        why: 'logout-all through the sign-in controller, the session services and the middleware kernel of app/',
+        deps: [
+            ...SESSION_FLOW_DEPS,
+            permanent('app/features/auth/sign-in-controller.ts'),
+            permanent('app/shared/audit/audit-events-repository.ts'),
+            // Its routes run csrf_guard: the executor takes the kernel the spec sets, as
+            // initServer does.
+            permanent('app/http/kernel.ts'),
+        ],
+    },
+    'vendor/utils/session/session-store.redis.test.ts': {
+        why: 'the session store through the auth service and the session services of app/',
+        deps: [...SESSION_FLOW_DEPS, permanent('app/features/auth/auth-service.ts')],
+    },
+}
+
+const isCore = (path: string): boolean => path.startsWith('vendor/')
+const isApp = (path: string): boolean => path.startsWith('app/')
+const pathKey = (path: readonly string[]): string => path.join(' -> ')
+
+/**
+ * Every path of the shipped code from a file of vendor/ to a file of app/: a direct edge, or the
+ * shortest chain through files outside vendor/ and app/ (config/, database/, …) for each file of
+ * app/ it reaches. A chain does not pass through vendor/ (its direct edge is enough) nor go on
+ * inside app/.
+ */
+const coreToAppPaths = (among: readonly ImportEdge[]): string[] => {
+    const targets = new Map<string, string[]>()
+    for (const edge of among) {
+        if (edge.to === undefined) continue
+        const list = targets.get(edge.from) ?? []
+        if (!list.includes(edge.to)) list.push(edge.to)
+        targets.set(edge.from, list)
+    }
+    const found: string[] = []
+    for (const start of [...targets.keys()].filter(isCore).sort()) {
+        const previous = new Map<string, string>()
+        const queue: string[] = []
+        const reached = new Set<string>()
+        const step = (from: string): void => {
+            for (const to of [...(targets.get(from) ?? [])].sort()) {
+                if (isApp(to)) {
+                    if (reached.has(to)) continue
+                    reached.add(to)
+                    const chain = [to]
+                    for (let at = from; at !== start; at = previous.get(at) ?? start) chain.push(at)
+                    found.push(pathKey([start, ...chain.reverse()]))
+                } else if (!isCore(to) && !previous.has(to)) {
+                    previous.set(to, from)
+                    queue.push(to)
+                }
+            }
+        }
+        step(start)
+        for (let next = queue.shift(); next !== undefined; next = queue.shift()) step(next)
+    }
+    return found.sort()
+}
+
+/** The files of app/ each spec of vendor/ imports or mocks, by spec. */
+const specAppDeps = (among: readonly ImportEdge[]): Map<string, string[]> => {
+    const deps = new Map<string, string[]>()
+    for (const edge of among) {
+        if (!isCore(edge.from) || edge.to === undefined || !isApp(edge.to)) continue
+        const list = deps.get(edge.from) ?? []
+        if (!list.includes(edge.to)) list.push(edge.to)
+        deps.set(edge.from, list)
+    }
+    return deps
+}
+
+/** The links of the specs of vendor/ into app/ that no exception lists. */
+const unlistedSpecDeps = (among: readonly ImportEdge[]): string[] =>
+    [...specAppDeps(among)].flatMap(([spec, deps]) =>
+        deps
+            .filter((to) => !(VENDOR_SPECS_APP_DEPS[spec]?.deps ?? []).some((dep) => dep.to === to))
+            .map((to) => `${spec} -> ${to}`),
+    )
+
+describe('specs', () => {
+    // vitest mocks a path that resolves to no file without a word, so a spec whose mocked module
+    // moved would go on mocking nothing. Checked in the template, which holds every module: in a
+    // generated project (.template.json) a spec may mock a file of a module the profile left out,
+    // which is harmless there.
+    it.runIf(!existsSync(join(packageRoot, '../../.template.json')))(
+        'every backend specifier of a spec resolves, the ones it names to vi.mock included',
+        () => {
+            const all = collectTestImports(() => true)
+            expect(all.files.length).toBeGreaterThan(300)
+            expect(
+                all.edges
+                    .filter((edge) => /^(\.|#)/.test(edge.specifier) && edge.to === undefined)
+                    .map((edge) => `${edge.from} -> ${edge.specifier}`),
+            ).toEqual([])
+        },
+    )
+
+    it('names a vi.mock of a path that is not there', () => {
+        const spec = 'vendor/utils/network/ws-close-lifecycle.spec.ts'
+        const { edges: found } = extractTestFromText(spec, [
+            "vi.mock('../routing/ws-api-dispatcher.js', () => ({}))",
+        ])
+        expect(found.filter((edge) => edge.to === undefined).map((edge) => edge.specifier)).toEqual(
+            ['../routing/ws-api-dispatcher.js'],
+        )
+    })
+})
+
+describe('core boundary', () => {
+    const specs = collectTestImports(isCore)
+    const baseline = VENDOR_TO_APP_BASELINE.map((exception) => pathKey(exception.path))
+
+    it('the shipped code of vendor/ reaches app/ only by the listed paths, and every listed path is still there', () => {
+        const found = coreToAppPaths(edges)
+        expect(found.filter((path) => !baseline.includes(path))).toEqual([])
+        // A cut path leaves the list: a stale entry would hide a new one.
+        expect(baseline.filter((path) => !found.includes(path))).toEqual([])
+    })
+
+    it('the specs of vendor/ reach app/ only by their listed links, and every listed link is still there', () => {
+        expect(specs.files.length).toBeGreaterThan(50)
+        // A specifier the collector cannot read would escape the rule.
+        expect(specs.nonLiteralImports).toEqual([])
+        expect(
+            specs.edges
+                .filter((edge) => /^(\.|#)/.test(edge.specifier) && edge.to === undefined)
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
+        expect(unlistedSpecDeps(specs.edges)).toEqual([])
+        const found = specAppDeps(specs.edges)
+        expect(
+            Object.entries(VENDOR_SPECS_APP_DEPS).flatMap(([spec, { deps }]) =>
+                deps
+                    .filter((dep) => !(found.get(spec) ?? []).includes(dep.to))
+                    .map((dep) => `${spec} -> ${dep.to}`),
+            ),
+        ).toEqual([])
+    })
+
+    it('names a direct import, a type import, a re-export and a path through config/ from vendor/ into app/', () => {
+        const logger = 'vendor/utils/logger.ts'
+        const env = 'vendor/utils/env/env-reader.ts'
+        const types = 'vendor/types/types.d.ts'
+        const samples = [
+            ...extractFromText(logger, [
+                "import { readinessService } from '#app/features/health/readiness-service.js'",
+            ]).edges,
+            ...extractFromText(logger, [
+                "import type { UserId } from '../../app/shared/domain/ids.js'",
+            ]).edges,
+            ...extractFromText(logger, ["export { kernel } from '#app/http/kernel.js'"]).edges,
+            // config/auth.ts imports a file of app/.
+            ...extractFromText(env, ["import authConfig from '#config/auth.js'"]).edges,
+            // A type of the application in the core's declaration file.
+            ...extractFromText(types, ["import type { UserId } from '#app/shared/domain/ids.js'"])
+                .edges,
+        ]
+        expect(samples.filter((sample) => sample.to === undefined)).toEqual([])
+        const found = coreToAppPaths([...edges, ...samples])
+        expect(found.filter((path) => !baseline.includes(path))).toEqual([
+            `${types} -> app/shared/domain/ids.ts`,
+            `${env} -> config/auth.ts -> app/shared/auth/sms-providers.ts`,
+            `${logger} -> app/features/health/readiness-service.ts`,
+            `${logger} -> app/http/kernel.ts`,
+            `${logger} -> app/shared/domain/ids.ts`,
+        ])
+    })
+
+    it('names a vi.mock of app/ in an unlisted spec and a new link of a listed spec', () => {
+        const fresh = 'vendor/utils/helpers/fresh.spec.ts'
+        const listed = 'vendor/start/upload-limits.transport.spec.ts'
+        const samples = [
+            ...extractTestFromText(fresh, [
+                "vi.mock('#app/http/http-routes.js', () => ({ default: [] }))",
+            ]).edges,
+            ...extractTestFromText(listed, [
+                "const actual = await vi.importActual('#app/features/auth/index.js')",
+            ]).edges,
+        ]
+        expect(unlistedSpecDeps([...specs.edges, ...samples])).toEqual([
+            `${listed} -> app/features/auth/index.ts`,
+            `${fresh} -> app/http/http-routes.ts`,
+        ])
     })
 })

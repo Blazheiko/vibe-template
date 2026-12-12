@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { TokenHash } from '#app/domain/secrets.js'
-import type { SessionToken } from '#app/domain/secrets.js'
-import type { OAuthAccountId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { TokenHash } from '#app/shared/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
+import type { OAuthAccountId } from '#app/shared/domain/ids.js'
 
 import { Result } from 'better-result'
 import { asc, eq } from 'drizzle-orm'
@@ -12,7 +12,7 @@ import type { SessionAuthState } from 'shared/mfa'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { auditLogLines, testAdminActor, testRequest } from '../../../test-support/audit-actor.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // The OAuth part of sign-in-audit.pg.test.ts (the `oauth` module): a link proved by the provider
 // or by mail, the removal of a link, and the claim that takes the links away. feat-235 on a real
@@ -35,7 +35,7 @@ const mail = vi.hoisted(() => ({ sent: [] as { to: string; text: string }[] }))
 
 vi.mock('#logger', () => ({ default: silent }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: silent }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
@@ -45,7 +45,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: () => Promise.resolve({ deleted: 0, complete: true }),
 }))
-vi.mock('#app/services/notifications/email-service.js', async () => {
+vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return {
         emailService: {
@@ -102,8 +102,9 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
     const schema = await import('#database/schema.js')
     const { auditEvents, users, passwordResetTokens } = schema
     const { oauthAccounts, oauthLinkVerifications } = await import('#database/modules/oauth.js')
-    const { oauthAccountRepository } = await import('#app/repositories/index.js')
-    const { auditService } = await import('#app/services/audit/audit-service.js')
+    const { oauthAccountRepository } =
+        await import('#app/features/oauth/oauth-account-repository.js')
+    const { auditService } = await import('#app/shared/audit/audit-service.js')
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { oauthService } = await import('#app/features/oauth/oauth-service.js')
     const { signInMethodsService } = await import('#app/features/oauth/sign-in-methods-service.js')

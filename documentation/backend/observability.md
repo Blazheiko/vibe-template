@@ -14,7 +14,7 @@ sidebar:
 
 - **Рівень.** `LOG_LEVEL` ([`config/logging.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/logging.ts)): `fatal`, `error`, `warn`, `info` (за замовчуванням), `debug`, `trace` або `silent`, без огляду на регістр. Невідоме значення зупиняє старт (`Invalid logging configuration`).
 - **Формат.** Якщо `APP_ENV` дорівнює `prod` або `production`, логи йдуть у stdout як JSON-рядки (`destination({ sync: false })`). В інших оточеннях використовується `pino-pretty` з кольорами; пакет імпортується динамічно лише поза production.
-- **Потоки.** `multistream` має два потоки: основний (stdout) і `reportStream` рівня `error`, який передає помилки порту звітування [`error-reporter.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/error-reporter.ts), а той — модулю `sentry` (див. нижче). Без модуля помилки лише в лозі.
+- **Потоки.** `multistream` має два потоки: основний (stdout) і `reportStream` рівня `error`, який передає помилки порту звітування [`error-reporter.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/observability/error-reporter.ts), а той — модулю `sentry` (див. нижче). Без модуля помилки лише в лозі.
 - **Серіалізатори.** `bigint` → рядок; `err` і `error` — стандартний серіалізатор pino поверх безпечної копії помилки (див. [Помилки БД у логах](#помилки-бд-у-логах)).
 - **Redaction.** Опції pino `redact` немає. Маскування робиться вручну: хелпери `maskEmailForLogs`, `maskPhoneForLogs` і `maskTokenForLogs` у [mask-sensitive.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/mask-sensitive.ts). Правило для нового запису логу — не класти в нього те, що написав чи надав користувач, і те, що діє як секрет: текст звернення до підтримки логується лише довжиною (`originalLength`), адреси отримувачів листа — замасковані, токен сесії — лише перші 4 символи (`maskTokenForLogs` у `session-handler.ts` і `ws-session-auth.ts`), збій push — зі `statusCode` та ім'ям помилки без об'єкта `WebPushError` (він містить endpoint підписки, заголовки й тіло відповіді push-сервісу), OAuth-редирект — лише з провайдером, без URL зі `state`.
 
@@ -64,7 +64,7 @@ sidebar:
 
 ### Помилки сервісів (`AppError`)
 
-Сервіси повертають помилки як `Result` і не кидають їх, тож `handleError` їх не бачить. Їх логує контролерний шар: `mapControllerError` і `mapWsControllerError` викликають [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/report-app-error.ts) через логер запиту. Деталі — у [Контролерах](/backend/controllers#мапінг-помилок).
+Сервіси повертають помилки як `Result` і не кидають їх, тож `handleError` їх не бачить. Їх логує контролерний шар: `mapControllerError` і `mapWsControllerError` викликають [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/report-app-error.ts) через логер запиту. Деталі — у [Контролерах](/backend/controllers#мапінг-помилок).
 
 | `AppError`                                          | Рівень      | Поля                                      | Sentry                              |
 | --------------------------------------------------- | ----------- | ----------------------------------------- | ----------------------------------- |
@@ -96,7 +96,7 @@ SENTRY_TRACES_SAMPLE_RATE=0
 
 ### PII і санітизація
 
-У Sentry 11 `sendDefaultPii` прибрано, тому [sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/sentry-service.ts) явно вимикає збір через `dataCollection`: `userInfo`, `cookies`, `httpBodies: []`, `genAI` inputs/outputs, `databaseQueryData`, `queues`, `stackFrameVariables` — усе `false`.
+У Sentry 11 `sendDefaultPii` прибрано, тому [sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.ts) явно вимикає збір через `dataCollection`: `userInfo`, `cookies`, `httpBodies: []`, `genAI` inputs/outputs, `databaseQueryData`, `queues`, `stackFrameVariables` — усе `false`.
 
 Додатково event processor `sanitizeEvent`:
 
@@ -161,7 +161,7 @@ flowchart TD
 
 ### Сервіси observability
 
-У [app/services/observability](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability) — порт звітування `errorReporter` ([error-reporter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/error-reporter.ts): `captureException`, `captureMessage`, `flush`; репортери модулів у слоті `error-reporters`, без них виклики нічого не роблять) і `sentryService` ([sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/sentry-service.ts): `init`, `isEnabled`, `captureException`, `captureMessage`, `withScope`, `flush`; його репортер `sentryErrorReporter` стоїть у слоті). Логер, планувальник, валідація відповідей і обробники процесу в `index.ts` викликають порт, а не `sentryService`. Тести — [sentry-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/observability/sentry-service.spec.ts).
+Порт звітування `errorReporter` — у ядрі ([vendor/utils/observability/error-reporter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/observability/error-reporter.ts): `captureException`, `captureMessage`, `flush`, `registerErrorReporters`). Репортери реєструє застосунок у [app/start/error-reporters.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/error-reporters.ts) (слот `error-reporters`), який `index.ts` імпортує одразу після раннього bootstrap Sentry; до реєстрації й без репортерів виклики нічого не роблять, помилка лише логується. Модуль Sentry — `sentryService` ([sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.ts): `init`, `isEnabled`, `captureException`, `captureMessage`, `withScope`, `flush`; його репортер `sentryErrorReporter` стоїть у слоті). Логер, планувальник, валідація відповідей і обробники процесу в `index.ts` викликають порт, а не `sentryService`. Тести — [sentry-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.spec.ts).
 
 ## Sentry (фронтенд)
 

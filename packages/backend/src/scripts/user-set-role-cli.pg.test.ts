@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { Redis } from 'ioredis'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
@@ -64,9 +64,10 @@ describeIf(hasPg && hasRedis)('user:set-role (feat-240)', async () => {
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { USER_EVENTS_CHANNEL } = await import('#app/services/communication/user-event-bus.js')
+    const { USER_EVENTS_CHANNEL } = await import('#app/realtime/user-event-bus.js')
     const { runUserSetRole } = await import('./user-set-role-cli.js')
-    const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+    const { webauthnCredentialRepository } =
+        await import('#app/shared/auth/webauthn-credential-repository.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { default: mfaConfig } = (await import('#config/mfa.js')) as unknown as {
         default: { staffFactor: 'any' | 'passkey' }

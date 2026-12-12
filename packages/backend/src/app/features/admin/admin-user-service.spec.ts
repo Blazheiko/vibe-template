@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { uid } from '../../../test-support/ids.js'
 
 const listAdminUsers = vi.fn()
-vi.mock('#app/repositories/index.js', () => ({ userRepository: { listAdminUsers } }))
+vi.mock('#app/shared/user/user-repository.js', () => ({
+    userRepository: { listAdminUsers },
+}))
 
 const { adminUserService } = await import('./admin-user-service.js')
 

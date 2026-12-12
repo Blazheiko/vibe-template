@@ -2,12 +2,12 @@ import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
 
 import appConfig from '#config/app.js'
-import { userRepository } from '#app/repositories/index.js'
-import { emailService } from '#app/services/notifications/email-service.js'
-import { renderBrandedEmail } from '#app/services/notifications/email-templates.js'
+import { userRepository } from '#app/shared/user/user-repository.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
+import { renderBrandedEmail } from '#app/shared/notifications/email-templates.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import logger from '#vendor/utils/logger.js'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 // A change of the second factors is a change of
 // who can get into the account, so it is told by the notification center and by mail to the

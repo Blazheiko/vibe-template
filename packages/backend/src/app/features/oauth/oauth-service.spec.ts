@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import type * as Arctic from 'arctic'
 import { Result } from 'better-result'
@@ -82,7 +82,7 @@ const gitlabCreateAuthorizationUrlMock = vi.fn(
 )
 
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
@@ -122,22 +122,31 @@ vi.mock('#app/features/mfa/index.js', async () => {
     const { Result: R } = await import('better-result')
     return { startSecondStepIfRequired: () => Promise.resolve(R.ok(null)) }
 })
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
-    // These accounts have no second factor.
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: {
         countByUserId: () => Promise.resolve(0),
         deleteAllOfUser: () => Promise.resolve(0),
     },
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: {
         findByUserId: () => Promise.resolve(undefined),
         deleteByUserId: () => Promise.resolve(false),
     },
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: {
         countUnused: () => Promise.resolve(0),
         deleteByUserId: () => Promise.resolve(0),
     },
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
     oauthAccountRepository: oauthAccountRepositoryMock,
+}))
+vi.mock('#app/features/oauth/oauth-link-verification-repository.js', () => ({
     oauthLinkVerificationRepository: oauthLinkVerificationRepositoryMock,
 }))
 vi.mock('#database/transaction.js', () => ({
@@ -157,11 +166,11 @@ vi.mock('#app/features/auth/index.js', () => ({
 }))
 
 // The budgets themselves are covered by enforce-throttle.spec.ts and the Redis tests.
-vi.mock('#app/services/auth/enforce-throttle.js', () => ({
+vi.mock('#app/shared/auth/enforce-throttle.js', () => ({
     enforceEmailLinkThrottles: enforceEmailLinkThrottlesMock,
 }))
 
-vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
 
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityMock },
@@ -171,7 +180,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
     default: loggerMock,
 }))
 
-vi.mock('#app/services/auth/new-sign-in-notice.js', () => ({
+vi.mock('#app/shared/auth/new-sign-in-notice.js', () => ({
     notifyNewSignIn: notifyNewSignInMock,
 }))
 

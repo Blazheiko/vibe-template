@@ -33,7 +33,7 @@ curl 'http://127.0.0.1:3000/api/hello?name=Olena'
 | Controller        | `packages/backend/src/app/features/hello/hello-controller.ts` | Бере query, викликає сервіс, формує відповідь                                                      |
 | Контракт          | `packages/shared/src/features/hello/contract.ts`              | Метод, шлях і типи маршруту для бекенду й фронтенду                                                |
 | Route             | `packages/backend/src/app/features/hello/routes.ts`           | Зв'язує контракт з його схемами й контролером                                                      |
-| Таблиця маршрутів | `packages/backend/src/app/routes/http-routes.ts`              | Додає маршрути фічі на сервер                                                                      |
+| Таблиця маршрутів | `packages/backend/src/app/http/http-routes.ts`                | Додає маршрути фічі на сервер                                                                      |
 
 Бекенд-частина живе в одній папці, `app/features/hello/`: фіча тримає свій service, controller і маршрути поруч. Її схеми й контракт лежать у `shared/src/features/hello/`, їх імпортують за цим шляхом: жоден index не правиться.
 
@@ -80,7 +80,7 @@ export type HelloResponse = typeof HelloResponseSchema.infer
 // packages/backend/src/app/features/hello/hello-service.ts
 import { Result } from 'better-result'
 
-import { badRequest, type AppResult } from '#app/services/shared/errors.js'
+import { badRequest, type AppResult } from '#app/shared/errors/errors.js'
 
 export const helloService = {
     greet(name?: string): AppResult<{ message: string }> {
@@ -101,7 +101,7 @@ export const helloService = {
 Зверніть увагу:
 
 - сервіс нічого не знає про HTTP: ні запиту, ні статус-кодів. Його можна викликати з HTTP-контролера, з WebSocket або з тесту;
-- помилка не кидається через `throw`, а повертається як `Result.err(...)`. Тип `AppResult` змушує того, хто викликає, перевірити результат. Хелпер `badRequest` з [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/services/shared/errors.ts) пізніше перетвориться на HTTP `400`.
+- помилка не кидається через `throw`, а повертається як `Result.err(...)`. Тип `AppResult` змушує того, хто викликає, перевірити результат. Хелпер `badRequest` з [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts) пізніше перетвориться на HTTP `400`.
 
 Чому порожній рядок не дійде сюди, а рядок з пробілів дійде? Схема з кроку 1 відсікає `name=` (довжина 0), а `name=%20%20` має довжину 2 і проходить. Перевірка форми даних — у схемі, перевірка змісту — у сервісі.
 
@@ -115,7 +115,7 @@ import { Result } from 'better-result'
 import type { HelloQuery, HelloResponse } from 'shared/features/hello/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
-import { mapControllerError } from '#app/controllers/shared/controller-error.js'
+import { mapControllerError } from '#app/shared/errors/controller-error.js'
 import { helloService } from './hello-service.js'
 
 export default {
@@ -164,8 +164,8 @@ export const helloContracts = {
 import { helloContracts } from 'shared/features/hello/contract'
 import { HelloQuerySchema, HelloResponseSchema } from 'shared/features/hello/schemas'
 
-import type { HttpRouteList } from '#app/routing/contract-types.js'
-import { defineRoute } from '#app/routing/contract-route.js'
+import type { HttpRouteList } from '#app/http/kernel.js'
+import { defineRoute } from '#app/http/contract-route.js'
 import HelloController from './hello-controller.js'
 
 export const helloRoutes: HttpRouteList = [
@@ -185,7 +185,7 @@ export const helloRoutes: HttpRouteList = [
 ]
 ```
 
-**Таблиця маршрутів.** Відкрийте [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/http-routes.ts): він збирає маршрути всіх фіч. Імпортуйте нові маршрути після інших імпортів `#app/features/…/routes.js` і додайте їх останнім елементом масиву, перед `] satisfies HttpRouteList`:
+**Таблиця маршрутів.** Відкрийте [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts): він збирає маршрути всіх фіч. Імпортуйте нові маршрути після інших імпортів `#app/features/…/routes.js` і додайте їх останнім елементом масиву, перед `] satisfies HttpRouteList`:
 
 ```ts
 import { helloRoutes } from '#app/features/hello/routes.js'
@@ -196,7 +196,7 @@ import { helloRoutes } from '#app/features/hello/routes.js'
 
 - Шлях контракту `/hello` + глобальний префікс `api` = `/api/hello`. `prefix: 'hello'` групи має бути початком шляху контракту, інакше сервер не стартує.
 - Схема `query` маршруту — ядро перевірить query за нею **до** виклику контролера. Невідомі параметри відхиляються (строга політика за замовчуванням).
-- Маршрут відкритий для всіх: входу не потрібно. `session_web` і `csrf_guard` роблять його **веб-маршрутом**, який може викликати наш фронтенд: запит без cookie отримує анонімну сесію, а `GET` не потребує CSRF-токена. Кожен маршрут поза веб-групами — маршрут публічного API, і його перелічено в [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/routes/web-and-api-routes.spec.ts) ([Веб-маршрути і публічне API](/backend/web-and-api-routes)). Як закрити маршрут для незалогінених, показано в [Як додати фічу](/backend/adding-a-feature#крок-8-контракт-і-маршрути).
+- Маршрут відкритий для всіх: входу не потрібно. `session_web` і `csrf_guard` роблять його **веб-маршрутом**, який може викликати наш фронтенд: запит без cookie отримує анонімну сесію, а `GET` не потребує CSRF-токена. Кожен маршрут поза веб-групами — маршрут публічного API, і його перелічено в [`web-and-api-routes.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/web-and-api-routes.spec.ts) ([Веб-маршрути і публічне API](/backend/web-and-api-routes)). Як закрити маршрут для незалогінених, показано в [Як додати фічу](/backend/adding-a-feature#крок-8-контракт-і-маршрути).
 - Схема `response` описує відповідь для документації API та [API Playground](/playground/). Під час розробки сервер ще й перевіряє за нею кожну відповідь контролера: якщо вона не збігається зі схемою, клієнт отримає `500`, а в лозі буде шлях до поля, що не збіглося. Див. [Перевірка відповідей](/backend/response-validation). Ще до запуску TypeScript звіряє зі схемою те, що повертає контролер, тому анотацію `HelloResponse` у контролері лишаємо ([Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера)).
 
 `pnpm dev` перезапустить бекенд сам, коли ви збережете файл.

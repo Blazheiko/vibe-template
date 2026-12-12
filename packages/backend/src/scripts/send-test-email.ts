@@ -2,8 +2,8 @@ import 'dotenv/config'
 import process from 'node:process'
 import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
-import { emailService } from '#app/services/notifications/email-service.js'
-import { appErrorMessage } from '#app/services/shared/errors.js'
+import { emailService } from '#app/shared/notifications/email-service.js'
+import { appErrorMessage } from '#app/shared/errors/errors.js'
 
 const recipient = process.argv[2]?.trim() ?? ''
 const subject = process.argv[3]?.trim() ?? `${PRODUCT.name} test email`

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import type { JobContext } from '#app/scheduler/job.js'
+import type { JobContext } from '#vendor/scheduler/job.js'
 import { createNotificationsRetentionJob } from './jobs.js'
 
 // The job computes the cut-off from the retention once and hands the scheduler's

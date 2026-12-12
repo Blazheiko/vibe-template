@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { testUserActor } from '../../../test-support/audit-actor.js'
@@ -31,7 +31,7 @@ const listUserConnections = vi.hoisted(() => vi.fn(() => [] as { sessionId: stri
 const TX = vi.hoisted(() => ({ tx: true }))
 
 // The audit write of each write point is covered by its *.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() => Promise.resolve({ occurredAt: '2026-11-20 00:00:00' })),
         record: vi.fn(() => Promise.resolve([])),
@@ -39,21 +39,21 @@ vi.mock('#app/services/audit/audit-service.js', () => ({
     },
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => storage)
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: repositories,
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>) => work(TX),
 }))
 vi.mock('#app/features/auth/index.js', () => ({ retirePendingResets }))
-vi.mock('#app/services/auth/ws-session-revocation.js', () => ({
+vi.mock('#app/shared/auth/ws-session-revocation.js', () => ({
     wsSessionRevocation: { closeUserConnections },
 }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
 vi.mock('#vendor/utils/session/session-list-events.js', () => ({ sessionListChanged }))
-vi.mock('#app/websocket/ws-connection-registry.js', () => ({
+vi.mock('#app/realtime/ws-connection-registry.js', () => ({
     wsConnectionRegistry: { listUserConnections },
 }))
 vi.mock('#vendor/utils/logger.js', () => ({

@@ -3,7 +3,7 @@ import type {
     PushSubscriptionLogSummary,
 } from './push-subscription-repository.js'
 import { toIsoDateTime, type EntityId, type IsoDateTime } from 'shared/brand'
-import { toEntityId } from '#app/domain/ids.js'
+import { toEntityId } from '#app/shared/domain/ids.js'
 
 // Wire shape of push_notifications_log rows: ids as strings, sentAt as an ISO
 // string, as makeJson / JSON.stringify would send them anyway. The transport error

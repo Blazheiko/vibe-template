@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as SharedProduct from 'shared/product'
@@ -43,28 +43,39 @@ const emailLinkVerificationRepositoryMock = {
 }
 const emailServiceMock = { send: vi.fn() }
 
-vi.mock('#app/repositories/index.js', () => ({
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: passwordResetRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: {},
+}))
+vi.mock('#app/shared/auth/email-verification-repository.js', () => ({
     emailVerificationRepository: emailVerificationRepositoryMock,
+}))
+vi.mock('#app/shared/auth/email-link-verification-repository.js', () => ({
     emailLinkVerificationRepository: emailLinkVerificationRepositoryMock,
+}))
+vi.mock('#app/features/oauth/oauth-link-verification-repository.js', () => ({
     oauthLinkVerificationRepository: {},
+}))
+vi.mock('#app/features/oauth/oauth-account-repository.js', () => ({
     oauthAccountRepository: {},
-    pushSubscriptionRepository: {},
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: vi.fn(),
     resetAuthThrottle: vi.fn(),
 }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: vi.fn(() => Promise.resolve({ deleted: 0, complete: true })),
 }))
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: vi.fn() },
 }))
 vi.mock('metautil', () => ({ hashPassword: vi.fn() }))

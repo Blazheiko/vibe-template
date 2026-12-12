@@ -25,7 +25,7 @@ sidebar:
 3. виконує бізнес-логіку, читає й пише дані в PostgreSQL, тримає сесії в Redis;
 4. повертає [JSON-відповідь](/reference/glossary#json) або надсилає подію через WebSocket.
 
-Він написаний на [uWebSockets.js](https://github.com/uNetworking/uWebSockets.js) — дуже швидкому сервері, написаному на C++. Express, Fastify чи NestJS тут немає: замість них у каталозі `src/vendor/` лежить невелике власне «ядро», яке робить роутинг, читання тіла запиту, сесії, ліміти й логування. Вам не треба його змінювати, щоб додати фічу: увесь ваш код живе в `src/app/`.
+Він написаний на [uWebSockets.js](https://github.com/uNetworking/uWebSockets.js) — дуже швидкому сервері, написаному на C++. Express, Fastify чи NestJS тут немає: замість них у каталозі `src/vendor/` лежить невелике власне «ядро», яке робить роутинг, валідацію, читання тіла запиту, сесії, ліміти, логування й розклад задач. Вам не треба його змінювати, щоб додати фічу: увесь ваш код живе в `src/app/` — фіча в `app/features/<назва>/`, спільне кількох фіч в `app/shared/`. Ядро нічого не імпортує з `app/`: маршрути й middleware застосунок передає йому при старті ([межа ядра](/backend/architecture#межа-vendor-app)).
 
 ::: tip Чому не Express?
 uWebSockets.js — один з найшвидших HTTP/WebSocket-серверів для Node.js за [публічними бенчмарками автора](https://github.com/uNetworking/uWebSockets/tree/master/benchmarks). Власних вимірювань для цього шаблону в репозиторії немає, тож реальний виграш залежить від вашого навантаження: якщо більшість часу йде на запити до БД чи AI, швидкість сервера помітна менше. Друга перевага — HTTP і WebSocket працюють в одному процесі. Ціна — у нього немає екосистеми [middleware](/reference/glossary#middleware), як у Express. Шаблон закриває цю прогалину: CORS, CSRF, сесії, rate limiting, валідація та статика вже написані й протестовані.
@@ -68,14 +68,14 @@ flowchart TD
 
 Новачкам часто здається, що простіше написати все в одному обробнику. На маленькому проєкті це працює, але з ростом такий код стає важко тестувати й змінювати. Шари розділяють відповідальність:
 
-| Шар         | Відповідає за                        | Чого тут **не** має бути      | Де лежить                                                                                                  |
-| ----------- | ------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Route       | URL, метод, схема, middleware, ліміт | Логіки                        | реєстрація в `app/routes/http-routes.ts`, маршрути фіч в `app/features/<назва>/routes.ts` і `ws-routes.ts` |
-| Middleware  | Перевірки перед обробником           | Бізнес-правил конкретної фічі | `app/middlewares/`, реєстр у `kernel.ts`                                                                   |
-| Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                           |
-| Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/features/<name>/*-service.ts`; спільні — в `app/services/`                                            |
-| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/features/<name>/*-repository.ts`; спільні — в `app/repositories/`                                     |
-| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/features/<name>/*-transformer.ts`; спільні — в `app/transformers/`                                    |
+| Шар         | Відповідає за                        | Чого тут **не** має бути      | Де лежить                                                                                                |
+| ----------- | ------------------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Route       | URL, метод, схема, middleware, ліміт | Логіки                        | реєстрація в `app/http/http-routes.ts`, маршрути фіч в `app/features/<назва>/routes.ts` і `ws-routes.ts` |
+| Middleware  | Перевірки перед обробником           | Бізнес-правил конкретної фічі | `app/http/`, реєстр у `kernel.ts`                                                                        |
+| Controller  | «Перекласти» HTTP на виклик сервісу  | SQL, складних обчислень       | `app/features/<name>/*-controller.ts` (WS: `*-ws-controller.ts`)                                         |
+| Service     | Бізнес-логіка, рішення, помилки      | Прямого доступу до таблиць    | `app/features/<name>/*-service.ts`; спільні — в `app/shared/<домен>/`                                    |
+| Repository  | Запити до БД                         | Логування, бізнес-рішень      | `app/features/<name>/*-repository.ts`; спільні — в `app/shared/<домен>/`                                 |
+| Transformer | Форма даних для клієнта              | Звернень до БД                | `app/features/<name>/*-transformer.ts`; спільні — в `app/shared/<домен>/`                                |
 
 Що це дає на практиці:
 
@@ -107,7 +107,7 @@ return Result.ok({ user })
 | **Схеми**    | Перевірка на кухні: чи є всі інгредієнти         | схеми для перевірки тіла, query й відповіді під час виконання | поруч з маршрутом, у `routes.ts` фічі                 |
 | **Маршрут**  | Хто готує страву і кого пускають у зал           | контролер-обробник, middleware, rate limit, опис              | `packages/backend/src/app/features/<назва>/routes.ts` |
 
-Схеми й маршрут записано одним викликом, але кожна частина відповідає на своє питання. `app/routes/http-routes.ts` лише збирає маршрути фіч у таблицю маршрутів.
+Схеми й маршрут записано одним викликом, але кожна частина відповідає на своє питання. `app/http/http-routes.ts` лише збирає маршрути фіч у таблицю маршрутів.
 
 Нове слово тут одне: **контракт** — домовленість між клієнтом і сервером про те, як виглядає звернення і що буде у відповідь. Вона записана один раз, а читають її обидві сторони.
 
@@ -319,14 +319,14 @@ export const users = pgTable('users', {
 })
 ```
 
-З неї `db:generate` генерує SQL-міграцію, а репозиторій виводить типи рядка ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/repositories/user/user-repository.ts)):
+З неї `db:generate` генерує SQL-міграцію, а репозиторій виводить типи рядка ([`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts)):
 
 ```ts
 export type UserRow = InferSelectModel<typeof users> // те, що повертає SELECT
 export type UserInsert = InferInsertModel<typeof users> // те, що можна передати в INSERT
 ```
 
-Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/transformers/user-transformer.ts) перелічує поля публічної форми, а її тип — `Required<AuthUser>` зі схеми в `shared`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow`, але не у відповіді: її треба додати і в трансформер, і в схему. Тож пароль туди не потрапить, бо його ніхто не перелічив.
+Далі тип іде ланцюжком: [`user-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.ts) перелічує поля публічної форми, а її тип — `Required<AuthUser>` зі схеми в `shared`. Додали колонку в `schema.ts` — вона з'явиться в `UserRow`, але не у відповіді: її треба додати і в трансформер, і в схему. Тож пароль туди не потрапить, бо його ніхто не перелічив.
 
 ### Чого цей підхід не робить
 

@@ -1,7 +1,7 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { presentedSessionTokenOf } from '#app/domain/secrets.js'
-import { getTypedPayload } from '#vendor/utils/validation/get-typed-payload.js'
-import { respond } from '#app/controllers/shared/controller-error.js'
+import { presentedSessionTokenOf } from '#app/shared/domain/secrets.js'
+import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
+import { respond } from '#app/shared/errors/controller-error.js'
 import type { EmptyFormInput, ReauthInput } from 'shared/schemas'
 import type {
     PasskeyChallengeResponse,
@@ -9,7 +9,7 @@ import type {
     ReauthResponse,
     WebAuthnRequestOptions,
 } from 'shared/responses'
-import type { UserId } from '#app/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 import { stepUpService } from './step-up-service.js'
 
 // The step-up of the signed-in session: a fresh proof for the actions of the proof matrix.

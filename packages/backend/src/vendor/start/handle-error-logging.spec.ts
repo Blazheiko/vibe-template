@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { ValidationError } from '#app/validate/errors/validation-error.js'
+import { ValidationError } from '#vendor/validation/errors/validation-error.js'
 import type { HttpResponse } from './server.js'
 
 // handleError logs with the request's child logger (code-issues item 33): the
@@ -16,8 +16,6 @@ const logger = vi.hoisted(() => ({
 }))
 vi.mock('#vendor/utils/logger.js', () => ({ default: logger }))
 vi.mock('uWebSockets.js', () => ({ App: () => ({}) }))
-vi.mock('#app/routes/http-routes.js', () => ({ default: [] }))
-vi.mock('#app/routes/ws-routes.js', () => ({ default: [] }))
 
 vi.stubEnv('APP_KEY', 'a'.repeat(32))
 

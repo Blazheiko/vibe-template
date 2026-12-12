@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classifyError } from '#vendor/utils/network/errors/classify-error.js'
@@ -8,7 +8,7 @@ import {
     appErrorMessage,
     appErrorStatus,
     type AppError,
-} from '#app/services/shared/errors.js'
+} from '#app/shared/errors/errors.js'
 import type { SessionAuthState } from 'shared/mfa'
 import type { authService } from './auth-service.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
@@ -60,20 +60,28 @@ const issueVerificationCodeMock = vi.fn()
 const sendLinkVerificationEmailMock = vi.fn()
 const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complete: true }))
 
-vi.mock('#app/repositories/index.js', () => ({
-    // change-password and logout-all retire the pending reset links.
+vi.mock('#app/shared/auth/password-reset-repository.js', () => ({
     passwordResetRepository: { invalidatePendingByUserId: vi.fn().mockResolvedValue(0) },
+}))
+vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
+}))
+vi.mock('#app/shared/auth/sms-auth-challenge-repository.js', () => ({
     smsAuthChallengeRepository: smsAuthChallengeRepositoryMock,
-    // This account has no second factor.
+}))
+vi.mock('#app/shared/auth/totp-factor-repository.js', () => ({
     totpFactorRepository: { findByUserId: () => Promise.resolve(undefined) },
+}))
+vi.mock('#app/shared/auth/webauthn-credential-repository.js', () => ({
     webauthnCredentialRepository: { countByUserId: () => Promise.resolve(0) },
+}))
+vi.mock('#app/shared/auth/recovery-code-repository.js', () => ({
     recoveryCodeRepository: { countUnused: () => Promise.resolve(0) },
 }))
 vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
-vi.mock('#app/transformers/index.js', () => ({ userTransformer: { serialize: vi.fn() } }))
+vi.mock('#app/shared/user/user-transformer.js', () => ({ userTransformer: { serialize: vi.fn() } }))
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))
@@ -81,8 +89,8 @@ vi.mock('metautil', () => ({
     hashPassword: hashPasswordMock,
     validatePassword: validatePasswordMock,
 }))
-vi.mock('#app/services/auth/generate-ws-token-service.js', () => ({ generateWsToken: vi.fn() }))
-vi.mock('#app/services/communication/get-ws-url-service.js', () => ({ getWsUrl: vi.fn() }))
+vi.mock('#app/shared/auth/generate-ws-token-service.js', () => ({ generateWsToken: vi.fn() }))
+vi.mock('#app/realtime/get-ws-url-service.js', () => ({ getWsUrl: vi.fn() }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
@@ -93,10 +101,10 @@ vi.mock('#app/features/auth/email-verification-service.js', () => ({
         sendVerificationEmailInBackground: vi.fn(),
     },
 }))
-vi.mock('#app/services/auth/sms-verification-provider.js', () => ({
+vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: issueVerificationCodeMock },
 }))
-vi.mock('#app/services/auth/auth-throttle-service.js', () => ({
+vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
     resetAuthThrottle: vi.fn(),
 }))

@@ -6,10 +6,10 @@ import {
     type PushNotificationLogInsert,
 } from './push-notification-log-repository.js'
 import { pushSubscriptionRepository } from './push-subscription-repository.js'
-import { wsConnectionRegistry } from '#app/websocket/ws-connection-registry.js'
+import { wsConnectionRegistry } from '#app/realtime/ws-connection-registry.js'
 import { isAllowedPushEndpoint } from './push-endpoint-policy.js'
 import { sendPush } from './push-transport.js'
-import type { UserId, PushSubscriptionId } from '#app/domain/ids.js'
+import type { UserId, PushSubscriptionId } from '#app/shared/domain/ids.js'
 
 /** The longest one push request may take before it is abandoned and logged as failed. */
 export const PUSH_SEND_TIMEOUT_MS = 10_000

@@ -4,7 +4,7 @@ import type { HttpRequest, HttpResponse, WebSocket, TemplatedApp } from 'uWebSoc
 import appConfig from '#config/app.js'
 import corsConfig from '#config/cors.js'
 import sessionConfig from '#config/session.js'
-import state from '#app/state/state.js'
+import state from '#vendor/start/state.js'
 import { createResponseData } from '#vendor/utils/network/response-data.js'
 import { hasResponseBody, isEmptyPayload } from '#vendor/utils/network/response-body.js'
 import {
@@ -51,6 +51,8 @@ import type {
     Cookie,
     HttpContext,
     HttpData,
+    HttpMiddlewareMap,
+    MiddlewareMaps,
     MyWebSocket,
     NormalizedRouteItem,
     ResponseData,
@@ -60,6 +62,7 @@ import type {
     UserConnection,
     routeList,
     WsRoutes,
+    WsMiddlewareMap,
 } from '#vendor/types/types.js'
 import contextHandler from '#vendor/utils/context/http-context.js'
 import {
@@ -68,12 +71,12 @@ import {
     staticCacheHandler,
 } from '#vendor/start/static-server.js'
 import getIP from '#vendor/utils/network/get-ip.js'
-import { serializeRoutesDoc } from '#vendor/utils/routing/serialize-routes.js'
-import { docRoutesPolicy } from '#vendor/utils/routing/doc-routes-policy.js'
-import { isBodyMethod } from '#vendor/utils/routing/body-methods.js'
+import { serializeRoutesDoc } from '#vendor/routing/serialize-routes.js'
+import { docRoutesPolicy } from '#vendor/routing/doc-routes-policy.js'
+import { isBodyMethod } from '#vendor/routing/body-methods.js'
 import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
-import { validateRoutePayload } from '#vendor/utils/validation/validate-route-payload.js'
-import { flattenQuery } from '#vendor/utils/validation/flatten-query.js'
+import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
+import { flattenQuery } from '#vendor/validation/flatten-query.js'
 
 export type {
     HttpRequest,
@@ -92,6 +95,8 @@ interface ServerRoutes {
     wsRoutesByUrl: Readonly<WsRoutes>
     sourceHttpRoutes: routeList
     sourceWsRoutes: routeList
+    /** The middlewares the routes name, by name, per transport: the application's kernel. */
+    middlewares: MiddlewareMaps
 }
 
 // The type limits callers at compile time; the runtime check covers values that
@@ -114,6 +119,7 @@ const broadcastToChannel = (channel: WsChannel, event: string, message: string):
 const configureWebsockets = (
     server: TemplatedApp,
     wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
 ): TemplatedApp => {
     // The behaviour is typed by the connection data, so a socket is a
     // WebSocket<UserConnection> and only the `id` of MyWebSocket is asserted.
@@ -126,7 +132,7 @@ const configureWebsockets = (
             onOpen(ws as MyWebSocket)
         },
         message: (ws: WebSocket<UserConnection>, message: ArrayBuffer, isBinary: boolean) =>
-            onMessage(ws as MyWebSocket, message, isBinary, wsRoutesByUrl),
+            onMessage(ws as MyWebSocket, message, isBinary, wsRoutesByUrl, wsMiddlewares),
         upgrade: handleUpgrade,
         close: (ws: WebSocket<UserConnection>, code: number, message: ArrayBuffer): void => {
             onClose(ws as MyWebSocket, code, message).catch((error: unknown) => {
@@ -467,6 +473,7 @@ const setHttpHandler = async (
     res: HttpResponse,
     req: HttpRequest,
     route: NormalizedRouteItem,
+    httpMiddlewares: HttpMiddlewareMap,
 ): Promise<void> => {
     if (state['listenSocket'] === undefined) {
         logger.warn('We just refuse if already shutting down')
@@ -551,7 +558,7 @@ const setHttpHandler = async (
 
         if (
             (route.middlewares?.length === 0 ||
-                (await executeMiddlewares(route.middlewares, context))) &&
+                (await executeMiddlewares(route.middlewares, context, httpMiddlewares))) &&
             responseData.status >= 200 &&
             responseData.status < 300
         ) {
@@ -643,7 +650,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
     }
 
     routes.httpRoutes.forEach((route: NormalizedRouteItem) => {
-        registerHttpRoute(server, route)
+        registerHttpRoute(server, route, routes.middlewares.http)
     })
     if (docRoutesEnabled()) {
         server.get(`/${appConfig.pathPrefix}/doc/routes`, (res, req) => {
@@ -710,10 +717,14 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
     })
 }
 
-const registerHttpRoute = (server: TemplatedApp, route: NormalizedRouteItem): void => {
+const registerHttpRoute = (
+    server: TemplatedApp,
+    route: NormalizedRouteItem,
+    httpMiddlewares: HttpMiddlewareMap,
+): void => {
     const path = `/${normalizePath(route.url)}`
     const handler = async (res: HttpResponse, req: HttpRequest): Promise<void> => {
-        await setHttpHandler(res, req, route)
+        await setHttpHandler(res, req, route, httpMiddlewares)
     }
 
     switch (route.method) {
@@ -759,8 +770,19 @@ const setCorsHeader = (res: HttpResponse, requestOrigin: string | undefined): vo
         res.writeHeader('Access-Control-Allow-Credentials', 'true')
     }
 }
-const initServer = async (routes: ServerRoutes): Promise<void> => {
-    configureWebsockets(server, routes.wsRoutesByUrl)
+// One start per process: a second start would register a second set of handlers on the same app.
+// `starting` is taken synchronously, before any route is registered, so a call that overlaps a start
+// in progress is refused as surely as one after it. A start that did not listen is final (`failed`):
+// its handlers stay registered on the app, so no later start may serve beside them; the process
+// exits on it (src/index.ts).
+let startState: 'idle' | 'starting' | 'started' | 'failed' = 'idle'
+
+/**
+ * Registers the routes and listens; the caller holds the `starting` state. Each handler receives
+ * the middleware map of its transport from `routes`, so it only ever runs this start's middlewares.
+ */
+const listenWith = async (routes: ServerRoutes): Promise<uWS.us_listen_socket> => {
+    configureWebsockets(server, routes.wsRoutesByUrl, routes.middlewares.ws)
     await configureHttp(server, routes)
     // A failed listen (port taken, a socket path the OS refuses, one over its length
     // limit) gives `false`. It used to be logged as success (unix) or only logged (TCP), leaving a
@@ -780,8 +802,28 @@ const initServer = async (routes: ServerRoutes): Promise<void> => {
     if (token === false) {
         throw new Error(`Failed to listen on ${where}`)
     }
-    state['listenSocket'] = token
     logger.info(`Listening ${where}`)
+    return token
+}
+
+const initServer = async (routes: ServerRoutes): Promise<void> => {
+    // Another start, in progress, done or failed, is refused before anything is registered.
+    if (startState === 'failed') {
+        throw new Error('initServer: a failed start ends the process; it is not started again')
+    }
+    if (startState !== 'idle') {
+        throw new Error('initServer: the server is already started; a process starts it once')
+    }
+    startState = 'starting'
+    let token: uWS.us_listen_socket
+    try {
+        token = await listenWith(routes)
+    } catch (error) {
+        startState = 'failed'
+        throw error
+    }
+    startState = 'started'
+    state['listenSocket'] = token
 }
 
 const stopServer = async (type = 'handle'): Promise<void> => {

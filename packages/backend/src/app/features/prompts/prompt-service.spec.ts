@@ -20,7 +20,7 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: (work: (t: unknown) => Promise<unknown>) => tx.run(work),
 }))
 // The audit write itself is covered by prompt-audit.pg.test.ts.
-vi.mock('#app/services/audit/audit-service.js', () => ({
+vi.mock('#app/shared/audit/audit-service.js', () => ({
     auditService: {
         stamp: vi.fn(() =>
             Promise.resolve({ occurredAt: tx.stamps.shift() ?? '2026-11-20 00:00:00' }),

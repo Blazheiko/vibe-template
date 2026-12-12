@@ -10,12 +10,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // Redis in knowledge-base-init.redis.test.ts.
 
 const acquireLease = vi.fn()
-vi.mock('#app/services/shared/redis-lease.js', () => ({
+vi.mock('#vendor/utils/redis/redis-lease.js', () => ({
     acquireLease,
     leaseForDatabaseWrites: <T>(lease: T): T => lease,
 }))
 const isConfigured = vi.fn(() => true)
-vi.mock('#app/services/ai/adapters/openai-embedding-adapter.js', () => ({
+vi.mock('#app/modules/ai/adapters/openai-embedding-adapter.js', () => ({
     openaiEmbeddingAdapter: { isConfigured },
 }))
 const createMany = vi.hoisted(() => vi.fn())

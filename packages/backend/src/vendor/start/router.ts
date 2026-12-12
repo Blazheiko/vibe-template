@@ -1,9 +1,9 @@
 import logger from '#vendor/utils/logger.js'
 import { normalizePath } from '#vendor/utils/helpers/normalize-path.js'
-import { isNoBodyMethod } from '#vendor/utils/routing/body-methods.js'
+import { isNoBodyMethod } from '#vendor/routing/body-methods.js'
 import appConfig from '#config/app.js'
 import responseValidationConfig from '#config/response-validation.js'
-import { createResponseCheck } from '#vendor/utils/validation/validate-response.js'
+import { createResponseCheck } from '#vendor/validation/validate-response.js'
 import type {
     Method,
     NormalizedRouteItem,

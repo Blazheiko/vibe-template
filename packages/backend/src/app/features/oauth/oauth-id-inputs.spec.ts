@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { OAuthAccountId } from '#app/domain/ids.js'
-import { oauthAccountRepository } from '#app/repositories/index.js'
+import type { OAuthAccountId } from '#app/shared/domain/ids.js'
+import { oauthAccountRepository } from '#app/features/oauth/oauth-account-repository.js'
 import { call, notFoundResult, TOO_BIG, USER_7 } from '../../../test-support/controller-inputs.js'
 
 // feat-262 (contract table), the rows of the `oauth` module: the id of a sign-in method to remove
-// is refused at 2^63 before the service. The base rows: app/routes/entity-id-inputs.spec.ts (the
+// is refused at 2^63 before the service. The base rows: app/http/entity-id-inputs.spec.ts (the
 // unlink body schema stays there: it is in shared).
 
 const mocks = vi.hoisted(() => ({ unlink: vi.fn() }))
@@ -34,7 +34,7 @@ describe('feat-262 contract table: oauth controller inputs', () => {
 })
 
 // The row of the `oauth` module: a link id and a user id do not mix up. The call is never
-// awaited; the file is checked by the compiler. The base rows: app/domain/ids-call-sites.spec.ts.
+// awaited; the file is checked by the compiler. The base rows: app/shared/domain/ids-call-sites.spec.ts.
 describe('row id brands: OAuth links', () => {
     it('refuses a link id swapped with the user id', () => {
         const linkId = 31n as OAuthAccountId

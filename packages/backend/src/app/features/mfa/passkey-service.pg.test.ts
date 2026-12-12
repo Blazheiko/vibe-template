@@ -1,7 +1,7 @@
 import { nowUnixMs } from 'shared/brand'
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/domain/email.js'
-import type { SessionToken } from '#app/domain/secrets.js'
+import type { NormalizedEmail } from '#app/shared/domain/email.js'
+import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
@@ -9,7 +9,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { testUserActor } from '../../../test-support/audit-actor.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
-import type { PasskeyId, UserId } from '#app/domain/ids.js'
+import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-246 against a real PostgreSQL and real
 // WebAuthn answers (a software authenticator): the registration is idempotent by its enrollment
@@ -36,7 +36,7 @@ const security = vi.hoisted(() => vi.fn())
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security, supportReply: vi.fn() },
 }))
-vi.mock('#app/services/notifications/email-service.js', () => ({
+vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: { send: () => Promise.resolve({ status: 'ok', value: { id: 'm' } }) },
 }))
 
@@ -173,7 +173,8 @@ describeIf(hasPg)('passkey service on PostgreSQL (feat-246 P2)', async () => {
 
     /** Keys stored directly, for the tests about removal. */
     async function storeKeys(userId: UserId, names: string[]): Promise<PasskeyId[]> {
-        const { webauthnCredentialRepository } = await import('#app/repositories/index.js')
+        const { webauthnCredentialRepository } =
+            await import('#app/shared/auth/webauthn-credential-repository.js')
         const { withTransaction } = await import('#database/transaction.js')
         return withTransaction(async (tx) => {
             const ids: PasskeyId[] = []

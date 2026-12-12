@@ -1,13 +1,13 @@
 import { Result } from 'better-result'
-import type { LlmSystemPromptId } from '#app/domain/ids.js'
+import type { LlmSystemPromptId } from '#app/shared/domain/ids.js'
 import { uid } from '../../../test-support/ids.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const adapter = { isConfigured: vi.fn(() => true), model: 'gpt-test', streamText: vi.fn() }
-vi.mock('#app/services/ai/ai-provider.js', () => ({ textAdapter: adapter }))
+vi.mock('#app/modules/ai/ai-provider.js', () => ({ textAdapter: adapter }))
 const recorder = vi.fn()
 const textUsageRecorder = vi.fn(() => recorder)
-vi.mock('#app/services/ai/usage/llm-usage-service.js', () => ({
+vi.mock('#app/modules/ai/usage/llm-usage-service.js', () => ({
     llmUsageService: { textUsageRecorder },
 }))
 vi.mock('#logger', () => ({
@@ -15,7 +15,7 @@ vi.mock('#logger', () => ({
 }))
 
 const { promptTestService } = await import('./prompt-test-service.js')
-const { appErrorMessage } = await import('#app/services/shared/errors.js')
+const { appErrorMessage } = await import('#app/shared/errors/errors.js')
 
 const streamOf = (...chunks: string[]) =>
     async function* (): AsyncGenerator<string, string, undefined> {
