@@ -98,7 +98,7 @@ describe('checkRateLimit', () => {
         expect(responseData.status).toBe(503)
         expect(responseData.payload).toMatchObject({
             status: 'error',
-            code: 'rate_limit_unavailable',
+            code: 'service_unavailable',
             reason: 'rate_limit_check_failed',
         })
     })
