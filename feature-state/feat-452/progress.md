@@ -20,6 +20,10 @@
     - `shared/index.md`, `frontend/index.md`, `guide/project-structure.md`, `backend/database.md`: added missing `shared` exports (`./brand`, `./access`, `./audit`, `./mfa`, `./notifications`), `frontend` stack (`@simplewebauthn/browser`, `qrcode`) and `src/{modules,styles.css,theme-boot.ts}`, `test-support/`, `db:check-drift`, `user:set-role` CLI for first admin, and unified local S3 mentions (`SeaweedFS`).
 4. **Automated drift verification:**
     - Added `documentation/scripts/verify/doc-drift.mjs` and `documentation/scripts/verify/doc-drift.test.mjs` (10 tests: 5 unit tests on fixtures + 5 repository checks across UK and EN locales, skipped in generated projects via `isGeneratedProject`).
+5. **New-project creation docs & review follow-up (both locales):**
+    - `guide/getting-started.md`: added both new-project creation flows (`make new-project NAME=... PROFILE=base|full` from template checkout and GitHub "Use this template" + `ARGS=--in-place`) to section 1, and fixed the broken closing `:::` fence before the Windows WSL2 note.
+    - `index.md`, `guide/introduction.md`, `reference/make.md`, `reference/scripts.md`: aligned project-creation guidance with both flows (`make new-project` + `--in-place`), added `new-project` to homepage "Where to start", and removed stale "six pages" count in `introduction.md`.
+    - `backend/modules.md`: updated `full` profile list (`ai`, `support`, `oauth`, `pwa`, `push`, `sentry`, `themes`), `requires` (`push` → `["pwa"]`), and tableless modules (`pwa`, `sentry`, `themes`).
 
 ## Evidence of Completion
 

@@ -26,6 +26,8 @@ pgvector is needed by the `support` module (the Support AI knowledge base search
 
 ## 1. Clone and install dependencies
 
+To **try out the template itself** locally:
+
 ```bash
 git clone https://github.com/Blazheiko/vibe-template.git
 cd vibe-template
@@ -33,11 +35,39 @@ nvm use          # takes the version from .nvmrc
 make setup       # checks Node/pnpm/Docker, pnpm install, .env with new secrets, builds shared
 ```
 
+If you are **creating your own application** from the template right away (with the chosen `base` or `full` module profile, renaming, an empty feature registry and fresh secrets), there are two ways:
+
+- **From a local template checkout** (the template checkout itself stays untouched):
+
+```bash
+git clone https://github.com/Blazheiko/vibe-template.git
+cd vibe-template
+make new-project NAME=acme PROFILE=base                 # creates ../acme without optional modules
+# or with all modules and an initial git commit:
+# make new-project NAME=acme PROFILE=full ARGS="--repo <org>/acme --git"
+cd ../acme
+nvm use && make setup
+```
+
+- **Via GitHub's "Use this template" button** (in a fresh single-commit copy cloned without `--depth`):
+
+```bash
+git clone https://github.com/<you>/<repo>.git && cd <repo>
+nvm use
+pnpm install
+make new-project NAME=<name> PROFILE=base ARGS=--in-place
+pnpm install
+```
+
+Details of both flows, choosing `base` vs `full`, and adding modules later are covered in [A new project: `make new-project`](/en/guide/new-project) and [Add a module: `template:add`](/en/guide/template-add).
+
 `make first-run` does all of steps 1–3 at once: `make setup`, `make services-up`, `db-create`, `db-migrate` and `db-seed --demo`; then only `make dev` is left. `make setup` is the first step through the [Makefile](/en/reference/make), the single entry point for developer commands; `make` without arguments lists all targets.
 
 ::: tip Alternative: pnpm without make
 `make` is optional. Every target only calls a pnpm script, so this entire guide can be followed with `pnpm`: `pnpm install` instead of `make setup`, `pnpm services:up` instead of `make services-up`, `pnpm --filter backend db:migrate` instead of `make db-migrate`, `pnpm dev` instead of `make dev`, `pnpm app:up` / `pnpm app:down` for the app in Docker. The mapping of all targets and scripts is in [make commands](/en/reference/make); `make -n <target>` prints the command without running it.
-::: On Windows use WSL2: [make commands → Windows](/en/reference/make#windows).
+:::
+
+On Windows use WSL2: [make commands → Windows](/en/reference/make#windows).
 
 ## 2. The `.env` file for the backend
 

@@ -59,7 +59,7 @@ flowchart LR
 ```
 
 ::: tip Next step
-This is the first page of the **"First day"** path (left menu): six pages from launching to your own project. Next up is the [Quick start](/en/guide/getting-started): running locally and your first sign-in.
+This is the first page of the **"First day"** path (left menu): a step-by-step path from launching locally to creating your own project with [`make new-project`](/en/guide/new-project). Next up is the [Quick start](/en/guide/getting-started): running locally and your first sign-in.
 :::
 
 ## Other sections

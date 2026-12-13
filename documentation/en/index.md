@@ -86,7 +86,7 @@ features:
 
 **vibe-template** is a ready-made template for a quick start on development of applications **with AI agents** (Claude Code, Codex, Cursor and others). An agent writes code fast, but it can just as fast write code that only looks correct. The template keeps the agent in a strictly typed environment: the compiler, the linter and the architecture tests catch most of such mistakes right away, and the agent fixes them itself, before the code reaches you for review. Why this works is covered in the section [Why the template suits agent-based development](#why-the-template-suits-agent-based-development).
 
-This is not an empty "skeleton" but a **working application** from which you start your product. The first weeks of a new project usually go to the same things: registration, login, password reset, sessions, CSRF, file uploads, emails, push, an admin panel, deployment. In this template all of that is already written, covered by tests and documented. You clone the repository, configure `.env` and immediately write **your own** business logic.
+This is not an empty "skeleton" but a **working application** from which you start your product. The first weeks of a new project usually go to the same things: registration, login, password reset, sessions, CSRF, file uploads, emails, push, an admin panel, deployment. In this template all of that is already written, covered by tests and documented. You create your project with [`make new-project`](/en/guide/new-project) (from a local clone or via GitHub **Use this template**), start the stack and immediately write **your own** business logic.
 
 The template's main packages in one repository (pnpm workspace):
 
@@ -338,6 +338,7 @@ The template was developed by **Олександр Блажейко** ([GitHub](
 
 1. [Introduction](/en/guide/introduction) — what the template is for and who it suits.
 2. [Quick start](/en/guide/getting-started) — installation and first launch.
-3. [How the backend works](/en/guide/how-backend-works) — an explanation for beginners.
-4. [Project structure](/en/guide/project-structure) — where everything lives.
-5. [How to add a feature](/en/backend/adding-a-feature) — a step-by-step tutorial: from a table in the DB to a route.
+3. [A new project: `make new-project`](/en/guide/new-project) — creating your own app with the `base` or `full` profile (locally or via **Use this template**).
+4. [How the backend works](/en/guide/how-backend-works) — an explanation for beginners.
+5. [Project structure](/en/guide/project-structure) — where everything lives.
+6. [How to add a feature](/en/backend/adding-a-feature) — a step-by-step tutorial: from a table in the DB to a route.
