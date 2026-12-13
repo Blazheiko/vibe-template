@@ -17,7 +17,7 @@ sidebar:
 - **Real-time** — налаштований WebSocket-шар на uWebSockets.js (оновлення в реальному часі, presence, двобічні повідомлення).
 - **Push-сповіщення** — серверна доставка web push.
 - **PWA** — фронтенд налаштований як Progressive Web App.
-- **Інше** — файлове сховище (S3/MinIO), транзакційна пошта, i18n, інтеграції з AI-провайдерами, моніторинг помилок і типобезпечний шар контрактів.
+- **Інше** — S3-сумісне файлове сховище (SeaweedFS локально), транзакційна пошта, i18n, інтеграції з AI-провайдерами, моніторинг помилок і типобезпечний шар контрактів.
 
 Готові продуктові флоу: реєстрація/підтвердження email, логін/логаут (зокрема logout-all), зміна та скидання пароля, опційна телефонна автентифікація, основа OAuth (`auth/oauth/:provider/redirect` і `/callback`), сторінка акаунта з аватаром, керування push-підписками, адмін-зона (користувачі, онлайн, база знань), AI-чат підтримки та карта маршрутів для зовнішнього [API Playground](/playground/) ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
 
@@ -32,14 +32,14 @@ sidebar:
 
 ## Стек
 
-| Область           | Що використовується                                                           |
-| ----------------- | ----------------------------------------------------------------------------- |
-| API               | uWebSockets.js, валідація маршрутів (arktype), WebSocket                      |
-| БД                | PostgreSQL, Drizzle ORM / drizzle-kit `1.0.0-rc.5` (міграції + seed)          |
-| Auth/безпека      | cookies, CSRF, CORS, throttling, CSP                                          |
-| Фронтенд          | Vue 3, Pinia, vue-router, vue-i18n, PWA, Vitest, Playwright                   |
-| Спостережуваність | Sentry (`@sentry/node`, `@sentry/vue`), Pino                                  |
-| Інтеграції        | S3/MinIO (`@aws-sdk/client-s3`), nodemailer, web-push, OpenAI / Mistral / xAI |
+| Область           | Що використовується                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| API               | uWebSockets.js, валідація маршрутів (arktype), WebSocket                            |
+| БД                | PostgreSQL, Drizzle ORM / drizzle-kit `1.0.0-rc.5` (міграції + seed)                |
+| Auth/безпека      | cookies, CSRF, CORS, throttling, CSP                                                |
+| Фронтенд          | Vue 3, Pinia, vue-router, vue-i18n, PWA, Vitest, Playwright                         |
+| Спостережуваність | Sentry (`@sentry/node`, `@sentry/vue`), Pino                                        |
+| Інтеграції        | S3 / SeaweedFS (`@aws-sdk/client-s3`), nodemailer, web-push, OpenAI / Mistral / xAI |
 
 Джерела: [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json), [packages/backend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json), [packages/frontend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json), [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json).
 
@@ -52,7 +52,7 @@ flowchart LR
   Backend --> Shared
   Backend --> Postgres[(PostgreSQL)]
   Backend --> Redis[(Redis)]
-  Backend --> S3[S3 / MinIO]
+  Backend --> S3[S3 / SeaweedFS]
   Backend --> SMTP[SMTP]
   Backend --> AI[AI providers]
   Backend --> Sentry[Sentry]

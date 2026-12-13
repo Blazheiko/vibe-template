@@ -94,7 +94,7 @@ AI prompts are cached in the database: if you have already run `db:seed`, change
 
 | What to change               | Where                                                                                                                                                                       |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Colors, base styles          | `packages/frontend/src/assets/base.css`, `main.css` (CSS variables `--color-*`)                                                                                             |
+| Colors, base styles          | `packages/frontend/src/styles.css` (base styles and CSS variables) and `packages/frontend/src/modules/themes/palettes.css` (extra palettes)                                 |
 | Pages                        | `packages/frontend/src/views/`                                                                                                                                              |
 | Frontend routes and access   | `packages/frontend/src/router/index.ts` (guard for signed-in users and staff roles), `packages/frontend/src/views/admin/admin-pages.ts` (admin pages and their permissions) |
 | Header, menu, sign-in modals | `packages/frontend/src/components/` (`AppHeader`, `MenuButton`, `AuthModals`)                                                                                               |

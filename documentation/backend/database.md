@@ -204,15 +204,16 @@ Id рядків — брендовані типи ([ADR 0007](https://github.com
 
 Запускаються в пакеті backend (`pnpm --filter ./packages/backend <script>`):
 
-| Скрипт           | Команда                                | Що робить                                                                                                                                                                                                                                               |
-| ---------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db:create`      | `tsx src/scripts/create-database.ts`   | підключається до БД `postgres`, створює `PGSQL_DB_NAME`, якщо її немає; розширень не створює (pgvector ставить міграція модуля `support`) ([код](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/create-database.ts)) |
-| `db:create:prod` | `node dist/scripts/create-database.js` | те саме зі зібраного коду                                                                                                                                                                                                                               |
-| `db:generate`    | `drizzle-kit generate`                 | генерує нову теку міграції з різниці між схемою та snapshot                                                                                                                                                                                             |
-| `db:migrate`     | `drizzle-kit migrate`                  | застосовує невиконані міграції                                                                                                                                                                                                                          |
-| `db:studio`      | `drizzle-kit studio`                   | веб-інтерфейс Drizzle Studio                                                                                                                                                                                                                            |
-| `db:seed`        | `tsx src/scripts/seed.ts`              | ідемпотентно вставляє початкові промпти, з `--demo` — ще й demo-акаунти, див. [Seed](#seed) ([код](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/seed.ts))                                                          |
-| `db:seed:prod`   | `node dist/scripts/seed.js`            | те саме зі зібраного коду                                                                                                                                                                                                                               |
+| Скрипт           | Команда                                    | Що робить                                                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db:create`      | `tsx src/scripts/create-database.ts`       | підключається до БД `postgres`, створює `PGSQL_DB_NAME`, якщо її немає; розширень не створює (pgvector ставить міграція модуля `support`) ([код](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/create-database.ts)) |
+| `db:create:prod` | `node dist/scripts/create-database.js`     | те саме зі зібраного коду                                                                                                                                                                                                                               |
+| `db:generate`    | `drizzle-kit generate`                     | генерує нову теку міграції з різниці між схемою та snapshot                                                                                                                                                                                             |
+| `db:check-drift` | `tsx src/scripts/check-migration-drift.ts` | перевіряє, що Drizzle-схема не розходиться зі знімками міграцій; БД не потрібна ([код](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/check-migration-drift.ts))                                                     |
+| `db:migrate`     | `drizzle-kit migrate`                      | застосовує невиконані міграції                                                                                                                                                                                                                          |
+| `db:studio`      | `drizzle-kit studio`                       | веб-інтерфейс Drizzle Studio                                                                                                                                                                                                                            |
+| `db:seed`        | `tsx src/scripts/seed.ts`                  | ідемпотентно вставляє початкові промпти, з `--demo` — ще й demo-акаунти, див. [Seed](#seed) ([код](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/seed.ts))                                                          |
+| `db:seed:prod`   | `node dist/scripts/seed.js`                | те саме зі зібраного коду                                                                                                                                                                                                                               |
 
 ## Seed
 
@@ -239,10 +240,10 @@ Backend читає промпти на старті (`promptService.load()` у �
 
 Demo-сценарій для production не призначений. Варіанти:
 
-1. Зареєструватися звичайним способом і підвищити роль вручну:
+1. Зареєструватися звичайним способом (підтвердивши email і налаштувавши другий фактор, якщо `MFA_REQUIRED_FOR_STAFF=true`) та видати роль штатним CLI (записує подію в журнал дій і розсилає інстансам `user_role_changed`, див. [Скрипти](/reference/scripts#backend)):
 
-    ```sql
-    UPDATE users SET role = 'admin' WHERE LOWER(email) = '<admin-email>';
+    ```bash
+    pnpm --filter backend user:set-role --email <admin-email> --role admin
     ```
 
 2. Разово виконати `pnpm db:seed:prod --demo` з тимчасово заданими `SEED_ADMIN_EMAIL` і `SEED_ADMIN_PASSWORD`, а потім одразу прибрати їх з оточення.

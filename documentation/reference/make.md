@@ -29,7 +29,7 @@ sidebar:
 | `ARGS` | додаткові аргументи, які передаються скрипту без змін | `make db-seed ARGS=--demo`        |
 | `PNPM` | інша команда замість `pnpm`, якщо потрібно            | `make check PNPM="corepack pnpm"` |
 
-`ARGS` підтримують цілі, яким це має сенс: `install`, `prod-local`, `test`, `test-e2e`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `app-build`. Наприклад, `make test-e2e ARGS="--project=chromium"` або `make app-build ARGS=--no-cache`.
+`ARGS` підтримують цілі, яким це має сенс: `install`, `new-project`, `template-add`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `app-build`. Наприклад, `make test-e2e ARGS="--project=chromium"` або `make app-build ARGS=--no-cache`.
 
 ## Старт
 
@@ -43,6 +43,7 @@ sidebar:
 | `env`          | [`scripts/env-init.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs): лише якщо `packages/backend/.env` ще немає, створює його з `.env.example` з новими `APP_KEY`, `MFA_ENCRYPTION_KEYS` і демо-акаунтами (випадкові паролі, друкуються один раз). Решта налаштувань: `.env.optional.example`                               |
 | `build-shared` | `pnpm build:shared`: збірки, bundle graph і Docker читають `dist` (typecheck і lint збирають його самі, тести читають `src`)                                                                                                                                                                                                                                |
 | `new-project`  | [`scripts/new-project.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.mjs) (`pnpm new-project`): `NAME=<назва> PROFILE=base\|full` створює проєкт із шаблону в окремому каталозі (`DIR=`, `ARGS="--repo <owner/name> --git"`); лише в шаблоні, у згенерованому проєкті такої цілі немає ([Новий проєкт](/guide/new-project)) |
+| `template-add` | [`scripts/template-add.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-add.mjs) (`pnpm template:add`): додає модулі шаблону до проєкту за його версією в `.template.json` (`ARGS="<модуль…> [--from <каталог шаблону>]"`, [Додавання модулів](/guide/template-add))                                                             |
 
 Після `make env` файл `packages/backend/.env` готовий до локального запуску; що означають значення, описано в [Швидкому старті](/guide/getting-started#_2-фаил-env-для-backend).
 
@@ -91,22 +92,24 @@ sidebar:
 
 ## Сервіси, база даних і Docker
 
-| Ціль            | pnpm-скрипт             | Що робить                                                                                                                                        |
-| --------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `services-up`   | `services:up`           | PostgreSQL, Redis, S3 і Mailpit з `docker-compose.yml`, чекає на healthy; `ARGS="redis s3 mailpit"` — лише вказані                               |
-| `services-down` | `services:down`         | зупиняє сервіси й застосунок, дані лишаються у volumes                                                                                           |
-| `db-create`     | `backend db:create`     | створює БД (розширення ставлять міграції модулів)                                                                                                |
-| `db-migrate`    | `backend db:migrate`    | застосовує міграції Drizzle                                                                                                                      |
-| `db-generate`   | `backend db:generate`   | генерує міграцію зі схеми                                                                                                                        |
-| `gen-resource`  | `gen:resource`          | генерує CRUD-фічу записів користувача: `ARGS=<name>`, `ARGS="--remove <name>"` прибирає ще не злиту ([Генератор ресурсу](/backend/gen-resource)) |
-| `db-seed`       | `backend db:seed`       | початкові дані; `ARGS=--demo` додає demo-акаунти                                                                                                 |
-| `db-studio`     | `backend db:studio`     | Drizzle Studio                                                                                                                                   |
-| `user-role`     | `backend user:set-role` | дає користувачу роль: `ARGS="--email <email> --role <role>"` ([Скрипти](/reference/scripts#backend))                                             |
-| `app-build`     | `app:build`             | збирає образи `vibe-template:local` і `vibe-template-landing:local`                                                                              |
-| `app-up`        | `app:up`                | сервіси, міграції й застосунок у compose                                                                                                         |
-| `app-down`      | `app:down`              | зупиняє й видаляє лише контейнери `app`, `migrate` і `landing`, сервіси працюють далі                                                            |
-| `app-seed`      | `app:seed`              | seed з demo-акаунтами в compose                                                                                                                  |
-| `app-logs`      | `app:logs`              | логи застосунку й лендінгу                                                                                                                       |
+| Ціль             | pnpm-скрипт              | Що робить                                                                                                                                            |
+| ---------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services-up`    | `services:up`            | PostgreSQL, Redis, S3 і Mailpit з `docker-compose.yml`, чекає на healthy; `ARGS="redis s3 mailpit"` — лише вказані                                   |
+| `services-down`  | `services:down`          | зупиняє сервіси й застосунок, дані лишаються у volumes                                                                                               |
+| `db-create`      | `backend db:create`      | створює БД (розширення ставлять міграції модулів)                                                                                                    |
+| `db-migrate`     | `backend db:migrate`     | застосовує міграції Drizzle                                                                                                                          |
+| `db-generate`    | `backend db:generate`    | генерує міграцію зі схеми                                                                                                                            |
+| `gen-resource`   | `gen:resource`           | генерує CRUD-фічу записів користувача: `ARGS=<name>`, `ARGS="--remove <name>"` прибирає ще не злиту ([Генератор ресурсу](/backend/gen-resource))     |
+| `db-seed`        | `backend db:seed`        | початкові дані; `ARGS=--demo` додає demo-акаунти                                                                                                     |
+| `db-studio`      | `backend db:studio`      | Drizzle Studio                                                                                                                                       |
+| `user-role`      | `backend user:set-role`  | дає користувачу роль: `ARGS="--email <email> --role <role>"` ([Скрипти](/reference/scripts#backend))                                                 |
+| `user-mfa-reset` | `backend user:mfa-reset` | скидає другі фактори користувача: `ARGS='--email <email> --reason "<чому>"'` ([Двоетапний вхід](/backend/mfa#персонал))                              |
+| `mfa-keys`       | `backend mfa:keys`       | генерує, обертає або перевіряє `MFA_ENCRYPTION_KEYS`: `ARGS="--rotate --write"` / `ARGS=--check` ([Ключі шифрування](/backend/mfa#ключі-шифрування)) |
+| `app-build`      | `app:build`              | збирає образи `vibe-template:local` і `vibe-template-landing:local`                                                                                  |
+| `app-up`         | `app:up`                 | сервіси, міграції й застосунок у compose                                                                                                             |
+| `app-down`       | `app:down`               | зупиняє й видаляє лише контейнери `app`, `migrate` і `landing`, сервіси працюють далі                                                                |
+| `app-seed`       | `app:seed`               | seed з demo-акаунтами в compose                                                                                                                      |
+| `app-logs`       | `app:logs`               | логи застосунку й лендінгу                                                                                                                           |
 
 Ланцюжок для чистої машини: `make first-run`, потім `make dev` (вручну: `make setup`, `make services-up db-create db-migrate`, `make db-seed ARGS=--demo`, `make dev`). Цілі в одному виклику `make` виконуються по черзі зліва направо. Те саме через pnpm: `pnpm install`, `pnpm build:shared`, `pnpm services:up`, `pnpm --filter backend db:create`, `pnpm --filter backend db:migrate`, `pnpm dev`.
 
