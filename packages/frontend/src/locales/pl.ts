@@ -871,7 +871,6 @@ const pl: typeof en = {
             mfa_attempt_expired: 'Sprawdzanie trwało zbyt długo. Wyślij ten sam kod ponownie.',
             mfa_completion_pending: 'Logowanie wciąż się kończy. Spróbuj za chwilę.',
             recovery_session: 'Najpierw dokończ odzyskiwanie konta.',
-            recovery_expired: 'Czas na odzyskanie konta minął. Zacznij od nowa.',
             recovery_contact_required: 'Najpierw dodaj i potwierdź adres e-mail.',
             mfa_required_for_role: 'Twoja rola wymaga co najmniej jednego drugiego składnika.',
             mfa_not_enrolled: 'Tę rolę można nadać tylko kontu z logowaniem dwuetapowym.',

@@ -5,7 +5,9 @@ import {
     UnknownErrorReasonError,
     getErrorReasonMode,
     guardErrorReason,
+    guardErrorReasonAtExit,
     isErrorBody,
+    takeErrorReasonViolations,
     withErrorReasonMode,
 } from './error-reason-guard.js'
 
@@ -35,12 +37,13 @@ describe('guardErrorReason', () => {
         }
     })
 
-    it('strict: throws, naming the route and the code', () => {
+    it('strict: throws and records the violation, naming the route and the code', () => {
         const body = { status: 'error', code: 'forbidden', message: 'x', reason: unknownReason }
+        const message = 'Unknown error reason on http route api/probe with code forbidden'
         expect(() => guardErrorReason(body, EXIT)).toThrow(UnknownErrorReasonError)
-        expect(() => guardErrorReason(body, EXIT)).toThrow(
-            'Unknown error reason on http route api/probe with code forbidden',
-        )
+        expect(() => guardErrorReason(body, EXIT)).toThrow(message)
+        expect(takeErrorReasonViolations()).toEqual([message, message])
+        expect(takeErrorReasonViolations()).toEqual([])
     })
 
     it('normal: drops the reason, keeps code and message, logs one error with route and code', async () => {
@@ -78,6 +81,40 @@ describe('guardErrorReason', () => {
             }),
         ).rejects.toThrow('boom')
         expect(getErrorReasonMode()).toBe('strict')
+    })
+})
+
+describe('guardErrorReasonAtExit', () => {
+    it('passes a known body through without calling the replacement', () => {
+        const replacement = vi.fn()
+        const body = { code: 'bad_request', message: 'x', reason: 'invalid_cursor' }
+        expect(guardErrorReasonAtExit(body, EXIT, replacement)).toBe(body)
+        expect(replacement).not.toHaveBeenCalled()
+    })
+
+    it('strict: never throws; logs the exception and answers the replacement', () => {
+        const error = vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+        const body = { code: 'forbidden', message: 'x', reason: unknownReason }
+
+        const sent = guardErrorReasonAtExit(body, EXIT, () => ({ code: 'internal_error' }))
+
+        expect(sent).toEqual({ code: 'internal_error' })
+        expect(error).toHaveBeenCalledTimes(1)
+        const [fields, message] = error.mock.calls[0] as [{ err: Error }, string]
+        expect(fields).toMatchObject({ route: 'api/probe', transport: 'http', code: 'forbidden' })
+        expect(fields.err).toBeInstanceOf(UnknownErrorReasonError)
+        expect(message).toBe('Error reason outside the catalog (strict mode)')
+        expect(takeErrorReasonViolations()).toHaveLength(1)
+    })
+
+    it('normal: drops the reason like guardErrorReason', async () => {
+        vi.spyOn(logger, 'error').mockImplementation(() => undefined)
+        const replacement = vi.fn()
+        const sent = await withErrorReasonMode('normal', () =>
+            guardErrorReasonAtExit({ code: 'forbidden', reason: unknownReason }, EXIT, replacement),
+        )
+        expect(sent).toEqual({ code: 'forbidden' })
+        expect(replacement).not.toHaveBeenCalled()
     })
 })
 

@@ -60,12 +60,9 @@ const rejectUnavailable = (responseData: ResponseData): void => {
     responseData.status = 503
     responseData.payload = {
         status: 'error',
-        code: 'rate_limit_unavailable',
+        code: 'service_unavailable',
         message: 'Request throttling is temporarily unavailable.',
         reason: ErrorReason.rateLimit.checkFailed,
-        details: {
-            kind: 'rate_limit_unavailable',
-        },
     }
 }
 

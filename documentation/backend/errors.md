@@ -31,7 +31,7 @@ sidebar:
 
 Результат однаковий для контролера й middleware, HTTP і WS: статус і `code` зберігаються, невідомий `reason` прибирається з відповіді, у журнал іде один запис `error` «Error reason outside the catalog removed from the response» з маршрутом, транспортом, кодом і (обрізаним) значенням. 500 через невідомий `reason` не буває.
 
-Режими: `normal` (робота сервера: прибрати й записати в журнал) і `strict` (кинути `UnknownErrorReasonError` з назвою маршруту й коду). Setup-файл [`strict-error-reasons.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/strict-error-reasons.ts) вмикає `strict` для всіх наборів Vitest (unit, PG, Redis), тож невідомий код у будь-якому тесті валить його; тести штатної поведінки перемикаються явно: `withErrorReasonMode('normal', ...)`. Межу перевіряє [`error-reason-exits.transport.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/error-reason-exits.transport.spec.ts) на справжньому сервері uWebSockets.js.
+Режими: `normal` (робота сервера: прибрати й записати в журнал) і `strict` (`guardErrorReason` кидає `UnknownErrorReasonError` з назвою маршруту й коду і записує порушення). Виходи ловлять цей виняток через `guardErrorReasonAtExit`: запит усе одно завершується — HTTP `500 internal_error`, WS — конверт `internal_error`, а виняток іде в журнал; запит ніколи не зависає. Setup-файл [`strict-error-reasons.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support/strict-error-reasons.ts) вмикає `strict` для всіх наборів Vitest (unit, PG, Redis), і після кожного тесту валить той, що лишив записане порушення, хоч би що він перевіряв у відповіді; тест самого режиму `strict` забирає свої порушення через `takeErrorReasonViolations()`; тести штатної поведінки перемикаються явно: `withErrorReasonMode('normal', ...)`. Межу перевіряє [`error-reason-exits.transport.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/error-reason-exits.transport.spec.ts) на справжньому сервері uWebSockets.js.
 
 ## Як додати код
 
@@ -80,7 +80,6 @@ sidebar:
 | `mfa_attempt_expired`        | `mfa`           | 401 `unauthorized`        | спроба довша за резервацію; той самий код ще раз      |
 | `mfa_completion_pending`     | `mfa`           | 503 `service_unavailable` | вхід підтверджено, але не завершено                   |
 | `recovery_session`           | `mfa`           | 403 `forbidden`           | сесія відновлення на недозволеному маршруті           |
-| `recovery_expired`           | `mfa`           | 401 `unauthorized`        | сесія відновлення закінчилася                         |
 | `recovery_contact_required`  | `mfa`           | 409 `conflict`            | спершу потрібна підтверджена пошта (чи телефон)       |
 | `mfa_required_for_role`      | `mfa`           | 409 `conflict`            | роль персоналу зберігає останній фактор               |
 | `mfa_not_enrolled`           | `mfa`           | 409 `conflict`            | роль персоналу лише для акаунта з фактором            |

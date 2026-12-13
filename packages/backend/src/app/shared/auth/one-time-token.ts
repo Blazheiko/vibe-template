@@ -35,10 +35,16 @@ export interface IssuedToken {
     user: UserRow
 }
 
-/** A caller's own signal from `skip`: no token is wanted for this row, which is not an error. */
+/**
+ * A caller's own signal from `skip`: no token is wanted for this row, which is not an error. Its
+ * `kind` is a literal other than `issued` (see `SkipSignal`), so it never passes for a token.
+ */
 export interface TokenIssueSkip {
     kind: string
 }
+
+/** `TSkip` itself, or `never` when its `kind` could be `issued` (a wide `string` included). */
+type SkipSignal<TSkip extends TokenIssueSkip> = 'issued' extends TSkip['kind'] ? never : TSkip
 
 /**
  * Makes a new token for the user and retires the earlier ones, in ONE transaction under the
@@ -67,7 +73,7 @@ export async function issueTokenLocked<
          * has no address, it is verified already). That value is returned, nothing is retired or
          * issued, and it never reaches a client as an error.
          */
-        skip?: (user: UserRow) => TSkip | undefined
+        skip?: (user: UserRow) => SkipSignal<TSkip> | undefined
         /** Whether a token may be issued for the user as locked; an error is the answer. */
         check?: (user: UserRow) => AppResult<void>
         /** Which earlier tokens to retire; by default every pending one of the user. */

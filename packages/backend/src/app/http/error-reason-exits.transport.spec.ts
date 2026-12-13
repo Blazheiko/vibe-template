@@ -83,7 +83,7 @@ vi.mock('#app/shared/auth/mfa/mfa-account.js', async (importOriginal) => ({
 vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { default: logger } = await import('#vendor/utils/logger.js')
-const { withErrorReasonMode, UnknownErrorReasonError } =
+const { withErrorReasonMode, UnknownErrorReasonError, takeErrorReasonViolations } =
     await import('#vendor/utils/errors/error-reason-guard.js')
 const { HttpError } = await import('#vendor/utils/network/errors/http-error.js')
 const { forbidden } = await import('#app/shared/errors/errors.js')
@@ -393,18 +393,55 @@ describe('WS exits (normal mode)', () => {
     })
 })
 
-describe('strict mode (the test suite)', () => {
-    it('an unknown reason at the exit throws, naming the route and the code', async () => {
-        const answer = await call('GET', '/api/reason/controller')
+/** The UnknownErrorReasonError messages the guard logged since the last errorLog.mockClear(). */
+const strictFailures = (): string[] =>
+    errorLog.mock.calls
+        .map(([fields]) => (fields as { err?: unknown }).err)
+        .filter((err): err is Error => err instanceof UnknownErrorReasonError)
+        .map((err) => err.message)
 
-        // The exception surfaces in the request's error handling, logged with the route and code.
-        expect(answer.status).toBe(500)
-        const thrown = errorLog.mock.calls
-            .map(([fields]) => (fields as { err?: unknown }).err)
-            .find((err) => err instanceof UnknownErrorReasonError)
-        expect(thrown).toBeInstanceOf(UnknownErrorReasonError)
-        expect((thrown as Error).message).toBe(
-            'Unknown error reason on http route api/reason/controller with code forbidden',
-        )
+const INTERNAL = { status: 'error', code: 'internal_error', message: 'Internal Server Error' }
+
+// The suite's own mode: the exit answers a 500 / internal_error (the request never hangs), logs
+// the exception naming route and code, and records the violation, which the setup would turn into
+// a failure of the test; each test takes it here.
+describe('strict mode (the test suite)', () => {
+    it('HTTP sendResponse: 500, the exception names route and code', async () => {
+        expect(await call('GET', '/api/reason/controller')).toEqual({ status: 500, body: INTERNAL })
+        const message =
+            'Unknown error reason on http route api/reason/controller with code forbidden'
+        expect(strictFailures()).toEqual([message])
+        expect(takeErrorReasonViolations()).toEqual([message])
+    })
+
+    it('HTTP sendErrorResponse (a thrown error): 500, the exception names route and code', async () => {
+        expect(await call('GET', '/api/reason/thrown')).toEqual({ status: 500, body: INTERNAL })
+        const message = 'Unknown error reason on http route api/reason/thrown with code forbidden'
+        expect(strictFailures()).toEqual([message])
+        expect(takeErrorReasonViolations()).toEqual([message])
+    })
+
+    it('WS dispatcher (a controller error in data): internal_error, the exception names route and code', async () => {
+        const reply = await ask('api/reason/controller')
+        expect(reply).toMatchObject({
+            status: 'error',
+            data: null,
+            error: { code: 'internal_error', message: 'Internal server error' },
+        })
+        const message = 'Unknown error reason on ws route api/reason/controller with code forbidden'
+        expect(strictFailures()).toEqual([message])
+        expect(takeErrorReasonViolations()).toEqual([message])
+    })
+
+    it('WS createWsErrorEnvelope (a thrown error): internal_error, the exception names route and code', async () => {
+        const reply = await ask('api/reason/thrown')
+        expect(reply).toMatchObject({
+            status: 'error',
+            data: null,
+            error: { code: 'internal_error', message: 'Internal server error' },
+        })
+        const message = 'Unknown error reason on ws route api/reason/thrown with code forbidden'
+        expect(strictFailures()).toEqual([message])
+        expect(takeErrorReasonViolations()).toEqual([message])
     })
 })
