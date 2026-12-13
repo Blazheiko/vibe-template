@@ -16,13 +16,13 @@ packages:
 
 ## Пакети workspace
 
-| Пакет           | Шлях                | Призначення                                                                                                                                                                                                                                                            |
-| --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `backend`       | `packages/backend`  | HTTP/WebSocket-сервер на uWebSockets.js, Drizzle, Redis, S3, пошта, AI ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json))                                                                                            |
-| `frontend`      | `packages/frontend` | Vue 3 + Vite застосунок: PWA, i18n, Pinia, Vitest, Playwright e2e ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json))                                                                                                |
-| `shared`        | `packages/shared`   | Спільні контракти: `brands`, `schemas`, `responses`, `errors`, `enums`, `utils`, `guards`, `limits`, `patterns`, `contracts`, `ws-client` — окремі subpath exports ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)) |
-| `landing`       | `packages/landing`  | Статичний лендінг шаблону з кнопками входу й реєстрації: Vue 3 + Vite, пререндер без JavaScript, nginx-образ ([Лендінг](/landing/), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/package.json))                                |
-| `documentation` | `documentation`     | Цей сайт документації на VitePress ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/documentation/package.json))                                                                                                                                   |
+| Пакет           | Шлях                | Призначення                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `backend`       | `packages/backend`  | HTTP/WebSocket-сервер на uWebSockets.js, Drizzle, Redis, S3, пошта, AI ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json))                                                                                                                                                                                                    |
+| `frontend`      | `packages/frontend` | Vue 3 + Vite застосунок: PWA, i18n, Pinia, Vitest, Playwright e2e ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json))                                                                                                                                                                                                        |
+| `shared`        | `packages/shared`   | Спільні контракти: `access`, `api-prefix`, `audit`, `brand`, `brands`, `contracts`, `dev-backend`, `enums`, `errors`, `features`, `guards`, `limits`, `mfa`, `notifications`, `patterns`, `product`, `responses`, `schemas`, `utils`, `ws-client` — окремі subpath exports ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)) |
+| `landing`       | `packages/landing`  | Статичний лендінг шаблону з кнопками входу й реєстрації: Vue 3 + Vite, пререндер без JavaScript, nginx-образ ([Лендінг](/landing/), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/package.json))                                                                                                                                        |
+| `documentation` | `documentation`     | Цей сайт документації на VitePress ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/documentation/package.json))                                                                                                                                                                                                                                           |
 
 `frontend`, `backend` і `landing` залежать від `shared` через `workspace:*`, тому `shared` треба зібрати першим (`pnpm build:shared`). Dev-сервери (`vite` і `tsx watch` бекенду) читають `shared` прямо з `src/` через export condition `shared-source` ([packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), тож зміна в `packages/shared/src` доходить до HMR і перезапуску бекенду без перезбирання. Vitest теж читає `src/`; `typecheck` і `lint` читають `dist/`, але збирають його самі (`tsc --build`), а `vite build`, `start` і Docker читають `dist/`.
 
@@ -35,15 +35,16 @@ packages:
 │   │   ├── src/
 │   │   │   ├── app/        # features, modules, shared, http, realtime, scheduler, ports, start
 │   │   │   ├── config/     # конфігурація (app, auth, cors, csp, csrf, database, mail, redis…)
-│   │   │   ├── database/   # db.ts, redis.ts, schema.ts, relations.ts
+│   │   │   ├── database/   # db.ts, redis.ts, schema.ts, relations.ts, modules/
 │   │   │   ├── drizzle/    # migrations/ (згенеровані drizzle-kit)
 │   │   │   ├── scripts/    # CLI: create-database, seed, run-job, ключі…
 │   │   │   ├── vendor/     # ядро: start, routing, validation, scheduler, utils, contracts, types
 │   │   │   ├── architecture/ # layering.spec.ts: правила шарів, межа ядра
+│   │   │   ├── test-support/ # тимчасова БД, тестовий Redis, factories/, фікстури
 │   │   │   └── index.ts    # точка входу
 │   │   └── drizzle.config.ts
 │   ├── frontend/           # src/, public/, e2e/ (Playwright), vite.sw.config.ts
-│   ├── shared/             # src/{brands,contracts,enums,errors,guards,limits,patterns,responses,schemas,utils,ws-client}, test/
+│   ├── shared/             # src/{access,api-prefix,audit,brand,brands,contracts,dev-backend,enums,errors,features,guards,limits,mfa,notifications,patterns,product,responses,schemas,utils,ws-client}, test/
 │   └── landing/            # src/{components,content,styles}, build/ (адреси, пререндер, перевірки), nginx/
 ├── documentation/          # VitePress
 ├── Dockerfile

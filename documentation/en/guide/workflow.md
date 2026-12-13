@@ -28,7 +28,7 @@ This applies to **implementation** sessions. Analysis, code review and questions
     - no matching feature: do not expand scope; work the request asks for becomes a new feature (the next free id).
 3. Start a feature: a branch from `origin/dev` (the name from `branch`), whose first commit sets the row to `in_progress` (or adds it) and creates `feature-state/<feat-id>/progress.md`.
 4. When resuming, read `progress.md` (state, blockers, "Notes for Next Session") and `session-handoff.md`, if present.
-5. Run [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). It is a wrapper around `make init`: `pnpm install`, building `shared`, `make check` (`verify-makefile`, `verify-compose`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test`, the same steps as in CI) and `pnpm build`. It stops at the first error. If it fails, record the failure (command and output) in `progress.md`; then either fix it, when fixing the baseline is the request, or stop and report. Do not build features on a red baseline. The remaining commands: [make commands](/en/reference/make).
+5. Run [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). It is a wrapper around `make init`: `pnpm install`, building `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test`, the same steps as in CI) and `pnpm build`. It stops at the first error. If it fails, record the failure (command and output) in `progress.md`; then either fix it, when fixing the baseline is the request, or stop and report. Do not build features on a red baseline. The remaining commands: [make commands](/en/reference/make).
 6. Each owner works on one feature at a time. New work is a new feature, not an expansion of the current one.
 
 ## `feature_list.json`
@@ -75,7 +75,7 @@ Dependencies are mandatory: a feature cannot be started until its `dependencies`
 
 A feature is complete when `feature-state/<feat-id>/progress.md` records, under **Evidence of Completion** (and the PR description repeats it):
 
-- `make check` is clean (build of `shared`, Makefile and compose checks, `format:check`, `typecheck`, `lint`, bundle graph, cold start, migration drift, `test`);
+- `make check` is clean (build of `shared`, Makefile, compose and module checks, `format:check`, `typecheck`, `lint`, bundle graph, cold start, migration drift, `test`);
 - the checks by scope of the change: `pnpm --filter frontend test:e2e` for UI, `make test-e2e-landing` for the landing, `make test-pg` / `make test-redis` for backend DB or Redis code, `pnpm docs:build && pnpm docs:verify` for documentation;
 - for PG and Redis, the local test output with the executed and skipped counts (CI does not run on PRs to `dev`): the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing;
 - the manual verification of the golden path is described.

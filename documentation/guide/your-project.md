@@ -1,8 +1,8 @@
 ---
 sidebar:
     group: first-day
-    order: 80
-    label: '9. Свій проєкт на шаблоні'
+    order: 100
+    label: '10. Свій проєкт на шаблоні'
 ---
 
 # Свій проєкт на шаблоні
@@ -94,7 +94,7 @@ sidebar:
 
 | Що змінити                  | Де                                                                                                                                                                     |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Кольори, базові стилі       | `packages/frontend/src/assets/base.css`, `main.css` (CSS-змінні `--color-*`)                                                                                           |
+| Кольори, базові стилі       | `packages/frontend/src/styles.css` (базові стилі й CSS-змінні) та `packages/frontend/src/modules/themes/palettes.css` (додаткові палітри)                              |
 | Сторінки                    | `packages/frontend/src/views/`                                                                                                                                         |
 | Маршрути фронтенду і доступ | `packages/frontend/src/router/index.ts` (guard для залогінених і службових ролей), `packages/frontend/src/views/admin/admin-pages.ts` (сторінки адмінки та їх дозволи) |
 | Шапка, меню, модалки входу  | `packages/frontend/src/components/` (`AppHeader`, `MenuButton`, `AuthModals`)                                                                                          |

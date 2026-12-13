@@ -153,7 +153,7 @@ defineRoute({
 
 Зверніть увагу, чого в маршруті **немає**: ні URL, ні методу. `defineRoute` бере їх з контракту, а компілятор звіряє схеми з типами контракту: схема тіла іншого маршруту не скомпілюється. Тому нічого не записано двічі й нічого не розсинхронізується.
 
-**Одна форма для кожного HTTP-маршруту.** Реєстру схем для HTTP немає: навіть `ping` і `ready`, liveness- і readiness-проби фічі [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts), називають схеми поруч із маршрутом, `defineRoute({ contract: mainContracts.ping, schemas: { response: PingResponseSchema }, handler: HealthController.ping, description: 'Ping' })`. WS-маршрути поки що беруть свої з реєстру, доки не перейдуть на ту саму форму ([Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група)).
+**Одна форма для кожного HTTP- і WS-маршруту.** Глобального реєстру схем немає: навіть `ping` і `ready`, liveness- і readiness-проби фічі [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts), називають схеми поруч із маршрутом, `defineRoute({ contract: mainContracts.ping, schemas: { response: PingResponseSchema }, handler: HealthController.ping, description: 'Ping' })`. WS-маршрути описуються так само через `defineWsRoute({ contract, schemas, handler })` ([Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група)).
 
 ```mermaid
 flowchart LR
@@ -342,7 +342,7 @@ export type UserInsert = InferInsertModel<typeof users> // те, що можна
 | --------------- | ---------------------------------------------------- | ------------------------------------------ |
 | PostgreSQL      | Користувачі, push-підписки, база знань, промпти тощо | [База даних](/backend/database)            |
 | Redis           | Сесії, спільні rate limits, тимчасові коди           | [Автентифікація](/backend/auth)            |
-| S3 / MinIO      | Файли: аватари, скриншоти                            | [Сховище файлів](/backend/storage)         |
+| S3 (SeaweedFS)  | Файли: аватари, скриншоти                            | [Сховище файлів](/backend/storage)         |
 | Пам'ять процесу | Активні WebSocket-з'єднання, кеш статики             | [Кешування та ETag](/backend/caching-etag) |
 
 Схема БД описана в коді через Drizzle [ORM](/reference/glossary#orm) (`src/database/schema.ts`), а зміни схеми застосовуються [міграціями](/reference/glossary#міграція).

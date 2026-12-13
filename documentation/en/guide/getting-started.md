@@ -26,6 +26,8 @@ pgvector is needed by the `support` module (the Support AI knowledge base search
 
 ## 1. Clone and install dependencies
 
+To **try out the template itself** locally:
+
 ```bash
 git clone https://github.com/Blazheiko/vibe-template.git
 cd vibe-template
@@ -33,11 +35,39 @@ nvm use          # takes the version from .nvmrc
 make setup       # checks Node/pnpm/Docker, pnpm install, .env with new secrets, builds shared
 ```
 
+If you are **creating your own application** from the template right away (with the chosen `base` or `full` module profile, renaming, an empty feature registry and fresh secrets), there are two ways:
+
+- **From a local template checkout** (the template checkout itself stays untouched):
+
+```bash
+git clone https://github.com/Blazheiko/vibe-template.git
+cd vibe-template
+make new-project NAME=acme PROFILE=base                 # creates ../acme without optional modules
+# or with all modules and an initial git commit:
+# make new-project NAME=acme PROFILE=full ARGS="--repo <org>/acme --git"
+cd ../acme
+nvm use && make setup
+```
+
+- **Via GitHub's "Use this template" button** (in a fresh single-commit copy cloned without `--depth`):
+
+```bash
+git clone https://github.com/<you>/<repo>.git && cd <repo>
+nvm use
+pnpm install
+make new-project NAME=<name> PROFILE=base ARGS=--in-place
+pnpm install
+```
+
+Details of both flows, choosing `base` vs `full`, and adding modules later are covered in [A new project: `make new-project`](/en/guide/new-project) and [Add a module: `template:add`](/en/guide/template-add).
+
 `make first-run` does all of steps 1–3 at once: `make setup`, `make services-up`, `db-create`, `db-migrate` and `db-seed --demo`; then only `make dev` is left. `make setup` is the first step through the [Makefile](/en/reference/make), the single entry point for developer commands; `make` without arguments lists all targets.
 
 ::: tip Alternative: pnpm without make
 `make` is optional. Every target only calls a pnpm script, so this entire guide can be followed with `pnpm`: `pnpm install` instead of `make setup`, `pnpm services:up` instead of `make services-up`, `pnpm --filter backend db:migrate` instead of `make db-migrate`, `pnpm dev` instead of `make dev`, `pnpm app:up` / `pnpm app:down` for the app in Docker. The mapping of all targets and scripts is in [make commands](/en/reference/make); `make -n <target>` prints the command without running it.
-::: On Windows use WSL2: [make commands → Windows](/en/reference/make#windows).
+:::
+
+On Windows use WSL2: [make commands → Windows](/en/reference/make#windows).
 
 ## 2. The `.env` file for the backend
 
@@ -92,8 +122,8 @@ The full list of variables with defaults is on the [Configuration](/en/backend/c
 | -------- | -------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
 | postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | database with pgvector                                     |
 | redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | sessions, WebSocket, throttling                            |
-| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
-| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
+| s3       | `chrislusf/seaweedfs:4.50`                               | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
+| mailpit  | `axllent/mailpit:v1.31.1`                                | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait
@@ -195,7 +225,7 @@ For the first run you only need PostgreSQL (with pgvector) and Redis. The integr
 | PostgreSQL + pgvector                    | **required** | `PGSQL_*`                                          | The server does not work. Without pgvector, `db:migrate` stops at the `support` module's migration even if you do not need AI                                                                                                                                                                                                                                  | [Database](/en/backend/database#pgvector)                     |
 | Redis                                    | **required** | `REDIS_*`                                          | No sessions: login is impossible                                                                                                                                                                                                                                                                                                                               | [Authentication](/en/backend/auth)                            |
 | SMTP                                     | no           | `SMTP_ENABLED`, `SMTP_*`                           | Emails are not sent. `forgot-password` responds `200`, but no email goes out, and the log says `Email service is not configured`. Demo accounts already have a verified email                                                                                                                                                                                  | [Mail](/en/backend/mail)                                      |
-| S3 / MinIO                               | no           | `S3_*`, `CDN_URL`                                  | Avatar upload returns `500 Failed to upload avatar`; knowledge base article screenshots are not saved                                                                                                                                                                                                                                                          | [File storage](/en/backend/storage)                           |
+| S3 (local SeaweedFS)                     | no           | `S3_*`, `CDN_URL`                                  | Avatar upload returns `500 Failed to upload avatar`; knowledge base article screenshots are not saved                                                                                                                                                                                                                                                          | [File storage](/en/backend/storage)                           |
 | AI provider                              | no           | `AI_TEXT_DRIVER`, `OPENAI_*`, `XAI_*`, `MISTRAL_*` | The support chat shows `Failed to open support chat`, the log says `OpenAI is not configured`. Knowledge base embeddings require `OPENAI_API_KEY` specifically                                                                                                                                                                                                 | [AI](/en/backend/ai)                                          |
 | VAPID keys (Web Push)                    | no           | `VAPID_*`                                          | `GET /api/push-subscriptions/vapid-public-key` → `500 VAPID keys not configured`, push subscription is impossible                                                                                                                                                                                                                                              | [Web Push](/en/backend/web-push-notification#generating-keys) |
 | SMS provider                             | no           | `AUTH_PHONE_ENABLED`, `AUTH_SMS_*`                 | Registration, linking and the password reset by SMS are disabled: `400 Phone authentication is disabled`; sign-in by number and password works only with `AUTH_PHONE_ENABLED`                                                                                                                                                                                  | [Authentication](/en/backend/auth#sign-in-methods)            |

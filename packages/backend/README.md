@@ -292,11 +292,12 @@ Rollout plan:
 - Drizzle ORM + PostgreSQL (pg pool)
 - ioredis — session storage, pub/sub, presence
 - ArkType — schema engine behind route validation
-- Pino — structured logging
+- Pino + `@sentry/node` — structured logging and error monitoring
 - Vitest — testing
-- MinIO / S3 — file storage
+- S3-compatible storage (`@aws-sdk/client-s3`; local SeaweedFS in Docker Compose) — file storage
 - Nodemailer — transactional email
 - Arctic — OAuth (Google, GitHub, ...)
+- `@simplewebauthn/server` — passkeys (WebAuthn)
 - web-push — Web Push notifications
 - AI SDKs — OpenAI, xAI (Grok), Mistral
 
@@ -467,7 +468,8 @@ src/
 │   ├── db-clock.ts          # readClockTimestamp (the database clock of audit events)
 │   ├── relations.ts         # Drizzle relations (defineRelations)
 │   ├── redis.ts             # ioredis client(s)
-│   └── schema.ts            # all table definitions
+│   ├── schema.ts            # base table definitions
+│   └── modules/             # optional module tables (ai, oauth, push, support)
 ├── drizzle/
 │   └── migrations/          # generated SQL migrations
 ├── scripts/                 # CLIs: database creation, seed, jobs, VAPID and MFA keys, LLM prompt purge, ...

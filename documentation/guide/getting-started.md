@@ -26,6 +26,8 @@ pgvector потрібен модулю `support` (пошук у базі зна�
 
 ## 1. Клонування та встановлення залежностей
 
+Щоб **спробувати сам шаблон** локально:
+
 ```bash
 git clone https://github.com/Blazheiko/vibe-template.git
 cd vibe-template
@@ -33,11 +35,39 @@ nvm use          # бере версію з .nvmrc
 make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з новими секретами, збірка shared
 ```
 
+Якщо ви одразу **створюєте власний застосунок** на основі шаблону (з вибраним профілем модулів `base` або `full`, перейменуванням, порожнім реєстром і новими секретами), є два способи:
+
+- **Із локального checkout шаблону** (сам checkout шаблону не змінюється):
+
+```bash
+git clone https://github.com/Blazheiko/vibe-template.git
+cd vibe-template
+make new-project NAME=acme PROFILE=base                 # створить ../acme без опційних модулів
+# або з усіма модулями і початковим git-комітом:
+# make new-project NAME=acme PROFILE=full ARGS="--repo <org>/acme --git"
+cd ../acme
+nvm use && make setup
+```
+
+- **Через кнопку «Use this template» на GitHub** (у свіжій копії з одним комітом, клонованій без `--depth`):
+
+```bash
+git clone https://github.com/<you>/<repo>.git && cd <repo>
+nvm use
+pnpm install
+make new-project NAME=<name> PROFILE=base ARGS=--in-place
+pnpm install
+```
+
+Деталі обох способів, вибір профілю `base`/`full` і додавання модулів пізніше описано на сторінках [Новий проєкт: `make new-project`](/guide/new-project) та [Додати модуль: `template:add`](/guide/template-add).
+
 `make first-run` робить кроки 1–3 одразу: `make setup`, `make services-up`, `db-create`, `db-migrate` і `db-seed --demo`; після нього лишається тільки `make dev`. `make setup` — перший крок через [Makefile](/reference/make), єдину точку входу для команд розробника; `make` без аргументів показує всі цілі.
 
 ::: tip Альтернатива: pnpm без make
 `make` не обов'язковий. Кожна ціль лише викликає pnpm-скрипт, тому весь цей гайд можна пройти через `pnpm`: `pnpm install` замість `make setup`, `pnpm services:up` замість `make services-up`, `pnpm --filter backend db:migrate` замість `make db-migrate`, `pnpm dev` замість `make dev`, `pnpm app:up` / `pnpm app:down` для застосунку в Docker. Відповідність усіх цілей і скриптів — у [Команди make](/reference/make); `make -n <ціль>` друкує команду без запуску.
-::: На Windows використовуйте WSL2: [Команди make → Windows](/reference/make#windows).
+:::
+
+На Windows використовуйте WSL2: [Команди make → Windows](/reference/make#windows).
 
 ## 2. Файл `.env` для backend
 
@@ -92,8 +122,8 @@ SEED_USER_PASSWORD=<user-password-8-32-chars>
 | -------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
 | postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | база даних з pgvector                                       |
 | redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
-| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
-| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
+| s3       | `chrislusf/seaweedfs:4.50`                               | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
+| mailpit  | `axllent/mailpit:v1.31.1`                                | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait
@@ -195,7 +225,7 @@ make services-down   # зупинити все
 | PostgreSQL + pgvector                    | **обов'язково** | `PGSQL_*`                                          | Сервер не працює. Без pgvector `db:migrate` зупиняється на міграції модуля `support`, навіть якщо AI вам не потрібен                                                                                                                                                                                                                                              | [База даних](/backend/database#pgvector)                    |
 | Redis                                    | **обов'язково** | `REDIS_*`                                          | Немає сесій: вхід неможливий                                                                                                                                                                                                                                                                                                                                      | [Автентифікація](/backend/auth)                             |
 | SMTP                                     | ні              | `SMTP_ENABLED`, `SMTP_*`                           | Листи не надсилаються. `forgot-password` відповідає `200`, але лист не йде, у лозі `Email service is not configured`. Demo-акаунти вже мають підтверджений email                                                                                                                                                                                                  | [Пошта](/backend/mail)                                      |
-| S3 / MinIO                               | ні              | `S3_*`, `CDN_URL`                                  | Завантаження аватара повертає `500 Failed to upload avatar`; скриншоти статей бази знань не зберігаються                                                                                                                                                                                                                                                          | [Сховище файлів](/backend/storage)                          |
+| S3 (SeaweedFS локально)                  | ні              | `S3_*`, `CDN_URL`                                  | Завантаження аватара повертає `500 Failed to upload avatar`; скриншоти статей бази знань не зберігаються                                                                                                                                                                                                                                                          | [Сховище файлів](/backend/storage)                          |
 | AI-провайдер                             | ні              | `AI_TEXT_DRIVER`, `OPENAI_*`, `XAI_*`, `MISTRAL_*` | Чат підтримки показує `Failed to open support chat`, у лозі `OpenAI is not configured`. Embeddings для бази знань потребують саме `OPENAI_API_KEY`                                                                                                                                                                                                                | [AI](/backend/ai)                                           |
 | VAPID-ключі (Web Push)                   | ні              | `VAPID_*`                                          | `GET /api/push-subscriptions/vapid-public-key` → `500 VAPID keys not configured`, push-підписка неможлива                                                                                                                                                                                                                                                         | [Web Push](/backend/web-push-notification#генерація-ключів) |
 | SMS-провайдер                            | ні              | `AUTH_PHONE_ENABLED`, `AUTH_SMS_*`                 | Реєстрація, привʼязка й скидання пароля за SMS вимкнені: `400 Phone authentication is disabled`; вхід за номером і паролем працює лише з `AUTH_PHONE_ENABLED`                                                                                                                                                                                                     | [Автентифікація](/backend/auth#способи-входу)               |

@@ -17,7 +17,7 @@ The template is meant for a quick start on production-ready SPA applications: in
 - **Real-time** — a configured WebSocket layer on uWebSockets.js (live updates, presence, two-way messages).
 - **Push notifications** — server-side web push delivery.
 - **PWA** — the frontend is set up as a Progressive Web App.
-- **More** — file storage (S3/MinIO), transactional email, i18n, AI provider integrations, error monitoring and a type-safe contracts layer.
+- **More** — S3-compatible file storage (local SeaweedFS), transactional email, i18n, AI provider integrations, error monitoring and a type-safe contracts layer.
 
 Ready-made product flows: registration/email confirmation, login/logout (including logout-all), password change and reset, optional phone authentication, the OAuth foundation (`auth/oauth/:provider/redirect` and `/callback`), an account page with an avatar, push subscription management, an admin area (users, online, knowledge base), an AI support chat and a route map for the external [API Playground](/en/playground/) ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
 
@@ -32,14 +32,14 @@ Probably overkill for static landing pages, serverless/edge-first applications a
 
 ## Stack
 
-| Area          | What is used                                                                  |
-| ------------- | ----------------------------------------------------------------------------- |
-| API           | uWebSockets.js, route validation (arktype), WebSocket                         |
-| DB            | PostgreSQL, Drizzle ORM / drizzle-kit `1.0.0-rc.5` (migrations + seed)        |
-| Auth/security | cookies, CSRF, CORS, throttling, CSP                                          |
-| Frontend      | Vue 3, Pinia, vue-router, vue-i18n, PWA, Vitest, Playwright                   |
-| Observability | Sentry (`@sentry/node`, `@sentry/vue`), Pino                                  |
-| Integrations  | S3/MinIO (`@aws-sdk/client-s3`), nodemailer, web-push, OpenAI / Mistral / xAI |
+| Area          | What is used                                                                        |
+| ------------- | ----------------------------------------------------------------------------------- |
+| API           | uWebSockets.js, route validation (arktype), WebSocket                               |
+| DB            | PostgreSQL, Drizzle ORM / drizzle-kit `1.0.0-rc.5` (migrations + seed)              |
+| Auth/security | cookies, CSRF, CORS, throttling, CSP                                                |
+| Frontend      | Vue 3, Pinia, vue-router, vue-i18n, PWA, Vitest, Playwright                         |
+| Observability | Sentry (`@sentry/node`, `@sentry/vue`), Pino                                        |
+| Integrations  | S3 / SeaweedFS (`@aws-sdk/client-s3`), nodemailer, web-push, OpenAI / Mistral / xAI |
 
 Sources: [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json), [packages/backend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json), [packages/frontend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json), [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json).
 
@@ -52,14 +52,14 @@ flowchart LR
   Backend --> Shared
   Backend --> Postgres[(PostgreSQL)]
   Backend --> Redis[(Redis)]
-  Backend --> S3[S3 / MinIO]
+  Backend --> S3[S3 / SeaweedFS]
   Backend --> SMTP[SMTP]
   Backend --> AI[AI providers]
   Backend --> Sentry[Sentry]
 ```
 
 ::: tip Next step
-This is the first page of the **"First day"** path (left menu): six pages from launching to your own project. Next up is the [Quick start](/en/guide/getting-started): running locally and your first sign-in.
+This is the first page of the **"First day"** path (left menu): a step-by-step path from launching locally to creating your own project with [`make new-project`](/en/guide/new-project). Next up is the [Quick start](/en/guide/getting-started): running locally and your first sign-in.
 :::
 
 ## Other sections
