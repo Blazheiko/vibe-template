@@ -2755,6 +2755,13 @@
             "status": "done",
             "prs": [1276, 1277],
             "evidence": "PRs #1276, #1277. ErrorReason catalog (62 codes, 13 groups) in shared/errors; helpers typed; guardErrorReason at the four transport exits (normal strips + logs, strict answers 500/internal_error and fails the test); no_email/already_verified as result variants; uk/en/pl texts; errors page with table test. make check exit 0 (backend 4417, frontend 2063); test-pg 745, test-redis 257 (0 skipped); e2e 278; docs passed; golden path via mock e2e en/uk."
+        },
+        {
+            "id": "feat-452",
+            "name": "Sync documentation with backend/package structure and add drift checks",
+            "status": "done",
+            "prs": [1278],
+            "evidence": "PR #1278. Rewrote backend/index.md (UK + EN) tree/src table and synced README, scheduler/configuration/validation/testing/account/database/websocket/modules/workflow/getting-started/index/reference/shared/frontend docs; fixed first-day sidebar numbering and ::: fences; added doc-drift.{mjs,test.mjs}. make check exit 0 (backend 4417, frontend 2063, documentation 51, scripts 248); pnpm docs:build && pnpm docs:verify passed."
         }
     ]
 }
