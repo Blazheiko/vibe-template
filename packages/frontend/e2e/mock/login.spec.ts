@@ -3,10 +3,13 @@ import {
     expect,
     fieldError,
     formError,
+    loginModal,
     openLogin,
     SIGNED_IN,
     test,
 } from './support.js'
+import en from '../../src/locales/en'
+import uk from '../../src/locales/uk'
 
 // feat-069 (G2): the login modal on faked API answers. See support.ts.
 
@@ -100,12 +103,12 @@ test.describe('login modal', () => {
         await expect(formError(modal)).toHaveText(invalid)
     })
 
-    test('a 429 from the route limiter shows the server message; the form stays usable', async ({
+    test('a 429 from the route limiter shows the rate-limit text; the form stays usable', async ({
         page,
         api,
     }) => {
-        // Recorded as it is: there is no 429-specific text on the login step (forgot password has
-        // one) and no lock-out of the button beyond the request being in flight.
+        // The text of the code (no reason), not the server's English message; no lock-out of the
+        // button beyond the request being in flight.
         await api.answer('auth/login', 429, {
             status: 'error',
             code: 'rate_limited',
@@ -116,11 +119,14 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').fill('whatever-123')
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
-        await expect(formError(modal)).toHaveText('Too many requests')
+        await expect(formError(modal)).toHaveText(en.errors.code.rate_limited)
         await expect(modal.getByRole('button', { name: 'Sign In' })).toBeEnabled()
     })
 
-    test('a 500 shows the server message', async ({ page, api }) => {
+    test('a 500 shows the text of internal_error, not the server message', async ({
+        page,
+        api,
+    }) => {
         await api.answer('auth/login', 500, {
             status: 'error',
             code: 'internal_error',
@@ -131,10 +137,10 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').fill('whatever-123')
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
-        await expect(formError(modal)).toHaveText('Failed to enforce login IP throttle')
+        await expect(formError(modal)).toHaveText(en.errors.code.internal_error)
     })
 
-    test('a 503 shows the server message', async ({ page, api }) => {
+    test('a 503 shows the text of service_unavailable', async ({ page, api }) => {
         await api.answer('auth/login', 503, {
             status: 'error',
             code: 'service_unavailable',
@@ -145,9 +151,7 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').fill('whatever-123')
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
-        await expect(formError(modal)).toHaveText(
-            'Service temporarily unavailable. Try again later.',
-        )
+        await expect(formError(modal)).toHaveText(en.errors.code.service_unavailable)
     })
 
     test('a second click while the request is in flight sends nothing: one request', async ({
@@ -260,4 +264,63 @@ test.describe('login modal', () => {
             await expect(fieldError(modal, 'login-password')).toHaveCount(0)
         })
     })
+
+    // feat-446: the reason of an error answer is shown in the interface language.
+    for (const [lang, texts, signIn] of [
+        ['en-GB', en, 'Sign In'],
+        ['uk-UA', uk, uk.login.signIn],
+    ] as const) {
+        test.describe(`in ${lang}`, () => {
+            test.use({ locale: lang })
+
+            test('a CSRF refusal shows the text of its reason', async ({ page, api }) => {
+                await api.answer('auth/login', 403, {
+                    status: 'error',
+                    code: 'csrf_invalid',
+                    message: 'Invalid CSRF token',
+                    reason: 'fetch_site_cross_site',
+                })
+                await page.goto('/')
+                await page.getByRole('button', { name: signIn }).first().click()
+                const modal = loginModal(page)
+                await modal.locator('#login-identifier').fill('jane@example.com')
+                await modal.locator('#login-password').fill('whatever-123')
+                await modal.getByRole('button', { name: signIn, exact: true }).click()
+
+                await expect(formError(modal)).toHaveText(texts.errors.reason.fetch_site_cross_site)
+            })
+
+            test('a wrong password shows the invalid-credentials text', async ({ page, api }) => {
+                await api.answer('auth/login', 401, { status: 'error', code: 'unauthorized' })
+                await page.goto('/')
+                await page.getByRole('button', { name: signIn }).first().click()
+                const modal = loginModal(page)
+                await modal.locator('#login-identifier').fill('jane@example.com')
+                await modal.locator('#login-password').fill('wrong-password')
+                await modal.getByRole('button', { name: signIn, exact: true }).click()
+
+                await expect(formError(modal)).toHaveText(texts.auth.errorInvalidLogin)
+            })
+
+            test('a reason this build does not know falls back to the text of its code', async ({
+                page,
+                api,
+            }) => {
+                await api.answer('auth/login', 409, {
+                    status: 'error',
+                    code: 'conflict',
+                    message: 'Something new',
+                    reason: 'reason_from_a_newer_backend',
+                })
+                await page.goto('/')
+                await page.getByRole('button', { name: signIn }).first().click()
+                const modal = loginModal(page)
+                await modal.locator('#login-identifier').fill('jane@example.com')
+                await modal.locator('#login-password').fill('whatever-123')
+                await modal.getByRole('button', { name: signIn, exact: true }).click()
+
+                await expect(formError(modal)).toHaveText(texts.errors.code.conflict)
+            })
+        })
+    }
 })
