@@ -23,7 +23,7 @@ import logger from '#vendor/utils/logger.js'
 import { findWsRoute } from './ws-route-lookup.js'
 import { isEmptyPayload } from '#vendor/utils/network/response-body.js'
 import { createWsErrorEnvelope, setWsError } from '#vendor/utils/network/ws-error-envelope.js'
-import { guardErrorReason, isErrorBody } from '#vendor/utils/errors/error-reason-guard.js'
+import { guardErrorReasonAtExit, isErrorBody } from '#vendor/utils/errors/error-reason-guard.js'
 
 /**
  * The reply of one WS message. Whatever path produced it (the handler, a middleware that
@@ -39,8 +39,17 @@ export default async (
 ): Promise<WsResponseData> => {
     const reply = await dispatch(message, ws, userData, wsRoutesByUrl, wsMiddlewares)
     const exit = { route: message.event, transport: 'ws' } as const
-    if (isErrorBody(reply.data)) reply.data = guardErrorReason(reply.data, exit)
-    if (reply.error !== null) reply.error = guardErrorReason(reply.error, exit)
+    // A strict violation turns the reply into the transport's internal_error.
+    const violations: true[] = []
+    const dropped = (): null => {
+        violations.push(true)
+        return null
+    }
+    if (isErrorBody(reply.data)) reply.data = guardErrorReasonAtExit(reply.data, exit, dropped)
+    if (reply.error !== null) reply.error = guardErrorReasonAtExit(reply.error, exit, dropped)
+    if (violations.length > 0) {
+        setWsError(reply, createWsErrorEnvelope('internal_error', 'Internal server error'))
+    }
     return reply
 }
 

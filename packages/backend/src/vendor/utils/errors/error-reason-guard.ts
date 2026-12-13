@@ -6,15 +6,23 @@ import logger from '#vendor/utils/logger.js'
  * the transport exit:
  * - `normal`: the answer leaves with its status and `code`, without `reason`, and one `error`
  *   record names the route and the code;
- * - `strict`: `UnknownErrorReasonError` is thrown, naming the route and the code. The test
- *   setup turns it on for every suite, so an unknown reason fails the test that produced it.
+ * - `strict`: `guardErrorReason` throws `UnknownErrorReasonError`, naming the route and the code,
+ *   and records it (`takeErrorReasonViolations`). The exits catch it through
+ *   `guardErrorReasonAtExit`: the request still ends, with a 500 / `internal_error` and the
+ *   exception in the log. The test setup turns `strict` on for every suite and fails a test that
+ *   leaves a recorded violation behind.
  */
 export type ErrorReasonMode = 'normal' | 'strict'
 
 // Kept on globalThis, not in a module variable: a test that resets its modules imports a
 // fresh copy of this file, and the mode set by the test setup must hold there too.
-const MODE_KEY = Symbol.for('vibe-template.errorReasonMode')
-const modeHolder = globalThis as { [MODE_KEY]?: ErrorReasonMode }
+const MODE_KEY: unique symbol = Symbol.for('vibe-template.errorReasonMode')
+// The strict violations not yet taken, read by the test setup (strict-error-reasons.ts).
+const VIOLATIONS_KEY: unique symbol = Symbol.for('vibe-template.errorReasonViolations')
+const modeHolder = globalThis as {
+    [MODE_KEY]?: ErrorReasonMode
+    [VIOLATIONS_KEY]?: string[]
+}
 
 export const getErrorReasonMode = (): ErrorReasonMode => modeHolder[MODE_KEY] ?? 'normal'
 
@@ -74,7 +82,11 @@ export function guardErrorReason<T>(payload: T, exit: ErrorReasonExit): T {
     const { reason, ...rest } = payload
     if (reason === undefined || isErrorReason(reason)) return payload
     const code = payload['code']
-    if (getErrorReasonMode() === 'strict') throw new UnknownErrorReasonError(exit, code)
+    if (getErrorReasonMode() === 'strict') {
+        const error = new UnknownErrorReasonError(exit, code)
+        modeHolder[VIOLATIONS_KEY] = [...(modeHolder[VIOLATIONS_KEY] ?? []), error.message]
+        throw error
+    }
     logger.error(
         {
             route: exit.route,
@@ -93,3 +105,32 @@ export function guardErrorReason<T>(payload: T, exit: ErrorReasonExit): T {
 /** True for a payload that is an error body: an object with `status: 'error'`. */
 export const isErrorBody = (payload: unknown): boolean =>
     isRecord(payload) && payload['status'] === 'error'
+
+/** The strict violations recorded since the last call, emptied by the call. */
+export const takeErrorReasonViolations = (): string[] => {
+    const taken = modeHolder[VIOLATIONS_KEY] ?? []
+    modeHolder[VIOLATIONS_KEY] = []
+    return taken
+}
+
+/**
+ * `guardErrorReason` for a transport exit, which must answer whatever happens: a strict
+ * violation is logged with the exception (route and code in its message) and the answer
+ * becomes `replacement()` (the exit's 500 / `internal_error`). Never throws for an unknown reason.
+ */
+export function guardErrorReasonAtExit<T, R>(
+    payload: T,
+    exit: ErrorReasonExit,
+    replacement: () => R,
+): T | R {
+    try {
+        return guardErrorReason(payload, exit)
+    } catch (err: unknown) {
+        if (!(err instanceof UnknownErrorReasonError)) throw err
+        logger.error(
+            { err, route: exit.route, transport: exit.transport, code: err.code },
+            'Error reason outside the catalog (strict mode)',
+        )
+        return replacement()
+    }
+}

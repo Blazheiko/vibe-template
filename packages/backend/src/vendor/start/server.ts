@@ -77,7 +77,7 @@ import { isBodyMethod } from '#vendor/routing/body-methods.js'
 import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
 import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
 import { flattenQuery } from '#vendor/validation/flatten-query.js'
-import { guardErrorReason, isErrorBody } from '#vendor/utils/errors/error-reason-guard.js'
+import { guardErrorReasonAtExit, isErrorBody } from '#vendor/utils/errors/error-reason-guard.js'
 
 export type {
     HttpRequest,
@@ -334,7 +334,16 @@ const sendResponse = (
     // Every error body leaves through here or sendErrorResponse: middleware refusals, routes
     // without a ResponseSchema and controller errors alike.
     if (isErrorBody(responseData.payload)) {
-        responseData.payload = guardErrorReason(responseData.payload, { route, transport: 'http' })
+        responseData.payload = guardErrorReasonAtExit(
+            responseData.payload,
+            { route, transport: 'http' },
+            () => {
+                // Like a rejected ResponseSchema: the handler headers describe the dropped body.
+                responseData.status = 500
+                responseData.headers.length = 0
+                return { ...buildStatusErrorBody(500) }
+            },
+        )
     }
     const { status } = responseData
     // Only null and undefined are "no payload"; false, 0 and "" are JSON data.
@@ -393,12 +402,22 @@ const sendErrorResponse = (
     headers: Readonly<Record<string, string>> = {},
     extras: ErrorResponseExtras = {},
 ): void => {
-    const sent = guardErrorReason(body, { route: extras.route, transport: 'http' })
+    let sentStatus = status
+    let sentHeaders = headers
+    const sent = guardErrorReasonAtExit(
+        body,
+        { route: extras.route, transport: 'http' },
+        (): CanonicalErrorBody => {
+            sentStatus = 500
+            sentHeaders = {}
+            return { ...buildStatusErrorBody(500) }
+        },
+    )
     res.cork(() => {
-        writeHttpStatus(res, status)
+        writeHttpStatus(res, sentStatus)
         setSecurityHeaders(res)
         setApiCacheHeader(res)
-        for (const [name, value] of Object.entries(headers)) {
+        for (const [name, value] of Object.entries(sentHeaders)) {
             res.writeHeader(name, value)
         }
         if (extras.cookies !== undefined && extras.cookies.size > 0) {
@@ -673,7 +692,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
             if (!checkGlobalRateLimit(getIP(req, res), responseData)) {
                 const origin = req.getHeader('origin')
                 res.cork(() => {
-                    sendResponse(res, responseData, origin, `/${appConfig.pathPrefix}/doc/routes`)
+                    sendResponse(res, responseData, origin, `${appConfig.pathPrefix}/doc/routes`)
                 })
                 return
             }
@@ -692,7 +711,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
             const responseData = createResponseData()
             if (!checkGlobalRateLimit(getIP(req, res), responseData)) {
                 res.cork(() => {
-                    sendResponse(res, responseData, origin, url)
+                    sendResponse(res, responseData, origin, url.slice(1))
                 })
                 return
             }
