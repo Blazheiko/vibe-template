@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-452",
+            "name": "Sync documentation with backend/package structure and add drift checks",
+            "description": "Update documentation/backend/index.md (and EN twin) directory tree, src structure table, stack, and route table path after the app/vendor split; fix stale schema-registry mentions, broken scheduler import, misplaced MFA/WebAuthn config table entries, nonexistent frontend CSS paths, and missing targets/scripts/exports in reference and package overview pages; add automated documentation drift tests in documentation/scripts/verify/.",
+            "owner": "agent",
+            "branch": "docs/feat-452-sync-docs-with-code",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
