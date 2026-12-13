@@ -82,8 +82,6 @@ export const ErrorReason = {
         mfaCompletionPending: 'mfa_completion_pending',
         /** 403: a recovery session may not use this route. */
         recoverySession: 'recovery_session',
-        /** 401: the recovery session has expired. */
-        recoveryExpired: 'recovery_expired',
         /** 409: the account needs a verified email (or a phone with phone auth on) first. */
         recoveryContactRequired: 'recovery_contact_required',
         /** 409: a staff role keeps its last factor. */

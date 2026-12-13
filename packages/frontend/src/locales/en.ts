@@ -867,7 +867,6 @@ export default {
             mfa_attempt_expired: 'The check took too long. Send the same code again.',
             mfa_completion_pending: 'Signing in is still finishing. Try again in a moment.',
             recovery_session: 'Finish recovering your account first.',
-            recovery_expired: 'The account recovery has expired. Start again.',
             recovery_contact_required: 'Add and confirm an email address first.',
             mfa_required_for_role: 'Your role needs at least one second factor.',
             mfa_not_enrolled: 'This role can be given only to an account with two-step sign-in.',
