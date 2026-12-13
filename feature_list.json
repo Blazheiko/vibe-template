@@ -32,8 +32,8 @@
             "owner": "agent",
             "branch": "docs/feat-452-sync-docs-with-code",
             "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check exit 0 (backend 4417, frontend 2063, documentation 51, scripts 248); pnpm docs:build && pnpm docs:verify passed."
         }
     ]
 }

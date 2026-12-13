@@ -1,28 +1,31 @@
 # feat-452: Sync documentation with backend/package structure and add drift checks
 
 - **Branch:** `docs/feat-452-sync-docs-with-code`
-- **Status:** `in_progress`
+- **Status:** `review`
 
-## Plan
+## Summary of Changes
 
-1. Baseline check (`./init.sh`).
-2. Update `documentation/backend/index.md` and `documentation/en/backend/index.md` (directory tree, `src` structure table, stack, build command, `app/http/http-routes.ts` reference) and `packages/backend/README.md`.
-3. Fix factual errors in both locales:
-    - `backend/scheduler.md`: `#vendor/scheduler/job.js` import, `expired-rows-repository.ts` link text.
-    - `backend/configuration.md`: separate MFA/WebAuthn/OAuth variables from the `throttle-policies.ts` Redis table, referencing `config/mfa.ts`, `config/webauthn.ts`, `config/oauth.ts`.
-    - `guide/your-project.md`: replace nonexistent `assets/base.css`, `main.css` with `styles.css` and `modules/themes/palettes.css`.
-    - `guide/how-backend-works.md`, `backend/validation.md`, `backend/testing.md`: remove stale schema-registry mentions.
-4. Sync reference and overview pages in both locales:
-    - `reference/make.md`: add `template-add`, `user-mfa-reset`, `mfa-keys` and update `ARGS` list.
-    - `reference/scripts.md`: add missing root and backend scripts; fix `typecheck` and backend `build` commands.
-    - `shared/index.md`, `frontend/index.md`, `guide/project-structure.md`, `backend/database.md`, and local S3 (`SeaweedFS`) mentions.
-5. Add automated documentation drift verification (`documentation/scripts/verify/doc-drift.mjs` + `doc-drift.test.mjs`), skipped in generated projects via `isGeneratedProject`.
-6. Run `make check`, `pnpm docs:build && pnpm docs:verify`, hand-verify built pages, and open PR to `dev`.
-
-## Progress Log
-
-- Created branch `docs/feat-452-sync-docs-with-code` from `origin/dev` and registered `feat-452` in `feature_list.json`.
+1. **Backend overview & README:**
+    - Rewrote `documentation/backend/index.md` and `documentation/en/backend/index.md` directory tree and `src` structure table to match the actual `packages/backend/src/` layout (`app/{features,modules,shared,http,realtime,scheduler,ports,start}`, `vendor/{start,routing,validation,scheduler,utils,contracts,constants,types}`, `database/modules/`, `test-support/factories/`).
+    - Fixed `routes/http-routes.ts` → `app/http/http-routes.ts`, added `@simplewebauthn/server` to the stack table, and updated the build config reference to `tsconfig.build.json`.
+    - Updated `packages/backend/README.md` (`database/modules/`, `@simplewebauthn/server`, `@sentry/node`, S3/SeaweedFS).
+2. **Factual fixes (both locales):**
+    - `backend/scheduler.md`: fixed broken example import `../job.js` → `#vendor/scheduler/job.js` and link text `expired-rows.ts` → `expired-rows-repository.ts`.
+    - `backend/configuration.md`: moved 12 misplaced MFA/WebAuthn/OAuth variables out of the `throttle-policies.ts` Redis table into a dedicated MFA & WebAuthn section (`config/mfa.ts`, `config/webauthn.ts`) and the `OAuth` table (`config/oauth.ts`).
+    - `guide/your-project.md`: replaced nonexistent `packages/frontend/src/assets/base.css`, `main.css` with `packages/frontend/src/styles.css` and `packages/frontend/src/modules/themes/palettes.css`.
+    - `guide/how-backend-works.md`, `backend/validation.md`, `backend/testing.md`: removed stale mentions of the deleted HTTP/WS schema registry.
+3. **Reference & package overviews (both locales):**
+    - `reference/make.md`: added `template-add`, `user-mfa-reset`, `mfa-keys` and updated the `ARGS` target list.
+    - `reference/scripts.md`: added missing root (`push:vapid`, `mfa:keys`, `new-project`, `modules:check`, `template:add`) and backend (`mfa:keys`, `job:run`) scripts; synced `typecheck` and backend `build` commands.
+    - `shared/index.md`, `frontend/index.md`, `guide/project-structure.md`, `backend/database.md`: added missing `shared` exports (`./brand`, `./access`, `./audit`, `./mfa`, `./notifications`), `frontend` stack (`@simplewebauthn/browser`, `qrcode`) and `src/{modules,styles.css,theme-boot.ts}`, `test-support/`, `db:check-drift`, `user:set-role` CLI for first admin, and unified local S3 mentions (`SeaweedFS`).
+4. **Automated drift verification:**
+    - Added `documentation/scripts/verify/doc-drift.mjs` and `documentation/scripts/verify/doc-drift.test.mjs` (10 tests: 5 unit tests on fixtures + 5 repository checks across UK and EN locales, skipped in generated projects via `isGeneratedProject`).
 
 ## Evidence of Completion
 
-_Pending verification._
+- **Baseline:** `./init.sh` exit 0 before edits.
+- **`make check`:** exit 0 (`build:shared`, `verify-makefile` 63 targets OK, `verify-compose`, `verify-modules` 7 manifests OK, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test`: backend 4417 passed, frontend 2063 passed, documentation 51 passed, scripts 248 passed, shared and landing passed).
+- **`pnpm docs:build && pnpm docs:verify`:** exit 0 (`verify-dist: all checks passed`).
+- **`pnpm --filter documentation test`:** 51 passed, 0 failed, 0 skipped.
+- **Not run (out of scope — documentation and doc-verification scripts only):** `test:e2e`, `test:pg`, `test:redis`.
+- **Golden path checked by hand:** inspected built HTML for `backend/index.html`, `en/backend/index.html`, `backend/configuration.html`, `en/backend/configuration.html`, `backend/scheduler.html`, and `en/backend/scheduler.html` to verify the updated directory tree, new MFA/WebAuthn config section, `#vendor/scheduler/job.js` import, and absence of stale paths (`validators.ts`, `ws-admin-guard`, `../job.js`).
