@@ -24,6 +24,12 @@
     - `guide/getting-started.md`: added both new-project creation flows (`make new-project NAME=... PROFILE=base|full` from template checkout and GitHub "Use this template" + `ARGS=--in-place`) to section 1, and fixed the broken closing `:::` fence before the Windows WSL2 note.
     - `index.md`, `guide/introduction.md`, `reference/make.md`, `reference/scripts.md`: aligned project-creation guidance with both flows (`make new-project` + `--in-place`), added `new-project` to homepage "Where to start", and removed stale "six pages" count in `introduction.md`.
     - `backend/modules.md`: updated `full` profile list (`ai`, `support`, `oauth`, `pwa`, `push`, `sentry`, `themes`), `requires` (`push` → `["pwa"]`), and tableless modules (`pwa`, `sentry`, `themes`).
+6. **Second-pass audit fixes (both locales):**
+    - `backend/testing.md`: removed deleted barrels (`repositories/index.ts`, `transformers/index.ts`) from the `coverage.exclude` description.
+    - `backend/account.md`: updated `::: warning План` / `Plan` to reflect that the admin audit log (`/admin/audit-log`) is already implemented.
+    - `guide/workflow.md`: added `verify-modules` to the `make check` step lists.
+    - `guide/new-project.md`, `guide/template-add.md`, `guide/your-project.md`: fixed duplicate `order: 70` / `7.` numbering in the `first-day` sidebar (`8.`, `9.`, `10.`) and removed leading indent before closing `:::` fences.
+    - `guide/getting-started.md`, `backend/configuration.md`, `backend/websocket.md`, `index.md`: pinned `seaweedfs:4.50` / `mailpit:v1.31.1` image tags, added `APP_PORT` and `LANDING_PORT`, documented `GET /api/admin/history-online`, and updated `POST /avatar/upload` from `(S3/MinIO)` to `(S3)`.
 
 ## Evidence of Completion
 

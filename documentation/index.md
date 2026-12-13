@@ -240,7 +240,7 @@ expect(Result.isOk(result)).toBe(true)
 | Логін / логаут                | `POST /auth/login`, `/logout`, `/logout-all` (вийти на всіх пристроях)               | [Автентифікація](/backend/auth)                     |
 | Зміна і скидання пароля       | `change-password`, `forgot-password` → лист → `reset-password`; скидання через SMS   | [Автентифікація](/backend/auth)                     |
 | Прив'язка телефону / email    | `link-phone/start`, `link-phone/confirm`, `link-email/start`                         | [Автентифікація](/backend/auth)                     |
-| Аватар користувача            | `POST /avatar/upload` (S3/MinIO), `DELETE /avatar`                                   | [Сховище файлів](/backend/storage)                  |
+| Аватар користувача            | `POST /avatar/upload` (S3), `DELETE /avatar`                                         | [Сховище файлів](/backend/storage)                  |
 | Ролі                          | Користувач і чотири службові ролі з дозволами, guard-и `auth_guard` і `can:<дозвіл>` | [Ролі та можливості](/reference/roles-capabilities) |
 | Редагування профілю           | Ім'я, мова, часовий пояс; тема й розмір шрифту синхронізуються між пристроями        | [Акаунт](/backend/account)                          |
 | Активні сесії                 | Список входів, позначка поточної, завершення однієї або всіх інших сесій             | [Акаунт](/backend/account#активні-сесіі)            |

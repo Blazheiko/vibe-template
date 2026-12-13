@@ -122,8 +122,8 @@ The full list of variables with defaults is on the [Configuration](/en/backend/c
 | -------- | -------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------- |
 | postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | database with pgvector                                     |
 | redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | sessions, WebSocket, throttling                            |
-| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
-| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
+| s3       | `chrislusf/seaweedfs:4.50`                               | `S3_HOST_PORT` (8333)                        | S3-compatible storage: avatars, knowledge base screenshots |
+| mailpit  | `axllent/mailpit:v1.31.1`                                | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | catches all emails, web interface `http://localhost:8025`  |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait

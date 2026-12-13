@@ -122,8 +122,8 @@ SEED_USER_PASSWORD=<user-password-8-32-chars>
 | -------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
 | postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | база даних з pgvector                                       |
 | redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
-| s3       | `chrislusf/seaweedfs`                                    | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
-| mailpit  | `axllent/mailpit`                                        | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
+| s3       | `chrislusf/seaweedfs:4.50`                               | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
+| mailpit  | `axllent/mailpit:v1.31.1`                                | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
 
 ```bash
 make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait

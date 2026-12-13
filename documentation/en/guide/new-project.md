@@ -1,8 +1,8 @@
 ---
 sidebar:
     group: first-day
-    order: 70
-    label: '7. A new project: make new-project'
+    order: 80
+    label: '8. A new project: make new-project'
 ---
 
 # A new project: `make new-project`
@@ -124,4 +124,5 @@ The AI disclosure banner (`AiDisclosureBanner` in `App.vue`) and the [`/ai-polic
 ::: warning Plan
 
 - Some of a stripped module stays in base files, by design of this first slice (the manifest names it under `inBase`): the shared contracts, permissions and audit actions, the locale texts, the module's documentation pages.
-  :::
+
+:::

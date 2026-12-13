@@ -1,8 +1,8 @@
 ---
 sidebar:
     group: first-day
-    order: 75
-    label: '8. Adding a module: template:add'
+    order: 90
+    label: '9. Adding a module: template:add'
 ---
 
 # Adding a module: `pnpm template:add`
@@ -89,4 +89,5 @@ Run by hand, and nightly by [`profiles.yml`](https://github.com/Blazheiko/vibe-t
 
 - Taking a module out of a project (`template:strip`) is not in the first slice: modules are stripped only by `new-project`, for an empty database.
 - `requires` are not added by themselves: name them in the command.
-  :::
+
+:::

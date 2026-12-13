@@ -240,7 +240,7 @@ Below is the functionality you can use right away. The API prefix by default is 
 | Login / logout                    | `POST /auth/login`, `/logout`, `/logout-all` (sign out on all devices)                       | [Authentication](/en/backend/auth)                         |
 | Password change and reset         | `change-password`, `forgot-password` → email → `reset-password`; reset via SMS               | [Authentication](/en/backend/auth)                         |
 | Linking a phone / email           | `link-phone/start`, `link-phone/confirm`, `link-email/start`                                 | [Authentication](/en/backend/auth)                         |
-| User avatar                       | `POST /avatar/upload` (S3/MinIO), `DELETE /avatar`                                           | [File storage](/en/backend/storage)                        |
+| User avatar                       | `POST /avatar/upload` (S3), `DELETE /avatar`                                                 | [File storage](/en/backend/storage)                        |
 | Roles                             | A user and four staff roles with permissions, the `auth_guard` and `can:<permission>` guards | [Roles and capabilities](/en/reference/roles-capabilities) |
 | Profile editing                   | Name, language, time zone; theme and font size sync between devices                          | [Account](/en/backend/account)                             |
 | Active sessions                   | List of sign-ins, the current one marked, end one or all other sessions                      | [Account](/en/backend/account#active-sessions)             |

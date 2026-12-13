@@ -1,8 +1,8 @@
 ---
 sidebar:
     group: first-day
-    order: 75
-    label: '8. Додати модуль: template:add'
+    order: 90
+    label: '9. Додати модуль: template:add'
 ---
 
 # Додати модуль: `pnpm template:add`
@@ -89,4 +89,5 @@ make db-seed
 
 - Прибрати модуль із проєкту (`template:strip`) у першому зрізі не можна: модулі прибирає лише `new-project`, для порожньої БД.
 - `requires` самі не додаються: назвіть їх у команді.
-  :::
+
+:::
