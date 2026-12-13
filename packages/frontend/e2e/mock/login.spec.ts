@@ -8,8 +8,6 @@ import {
     SIGNED_IN,
     test,
 } from './support.js'
-import en from '../../src/locales/en'
-import uk from '../../src/locales/uk'
 
 // feat-069 (G2): the login modal on faked API answers. See support.ts.
 
@@ -119,7 +117,7 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').fill('whatever-123')
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
-        await expect(formError(modal)).toHaveText(en.errors.code.rate_limited)
+        await expect(formError(modal)).toHaveText('Too many attempts. Please wait and try again.')
         await expect(modal.getByRole('button', { name: 'Sign In' })).toBeEnabled()
     })
 
@@ -137,7 +135,7 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').fill('whatever-123')
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
-        await expect(formError(modal)).toHaveText(en.errors.code.internal_error)
+        await expect(formError(modal)).toHaveText('Server error. Please try again later.')
     })
 
     test('a 503 shows the text of service_unavailable', async ({ page, api }) => {
@@ -151,7 +149,9 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').fill('whatever-123')
         await modal.getByRole('button', { name: 'Sign In' }).click()
 
-        await expect(formError(modal)).toHaveText(en.errors.code.service_unavailable)
+        await expect(formError(modal)).toHaveText(
+            'The service is temporarily unavailable. Try again in a moment.',
+        )
     })
 
     test('a second click while the request is in flight sends nothing: one request', async ({
@@ -266,10 +266,29 @@ test.describe('login modal', () => {
     })
 
     // feat-446: the reason of an error answer is shown in the interface language.
-    for (const [lang, texts, signIn] of [
-        ['en-GB', en, 'Sign In'],
-        ['uk-UA', uk, uk.login.signIn],
+    // Copies of the locale texts (the e2e project does not import the app's sources).
+    const TEXTS = {
+        en: {
+            signIn: 'Sign In',
+            csrfCrossSite: 'The request came from another site. Open the app at its own address.',
+            invalidLogin:
+                'Invalid login credentials. If you signed up with Google or Facebook, sign in with that button instead.',
+            conflict: 'This action conflicts with the current state. Refresh and try again.',
+        },
+        uk: {
+            signIn: 'Увійти',
+            csrfCrossSite: 'Запит надійшов з іншого сайту. Відкрийте застосунок за його адресою.',
+            invalidLogin:
+                'Невірні дані для входу. Якщо ви реєструвалися через Google або Facebook, скористайтеся відповідною кнопкою.',
+            conflict: 'Дія суперечить поточному стану. Оновіть сторінку й спробуйте ще раз.',
+        },
+    }
+    for (const [lang, texts] of [
+        ['en-GB', TEXTS.en],
+        ['uk-UA', TEXTS.uk],
     ] as const) {
+        const signIn = texts.signIn
+
         test.describe(`in ${lang}`, () => {
             test.use({ locale: lang })
 
@@ -287,7 +306,7 @@ test.describe('login modal', () => {
                 await modal.locator('#login-password').fill('whatever-123')
                 await modal.getByRole('button', { name: signIn, exact: true }).click()
 
-                await expect(formError(modal)).toHaveText(texts.errors.reason.fetch_site_cross_site)
+                await expect(formError(modal)).toHaveText(texts.csrfCrossSite)
             })
 
             test('a wrong password shows the invalid-credentials text', async ({ page, api }) => {
@@ -299,7 +318,7 @@ test.describe('login modal', () => {
                 await modal.locator('#login-password').fill('wrong-password')
                 await modal.getByRole('button', { name: signIn, exact: true }).click()
 
-                await expect(formError(modal)).toHaveText(texts.auth.errorInvalidLogin)
+                await expect(formError(modal)).toHaveText(texts.invalidLogin)
             })
 
             test('a reason this build does not know falls back to the text of its code', async ({
@@ -319,7 +338,7 @@ test.describe('login modal', () => {
                 await modal.locator('#login-password').fill('whatever-123')
                 await modal.getByRole('button', { name: signIn, exact: true }).click()
 
-                await expect(formError(modal)).toHaveText(texts.errors.code.conflict)
+                await expect(formError(modal)).toHaveText(texts.conflict)
             })
         })
     }
