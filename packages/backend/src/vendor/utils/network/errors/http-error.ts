@@ -1,4 +1,4 @@
-import type { ErrorCode, ErrorDetails } from 'shared/errors'
+import type { ErrorCode, ErrorDetails, ErrorReason } from 'shared/errors'
 
 /**
  * A thrown error that knows its answer: status, code, client text, details and
@@ -15,6 +15,11 @@ export abstract class HttpError extends Error {
     }
 
     details(): ErrorDetails | undefined {
+        return undefined
+    }
+
+    /** The catalog `reason` of the answer, if the client acts on one. */
+    reason(): ErrorReason | undefined {
         return undefined
     }
 

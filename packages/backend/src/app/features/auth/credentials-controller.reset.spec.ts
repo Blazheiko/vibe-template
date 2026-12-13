@@ -42,7 +42,7 @@ describe('CredentialsController.resetPassword', () => {
         'used_token',
         'token_required',
         'passwords_mismatch',
-    ])('keeps the reason %s in the error body', async (reason) => {
+    ] as const)('keeps the reason %s in the error body', async (reason) => {
         resetPassword.mockResolvedValue(Result.err(badRequest('Refused', reason)))
         const context = createContext({ token: 't', password: 'p', passwordConfirm: 'p' })
 

@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import type { RateLimit, RouteItem, MyWebSocket, WsResponseData } from '#vendor/types/types.js'
 import logger from '#vendor/utils/logger.js'
 import { clientKey, rateLimitStore, retryAfterSeconds } from './rate-limit-store.js'
@@ -90,7 +91,7 @@ export const createWsRateLimitErrorResponse = (
             'rate_limited',
             `${errorMessage}. Try again in ${String(retryAfter)} seconds.`,
             {
-                reason: 'rate_limit_exceeded',
+                reason: ErrorReason.rateLimit.exceeded,
             },
         ),
         event: event,

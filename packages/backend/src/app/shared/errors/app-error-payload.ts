@@ -1,4 +1,4 @@
-import type { ErrorDetails } from 'shared/errors'
+import type { ErrorDetails, ErrorReason } from 'shared/errors'
 import type { AppError, AppErrorCode } from './errors.js'
 import { appErrorCode, appErrorDetails, appErrorMessage, appErrorReason } from './errors.js'
 
@@ -10,7 +10,7 @@ export type AppErrorPayload = {
     status: 'error'
     message: string
     code: AppErrorCode
-    reason?: string
+    reason?: ErrorReason
     details?: ErrorDetails
 }
 

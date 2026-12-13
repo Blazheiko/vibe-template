@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import {
     CodeChallengeMethod,
     Facebook,
@@ -141,14 +142,14 @@ function getConfiguredProviders(): OAuthProvider[] {
 }
 
 // The reasons a callback or a link confirmation can end with.
-export const OAUTH_LINK_REVOKED = 'oauth_link_revoked'
-export const OAUTH_LINK_WRONG_SESSION = 'oauth_link_wrong_session'
-export const OAUTH_ALREADY_LINKED = 'oauth_already_linked'
+export const OAUTH_LINK_REVOKED = ErrorReason.oauth.linkRevoked
+export const OAUTH_LINK_WRONG_SESSION = ErrorReason.oauth.linkWrongSession
+export const OAUTH_ALREADY_LINKED = ErrorReason.oauth.alreadyLinked
 /** Another site navigated the browser to the start of a sign-in. */
-export const OAUTH_CROSS_SITE_START = 'oauth_cross_site_start'
-export const EMAIL_CHANGED = 'email_changed'
+export const OAUTH_CROSS_SITE_START = ErrorReason.oauth.crossSiteStart
+export const EMAIL_CHANGED = ErrorReason.credentials.emailChanged
 // A mail budget of the address or the account is spent.
-export const TOO_MANY_ATTEMPTS = 'too_many_attempts'
+export const TOO_MANY_ATTEMPTS = ErrorReason.rateLimit.tooManyAttempts
 
 const OAUTH_LINK_TTL_MS = ms(30 * 60 * 1000)
 

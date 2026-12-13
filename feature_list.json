@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-446",
+            "name": "Каталог кодів помилок (reason)",
+            "description": "Catalog of wire error reasons in shared/src/errors/reasons.ts (ErrorReason), typed error helpers, guardErrorReason at the four transport exits (HTTP sendResponse/sendErrorResponse, WS createWsErrorEnvelope, ws-api-dispatcher) with normal/strict modes, internal signals as result variants, frontend i18n errors.reason.<code> with fallback, docs page with a table checked against the catalog. Plan: docs/plan/template-simplification-f5-tasks.md, section feat-446.",
+            "owner": "claude",
+            "branch": "feat/feat-446-error-reasons",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }

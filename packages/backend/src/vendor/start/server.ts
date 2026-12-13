@@ -77,6 +77,7 @@ import { isBodyMethod } from '#vendor/routing/body-methods.js'
 import { makeJson } from '#vendor/utils/helpers/json-handlers.js'
 import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
 import { flattenQuery } from '#vendor/validation/flatten-query.js'
+import { guardErrorReason, isErrorBody } from '#vendor/utils/errors/error-reason-guard.js'
 
 export type {
     HttpRequest,
@@ -328,7 +329,13 @@ const sendResponse = (
     res: HttpResponse,
     responseData: ResponseData,
     requestOrigin: string | undefined,
+    route: string,
 ): void => {
+    // Every error body leaves through here or sendErrorResponse: middleware refusals, routes
+    // without a ResponseSchema and controller errors alike.
+    if (isErrorBody(responseData.payload)) {
+        responseData.payload = guardErrorReason(responseData.payload, { route, transport: 'http' })
+    }
     const { status } = responseData
     // Only null and undefined are "no payload"; false, 0 and "" are JSON data.
     // undefined is outside the Payload type but a handler cast can still yield it.
@@ -375,6 +382,8 @@ interface ErrorResponseExtras {
     origin?: string | undefined
     /** Close the connection with the answer: the rest of the request body is not read. */
     closeConnection?: boolean | undefined
+    /** The route, for the log record of a reason outside the catalog. */
+    route?: string | undefined
 }
 
 const sendErrorResponse = (
@@ -384,6 +393,7 @@ const sendErrorResponse = (
     headers: Readonly<Record<string, string>> = {},
     extras: ErrorResponseExtras = {},
 ): void => {
+    const sent = guardErrorReason(body, { route: extras.route, transport: 'http' })
     res.cork(() => {
         writeHttpStatus(res, status)
         setSecurityHeaders(res)
@@ -397,8 +407,8 @@ const sendErrorResponse = (
         if (corsConfig.enabled) setCorsHeader(res, extras.origin)
         res.writeHeader('content-type', 'application/json')
         // uWS adds `Connection: close` itself and closes the socket once the answer is out.
-        if (extras.closeConnection === true) res.end(makeJson(body), true)
-        else res.end(makeJson(body))
+        if (extras.closeConnection === true) res.end(makeJson(sent), true)
+        else res.end(makeJson(sent))
     })
 }
 
@@ -431,7 +441,11 @@ export const handleError = (
         classified.status,
         { status: 'error', ...classifiedErrorBody(classified) },
         classified.headers,
-        classified.closeConnection === true ? { ...extras, closeConnection: true } : extras,
+        {
+            ...extras,
+            route: extras?.route ?? sentryContext?.route,
+            ...(classified.closeConnection === true ? { closeConnection: true } : {}),
+        },
     )
 }
 
@@ -522,7 +536,7 @@ const setHttpHandler = async (
         if (!rateLimitPassed) {
             if (abortSignal.aborted) return
             res.cork(() => {
-                sendResponse(res, responseData, origin)
+                sendResponse(res, responseData, origin, route.url)
             })
             return
         }
@@ -573,7 +587,7 @@ const setHttpHandler = async (
         if (abortSignal.aborted) return
 
         res.cork(() => {
-            sendResponse(res, responseData, origin)
+            sendResponse(res, responseData, origin, route.url)
         })
     } catch (err: unknown) {
         // A thrown error answers like a returned one: the cookies the session layer set
@@ -659,7 +673,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
             if (!checkGlobalRateLimit(getIP(req, res), responseData)) {
                 const origin = req.getHeader('origin')
                 res.cork(() => {
-                    sendResponse(res, responseData, origin)
+                    sendResponse(res, responseData, origin, `/${appConfig.pathPrefix}/doc/routes`)
                 })
                 return
             }
@@ -678,7 +692,7 @@ const configureHttp = async (server: TemplatedApp, routes: ServerRoutes): Promis
             const responseData = createResponseData()
             if (!checkGlobalRateLimit(getIP(req, res), responseData)) {
                 res.cork(() => {
-                    sendResponse(res, responseData, origin)
+                    sendResponse(res, responseData, origin, url)
                 })
                 return
             }

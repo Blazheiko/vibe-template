@@ -13,29 +13,29 @@ import {
 
 describe('shared errors', () => {
     it('builds domain errors', () => {
-        expect(badRequest('Bad input', 'bad_input')).toEqual({
+        expect(badRequest('Bad input', 'invalid_token')).toEqual({
             _tag: 'BadRequest',
             message: 'Bad input',
-            reason: 'bad_input',
+            reason: 'invalid_token',
         })
         expect(unauthorized()).toEqual({
             _tag: 'Unauthorized',
             message: 'Unauthorized',
         })
-        expect(forbidden('Denied', 'not_allowed')).toEqual({
+        expect(forbidden('Denied', 'recovery_session')).toEqual({
             _tag: 'Forbidden',
             message: 'Denied',
-            reason: 'not_allowed',
+            reason: 'recovery_session',
         })
         expect(notFound('User', 'User not found')).toEqual({
             _tag: 'NotFound',
             resource: 'User',
             message: 'User not found',
         })
-        expect(conflict('Conflict', 'duplicate')).toEqual({
+        expect(conflict('Conflict', 'passkey_exists')).toEqual({
             _tag: 'Conflict',
             message: 'Conflict',
-            reason: 'duplicate',
+            reason: 'passkey_exists',
         })
         expect(internal(new Error('boom'), 'Hidden')).toEqual({
             _tag: 'Internal',
@@ -49,9 +49,9 @@ describe('shared errors', () => {
     })
 
     it('extracts public message and reason', () => {
-        expect(appErrorMessage(badRequest('Bad input', 'bad_input'))).toBe('Bad input')
+        expect(appErrorMessage(badRequest('Bad input', 'invalid_token'))).toBe('Bad input')
         expect(appErrorMessage(internal(new Error('boom'), 'Hidden'))).toBe('Hidden')
-        expect(appErrorReason(conflict('Conflict', 'duplicate'))).toBe('duplicate')
+        expect(appErrorReason(conflict('Conflict', 'passkey_exists'))).toBe('passkey_exists')
         expect(appErrorReason(notFound('User', 'Missing'))).toBeUndefined()
     })
 })
