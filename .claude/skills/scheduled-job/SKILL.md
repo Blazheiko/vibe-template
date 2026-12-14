@@ -58,10 +58,10 @@ Each step is done when its check holds.
    dry run, two overlapping runs with `race-barrier.ts`, plan with `enable_seqscan` and
    `enable_sort` off). Done: each item has a test, and each test goes red on a mutation of the
    line it guards (remove the `checkpoint()`, `<` to `<=`, `ORDER BY id`); record the mutations
-   in `progress.md`.
+   in `feature-state/<feat-id>/progress.md`.
 6. **Docs**, both locales: the Jobs table and Variables on the scheduler page, `configuration.md`,
    the domain page. Done: `pnpm docs:build && pnpm docs:verify` passes.
 7. **Verify.** `make check`; `make test-pg` with both `PG_TEST_URL` and `REDIS_TEST_URL` set,
    recording executed and skipped counts; `job:run <name> --dry-run` on seeded rows, then without
    `--dry-run`. Done: the dry-run `matched` equals the real `changed`, and both are in
-   `progress.md` under Evidence of Completion.
+   `feature-state/<feat-id>/progress.md` under Evidence of Completion.
