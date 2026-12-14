@@ -10,7 +10,7 @@ import { join, sep } from 'node:path'
 export const LINK_SOURCE_ROOTS = [
     { dir: 'documentation', recursive: true },
     { dir: 'docs/adr', recursive: false },
-    { dir: '.claude/skills', recursive: true, name: 'SKILL.md' },
+    { dir: '.claude/skills', recursive: true },
 ]
 export const LINK_SOURCE_FILES = ['packages/backend/README.md']
 

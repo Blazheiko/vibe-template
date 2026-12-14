@@ -91,6 +91,7 @@ describe('code links of the documentation', () => {
         })
         assert.deepEqual(linkSources(root), [
             '.claude/skills/s/SKILL.md',
+            '.claude/skills/s/references/r.md',
             'docs/adr/0001-x.md',
             'documentation/a.md',
             'documentation/en/b.md',

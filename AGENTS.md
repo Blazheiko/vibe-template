@@ -24,7 +24,7 @@ This repository works in **solo mode**: one feature per owner at a time, one PR 
 The root `Makefile` is the entry point (`make help`). Targets only delegate to pnpm scripts or `scripts/*`, each has a `## description` (checked by `make verify-makefile`), GNU Make 3.81 compatible. Every target has a pnpm equivalent (`make -n <target>`).
 
 - `make setup` first run; `make dev` (backend, frontend, landing); `make services-up ARGS="redis s3 mailpit"`; `make db-seed ARGS=--demo`; `make test PKG=backend`.
-- `make check`: build `shared`, Makefile and compose checks, `format:check`, `typecheck`, `lint`, bundle graph (ADR 0005), `/login` cold-start budget, migration drift, `test`. Run one `make check` at a time on a machine.
+- `make check`: build `shared`, Makefile, compose, module and skill checks, `format:check`, `typecheck`, `lint`, bundle graph (ADR 0005), `/login` cold-start budget, migration drift, `test`. Run one `make check` at a time on a machine.
 - Node `^24.22.2` (`.nvmrc`), pnpm `>=9`. Dev servers and Vitest read `shared` from `src/` (`shared-source` condition); typecheck and lint build its `dist/` themselves (`tsc --build`, incremental); builds and Docker read `dist/`.
 
 ## Documentation
@@ -35,7 +35,7 @@ The root `Makefile` is the entry point (`make help`). Targets only delegate to p
 
 ## Skills and domain docs
 
-- Shared skills live in `.claude/skills/<name>/SKILL.md` and are versioned (the rest of `.claude/` is ignored); personal skills belong in `~/.claude/skills/`.
+- Shared skills live in `.claude/skills/<name>/SKILL.md` (long sections in `references/`) and are versioned (the rest of `.claude/` is ignored); personal skills belong in `~/.claude/skills/`. `make verify-skills` (in `make check`) fails on a path a skill names that does not exist; a skill names only what the base profile has, or a placeholder.
 - `.claude/skills/backend-feature` scaffolds a backend resource (source of truth: `documentation/en/backend/adding-a-feature.md`); `.claude/skills/scheduled-job` adds a scheduler job ("Adding a job" in `documentation/en/backend/scheduler.md`). A change to the layering or route patterns, or to the scheduler contract, updates the page (both locales) and the skill in the same PR.
 - Terms: `GLOSSARY.md`; decisions: `docs/adr/`; issue tracking: `docs/agents/issue-tracker.md`.
 
