@@ -24,7 +24,11 @@ packages:
 | `landing`       | `packages/landing`  | Статичний лендінг шаблону з кнопками входу й реєстрації: Vue 3 + Vite, пререндер без JavaScript, nginx-образ ([Лендінг](/landing/), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/package.json))                                                                                                                                        |
 | `documentation` | `documentation`     | Цей сайт документації на VitePress ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/documentation/package.json))                                                                                                                                                                                                                                           |
 
-`frontend`, `backend` і `landing` залежать від `shared` через `workspace:*`, тому `shared` треба зібрати першим (`pnpm build:shared`). Dev-сервери (`vite` і `tsx watch` бекенду) читають `shared` прямо з `src/` через export condition `shared-source` ([packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), тож зміна в `packages/shared/src` доходить до HMR і перезапуску бекенду без перезбирання. Vitest теж читає `src/`; `typecheck` і `lint` читають `dist/`, але збирають його самі (`tsc --build`), а `vite build`, `start` і Docker читають `dist/`.
+Фронтенд, бекенд і лендінг використовують пакет `shared` для спільного коду, наприклад типів даних. **Для розробки запустіть `make dev`.** Команда автоматично збере `shared` і бекенд перед запуском серверів.
+
+- **Під час розробки** збережіть файл у `packages/shared/src`. Усі три сервери розробки й Vitest читають ці файли напряму завдяки [налаштуванню shared-source](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json).
+- **Під час перевірки змін** команди `pnpm typecheck` та `pnpm lint` самі збирають пакет у каталог `packages/shared/dist`.
+- **Для випуску застосунку** команда `make build` збирає пакети в порядку залежностей. Якщо після зміни `shared` запускаєте `vite build` напряму, спочатку виконайте `pnpm build:shared` у корені репозиторію. Для фінальної збірки та Docker потрібні зібрані файли.
 
 ## Ключові каталоги
 

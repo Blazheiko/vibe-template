@@ -11,7 +11,7 @@ sidebar:
 `make` без аргументів (або `make help`) виводить усі цілі з описами, згрупованими за розділами.
 
 ::: tip Без make
-`make` не обов'язковий. Кожна ціль лише викликає pnpm-скрипт, тож усе, зокрема запуск застосунку, можна зробити через `pnpm` напряму: `make dev` — це `pnpm dev`, `make db-migrate` — `pnpm --filter backend db:migrate`, `make app-up` — `pnpm app:up`. Відповідний скрипт для кожної цілі вказано в таблицях нижче, а `make -n <ціль>` друкує команду без запуску. Повний перелік: [Скрипти](/reference/scripts).
+Деякі цілі запускають один скрипт. Наприклад, `make dev` викликає `pnpm dev`. Інші об’єднують кілька кроків. Виконайте `make -n setup`, щоб побачити всі команди підготовки без їх запуску. Команди pnpm описано в [довіднику скриптів](/reference/scripts).
 :::
 
 ## Як це влаштовано
@@ -41,7 +41,7 @@ sidebar:
 | `doctor`       | [`scripts/doctor.sh`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/doctor.sh): Node `^` версії з `.nvmrc` і pnpm `>=9` обов'язкові (інакше код 1); відсутній Docker, `.env` або зайнятий порт — попередження (див. нижче)                                                                                                                                                                                             |
 | `install`      | `pnpm install`                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `env`          | [`scripts/env-init.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs): лише якщо `packages/backend/.env` ще немає, створює його з `.env.example` з новими `APP_KEY`, `MFA_ENCRYPTION_KEYS` і демо-акаунтами (випадкові паролі, друкуються один раз). Решта налаштувань: `.env.optional.example`                                                                                                         |
-| `build-shared` | `pnpm build:shared`: збірки, bundle graph і Docker читають `dist` (typecheck і lint збирають його самі, тести читають `src`)                                                                                                                                                                                                                                                                                                          |
+| `build-shared` | `pnpm build:shared`: збірки, bundle graph і Docker читають `dist` (typecheck і lint збирають його самі, Vitest читає `src`)                                                                                                                                                                                                                                                                                                           |
 | `new-project`  | [`scripts/new-project.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.mjs) (`pnpm new-project`): `NAME=<назва> PROFILE=base\|full` створює проєкт із шаблону в окремому каталозі (`DIR=`, `ARGS="--repo <owner/name> --git"`) або перетворює свіжу копію GitHub «Use this template» (`ARGS=--in-place`); лише в шаблоні, у згенерованому проєкті такої цілі немає ([Новий проєкт](/guide/new-project)) |
 | `template-add` | [`scripts/template-add.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-add.mjs) (`pnpm template:add`): додає модулі шаблону до проєкту за його версією в `.template.json` (`ARGS="<модуль…> [--from <каталог шаблону>]"`, [Додавання модулів](/guide/template-add))                                                                                                                                       |
 
@@ -86,9 +86,11 @@ sidebar:
 | `test`             | `test` (або `--filter <PKG> test`)           | unit-тести всіх пакетів чи одного               |
 | `test-e2e`         | `--filter frontend test:e2e`                 | Playwright                                      |
 | `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | збирає лендінг і запускає його Playwright smoke |
-| `test-pg`          | `--filter backend test:pg`                   | потрібен PostgreSQL: `make services-up`         |
-| `test-redis`       | `--filter backend test:redis`                | потрібен Redis: `make services-up`              |
+| `test-pg`          | `--filter backend test:pg`                   | PostgreSQL (`PG_TEST_URL`)                      |
+| `test-redis`       | `--filter backend test:redis`                | Redis (`REDIS_TEST_URL`)                        |
 | `coverage`         | `test:coverage` у backend, frontend і shared | як кроки Coverage у CI, перевіряє пороги        |
+
+`make check` запускає модульні тести. Інтеграційні тести запускайте окремо. `make services-up` запускає сервіси, але тестам ще потрібно вказати, до яких серверів підключатися. Без відповідної адреси з таблиці тести буде **пропущено**. Частині тестів PostgreSQL потрібні обидві адреси. Скористайтеся [інструкцією з налаштування тестової бази](/backend/testing) і перевірте кількість пропущених тестів у рядку `skipped`.
 
 ## Сервіси, база даних і Docker
 

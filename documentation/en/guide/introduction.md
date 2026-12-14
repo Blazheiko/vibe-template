@@ -9,6 +9,8 @@ sidebar:
 
 **vibe-template** is a full-stack TypeScript monorepo template: a Vue 3 frontend, a high-performance backend on uWebSockets.js, and a `shared` package with common contracts (schemas, enums, guards, responses) used on both sides. The repository is organized as a [pnpm](https://pnpm.io/) workspace ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md), [pnpm-workspace.yaml](https://github.com/Blazheiko/vibe-template/blob/main/pnpm-workspace.yaml)).
 
+Follow the [application architecture diagram](/en/guide/architecture) to see what happens between opening a page and receiving a response.
+
 ## What it is for
 
 The template is meant for a quick start on production-ready SPA applications: instead of building the same foundation every time, you start from a working application that already has:
