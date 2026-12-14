@@ -389,7 +389,7 @@ const send = async <T>(
             const tokenMismatch =
                 normalizedError.code === 'csrf_invalid' &&
                 isRecord(responseData) &&
-                responseData.reason === CsrfRejectReason.TokenMismatch
+                responseData.reason === CsrfRejectReason.tokenMismatch
 
             const failure: { data: T; error: HttpApiError } = {
                 data: responseData as T,

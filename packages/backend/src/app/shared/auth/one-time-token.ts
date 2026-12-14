@@ -28,6 +28,24 @@ interface TokenRow {
 // tokens in several tables at once.
 type AnyTokenRepository = Pick<ITokenRepository<unknown, never>, 'invalidatePendingByUserId'>
 
+/** A token issued by `issueTokenLocked`: the raw secret (mailed, never stored) and the locked row. */
+export interface IssuedToken {
+    kind: 'issued'
+    rawToken: RawToken
+    user: UserRow
+}
+
+/**
+ * A caller's own signal from `skip`: no token is wanted for this row, which is not an error. Its
+ * `kind` is a literal other than `issued` (see `SkipSignal`), so it never passes for a token.
+ */
+export interface TokenIssueSkip {
+    kind: string
+}
+
+/** `TSkip` itself, or `never` when its `kind` could be `issued` (a wide `string` included). */
+type SkipSignal<TSkip extends TokenIssueSkip> = 'issued' extends TSkip['kind'] ? never : TSkip
+
 /**
  * Makes a new token for the user and retires the earlier ones, in ONE transaction under the
  * user's row lock: lock → `check` against the current row → retire → insert. Two
@@ -37,7 +55,11 @@ type AnyTokenRepository = Pick<ITokenRepository<unknown, never>, 'invalidatePend
  * and the user asks again. `extra` are the columns the table has beyond the common ones (the
  * address of an e-mail link).
  */
-export async function issueTokenLocked<TRow, TInsert extends { userId: UserId }>(
+export async function issueTokenLocked<
+    TRow,
+    TInsert extends { userId: UserId },
+    TSkip extends TokenIssueSkip = never,
+>(
     repository: ITokenRepository<TRow, TInsert>,
     options: {
         userId: UserId
@@ -46,17 +68,26 @@ export async function issueTokenLocked<TRow, TInsert extends { userId: UserId }>
         extra?:
             | Omit<TInsert, 'userId' | 'tokenHash' | 'expiresAt'>
             | ((user: UserRow) => Omit<TInsert, 'userId' | 'tokenHash' | 'expiresAt'>)
+        /**
+         * Checked on the locked row before `check`: a value means no token is wanted (the account
+         * has no address, it is verified already). That value is returned, nothing is retired or
+         * issued, and it never reaches a client as an error.
+         */
+        skip?: (user: UserRow) => SkipSignal<TSkip> | undefined
         /** Whether a token may be issued for the user as locked; an error is the answer. */
         check?: (user: UserRow) => AppResult<void>
         /** Which earlier tokens to retire; by default every pending one of the user. */
         invalidatePending?: (tx: DbTransaction) => Promise<number>
     },
-): Promise<AppResult<{ rawToken: RawToken; user: UserRow }>> {
-    return await withTransaction(async (tx) => {
+): Promise<AppResult<IssuedToken | TSkip>> {
+    return await withTransaction(async (tx): Promise<AppResult<IssuedToken | TSkip>> => {
         const user = await userRepository.lockById(options.userId, tx)
         if (user === undefined) {
             return Result.err(notFound('User', 'User not found'))
         }
+
+        const skipped = options.skip?.(user)
+        if (skipped !== undefined) return Result.ok(skipped)
 
         if (options.check !== undefined) {
             const allowed = options.check(user)
@@ -82,7 +113,7 @@ export async function issueTokenLocked<TRow, TInsert extends { userId: UserId }>
             tx,
         )
 
-        return Result.ok({ rawToken, user })
+        return Result.ok({ kind: 'issued' as const, rawToken, user })
     })
 }
 

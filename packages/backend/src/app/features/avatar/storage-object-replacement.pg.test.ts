@@ -1,9 +1,9 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import { PNG_BYTES } from '../../../test-support/image-fixtures.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
@@ -66,14 +66,13 @@ const pgRejection = (): Error =>
 
 describeIf(hasPg)('storage object replacement (feat-116)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { avatarService } = await import('#app/features/avatar/avatar-service.js')
 
-    const run = `${String(Date.now())}-${String(process.pid)}`
     const userIds: UserId[] = []
-    let counter = 0
 
     afterEach(() => {
         vi.restoreAllMocks()
@@ -91,15 +90,7 @@ describeIf(hasPg)('storage object replacement (feat-116)', async () => {
     // ---- Avatar --------------------------------------------------------------------------
 
     const newUser = async () => {
-        counter += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'avatar',
-                email: `avatar-${run}-${String(counter)}@example.test` as NormalizedEmail,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name: 'avatar' })
         userIds.push(row.id)
         return row
     }

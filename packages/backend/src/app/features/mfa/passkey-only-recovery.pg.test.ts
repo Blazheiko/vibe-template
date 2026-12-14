@@ -13,6 +13,7 @@ import {
     hasRedis,
 } from '../../../test-support/redis-test-client.js'
 import { SoftAuthenticator } from '../../../test-support/soft-authenticator.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-246 (docs/plan/passkeys-mfa-plan.md, Р12, Р13; tasks P4 «Відновлення акаунта лише з
@@ -122,6 +123,7 @@ vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
 
 describeIf(hasPg && hasRedis)('recovery of a passkey-only account (feat-246 P4)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, mfaRecoveryCodes } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -207,15 +209,11 @@ describeIf(hasPg && hasRedis)('recovery of a passkey-only account (feat-246 P4)'
 
     /** A verified account with no password, one passkey (registered for real) and 10 codes. */
     const passkeyOnlyUser = async () => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'passkey-only',
-                email: `passkey-only-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            name: 'passkey-only',
+            emailVerifiedAt: new Date(),
+            password: null,
+        })
         createdUserIds.push(row.id)
         const authenticator = new SoftAuthenticator({ counter: 1 })
         const { randomBytes } = await import('node:crypto')

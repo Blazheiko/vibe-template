@@ -10,7 +10,7 @@ export default defineConfig({
     test: {
         ...baseConfig.test,
         // These suites reach a real server; the unit run's connection guard is not theirs.
-        setupFiles: [],
+        setupFiles: ['./src/test-support/strict-error-reasons.ts'],
         include: ['src/**/*.redis.test.ts'],
         exclude: [...configDefaults.exclude, 'dist/**'],
         fileParallelism: false,

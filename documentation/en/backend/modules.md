@@ -9,7 +9,7 @@ sidebar:
 
 A module (see [Architecture, "Modules"](/en/backend/architecture#modules-app-modules)) is described by data: a manifest [`modules/<name>/module.json`](https://github.com/Blazheiko/vibe-template/tree/main/modules) lists everything that belongs to it, and a script takes the module out of a tree or puts it back from the template. There is no plugin system: the manifest only names files and lines that already exist. Code: [`scripts/modules.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/modules.mjs).
 
-Seven modules have manifests: `ai`, `support` (requires `ai`), `oauth` (sign-in through OAuth providers), `push` (web push subscriptions and delivery), `sentry` (error reports of the backend and the frontend to Sentry), `pwa` (the service worker and the install item; `push` requires it) and `themes` (the extra palettes); what `oauth`, `push` and `sentry` add to the base goes through the [ports and slots](/en/backend/architecture#modules-app-modules). A module without tables (`sentry`) has no migration, and `template:add` generates none for it.
+Seven modules have manifests: `ai`, `support` (requires `ai`), `oauth` (sign-in through OAuth providers), `push` (web push subscriptions and delivery), `sentry` (error reports of the backend and the frontend to Sentry), `pwa` (the service worker and the install item; `push` requires it) and `themes` (the extra palettes); what `oauth`, `push` and `sentry` add to the base goes through the [ports and slots](/en/backend/architecture#modules-app-modules). A module without tables (`pwa`, `sentry`, `themes`) has no migration, and `template:add` generates none for it.
 
 ## The manifest
 
@@ -17,7 +17,7 @@ Seven modules have manifests: `ai`, `support` (requires `ai`), `oauth` (sign-in 
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`           | the name of the module, the same as its folder in `modules/`                                                                                                                                                         |
 | `description`    | one sentence                                                                                                                                                                                                         |
-| `requires`       | the modules it needs: `support` → `["ai"]`                                                                                                                                                                           |
+| `requires`       | the modules it needs: `support` → `["ai"]`, `push` → `["pwa"]`                                                                                                                                                       |
 | `files`          | its files and folders, from the repository root (a folder ends with `/`): backend (its tables in `database/modules/<name>.ts` included), frontend, tests, e2e                                                        |
 | `slots`          | its lines in the assembly points: `{ file, slot, lines, after? }`; `slot` is the name of `// @module-slot <name>`, or `imports` for `// @module-imports`; `after` names the modules whose block comes before its own |
 | `edits`          | `{ file, with, without }`: base text that names the module, and the text without it; `support` names pgvector on the landing (`packages/landing/src/content/{en,uk,pl}.ts`)                                          |
@@ -33,7 +33,7 @@ A module takes one block in each slot, right under the anchor; several modules' 
 
 ## Profiles
 
-[`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) is the one list of the modules of each profile: `base` — none, `full` — `ai`, `support`, `oauth` and `push`. Only [`make new-project`](/en/guide/new-project) reads it; a generated project records its actual modules in `.template.json` and has no profiles file (its check skips the profile rules). Every profile must hold the modules its modules require, and `full` every module. A part of the application that has no manifest yet stays in both profiles.
+[`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) is the one list of the modules of each profile: `base` — none, `full` — `ai`, `support`, `oauth`, `pwa`, `push`, `sentry` and `themes`. Only [`make new-project`](/en/guide/new-project) reads it; a generated project records its actual modules in `.template.json` and has no profiles file (its check skips the profile rules). Every profile must hold the modules its modules require, and `full` every module. A part of the application that has no manifest yet stays in both profiles.
 
 ## The check: `make verify-modules`
 

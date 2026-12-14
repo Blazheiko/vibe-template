@@ -22,7 +22,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ErrorCode } from 'shared/errors'
 import { authApi } from '@/utils/api'
-import { getResponseMessage, hasResponseError } from '@/utils/response-normalizer'
+import { hasResponseError } from '@/utils/response-normalizer'
+import { errorText } from '@/utils/error-text'
 import { classifyIdentifier, isInternationalPhone } from '@/utils/auth-identifiers'
 import { useAuthMethods } from '@/composables/useAuthMethods'
 import { passwordLengthProblem } from '@/utils/validate-password'
@@ -236,10 +237,11 @@ async function handleLogin(): Promise<void> {
             error !== null && (error.code === ErrorCode.Unauthorized || error.transportCode === 401)
 
         if (error || hasResponseError(data)) {
-            loginError.value = getResponseMessage(data, error?.message ?? t('auth.errorServer'))
-            if (unauthorized) {
-                loginError.value = t('auth.errorInvalidLogin')
-            }
+            // A 401 is one text for every cause; any other error reads its reason (CSRF, rate
+            // limit, …) or its code in the interface language.
+            loginError.value = unauthorized
+                ? t('auth.errorInvalidLogin')
+                : errorText(t, data, error?.code)
             return
         }
 

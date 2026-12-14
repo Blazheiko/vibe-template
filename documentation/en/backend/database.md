@@ -204,15 +204,16 @@ The tables `notifications` and `notification_preferences` (feat-236) hold a user
 
 Run in the backend package (`pnpm --filter ./packages/backend <script>`):
 
-| Script           | Command                                | What it does                                                                                                                                                                                                                                                          |
-| ---------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db:create`      | `tsx src/scripts/create-database.ts`   | connects to the `postgres` DB, creates `PGSQL_DB_NAME` if it does not exist; creates no extension (the `support` module's migration installs pgvector) ([code](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/create-database.ts)) |
-| `db:create:prod` | `node dist/scripts/create-database.js` | the same from the built code                                                                                                                                                                                                                                          |
-| `db:generate`    | `drizzle-kit generate`                 | generates a new migration folder from the difference between the schema and the snapshot                                                                                                                                                                              |
-| `db:migrate`     | `drizzle-kit migrate`                  | applies the pending migrations                                                                                                                                                                                                                                        |
-| `db:studio`      | `drizzle-kit studio`                   | the Drizzle Studio web interface                                                                                                                                                                                                                                      |
-| `db:seed`        | `tsx src/scripts/seed.ts`              | idempotently inserts the initial prompts, and with `--demo` also demo accounts, see [Seed](#seed) ([code](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/seed.ts))                                                                 |
-| `db:seed:prod`   | `node dist/scripts/seed.js`            | the same from the built code                                                                                                                                                                                                                                          |
+| Script           | Command                                    | What it does                                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `db:create`      | `tsx src/scripts/create-database.ts`       | connects to the `postgres` DB, creates `PGSQL_DB_NAME` if it does not exist; creates no extension (the `support` module's migration installs pgvector) ([code](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/create-database.ts)) |
+| `db:create:prod` | `node dist/scripts/create-database.js`     | the same from the built code                                                                                                                                                                                                                                          |
+| `db:generate`    | `drizzle-kit generate`                     | generates a new migration folder from the difference between the schema and the snapshot                                                                                                                                                                              |
+| `db:check-drift` | `tsx src/scripts/check-migration-drift.ts` | checks that the Drizzle schema matches the migration snapshots; needs no database ([code](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/check-migration-drift.ts))                                                                |
+| `db:migrate`     | `drizzle-kit migrate`                      | applies the pending migrations                                                                                                                                                                                                                                        |
+| `db:studio`      | `drizzle-kit studio`                       | the Drizzle Studio web interface                                                                                                                                                                                                                                      |
+| `db:seed`        | `tsx src/scripts/seed.ts`                  | idempotently inserts the initial prompts, and with `--demo` also demo accounts, see [Seed](#seed) ([code](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/scripts/seed.ts))                                                                 |
+| `db:seed:prod`   | `node dist/scripts/seed.js`                | the same from the built code                                                                                                                                                                                                                                          |
 
 ## Seed
 
@@ -239,10 +240,10 @@ The backend reads prompts at startup (`promptService.load()` in the startup of t
 
 The demo scenario is not intended for production. Options:
 
-1. Register the usual way and promote the role manually:
+1. Register the usual way (with a verified email and a second factor when `MFA_REQUIRED_FOR_STAFF=true`) and assign the role via the CLI (writes to the audit log and notifies instances with `user_role_changed`, see [Scripts](/en/reference/scripts#backend)):
 
-    ```sql
-    UPDATE users SET role = 'admin' WHERE LOWER(email) = '<admin-email>';
+    ```bash
+    pnpm --filter backend user:set-role --email <admin-email> --role admin
     ```
 
 2. Run `pnpm db:seed:prod --demo` once with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` set temporarily, and then remove them from the environment right away.

@@ -125,14 +125,14 @@ describe('respond', () => {
         const context = httpContext()
         const toBody = vi.fn()
 
-        const body = respond(context, Result.err(badRequest('bad', 'why')), toBody)
+        const body = respond(context, Result.err(badRequest('bad', 'invalid_token')), toBody)
 
         expect(context.responseData.status).toBe(400)
         expect(body).toEqual({
             status: 'error',
             code: 'bad_request',
             message: 'bad',
-            reason: 'why',
+            reason: 'invalid_token',
         })
         expect(toBody).not.toHaveBeenCalled()
     })

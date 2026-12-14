@@ -196,15 +196,19 @@ flowchart LR
 ## Getting started
 
 ```bash
-# Everything at once: tools check, install, packages/backend/.env with new secrets and
-# demo accounts, shared build, services, database create/migrate/seed
+# From the repository root, with Docker running
 make first-run
 make dev
 ```
 
-`make` with no target lists every command. The Makefile is the single entry point,
-but it is optional: each target only calls a pnpm script, so the app can be set up
-and run with pnpm alone:
+`make first-run` checks your tools, installs dependencies, creates the local
+`.env` if needed, builds `shared`, starts the services and prepares the database
+with demo accounts. Once the dev servers start, open `http://localhost:5173` in your browser
+and sign in with the `SEED_USER_*` values in `packages/backend/.env`.
+Leave this terminal open. Press Ctrl+C to stop the dev servers.
+
+If you prefer to set up a fresh clone without Make, run the following commands
+instead. Check the [prerequisites](documentation/en/guide/getting-started.md) first.
 
 ```bash
 pnpm install
@@ -217,7 +221,7 @@ pnpm --filter backend db:seed --demo
 pnpm dev
 ```
 
-The pnpm script behind each target is in [Common commands](#common-commands);
+See [Common commands](#common-commands) for the most useful shortcuts.
 `make -n <target>` prints the command without running it.
 
 **Windows:** the Makefile and several pnpm scripts need a Unix shell (`sh`, `awk`,
@@ -236,17 +240,30 @@ OAuth, push, CSRF/CORS hardening, limits) has a default in the code and is liste
 
 ### Development workflow
 
-A typical human-friendly loop:
+After the first setup, run these commands from the repository root:
 
 ```bash
-make install
-make build-shared   # shared contracts must be built before backend/frontend
-make dev            # run backend, frontend and landing together
-
-make check-fast     # format, lint, typecheck and tests of what changed since origin/dev
-make check          # format, typecheck, lint, tests: the same as the CI quality job
-make test PKG=backend
+make services-up    # only if the Docker services have stopped
+make dev
 ```
+
+`make dev` builds `shared` and the backend, then starts the backend, frontend
+and landing page. All three dev servers read `packages/shared/src` directly.
+Save your changes there without running `make build-shared` by hand.
+
+In a second terminal, choose a check for your change:
+
+```bash
+make check-fast         # quick feedback on changed files and packages
+make test PKG=backend   # backend unit tests
+make check              # repository checks and unit tests
+```
+
+Run browser and database tests separately. Starting Docker alone does not
+select a test database. `make test-pg` needs `PG_TEST_URL`, and `make test-redis`
+needs `REDIS_TEST_URL`. Some PostgreSQL tests need both. Check the **skipped**
+count in the test output. See [integration test setup](documentation/en/backend/testing.md)
+for examples.
 
 Code style is defined by the root `.prettierrc.json` (4 spaces, single quotes, no
 semicolons, width 100); `make format-check` must pass. The one-off mass formatting
@@ -256,7 +273,7 @@ commit is listed in `.git-blame-ignore-revs`, so `git blame` skips it after:
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
-Before opening a PR, run the full verification chain with `./init.sh`
+Before opening a PR, run the baseline checks and build with `./init.sh`
 (a wrapper over `make init`: `install → build shared → check → build`) to confirm a
 clean checkout:
 

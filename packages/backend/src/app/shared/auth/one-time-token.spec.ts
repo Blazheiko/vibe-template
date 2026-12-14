@@ -2,7 +2,7 @@ import { Result } from 'better-result'
 import { ms } from 'shared/brand'
 import type { RawToken, SessionToken } from '#app/shared/domain/secrets.js'
 import { uid } from '../../../test-support/ids.js'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { UserRow } from '#app/shared/user/user-repository.js'
 import { badRequest, conflict } from '#app/shared/errors/errors.js'
 import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
@@ -139,6 +139,43 @@ describe('issueTokenLocked', () => {
         expect(Result.isError(result) && result.error).toEqual(refusal)
         expect(repository.invalidatePendingByUserId).not.toHaveBeenCalled()
         expect(repository.create).not.toHaveBeenCalled()
+    })
+
+    it('returns the signal of `skip` as a value, not an error, and neither checks, retires nor makes a token', async () => {
+        lockById.mockResolvedValue(lockedUser())
+        const check = vi.fn()
+        const { issueTokenLocked } = await load()
+
+        const result = await issueTokenLocked(repository, {
+            userId: uid(7),
+            ttlMs: ms(1),
+            skip: () => ({ kind: 'no_email' as const }),
+            check,
+        })
+
+        expect(Result.isOk(result) && result.value).toEqual({ kind: 'no_email' })
+        expect(check).not.toHaveBeenCalled()
+        expect(repository.invalidatePendingByUserId).not.toHaveBeenCalled()
+        expect(repository.create).not.toHaveBeenCalled()
+    })
+
+    it('types: a skip kind is a literal other than issued', async () => {
+        lockById.mockResolvedValue(lockedUser())
+        const { issueTokenLocked } = await load()
+        const base = { userId: uid(7), ttlMs: ms(1) }
+
+        const result = await issueTokenLocked(repository, {
+            ...base,
+            skip: () => ({ kind: 'no_email' as const }),
+        })
+        if (Result.isOk(result) && result.value.kind === 'no_email') {
+            expectTypeOf(result.value).toEqualTypeOf<{ kind: 'no_email' }>()
+        }
+        // @ts-expect-error -- `issued` is the kind of a token
+        await issueTokenLocked(repository, { ...base, skip: () => ({ kind: 'issued' as const }) })
+        const wide = ['any', 'thing'].join('')
+        // @ts-expect-error -- a wide string could be `issued`
+        await issueTokenLocked(repository, { ...base, skip: () => ({ kind: wide }) })
     })
 
     it('answers not found for a user that no longer exists, and makes nothing', async () => {

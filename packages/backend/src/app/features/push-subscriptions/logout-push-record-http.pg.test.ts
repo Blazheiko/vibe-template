@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 
 import { eq } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
@@ -8,6 +7,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories, FACTORY_PASSWORD } from '../../../test-support/factories/index.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -104,6 +104,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 describeIf(hasPg && hasRedis)('POST /auth/logout and the push record', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { pushSubscriptions } = await import('#database/modules/push.js')
@@ -112,7 +113,6 @@ describeIf(hasPg && hasRedis)('POST /auth/logout and the push record', async () 
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { pushSubscriptionRepository } =
         await import('#app/features/push-subscriptions/push-subscription-repository.js')
     const { default: sessionConfig } = await import('#config/session.js')
@@ -123,21 +123,12 @@ describeIf(hasPg && hasRedis)('POST /auth/logout and the push record', async () 
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const PASSWORD = 'push-logout-123'
+    const PASSWORD = FACTORY_PASSWORD
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
 
     const insertUser = async (name: string) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `${name}-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name, emailVerifiedAt: new Date() })
         createdUserIds.push(row.id)
         return row
     }

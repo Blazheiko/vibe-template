@@ -6,6 +6,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { auditLogLines, testAdminActor } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import { appErrorMessage } from '#app/shared/errors/errors.js'
 import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
@@ -37,6 +38,7 @@ const sessionStillStored = (): Promise<boolean> => Promise.resolve(true)
 
 describeIf(hasPg)('phone link and its audit event on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { auditEvents, smsAuthChallenges, users } = await import('#database/schema.js')
     const { userRepository } = await import('#app/shared/user/user-repository.js')
@@ -85,12 +87,7 @@ describeIf(hasPg)('phone link and its audit event on PostgreSQL', async () => {
     })
 
     const insertUser = async () => {
-        counter += 1
-        const [user] = await db
-            .insert(users)
-            .values({ name: `phone-link-${String(counter)}`, email: null, password: 'hash' })
-            .returning()
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, { email: null })
         userIds.push(user.id)
         return user
     }

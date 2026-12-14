@@ -1,5 +1,4 @@
 import { createServer, connect, type Server, type Socket } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../test-support/ids.js'
 
 import { eq } from 'drizzle-orm'
@@ -8,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../test-support/pg-test-db.js'
 import { describeIf } from '../test-support/describe-if.js'
+import { createFactories } from '../test-support/factories/index.js'
 
 // ADR 0002: the users.session_token lookup must not just stop being waited for, it
 // must be cancelled — otherwise a stuck query keeps its pooled connection. Real
@@ -33,6 +33,7 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 describeIf(hasPg)('session-check pool on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users } = await import('#database/schema.js')
     const { default: databaseConfig } = await import('#config/database.js')
     const { sessionCheckPool, createSessionCheckPool, SESSION_CHECK_POOL_MAX } =
@@ -40,7 +41,6 @@ describeIf(hasPg)('session-check pool on PostgreSQL', async () => {
     const { connectionOptions } = await import('#database/pool-options.js')
     const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
 
-    const now = Date.now()
     let userId = uid(0)
     let userToken = ''
     const extraPools: pg.Pool[] = []
@@ -64,14 +64,7 @@ describeIf(hasPg)('session-check pool on PostgreSQL', async () => {
     }
 
     beforeAll(async () => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'check-pool',
-                email: `check-pool-${String(now)}@example.test` as NormalizedEmail,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name: 'check-pool' })
         userId = row.id
         userToken = row.sessionToken
     })

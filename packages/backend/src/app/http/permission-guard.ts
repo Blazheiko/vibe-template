@@ -2,6 +2,7 @@ import { nowUnixMs } from 'shared/brand'
 import { roleHasPermission, type Permission } from 'shared/access'
 import { UserId } from '#app/shared/domain/ids.js'
 import { MFA_REASONS } from 'shared/mfa'
+import type { ErrorReason } from 'shared/errors'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
 import { userRoleService } from '#app/shared/user/user-role-service.js'
@@ -15,7 +16,7 @@ import mfaConfig from '#config/mfa.js'
 
 // The canonical 403 body, the same for every permission, so a refusal never says
 // which permission was missing.
-function deny(context: HttpContext, reason?: string): void {
+function deny(context: HttpContext, reason?: ErrorReason): void {
     const error = forbidden('Access denied', reason)
     applyAppErrorStatus(context.responseData, error)
     context.responseData.payload = appErrorToPayload(error)
@@ -26,7 +27,7 @@ function deny(context: HttpContext, reason?: string): void {
  * uses its permissions only with the staff factor (`mfa_required`) and a session that proved it
  * recently (`mfa_session_required`). The reason is the same for every permission. Null: passes.
  */
-async function staffMfaRefusal(context: HttpContext, userId: UserId): Promise<string | null> {
+async function staffMfaRefusal(context: HttpContext, userId: UserId): Promise<ErrorReason | null> {
     if (!mfaConfig.requiredForStaff) return null
     const factors = await loadMfaFactors(userId)
     if (!staffPolicy().enrolled({ totp: factors.totp !== undefined, passkeys: factors.passkeys })) {

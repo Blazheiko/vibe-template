@@ -1,3 +1,4 @@
+import type { ErrorCode, ErrorReason } from 'shared/errors'
 import type { AuditAction, AuditGroup, AuditProof, AuditTargetType } from 'shared/audit'
 import type { ColorTheme } from 'shared/enums'
 import type { NotificationKind } from 'shared/notifications'
@@ -22,3 +23,7 @@ export type AuditGroupLabels = Record<ReplaceAll<AuditGroup, '-', '_'>, string>
 export type AuditTargetTypeLabels = Record<AuditTargetType, string>
 export type AuditProofLabels = Record<AuditProof, string>
 export type PaletteNames = Record<ColorTheme, string>
+/** One text per error `reason` of the catalog (shared/errors/reasons.ts). */
+export type ErrorReasonTexts = Record<ErrorReason, string>
+/** One text per ErrorCode: what is shown for a reason without a text (a newer backend). */
+export type ErrorCodeTexts = Record<ErrorCode, string>

@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import { Result } from 'better-result'
 import { toIsoDateTime, type EntityId, type IsoDateTime, type UnixMs } from 'shared/brand'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
@@ -29,7 +30,7 @@ import { type OAuthAccountId, type UserId, toEntityId } from '#app/shared/domain
 // MFA, a fresh second factor with it, a recent OAuth sign-in of an account without a password.
 // And it never removes the last way in (signInCapability, under the user's row lock).
 
-export const LAST_SIGN_IN_METHOD = 'last_sign_in_method'
+export const LAST_SIGN_IN_METHOD = ErrorReason.mfa.lastSignInMethod
 
 export interface SignInMethod {
     id: EntityId

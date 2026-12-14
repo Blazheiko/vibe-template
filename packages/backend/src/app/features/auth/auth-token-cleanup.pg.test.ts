@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 
 // The auth-token-cleanup job deletes one-time tokens and SMS challenges whose
@@ -39,6 +40,7 @@ const JUST_AFTER = new Date(BEFORE.getTime() + 2 * MINUTE)
 
 describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const schema = await import('#database/schema.js')
     const { authTokenCleanupService } =
@@ -111,14 +113,8 @@ describeIf(hasPg)('auth token cleanup on PostgreSQL', async () => {
         await Promise.all(allTables.map((table) => countWhere(table, expiresAt)))
 
     beforeAll(async () => {
-        const [user] = await db
-            .insert(schema.users)
-            .values({
-                name: 'token-cleanup',
-                email: `token-cleanup-${randomUUID()}@x.test` as NormalizedEmail,
-            })
-            .returning({ id: schema.users.id })
-        userId = user!.id
+        const user = await factories.makeUser(db, { name: 'token-cleanup' })
+        userId = user.id
     })
 
     beforeEach(async () => {

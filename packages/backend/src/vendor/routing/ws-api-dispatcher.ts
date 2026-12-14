@@ -23,8 +23,37 @@ import logger from '#vendor/utils/logger.js'
 import { findWsRoute } from './ws-route-lookup.js'
 import { isEmptyPayload } from '#vendor/utils/network/response-body.js'
 import { createWsErrorEnvelope, setWsError } from '#vendor/utils/network/ws-error-envelope.js'
+import { guardErrorReasonAtExit, isErrorBody } from '#vendor/utils/errors/error-reason-guard.js'
 
+/**
+ * The reply of one WS message. Whatever path produced it (the handler, a middleware that
+ * stopped the chain, the rate limit, a thrown error), a business error in `data` and a
+ * transport error in `error` pass guardErrorReason before the reply leaves.
+ */
 export default async (
+    message: WsMessage,
+    ws: MyWebSocket,
+    userData: UserConnection,
+    wsRoutesByUrl: Readonly<WsRoutes>,
+    wsMiddlewares: WsMiddlewareMap,
+): Promise<WsResponseData> => {
+    const reply = await dispatch(message, ws, userData, wsRoutesByUrl, wsMiddlewares)
+    const exit = { route: message.event, transport: 'ws' } as const
+    // A strict violation turns the reply into the transport's internal_error.
+    const violations: true[] = []
+    const dropped = (): null => {
+        violations.push(true)
+        return null
+    }
+    if (isErrorBody(reply.data)) reply.data = guardErrorReasonAtExit(reply.data, exit, dropped)
+    if (reply.error !== null) reply.error = guardErrorReasonAtExit(reply.error, exit, dropped)
+    if (violations.length > 0) {
+        setWsError(reply, createWsErrorEnvelope('internal_error', 'Internal server error'))
+    }
+    return reply
+}
+
+const dispatch = async (
     message: WsMessage,
     ws: MyWebSocket,
     userData: UserConnection,
@@ -117,10 +146,14 @@ export default async (
             logger.child({ requestId, userId, route: routePath, wsEvent: message.event }),
             classified,
         )
-        const { code, message: text, details } = classifiedErrorBody(classified)
+        const { code, message: text, details, reason } = classifiedErrorBody(classified)
         setWsError(
             responseData,
-            createWsErrorEnvelope(code, text, details !== undefined ? { details } : undefined),
+            createWsErrorEnvelope(code, text, {
+                ...(details !== undefined ? { details } : {}),
+                ...(reason !== undefined ? { reason } : {}),
+                route: message.event,
+            }),
         )
     }
 

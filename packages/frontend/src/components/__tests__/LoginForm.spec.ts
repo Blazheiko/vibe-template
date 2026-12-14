@@ -241,3 +241,49 @@ describe('LoginForm and the number format', () => {
         expect(wrapper.get('#login-identifier-error').text()).toBe(en.auth.errorIdentifierInvalid)
     })
 })
+
+describe('LoginForm error texts (feat-446)', () => {
+    const submit = async (): Promise<string> => {
+        mfaStateMock.mockResolvedValue({ data: { status: 'none' }, error: null })
+        const wrapper = mountForm()
+        await flushPromises()
+        await wrapper.setProps({ identifier: 'jane@example.com', password: 'secret-password-1' })
+        await wrapper.get('button.auth-button').trigger('click')
+        await flushPromises()
+        return wrapper.get('.form-error').text()
+    }
+
+    it('a network failure (no answer, no code) shows the generic text', async () => {
+        loginMock.mockResolvedValue({
+            data: null,
+            error: { message: 'Network error', transportCode: 0 },
+        })
+        expect(await submit()).toBe(en.errors.generic)
+    })
+
+    it('a 422 validation_failed shows the text of its code', async () => {
+        loginMock.mockResolvedValue({
+            data: {
+                status: 'error',
+                code: 'validation_failed',
+                message: 'Validation failure',
+                details: { kind: 'validation', messages: ['identifier is required'] },
+            },
+            error: { code: 'validation_failed', message: 'Validation failure', transportCode: 422 },
+        })
+        expect(await submit()).toBe(en.errors.code.validation_failed)
+    })
+
+    it('a CSRF refusal shows the text of its reason', async () => {
+        loginMock.mockResolvedValue({
+            data: {
+                status: 'error',
+                code: 'csrf_invalid',
+                message: 'Invalid CSRF token',
+                reason: 'origin_mismatch',
+            },
+            error: { code: 'csrf_invalid', message: 'Invalid CSRF token', transportCode: 403 },
+        })
+        expect(await submit()).toBe(en.errors.reason.origin_mismatch)
+    })
+})

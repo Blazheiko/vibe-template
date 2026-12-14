@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-453",
+            "name": "Beginner setup and architecture guides",
+            "description": "Separate Make and pnpm instructions, document application and frontend architecture in both locales, and record the architecture reviews.",
+            "owner": "Blazheiko",
+            "branch": "docs/feat-453-beginner-guides",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }

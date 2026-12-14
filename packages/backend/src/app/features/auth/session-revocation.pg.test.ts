@@ -1,5 +1,4 @@
 import { Result } from 'better-result'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { type RawToken, type SessionToken, sessionIdOf } from '#app/shared/domain/secrets.js'
 import type { Redis } from 'ioredis'
 import type * as SessionStorage from '#vendor/utils/session/redis-session-storage.js'
@@ -15,6 +14,7 @@ import {
 } from '../../../test-support/redis-test-client.js'
 import type { SessionAuthState } from 'shared/mfa'
 import { testProofHolder, testUserActor } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // The session-still-stored guard is required; these cases keep the session.
@@ -94,13 +94,14 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', async (importActual) =
 
 describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { default: client, redisHealth } = (await import('#database/redis.js')) as unknown as {
         default: Redis
         redisHealth: { stop(): void }
     }
-    const { hashPassword, validatePassword } = await import('metautil')
+    const { validatePassword } = await import('metautil')
     const { userRepository } = await import('#app/shared/user/user-repository.js')
     const { authService } = await import('#app/features/auth/auth-service.js')
     const { checkSessionTokenText } = await import('#app/shared/auth/session-token-check.js')
@@ -121,19 +122,10 @@ describeIf(hasPg && hasRedis)('session revocation on PostgreSQL and Redis', asyn
 
     const admin = createTestRedis(PREFIX)
     const now = Date.now()
-    const OLD_PASSWORD = 'old-secret-123'
     const createdUserIds: UserId[] = []
 
     const insertUser = async (name: string) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `${name}-${String(now)}@example.test` as NormalizedEmail,
-                password: await hashPassword(OLD_PASSWORD),
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name })
         createdUserIds.push(row.id)
         return row
     }

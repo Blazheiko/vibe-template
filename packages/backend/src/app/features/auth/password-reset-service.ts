@@ -158,7 +158,6 @@ export const passwordResetService = {
     },
 
     async sendPasswordResetEmail(userId: UserId): Promise<AppResult<{ message: string }>> {
-        const NO_EMAIL = 'no_email'
         // Issued under the user lock; an account without an address gets no token.
         const issued = await issueTokenLocked(passwordResetRepository, {
             userId,
@@ -166,16 +165,11 @@ export const passwordResetService = {
             // The reset proves this address; it claims the account only while the
             // account still has it.
             extra: (user) => ({ targetEmail: user.email }),
-            check: (user) =>
-                user.email === null
-                    ? Result.err(badRequest('No email address', NO_EMAIL))
-                    : Result.ok(undefined),
+            skip: (user) => (user.email === null ? { kind: 'no_email' as const } : undefined),
         })
-        if (Result.isError(issued)) {
-            if ('reason' in issued.error && issued.error.reason === NO_EMAIL) {
-                return Result.ok({ message: GENERIC_RESET_MESSAGE })
-            }
-            return Result.err(issued.error)
+        if (Result.isError(issued)) return Result.err(issued.error)
+        if (issued.value.kind === 'no_email') {
+            return Result.ok({ message: GENERIC_RESET_MESSAGE })
         }
 
         const { rawToken, user } = issued.value

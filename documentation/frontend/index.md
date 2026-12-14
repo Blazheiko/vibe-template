@@ -8,6 +8,8 @@ sidebar:
 
 `packages/frontend` — односторінковий застосунок (SPA) на Vue 3 + Vite, який у production віддає сам бекенд. Ця сторінка — огляд. Деталі окремих підсистем описані на сторінках бекенду, і тут на них лише посилання.
 
+У [розборі архітектури фронтенду](/frontend/architecture) можна простежити, як Vue відкриває сповіщення й оновлює лічильник непрочитаних.
+
 ::: tip Потрібен інший фреймворк?
 Якщо вам потрібен фронтенд на React, Svelte, Angular, мобільний клієнт чи інша технологія, переписувати шаблон не треба. Достатньо дати агенту завдання створити поряд, у `packages/`, аналог `packages/frontend` на потрібному фреймворку. Це реально з двох причин:
 
@@ -30,19 +32,19 @@ build, щоб їх підхопили pnpm -r typecheck і pnpm -r test.
 
 Залежності взято з [`packages/frontend/package.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json):
 
-| Призначення        | Пакет                                                                |
-| ------------------ | -------------------------------------------------------------------- |
-| UI-фреймворк       | `vue` 3.5, `@vueuse/core`                                            |
-| Збірка / dev       | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools`           |
-| Стан               | `pinia`                                                              |
-| Роутинг            | `vue-router` 5                                                       |
-| i18n               | `vue-i18n` 11                                                        |
-| Моніторинг помилок | `@sentry/vue`                                                        |
-| PWA install prompt | нативний `beforeinstallprompt` (Chromium), власний діалог для Safari |
-| Інше               | `mitt` (event bus), `vue-advanced-cropper` (аватар)                  |
-| Спільні контракти  | `shared` (`workspace:*`)                                             |
-| Тести              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`             |
-| Типи               | `typescript` 6.0.3, `vue-tsc`                                        |
+| Призначення        | Пакет                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| UI-фреймворк       | `vue` 3.5, `@vueuse/core`                                                                                     |
+| Збірка / dev       | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools`                                                    |
+| Стан               | `pinia`                                                                                                       |
+| Роутинг            | `vue-router` 5                                                                                                |
+| i18n               | `vue-i18n` 11                                                                                                 |
+| Моніторинг помилок | `@sentry/vue`                                                                                                 |
+| PWA install prompt | нативний `beforeinstallprompt` (Chromium), власний діалог для Safari                                          |
+| Інше               | `@simplewebauthn/browser` (passkeys), `qrcode` (TOTP QR), `mitt` (event bus), `vue-advanced-cropper` (аватар) |
+| Спільні контракти  | `shared` (`workspace:*`)                                                                                      |
+| Тести              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`                                                      |
+| Типи               | `typescript` 6.0.3, `vue-tsc`                                                                                 |
 
 ## Dev-сервер і проксі
 
@@ -88,6 +90,8 @@ build, щоб їх підхопили pnpm -r typecheck і pnpm -r test.
 | [`router/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/router/index.ts)     | маршрути та guard                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [`plugins/i18n.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/plugins/i18n.ts)     | інстанс `vue-i18n`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `locales/`                                                                                                          | файли перекладів                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `modules/`                                                                                                          | опційні модулі (`oauth`, `push`, `pwa`, `sentry`, `support`, `themes`), що підключаються в іменовані слоти ([Модулі](/backend/modules))                                                                                                                                                                                                                                                                                                                                                 |
+| [`styles.css`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/styles.css)               | базові стилі та CSS-змінні теми (початковий стан до монтування ставить [`theme-boot.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/theme-boot.ts))                                                                                                                                                                                                                                                                                                     |
 | `utils/`                                                                                                            | HTTP-клієнт (`base-api.ts`, `api-client.ts`, `api.ts`), `csrf-token.ts`, WS-контракти (`ws-client.ts`), WebSocket (`websocket-types.ts`, `ws-event.ts`, `websocket-close.ts`, `websocket-heartbeat.ts`), Sentry, `pwa-install.ts`, `apple-install.ts`, `event-bus.ts`                                                                                                                                                                                                                   |
 | `types/`                                                                                                            | типи, зокрема `i18n.d.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | [`service-worker.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/service-worker.ts) | Service Worker, збирається окремо                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

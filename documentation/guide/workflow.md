@@ -28,7 +28,7 @@ sidebar:
     - відповідної фічі немає: не розширювати обсяг; робота, про яку просить запит, стає новою фічею (наступний вільний id).
 3. Почати фічу: гілка від `origin/dev` (назва з `branch`), перший коміт якої ставить рядку `in_progress` (або додає його) і створює `feature-state/<feat-id>/progress.md`.
 4. Під час продовження прочитати `progress.md` (стан, блокери, «Notes for Next Session») і `session-handoff.md`, якщо він є.
-5. Запустити [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). Це обгортка над `make init`: `pnpm install`, збірка `shared`, `make check` (`verify-makefile`, `verify-compose`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test` — ті самі кроки, що в CI) і `pnpm build`. Він зупиняється на першій помилці. Якщо він падає, записати збій (команду й вивід) у `progress.md`; далі або виправити його, якщо запит саме про це, або зупинитися й повідомити. Не будувати фічі на червоному baseline. Решта команд: [команди make](/reference/make).
+5. Запустити [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). Це обгортка над `make init`: `pnpm install`, збірка `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test` — ті самі кроки, що в CI) і `pnpm build`. Він зупиняється на першій помилці. Якщо він падає, записати збій (команду й вивід) у `progress.md`; далі або виправити його, якщо запит саме про це, або зупинитися й повідомити. Не будувати фічі на червоному baseline. Решта команд: [команди make](/reference/make).
 6. Кожен owner веде одну фічу за раз. Нова робота — нова фіча, а не розширення поточної.
 
 ## `feature_list.json`
@@ -75,7 +75,7 @@ stateDiagram-v2
 
 Фіча завершена, коли `feature-state/<feat-id>/progress.md` фіксує в розділі **Evidence of Completion** (а опис PR повторює):
 
-- чистий `make check` (збірка `shared`, перевірки Makefile і compose, `format:check`, `typecheck`, `lint`, граф бандла, холодний старт, дрейф міграцій, `test`);
+- чистий `make check` (збірка `shared`, перевірки Makefile, compose і модулів, `format:check`, `typecheck`, `lint`, граф бандла, холодний старт, дрейф міграцій, `test`);
 - перевірки за обсягом зміни: `pnpm --filter frontend test:e2e` для UI, `make test-e2e-landing` для лендингу, `make test-pg` / `make test-redis` для коду бекенду з БД чи Redis, `pnpm docs:build && pnpm docs:verify` для документації;
 - для PG і Redis — локальний вивід тестів із кількістю виконаних і пропущених (CI на PR у `dev` не запускається): набори пропускаються без `PG_TEST_URL` / `REDIS_TEST_URL`, тож запущений сервіс чи зелений `pnpm test` нічого не доводять;
 - описано ручну перевірку golden path.

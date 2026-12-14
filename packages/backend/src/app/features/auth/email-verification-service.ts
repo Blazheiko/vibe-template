@@ -1,3 +1,4 @@
+import { ErrorReason } from 'shared/errors'
 import appConfig from '#config/app.js'
 import { ms } from 'shared/brand'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
@@ -95,9 +96,9 @@ function buildEmailContent(verificationUrl: string): RenderedEmail {
     })
 }
 
-export const EMAIL_LINK_WRONG_SESSION = 'email_link_wrong_session'
-export const VERIFY_PASSWORD_REQUIRED = 'password_required'
-export const VERIFY_PASSWORD_INVALID = 'invalid_password'
+export const EMAIL_LINK_WRONG_SESSION = ErrorReason.credentials.emailLinkWrongSession
+export const VERIFY_PASSWORD_REQUIRED = ErrorReason.credentials.passwordRequired
+export const VERIFY_PASSWORD_INVALID = ErrorReason.credentials.invalidPassword
 
 /** The registration link's owner check by password. */
 async function checkOwnerPassword(
@@ -146,27 +147,21 @@ function tokenOutcomeError(
 
 export const emailVerificationService = {
     async sendVerificationEmail(userId: UserId): Promise<AppResult<{ message: string }>> {
-        const ALREADY_VERIFIED = 'already_verified'
         const issued = await issueTokenLocked(emailVerificationRepository, {
             userId,
             ttlMs: EMAIL_VERIFICATION_TTL_MS,
             // Checked on the locked row: a verification or a change of address that
             // committed meanwhile is seen here, not after a token was issued for it.
-            check: (user) => {
-                if (user.emailVerifiedAt !== null) {
-                    return Result.err(badRequest('Email is already verified', ALREADY_VERIFIED))
-                }
-                if (user.email === null) {
-                    return Result.err(badRequest('Email verification requires an email address'))
-                }
-                return Result.ok(undefined)
-            },
+            skip: (user) =>
+                user.emailVerifiedAt !== null ? { kind: 'already_verified' as const } : undefined,
+            check: (user) =>
+                user.email === null
+                    ? Result.err(badRequest('Email verification requires an email address'))
+                    : Result.ok(undefined),
         })
-        if (Result.isError(issued)) {
-            if ('reason' in issued.error && issued.error.reason === ALREADY_VERIFIED) {
-                return Result.ok({ message: 'Email is already verified' })
-            }
-            return Result.err(issued.error)
+        if (Result.isError(issued)) return Result.err(issued.error)
+        if (issued.value.kind === 'already_verified') {
+            return Result.ok({ message: 'Email is already verified' })
         }
 
         const { rawToken, user } = issued.value

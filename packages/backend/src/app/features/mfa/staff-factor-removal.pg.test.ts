@@ -1,6 +1,5 @@
 import { nowUnixMs } from 'shared/brand'
 import { and, eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -11,6 +10,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { testAdminActor, testUserActor } from '../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { Session, SessionData, SessionInfo } from '#vendor/types/types.js'
 import type { PasskeyId, UserId } from '#app/shared/domain/ids.js'
 
@@ -62,6 +62,7 @@ vi.mock('#config/mfa.js', async (importOriginal) => {
 
 describeIf(hasPg)('factor removal of a staff account in both modes (feat-248 X2)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, auditEvents } = await import('#database/schema.js')
     const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
     const { webauthnCredentialRepository } =
@@ -101,17 +102,11 @@ describeIf(hasPg)('factor removal of a staff account in both modes (feat-248 X2)
         role: Role,
         factors: { totp?: boolean; passkeys?: number },
     ): Promise<TestUser & { keys: PasskeyId[] }> => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'staff-factors',
-                email: `staff-factors-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-                password: 'hash',
-                role,
-            })
-            .returning({ id: users.id, sessionToken: users.sessionToken })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, {
+            name: 'staff-factors',
+            emailVerifiedAt: new Date(),
+            role,
+        })
         created.push(user.id)
         const keys = await withTransaction(async (tx) => {
             if (factors.totp === true) {
@@ -149,7 +144,7 @@ describeIf(hasPg)('factor removal of a staff account in both modes (feat-248 X2)
             }
             return ids
         })
-        return { ...user, keys }
+        return { id: user.id, sessionToken: user.sessionToken, keys }
     }
 
     /** A session that proved both factors a moment ago (row 3 of Р3 asks for a fresh factor). */

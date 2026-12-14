@@ -153,7 +153,7 @@ Only `contract`, `schemas` and `handler` are required here; the rest is optional
 
 Note what the route does **not** contain: no URL and no method. `defineRoute` takes them from the contract, and the compiler checks the schemas against the contract's types: the body schema of another route does not compile. So nothing is written twice, and nothing can drift apart.
 
-**One form for every HTTP route.** There is no schema registry for HTTP: even `ping` and `ready`, the liveness and readiness probes of [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts), name their schemas next to the route, `defineRoute({ contract: mainContracts.ping, schemas: { response: PingResponseSchema }, handler: HealthController.ping, description: 'Ping' })`. The WS routes still take theirs from a registry until they move to the same form ([Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)).
+**One form for every HTTP and WS route.** There is no global schema registry: even `ping` and `ready`, the liveness and readiness probes of [`app/features/health/`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts), name their schemas next to the route, `defineRoute({ contract: mainContracts.ping, schemas: { response: PingResponseSchema }, handler: HealthController.ping, description: 'Ping' })`. WS routes use the same form via `defineWsRoute({ contract, schemas, handler })` ([Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)).
 
 ```mermaid
 flowchart LR
@@ -342,7 +342,7 @@ More in [Validation](/en/backend/validation), [The shared package](/en/shared/),
 | -------------- | -------------------------------------------------------- | -------------------------------------------- |
 | PostgreSQL     | Users, push subscriptions, knowledge base, prompts, etc. | [Database](/en/backend/database)             |
 | Redis          | Sessions, shared rate limits, temporary codes            | [Authentication](/en/backend/auth)           |
-| S3 / MinIO     | Files: avatars, screenshots                              | [File storage](/en/backend/storage)          |
+| S3 (SeaweedFS) | Files: avatars, screenshots                              | [File storage](/en/backend/storage)          |
 | Process memory | Active WebSocket connections, static file cache          | [Caching and ETag](/en/backend/caching-etag) |
 
 The DB schema is described in code through Drizzle [ORM](/en/reference/glossary#orm) (`src/database/schema.ts`), and schema changes are applied by [migrations](/en/reference/glossary#migration).

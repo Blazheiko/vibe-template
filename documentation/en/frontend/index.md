@@ -8,6 +8,8 @@ sidebar:
 
 `packages/frontend` is a single-page application (SPA) on Vue 3 + Vite, which in production is served by the backend itself. This page is an overview. The details of individual subsystems are described on the backend pages, and here there are only links to them.
 
+See [Frontend architecture](/en/frontend/architecture) to follow how Vue opens a notification and updates the unread count.
+
 ::: tip Need a different framework?
 If you need a frontend on React, Svelte, Angular, a mobile client or another technology, you do not have to rewrite the template. It is enough to give the agent the task of creating next to it, in `packages/`, an analog of `packages/frontend` on the framework you need. This is realistic for two reasons:
 
@@ -30,19 +32,19 @@ The new package gets into the workspace automatically (`packages/*` in `pnpm-wor
 
 The dependencies are taken from [`packages/frontend/package.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json):
 
-| Purpose            | Package                                                                |
-| ------------------ | ---------------------------------------------------------------------- |
-| UI framework       | `vue` 3.5, `@vueuse/core`                                              |
-| Build / dev        | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools`             |
-| State              | `pinia`                                                                |
-| Routing            | `vue-router` 5                                                         |
-| i18n               | `vue-i18n` 11                                                          |
-| Error monitoring   | `@sentry/vue`                                                          |
-| PWA install prompt | the native `beforeinstallprompt` (Chromium), our own dialog for Safari |
-| Other              | `mitt` (event bus), `vue-advanced-cropper` (avatar)                    |
-| Shared contracts   | `shared` (`workspace:*`)                                               |
-| Tests              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`               |
-| Types              | `typescript` 6.0.3, `vue-tsc`                                          |
+| Purpose            | Package                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| UI framework       | `vue` 3.5, `@vueuse/core`                                                                                     |
+| Build / dev        | `vite` 7, `@vitejs/plugin-vue`, `vite-plugin-vue-devtools`                                                    |
+| State              | `pinia`                                                                                                       |
+| Routing            | `vue-router` 5                                                                                                |
+| i18n               | `vue-i18n` 11                                                                                                 |
+| Error monitoring   | `@sentry/vue`                                                                                                 |
+| PWA install prompt | the native `beforeinstallprompt` (Chromium), our own dialog for Safari                                        |
+| Other              | `@simplewebauthn/browser` (passkeys), `qrcode` (TOTP QR), `mitt` (event bus), `vue-advanced-cropper` (avatar) |
+| Shared contracts   | `shared` (`workspace:*`)                                                                                      |
+| Tests              | `vitest`, `@vue/test-utils`, `jsdom`, `@playwright/test`                                                      |
+| Types              | `typescript` 6.0.3, `vue-tsc`                                                                                 |
 
 ## Dev server and proxy
 
@@ -88,6 +90,8 @@ After the code the account is created at once. Confirming and creating is the st
 | [`router/index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/router/index.ts)     | routes and guard                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | [`plugins/i18n.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/plugins/i18n.ts)     | the `vue-i18n` instance                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `locales/`                                                                                                          | translation files                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `modules/`                                                                                                          | optional modules (`oauth`, `push`, `pwa`, `sentry`, `support`, `themes`) plugged into named slots ([Modules](/en/backend/modules))                                                                                                                                                                                                                                                                                                                                                                                |
+| [`styles.css`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/styles.css)               | base styles and theme CSS variables (initial state before mount is set by [`theme-boot.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/theme-boot.ts))                                                                                                                                                                                                                                                                                                                            |
 | `utils/`                                                                                                            | HTTP client (`base-api.ts`, `api-client.ts`, `api.ts`), `csrf-token.ts`, WS contracts (`ws-client.ts`), WebSocket (`websocket-types.ts`, `ws-event.ts`, `websocket-close.ts`, `websocket-heartbeat.ts`), Sentry, `pwa-install.ts`, `apple-install.ts`, `event-bus.ts`                                                                                                                                                                                                                                             |
 | `types/`                                                                                                            | types, including `i18n.d.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | [`service-worker.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/service-worker.ts) | Service Worker, built separately                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |

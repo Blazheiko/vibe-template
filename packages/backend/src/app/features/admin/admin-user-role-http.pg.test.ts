@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { uid } from '../../../test-support/ids.js'
 
 import { eq } from 'drizzle-orm'
@@ -9,6 +8,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { enrollTestTotp, type TestTotp } from '../../../test-support/test-totp.js'
+import { FACTORY_PASSWORD, createFactories } from '../../../test-support/factories/index.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -108,10 +108,11 @@ vi.mock('#app/features/support/support-embedding-service.js', () => ({
     },
 }))
 
-const PASSWORD = 'role-http-secret-123'
+const PASSWORD = FACTORY_PASSWORD
 
 describeIf(hasPg && hasRedis)('PATCH /admin/users/:id/role (feat-241)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { auditEvents, users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -119,30 +120,20 @@ describeIf(hasPg && hasRedis)('PATCH /admin/users/:id/role (feat-241)', async ()
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
 
     await import('#app/start/index.js')
 
     const redisAdmin = createTestRedis(PREFIX)
-    const now = Date.now()
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
-    let inserted = 0
 
     const insertUser = async (role: Role, name = 'role-http', verified = true) => {
-        inserted += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `role-http-${String(now)}-${String(inserted)}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: verified ? new Date() : null,
-                role,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            name,
+            emailVerifiedAt: verified ? new Date() : null,
+            role,
+        })
         createdUserIds.push(row.id)
         return row
     }

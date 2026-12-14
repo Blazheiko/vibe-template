@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -12,6 +11,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { testAdminActor } from '../../../test-support/audit-actor.js'
 import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
 import { REDIS_TEST_URL } from '../../../test-support/redis-test-client.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 // feat-247 on a real PostgreSQL: an
@@ -57,6 +57,7 @@ const BACKEND = fileURLToPath(new URL('../../../../', import.meta.url))
 
 describeIf(hasPg)('MFA reset by an administrator and the CLI (feat-247 S2)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, totpFactors, mfaRecoveryCodes, auditEvents, webauthnCredentials } =
         await import('#database/schema.js')
     const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
@@ -73,17 +74,12 @@ describeIf(hasPg)('MFA reset by an administrator and the CLI (feat-247 S2)', asy
     })
 
     const insertUser = async (fields: { role?: 'user' | 'admin'; password?: string | null }) => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'mfa-reset',
-                email: `mfa-reset-${crypto.randomUUID()}@example.test` as NormalizedEmail,
-                emailVerifiedAt: new Date(),
-                password: fields.password === undefined ? 'hash' : fields.password,
-                role: fields.role ?? 'user',
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            name: 'mfa-reset',
+            emailVerifiedAt: new Date(),
+            ...(fields.password === undefined ? {} : { password: fields.password }),
+            role: fields.role ?? 'user',
+        })
         created.push(row.id)
         return row
     }

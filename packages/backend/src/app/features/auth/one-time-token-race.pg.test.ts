@@ -12,6 +12,7 @@ import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { testProofHolder, testRequest } from '../../../test-support/audit-actor.js'
+import { FACTORY_PASSWORD, createFactories } from '../../../test-support/factories/index.js'
 import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
 
 // The reset, email-verification and email-link tokens are single-use. They
@@ -48,6 +49,7 @@ const sha256 = (value: string): TokenHash =>
 
 describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users, passwordResetTokens, emailVerifications, emailLinkVerifications } =
         await import('#database/schema.js')
@@ -61,14 +63,13 @@ describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
     const { passwordResetService } = await import('#app/features/auth/password-reset-service.js')
     const { emailVerificationService } =
         await import('#app/features/auth/email-verification-service.js')
-    const { hashPassword, validatePassword } = await import('metautil')
+    const { validatePassword } = await import('metautil')
     const { runTokenTransaction, issueTokenLocked } =
         await import('#app/shared/auth/one-time-token.js')
     const { withTransaction } = await import('#database/transaction.js')
     const { badRequest } = await import('#app/shared/errors/errors.js')
 
-    const now = Date.now()
-    const OLD_PASSWORD = 'old-secret-123'
+    const OLD_PASSWORD = FACTORY_PASSWORD
     const META = { ipAddress: '127.0.0.1' }
     const createdUserIds: UserId[] = []
     let counter = 0
@@ -76,19 +77,12 @@ describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
     // An email link adds an address to an account without one (feat-096 checks it under
     // the lock), so those tests insert users with `withEmail: false`.
     const insertUser = async (verified = false, withEmail = true) => {
+        // The shared-id test below derives its ids from this counter.
         counter += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `token-race-${String(counter)}`,
-                email: withEmail
-                    ? (`token-race-${String(counter)}-${String(now)}@example.test` as NormalizedEmail)
-                    : null,
-                password: await hashPassword(OLD_PASSWORD),
-                emailVerifiedAt: verified ? new Date() : null,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, {
+            ...(withEmail ? {} : { email: null }),
+            emailVerifiedAt: verified ? new Date() : null,
+        })
         createdUserIds.push(row.id)
         return row
     }
@@ -326,7 +320,7 @@ describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
 
         it('lets exactly one of two concurrent links win', async () => {
             const user = await insertUser(true, false)
-            const target = `linked-race-${String(now)}@example.test` as NormalizedEmail
+            const target = factories.nextEmail()
             const token = await newLinkToken(user.id, target)
             bothReadBeforeEitherWrites(emailLinkVerificationRepository, 'findByTokenHash')
 
@@ -359,7 +353,7 @@ describeIf(hasPg)('one-time tokens on PostgreSQL', async () => {
 
         it('rolls the new email and the token back when the request fails after the write', async () => {
             const user = await insertUser(true, false)
-            const target = `linked-rollback-${String(now)}@example.test` as NormalizedEmail
+            const target = factories.nextEmail()
             const token = await newLinkToken(user.id, target)
             failAfterWrite(userRepository, 'update')
 

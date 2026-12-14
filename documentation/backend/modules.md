@@ -9,7 +9,7 @@ sidebar:
 
 Модуль (див. [Архітектура, «Модулі»](/backend/architecture#модулі-app-modules)) описаний даними: маніфест [`modules/<назва>/module.json`](https://github.com/Blazheiko/vibe-template/tree/main/modules) перелічує все, що йому належить, а скрипт прибирає модуль із дерева або повертає його з шаблону. Системи плагінів немає: маніфест лише називає наявні файли й рядки. Код: [`scripts/modules.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/modules.mjs).
 
-Маніфести мають сім модулів: `ai`, `support` (залежить від `ai`), `oauth` (вхід через провайдерів OAuth), `push` (web push: підписки й доставка), `sentry` (звіти про помилки бекенду й фронтенду в Sentry), `pwa` (service worker і пункт встановлення; його вимагає `push`) і `themes` (додаткові палітри); те, що `oauth`, `push` і `sentry` додають до бази, іде через [порти й слоти](/backend/architecture#модулі-app-modules). Модуль без таблиць (`sentry`) не має міграції, і `template:add` її не генерує.
+Маніфести мають сім модулів: `ai`, `support` (залежить від `ai`), `oauth` (вхід через провайдерів OAuth), `push` (web push: підписки й доставка), `sentry` (звіти про помилки бекенду й фронтенду в Sentry), `pwa` (service worker і пункт встановлення; його вимагає `push`) і `themes` (додаткові палітри); те, що `oauth`, `push` і `sentry` додають до бази, іде через [порти й слоти](/backend/architecture#модулі-app-modules). Модуль без таблиць (`pwa`, `sentry`, `themes`) не має міграції, і `template:add` її не генерує.
 
 ## Маніфест
 
@@ -17,7 +17,7 @@ sidebar:
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `name`           | назва модуля, така сама, як його папка в `modules/`                                                                                                                                                    |
 | `description`    | одне речення                                                                                                                                                                                           |
-| `requires`       | модулі, без яких він не працює: `support` → `["ai"]`                                                                                                                                                   |
+| `requires`       | модулі, без яких він не працює: `support` → `["ai"]`, `push` → `["pwa"]`                                                                                                                               |
 | `files`          | його файли й папки від кореня репозиторію (папка закінчується на `/`): бекенд (зокрема його таблиці в `database/modules/<назва>.ts`), фронтенд, тести, e2e                                             |
 | `slots`          | його рядки в точках складання: `{ file, slot, lines, after? }`; `slot` — назва з `// @module-slot <назва>` або `imports` для `// @module-imports`; `after` — модулі, чий блок стоїть перед його блоком |
 | `edits`          | `{ file, with, without }`: базовий текст, що згадує модуль, і текст без нього; `support` згадує pgvector на лендингу (`packages/landing/src/content/{en,uk,pl}.ts`)                                    |
@@ -33,7 +33,7 @@ sidebar:
 
 ## Профілі
 
-[`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) — єдиний перелік модулів кожного профілю: `base` — жодного, `full` — `ai`, `support`, `oauth` і `push`. Його читає лише [`make new-project`](/guide/new-project); згенерований проєкт записує фактичний склад у `.template.json` і файлу профілів не має (його перевірка пропускає правила профілів). Кожен профіль має містити модулі, яких потребують його модулі, а `full` — усі модулі. Частина застосунку без маніфесту лишається в обох профілях.
+[`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) — єдиний перелік модулів кожного профілю: `base` — жодного, `full` — `ai`, `support`, `oauth`, `pwa`, `push`, `sentry` і `themes`. Його читає лише [`make new-project`](/guide/new-project); згенерований проєкт записує фактичний склад у `.template.json` і файлу профілів не має (його перевірка пропускає правила профілів). Кожен профіль має містити модулі, яких потребують його модулі, а `full` — усі модулі. Частина застосунку без маніфесту лишається в обох профілях.
 
 ## Перевірка: `make verify-modules`
 

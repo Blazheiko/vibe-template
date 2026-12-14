@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 
 // The OAuth link verifications are a one-time token table of the module (app/ports): the
 // auth-token-cleanup job of the base purges their expired rows like its own. Real PostgreSQL. The
@@ -31,6 +32,7 @@ const RECENTLY_EXPIRED = new Date('2001-06-01T00:00:00Z')
 
 describeIf(hasPg)('auth token cleanup of the OAuth link verifications', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { oauthLinkVerifications } = await import('#database/modules/oauth.js')
@@ -59,14 +61,8 @@ describeIf(hasPg)('auth token cleanup of the OAuth link verifications', async ()
     }
 
     beforeAll(async () => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'oauth-link-cleanup',
-                email: `oauth-link-cleanup-${randomUUID()}@x.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        userId = user!.id
+        const user = await factories.makeUser(db, { password: null })
+        userId = user.id
     })
 
     afterAll(async () => {

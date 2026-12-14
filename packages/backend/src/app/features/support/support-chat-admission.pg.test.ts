@@ -1,5 +1,4 @@
 import { eq } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { Redis } from 'ioredis'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest'
 
@@ -7,6 +6,7 @@ import type { SupportChatStage } from './support-llm-service.js'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import { getFreePort } from '../../../test-support/raw-http.js'
 import {
     cleanupTestRedis,
@@ -108,6 +108,7 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 
 describeIf(hasPg && hasRedis)('support chat admission over WebSocket', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { users } = await import('#database/schema.js')
     const { supportChatHistory } = await import('#database/modules/support.js')
@@ -134,11 +135,9 @@ describeIf(hasPg && hasRedis)('support chat admission over WebSocket', async () 
     await import('#app/start/index.js')
 
     const admin = createTestRedis(PREFIX)
-    const now = Date.now()
     const createdUserIds: UserId[] = []
     const clients: WebSocket[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
-    let counter = 0
 
     // What the replaced LLM calls do: finish at once, wait for the test, or fail.
     const llm = {
@@ -197,15 +196,7 @@ describeIf(hasPg && hasRedis)('support chat admission over WebSocket', async () 
     }
 
     const insertUser = async () => {
-        counter += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: `support-adm-${String(counter)}`,
-                email: `support-adm-${String(counter)}-${String(now)}@example.test` as NormalizedEmail,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db)
         createdUserIds.push(row.id)
         return row
     }

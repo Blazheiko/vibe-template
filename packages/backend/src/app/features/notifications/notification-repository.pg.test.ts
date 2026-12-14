@@ -1,9 +1,9 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { NotificationId, UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -13,6 +13,7 @@ vi.mock('#logger', () => ({
 // The notification and preference repositories on a real PostgreSQL.
 describeIf(hasPg)('notification repositories on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, notifications, notificationPreferences } = await import('#database/schema.js')
     const { notificationRepository } = await import('./notification-repository.js')
     const { notificationPreferenceRepository } =
@@ -20,14 +21,7 @@ describeIf(hasPg)('notification repositories on PostgreSQL', async () => {
 
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {
-        const [row] = await db
-            .insert(users)
-            .values({
-                name: 'notifications-test',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db)
         created.push(row.id)
         return row.id
     }

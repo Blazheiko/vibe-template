@@ -1,5 +1,4 @@
 import { eq, inArray } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { OtpCode, TokenHash } from '#app/shared/domain/secrets.js'
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -8,6 +7,7 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { bothReadBeforeEitherWrites } from '../../../test-support/race-barrier.js'
 import { appErrorMessage } from '../../shared/errors/errors.js'
 import { testProofHolder } from '../../../test-support/audit-actor.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { SmsChallengeId, UserId } from '#app/shared/domain/ids.js'
 
 // feat-106 (R06a): the phone password reset locks the user, re-checks the account on the locked
@@ -43,6 +43,7 @@ const NEW_PASSWORD = 'new-password-123'
 
 describeIf(hasPg)('phone password reset transaction on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { passwordResetTokens, smsAuthChallenges, users } = await import('#database/schema.js')
     const { passwordResetRepository } =
@@ -93,11 +94,7 @@ describeIf(hasPg)('phone password reset transaction on PostgreSQL', async () => 
     const arrange = async () => {
         counter += 1
         const phone = `+1557${String(Date.now() % 1_000_000).padStart(6, '0')}${String(counter % 10)}`
-        const [user] = await db
-            .insert(users)
-            .values({ name: `reset-${String(counter)}`, phone, password: 'old-hash' })
-            .returning()
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, { email: null, phone, password: 'old-hash' })
         userIds.push(user.id)
         const [challenge] = await db
             .insert(smsAuthChallenges)
@@ -164,7 +161,7 @@ describeIf(hasPg)('phone password reset transaction on PostgreSQL', async () => 
 
     it('waits for a concurrent email link and then refuses, before confirming', async () => {
         const { user, challenge } = await arrange()
-        const email = `reset-link-${run}-${String(counter)}@example.test` as NormalizedEmail
+        const email = factories.nextEmail()
 
         // Another flow holds the user's row and links an email; the reset waits for the lock.
         let commitLink: () => void = () => undefined

@@ -200,7 +200,7 @@ The account page shows the category × channel matrix of the notification center
 `online` comes from the WebSocket connection registry of the instance in memory, not from `user_online`. With one app container (as in `docker-compose.yml`) it is exact; with several instances a session whose socket is on another one shows offline.
 
 ::: warning Plan
-No IP geolocation (it needs an outside database and its license), and no history of sign-ins beyond the lifetime of a session: that is item 3 of the recommendations ("Log of important actions").
+No IP geolocation (it needs an outside database and its license). Sign-in and session events are recorded in the [audit log](/en/backend/audit-log) for the admin area (`/admin/audit-log`), while there is no user-facing sign-in history beyond active sessions on `/account`.
 :::
 
 ### Verification

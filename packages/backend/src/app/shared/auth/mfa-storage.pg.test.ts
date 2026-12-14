@@ -1,10 +1,10 @@
 import { eq, sql } from 'drizzle-orm'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import type { RecoveryCodeHash } from '#app/shared/domain/secrets.js'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
+import { createFactories } from '../../../test-support/factories/index.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
@@ -15,6 +15,7 @@ vi.mock('#logger', () => ({
 // codes as the migrations created them, and the conditional updates that make a code one-time.
 describeIf(hasPg)('MFA storage on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { users, totpFactors, mfaRecoveryCodes, notifications } =
         await import('#database/schema.js')
     const { totpFactorRepository } = await import('#app/shared/auth/totp-factor-repository.js')
@@ -28,14 +29,7 @@ describeIf(hasPg)('MFA storage on PostgreSQL', async () => {
     })
 
     const newUser = async (): Promise<UserId> => {
-        const [user] = await db
-            .insert(users)
-            .values({
-                name: 'mfa-storage',
-                email: `${crypto.randomUUID()}@example.test` as NormalizedEmail,
-            })
-            .returning({ id: users.id })
-        if (user === undefined) throw new Error('user not inserted')
+        const user = await factories.makeUser(db, { name: 'mfa-storage' })
         created.push(user.id)
         return user.id
     }

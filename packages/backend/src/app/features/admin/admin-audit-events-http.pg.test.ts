@@ -1,5 +1,4 @@
 import { createServer } from 'node:net'
-import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import { randomUUID } from 'node:crypto'
 
 import { eq, inArray } from 'drizzle-orm'
@@ -9,6 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { enrollTestTotp, type TestTotp } from '../../../test-support/test-totp.js'
+import { FACTORY_PASSWORD, createFactories } from '../../../test-support/factories/index.js'
 import {
     cleanupTestRedis,
     createTestRedis,
@@ -104,10 +104,11 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
 
-const PASSWORD = 'audit-http-secret-123'
+const PASSWORD = FACTORY_PASSWORD
 
 describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => {
     const { db, pool } = await import('#database/db.js')
+    const factories = createFactories(import.meta.url)
     const { sessionCheckPool } = await import('#database/session-check-db.js')
     const { auditEvents, users } = await import('#database/schema.js')
     const { default: redisClient, redisHealth } =
@@ -115,7 +116,6 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
             default: Redis
             redisHealth: { stop(): void }
         }
-    const { hashPassword } = await import('metautil')
     const { default: sessionConfig } = await import('#config/session.js')
     const { auditEventsRepository } = await import('#app/shared/audit/audit-events-repository.js')
 
@@ -126,21 +126,9 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
     const run = `http-${String(now)}`
     const createdUserIds: UserId[] = []
     let stopServer: ((type?: string) => Promise<void>) | undefined
-    let inserted = 0
 
     const insertUser = async (role: Role, name = 'audit-reader') => {
-        inserted += 1
-        const [row] = await db
-            .insert(users)
-            .values({
-                name,
-                email: `audit-${String(now)}-${String(inserted)}@example.test` as NormalizedEmail,
-                password: await hashPassword(PASSWORD),
-                emailVerifiedAt: new Date(),
-                role,
-            })
-            .returning()
-        if (row === undefined) throw new Error('user not inserted')
+        const row = await factories.makeUser(db, { name, emailVerifiedAt: new Date(), role })
         createdUserIds.push(row.id)
         return row
     }
