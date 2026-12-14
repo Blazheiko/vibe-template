@@ -11,7 +11,7 @@ The [`Makefile`](https://github.com/Blazheiko/vibe-template/blob/main/Makefile) 
 `make` with no arguments (or `make help`) prints all targets with descriptions, grouped into sections.
 
 ::: tip Without make
-`make` is optional. Each target only calls a pnpm script, so everything, including running the app, can be done through `pnpm` directly: `make dev` is `pnpm dev`, `make db-migrate` is `pnpm --filter backend db:migrate`, `make app-up` is `pnpm app:up`. The matching script for each target is given in the tables below, and `make -n <target>` prints the command without running it. Full list: [Scripts](/en/reference/scripts).
+Some targets run a single script. For example, `make dev` runs `pnpm dev`. Others combine several steps. Run `make -n setup` to see all the commands without running them. See [Scripts](/en/reference/scripts) for the pnpm commands.
 :::
 
 ## How it works
@@ -41,7 +41,7 @@ The [`Makefile`](https://github.com/Blazheiko/vibe-template/blob/main/Makefile) 
 | `doctor`       | [`scripts/doctor.sh`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/doctor.sh): Node `^` the version from `.nvmrc` and pnpm `>=9` are required (otherwise exit code 1); a missing Docker, `.env`, or a busy port are warnings (see below)                                                                                                                                                                                            |
 | `install`      | `pnpm install`                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `env`          | [`scripts/env-init.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs): only if `packages/backend/.env` does not exist yet, creates it from `.env.example` with a new `APP_KEY`, `MFA_ENCRYPTION_KEYS` and demo accounts (random passwords, printed once). Other settings: `.env.optional.example`                                                                                                                     |
-| `build-shared` | `pnpm build:shared`: builds, the bundle graph and Docker read `dist` (typecheck and lint build it themselves, tests read `src`)                                                                                                                                                                                                                                                                                                                     |
+| `build-shared` | `pnpm build:shared`: builds, the bundle graph and Docker read `dist` (typecheck and lint build it themselves, Vitest reads `src`)                                                                                                                                                                                                                                                                                                                   |
 | `new-project`  | [`scripts/new-project.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/new-project.mjs) (`pnpm new-project`): `NAME=<name> PROFILE=base\|full` creates a project from this template in its own directory (`DIR=`, `ARGS="--repo <owner/name> --git"`) or converts a fresh GitHub "Use this template" copy (`ARGS=--in-place`); the template only, a generated project has no such target ([A new project](/en/guide/new-project)) |
 | `template-add` | [`scripts/template-add.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/template-add.mjs) (`pnpm template:add`): adds template modules to a project from its template version in `.template.json` (`ARGS="<module…> [--from <template checkout>]"`, [Adding modules](/en/guide/template-add))                                                                                                                                     |
 
@@ -86,9 +86,11 @@ After `make env`, `packages/backend/.env` is ready for a local run; what the val
 | `test`             | `test` (or `--filter <PKG> test`)               | unit tests of all packages or one                      |
 | `test-e2e`         | `--filter frontend test:e2e`                    | Playwright                                             |
 | `test-e2e-landing` | `build:landing`, `--filter landing test:e2e`    | builds the landing and runs its Playwright smoke tests |
-| `test-pg`          | `--filter backend test:pg`                      | requires PostgreSQL: `make services-up`                |
-| `test-redis`       | `--filter backend test:redis`                   | requires Redis: `make services-up`                     |
+| `test-pg`          | `--filter backend test:pg`                      | PostgreSQL (`PG_TEST_URL`)                             |
+| `test-redis`       | `--filter backend test:redis`                   | Redis (`REDIS_TEST_URL`)                               |
 | `coverage`         | `test:coverage` in backend, frontend and shared | like the Coverage steps in CI, checks the thresholds   |
+
+`make check` runs unit tests. Run the integration tests separately. `make services-up` starts the services, but you still need to tell the tests which servers to use. Without the URL in the table, the corresponding tests are **skipped**. Some PostgreSQL tests need both URLs. Follow the [test database setup](/en/backend/testing) and check the number of skipped tests in the output.
 
 ## Services, database and Docker
 

@@ -8,6 +8,8 @@ sidebar:
 
 `packages/frontend` is a single-page application (SPA) on Vue 3 + Vite, which in production is served by the backend itself. This page is an overview. The details of individual subsystems are described on the backend pages, and here there are only links to them.
 
+See [Frontend architecture](/en/frontend/architecture) to follow how Vue opens a notification and updates the unread count.
+
 ::: tip Need a different framework?
 If you need a frontend on React, Svelte, Angular, a mobile client or another technology, you do not have to rewrite the template. It is enough to give the agent the task of creating next to it, in `packages/`, an analog of `packages/frontend` on the framework you need. This is realistic for two reasons:
 

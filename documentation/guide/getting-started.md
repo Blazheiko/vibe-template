@@ -7,77 +7,51 @@ sidebar:
 
 # Швидкий старт
 
-Ця сторінка проводить від чистого клону до запущених backend і frontend на локальній машині. Кожен крок перевірено на чистому клоні репозиторію.
+Створимо власний застосунок `acme` і запустимо його на комп’ютері. Наприкінці ви зможете відкрити сайт і ввійти під демонстраційним обліковим записом.
 
 ## Передумови
 
-| Інструмент | Версія                               | Джерело                                                                                                                                                                                                |
-| ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Node.js    | `24.22.2` (вимога `^24.22.2`)        | [.nvmrc](https://github.com/Blazheiko/vibe-template/blob/main/.nvmrc), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)                                               |
-| pnpm       | `>=9.0.0`, зафіксовано `pnpm@9.15.0` | [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json) (`engines`, `packageManager`)                                                                                        |
-| PostgreSQL | з розширенням **pgvector**           | міграція модуля `support` виконує `CREATE EXTENSION IF NOT EXISTS vector` ([pgvector.sql](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/support/pgvector.sql)) |
-| Redis      | будь-яка сучасна версія              | [config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)                                                                                           |
+Встановіть Git, Make, [Node.js 24.22.2](https://github.com/Blazheiko/vibe-template/blob/main/.nvmrc), pnpm 9 або новішу версію та Docker з Compose. Запустіть Docker. Він завантажить PostgreSQL і Redis під час першого запуску. На Windows скористайтеся [WSL2](/reference/make#windows).
 
-Структуру репозиторію описано в розділі [Структура проєкту](/guide/project-structure).
+Якщо у вас немає Make, відкрийте [запуск через pnpm](/guide/pnpm). Там є вся послідовність команд.
 
-PostgreSQL і Redis не обов'язково встановлювати: з Docker їх (а також S3 і пошту) запускає одна команда, див. [Сервіси через Docker Compose](#сервіси-через-docker-compose) у кроці 2.
+## 1. Створіть власний застосунок
 
-pgvector потрібен модулю `support` (пошук у базі знань Support AI): його міграція встановлює розширення, тож, поки модуль є в проєкті (у шаблоні — так), воно обов'язкове навіть без AI. Звичайний образ `postgres` його не містить, і `db:migrate` на ньому зупиниться з підказкою. Образ Docker Compose задає `POSTGRES_IMAGE` у `packages/backend/.env`. Якщо ставите PostgreSQL самі, візьміть образ `pgvector/pgvector` або встановіть розширення: [База даних → pgvector](/backend/database#pgvector).
+Якщо ви вже натиснули **Use this template** на GitHub, скористайтеся [інструкцією для копії з GitHub](/guide/new-project#з-«use-this-template»-github). В інших випадках виконайте кроки нижче.
 
-## 1. Клонування та встановлення залежностей
-
-Щоб **спробувати сам шаблон** локально:
+**Підготуйте шаблон.** Якщо він уже є на комп’ютері, відкрийте його папку в терміналі й пропустіть наступні дві команди. Інакше перейдіть у папку, де зберігаєте проєкти, і завантажте шаблон один раз.
 
 ```bash
 git clone https://github.com/Blazheiko/vibe-template.git
 cd vibe-template
-nvm use          # бере версію з .nvmrc
-make setup       # перевірка Node/pnpm/Docker, pnpm install, .env з новими секретами, збірка shared
 ```
 
-Якщо ви одразу **створюєте власний застосунок** на основі шаблону (з вибраним профілем модулів `base` або `full`, перейменуванням, порожнім реєстром і новими секретами), є два способи:
-
-- **Із локального checkout шаблону** (сам checkout шаблону не змінюється):
+**Створіть проєкт.** У папці `vibe-template` виконайте команди нижче. Якщо користуєтеся nvm, спочатку виконайте `nvm use`. Профіль `base` містить основні функції без додаткових модулів. Їх можна [додати пізніше](/guide/template-add) або вибрати `PROFILE=full`, щоб отримати всі одразу. Можете замінити `acme` на свою назву в обох командах, де вона трапляється.
 
 ```bash
-git clone https://github.com/Blazheiko/vibe-template.git
-cd vibe-template
-make new-project NAME=acme PROFILE=base                 # створить ../acme без опційних модулів
-# або з усіма модулями і початковим git-комітом:
-# make new-project NAME=acme PROFILE=full ARGS="--repo <org>/acme --git"
+make install
+make new-project NAME=acme PROFILE=base
 cd ../acme
-nvm use && make setup
 ```
 
-- **Через кнопку «Use this template» на GitHub** (у свіжій копії з одним комітом, клонованій без `--depth`):
+Тепер поруч є дві папки. `vibe-template` можна використати для наступного проєкту. **Усі подальші команди виконуйте в `acme`**. Там уже є власний файл `packages/backend/.env`.
+
+**Запустіть застосунок.**
 
 ```bash
-git clone https://github.com/<you>/<repo>.git && cd <repo>
-nvm use
-pnpm install
-make new-project NAME=<name> PROFILE=base ARGS=--in-place
-pnpm install
+make first-run
+make dev
 ```
 
-Деталі обох способів, вибір профілю `base`/`full` і додавання модулів пізніше описано на сторінках [Новий проєкт: `make new-project`](/guide/new-project) та [Додати модуль: `template:add`](/guide/template-add).
+`make first-run` встановлює залежності нового проєкту, запускає сервіси, створює базу даних і демонстраційні облікові записи. Коли `make dev` запустить сервери, відкрийте `http://localhost:5173`. Залиште термінал відкритим.
 
-`make first-run` робить кроки 1–3 одразу: `make setup`, `make services-up`, `db-create`, `db-migrate` і `db-seed --demo`; після нього лишається тільки `make dev`. `make setup` — перший крок через [Makefile](/reference/make), єдину точку входу для команд розробника; `make` без аргументів показує всі цілі.
-
-::: tip Альтернатива: pnpm без make
-`make` не обов'язковий. Кожна ціль лише викликає pnpm-скрипт, тому весь цей гайд можна пройти через `pnpm`: `pnpm install` замість `make setup`, `pnpm services:up` замість `make services-up`, `pnpm --filter backend db:migrate` замість `make db-migrate`, `pnpm dev` замість `make dev`, `pnpm app:up` / `pnpm app:down` для застосунку в Docker. Відповідність усіх цілей і скриптів — у [Команди make](/reference/make); `make -n <ціль>` друкує команду без запуску.
-:::
-
-На Windows використовуйте WSL2: [Команди make → Windows](/reference/make#windows).
+**Бачите сторінку входу?** Перейдіть до [кроку 5](#_5-перевірка-health) у другому терміналі або одразу [увійдіть у застосунок](#увіити). Кроки 2–4 пояснюють, як виконати підготовку й запуск вручну. Повторювати їх зараз не потрібно.
 
 ## 2. Файл `.env` для backend
 
-`make setup` уже створив файл (окремо: `make env`, [`scripts/env-init.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs); наявний `.env` не перезаписується). Він копіює [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), де лише те, що потрібно для локального запуску (близько 30 змінних), і заповнює новий `APP_KEY`, `MFA_ENCRYPTION_KEYS` (один ключ `k1`) та демо-акаунти: `admin@example.com` і `user@example.com` з випадковими паролями, які друкуються один раз і лишаються в `.env`. Усі інші налаштування (пошта, S3, AI, OAuth, push, Sentry, ліміти) мають значення за замовчуванням у коді й перелічені з коментарями в [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example): скопіюйте потрібні рядки в `.env`. Без `make`:
+Якщо виконуєте кроки вручну, після `cd ../acme` запустіть `make setup`. Команда встановить залежності й збере спільний пакет. Наявний файл `packages/backend/.env` залишиться без змін.
 
-```bash
-node scripts/env-init.mjs
-```
-
-Значення, важливі для локальної розробки (як у `.env.example`, із заповненими секретами):
+Генератор уже записав у цей файл ключі застосунку й паролі демонстраційних користувачів. Для першого запуску з Docker залиште готові значення. Нижче наведено приклад для орієнтації. Не копіюйте позначки в кутових дужках поверх своїх паролів. Додаткові параметри зібрано в [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example).
 
 ```dotenv
 APP_KEY=<random-string-at-least-32-chars>
@@ -86,7 +60,7 @@ PGSQL_HOST=127.0.0.1
 PGSQL_PORT=5432
 PGSQL_USER=postgres
 PGSQL_PASSWORD=<your-pg-password>
-PGSQL_DB_NAME=vibe_template
+PGSQL_DB_NAME=acme
 
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6379
@@ -105,7 +79,7 @@ SEED_USER_PASSWORD=<user-password-8-32-chars>
 
 Пояснення:
 
-- **База даних** читається лише зі змінних `PGSQL_*` ([config/database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts)); ті самі значення бере drizzle-kit ([`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts)). Незадані змінні отримують defaults `127.0.0.1:5432`, `postgres`, база `vibe_template`.
+- **База даних** читається лише зі змінних `PGSQL_*` ([config/database.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts)); ті самі значення бере drizzle-kit ([`drizzle.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/drizzle.config.ts)). Незадані змінні отримують defaults `127.0.0.1:5432`, `postgres`, база `acme`.
 - **Redis**: `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_PREFIX` ([config/redis.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/redis.ts)). Якщо Redis запущено без пароля, залиште `REDIS_PASSWORD` порожнім.
 - **`SERVE_STATIC`** (за замовчуванням `false`): у dev фронтенд віддає Vite. `true` потрібне лише тоді, коли в `packages/backend/public` лежить зібраний фронтенд; без цього каталогу сервер пише попередження і стартує без статики.
 - **`DOMAIN`** разом з портом: фронтенд підключається до WebSocket за адресою `ws://<DOMAIN>/api/websocket`. Без порту браузер піде на порт 80, вхід працюватиме, але в шапці буде статус **Disconnected** і real-time функції не працюватимуть.
@@ -118,18 +92,20 @@ SEED_USER_PASSWORD=<user-password-8-32-chars>
 
 [docker-compose.yml](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) у корені запускає все, з чим говорить backend локально. Сам backend і frontend при цьому працюють на хості через `pnpm dev`. Як запустити в контейнерах і застосунок, описано нижче: [Увесь застосунок у Docker Compose](#увесь-застосунок-у-docker-compose).
 
-| Сервіс   | Образ                                                    | Порт на `127.0.0.1`                          | Для чого                                                    |
-| -------- | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
-| postgres | `POSTGRES_IMAGE` (`pgvector/pgvector:1.0.0-pg16-trixie`) | `PGSQL_PORT` (5432)                          | база даних з pgvector                                       |
-| redis    | `redis:7-alpine`                                         | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
-| s3       | `chrislusf/seaweedfs:4.50`                               | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
-| mailpit  | `axllent/mailpit:v1.31.1`                                | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
+| Сервіс   | Образ                                       | Порт на `127.0.0.1`                          | Для чого                                                    |
+| -------- | ------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| postgres | `POSTGRES_IMAGE` (`postgres:16` для `base`) | `PGSQL_PORT` (5432)                          | База даних                                                  |
+| redis    | `redis:7-alpine`                            | `REDIS_PORT` (6379)                          | сесії, WebSocket, throttling                                |
+| s3       | `chrislusf/seaweedfs:4.50`                  | `S3_HOST_PORT` (8333)                        | S3-сумісне сховище: аватари, скриншоти бази знань           |
+| mailpit  | `axllent/mailpit:v1.31.1`                   | `SMTP_PORT` (1025), `MAILPIT_UI_PORT` (8025) | перехоплює всі листи, веб-інтерфейс `http://localhost:8025` |
+
+Під час ручного налаштування запустіть сервіси й залиште їх працювати.
 
 ```bash
-make services-up     # pnpm services:up: docker compose --env-file packages/backend/.env up -d --wait
-make services-down   # зупинити (і застосунок, якщо він запущений), дані лишаються у volumes
-docker compose --env-file packages/backend/.env down -v   # зупинити й видалити дані
+make services-up
 ```
+
+Після роботи їх можна зупинити командою `make services-down`. Дані залишаться в Docker.
 
 Compose читає облікові дані й порти з `packages/backend/.env`, тобто з тих самих `PGSQL_*`, `REDIS_*` і `S3_*`, що й backend, тому обидві сторони завжди збігаються. Незадані значення беруть defaults з `.env.example`: `postgres`/`postgres`, Redis без пароля. Якщо задано `REDIS_PASSWORD`, Redis стартує з `requirepass`. `services:up` чекає, доки всі контейнери стануть `healthy`. Порти відкрито лише на `127.0.0.1`: це облікові дані для розробки, а не для спільної мережі.
 
@@ -141,10 +117,10 @@ PostgreSQL і Redis працюють без додаткових змінних.
 # S3 (SeaweedFS): бакет створюється на старті, ключі — будь-які ваші
 S3_ACCESS_KEY_ID=devaccesskey
 S3_SECRET_ACCESS_KEY=devsecretkey
-S3_BUCKET=vibe-template
+S3_BUCKET=acme
 S3_ENDPOINT=http://127.0.0.1:8333
 S3_REGION=us-east-1
-CDN_URL=http://127.0.0.1:8333/vibe-template
+CDN_URL=http://127.0.0.1:8333/acme
 
 # пошта йде в Mailpit
 SMTP_ENABLED=true
@@ -170,7 +146,7 @@ SMTP_FROM_EMAIL=noreply@example.com
 Щоб подивитися на застосунок без Node.js на хості або перевірити саме production-збірку, його можна запустити в compose разом із сервісами. Це той самий образ, що й для production ([`Dockerfile`](https://github.com/Blazheiko/vibe-template/blob/main/Dockerfile)): backend віддає зібраний frontend (`SERVE_STATIC=true`), тому все працює з одного origin `http://localhost:3000`. Hot reload тут немає: після змін у коді образ треба зібрати знову. Для щоденної розробки лишається `pnpm dev`.
 
 ```bash
-make app-build   # scripts/docker-build.sh: образи vibe-template:local і vibe-template-landing:local
+make app-build   # scripts/docker-build.sh: образи acme:local і acme-landing:local
 make app-up      # сервіси + migrate + app + landing, чекає, доки вони стануть healthy
 make app-seed    # за бажанням: довідкові дані й demo-акаунти з SEED_* у .env
 make app-logs    # лог застосунку
@@ -186,7 +162,7 @@ make services-down   # зупинити все
 | `app`     | `node dist/index.js` на `127.0.0.1:APP_PORT` (3000); стартує після успішного `migrate`. `up --wait` чекає його `HEALTHCHECK` (`/api/ready`)                                    |
 | `landing` | [лендінг](/landing/) на nginx, `127.0.0.1:LANDING_PORT` (8080); кнопки ведуть на `http://localhost:APP_PORT`, тож порти змінюйте до `make app-build`. Healthcheck — `/healthz` |
 
-[`scripts/docker-build.sh`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/docker-build.sh) збирає образ з тегом `APP_IMAGE` (за замовчуванням `vibe-template:local`) і позначає його git-ревізією. Frontend збирається без Sentry і без `VITE_BASE_URL`, тобто з API на тому ж origin. Додаткові аргументи передаються в `docker build`, наприклад `make app-build ARGS=--no-cache`. Compose образ не збирає і не завантажує (`pull_policy: never`): без `make app-build` `app:up` завершиться помилкою `No such image: vibe-template:local`.
+[`scripts/docker-build.sh`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/docker-build.sh) збирає образ з тегом `APP_IMAGE` (за замовчуванням `acme:local`) і позначає його git-ревізією. Frontend збирається без Sentry і без `VITE_BASE_URL`, тобто з API на тому ж origin. Додаткові аргументи передаються в `docker build`, наприклад `make app-build ARGS=--no-cache`. Compose образ не збирає і не завантажує (`pull_policy: never`): без `make app-build` `app:up` завершиться помилкою `No such image: acme:local`.
 
 **Змінні.** Контейнери отримують увесь `packages/backend/.env` (`APP_KEY`, ключі AI й OAuth, VAPID, ліміти), але compose перекриває ті значення, які всередині мережі compose мусять бути іншими:
 
@@ -218,11 +194,11 @@ make services-down   # зупинити все
 
 ### Що потрібно зараз, а що можна налаштувати пізніше
 
-Для першого запуску потрібні лише PostgreSQL (з pgvector) і Redis. Інтеграції вимкнені, доки ви не скопіюєте їхні рядки з `.env.optional.example`, і сервер стартує без них. Поведінку без кожного сервісу перевірено на чистому `.env`, створеному `make env`.
+Для входу потрібні PostgreSQL і Redis. Профіль `base` працює зі звичайним PostgreSQL. Якщо встановлено модуль `support`, потрібне розширення pgvector. Генератор сам вибирає відповідний образ Docker. Рядки для додаткових модулів стосуються лише проєктів, де їх встановлено.
 
 | Сервіс                                   | Для запуску     | Змінні                                             | Що відбувається без нього                                                                                                                                                                                                                                                                                                                                         | Детальніше                                                  |
 | ---------------------------------------- | --------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| PostgreSQL + pgvector                    | **обов'язково** | `PGSQL_*`                                          | Сервер не працює. Без pgvector `db:migrate` зупиняється на міграції модуля `support`, навіть якщо AI вам не потрібен                                                                                                                                                                                                                                              | [База даних](/backend/database#pgvector)                    |
+| PostgreSQL                               | **обов'язково** | `PGSQL_*`                                          | Сервер не працює. З модулем `support` без pgvector `db:migrate` зупиняється на міграції модуля `support`, навіть якщо AI вам не потрібен                                                                                                                                                                                                                          | [База даних](/backend/database#pgvector)                    |
 | Redis                                    | **обов'язково** | `REDIS_*`                                          | Немає сесій: вхід неможливий                                                                                                                                                                                                                                                                                                                                      | [Автентифікація](/backend/auth)                             |
 | SMTP                                     | ні              | `SMTP_ENABLED`, `SMTP_*`                           | Листи не надсилаються. `forgot-password` відповідає `200`, але лист не йде, у лозі `Email service is not configured`. Demo-акаунти вже мають підтверджений email                                                                                                                                                                                                  | [Пошта](/backend/mail)                                      |
 | S3 (SeaweedFS локально)                  | ні              | `S3_*`, `CDN_URL`                                  | Завантаження аватара повертає `500 Failed to upload avatar`; скриншоти статей бази знань не зберігаються                                                                                                                                                                                                                                                          | [Сховище файлів](/backend/storage)                          |
@@ -236,29 +212,15 @@ make services-down   # зупинити все
 
 ## 3. База даних
 
-Команди запускаються з кореня; кожна викликає скрипт workspace backend (`pnpm --filter backend db:*`):
+Якщо ви вже виконали `make first-run`, база й демоакаунти готові. Для ручного налаштування дочекайтеся завершення `make services-up` і виконайте в папці застосунку:
 
 ```bash
-make db-create    # створює БД
-make db-migrate   # drizzle-kit migrate; міграція модуля support встановлює vector
-make db-seed      # початкові промпти; з ARGS=--demo ще й demo-акаунти
+make db-create          # створює базу з назвою PGSQL_DB_NAME
+make db-migrate         # створює таблиці та застосовує зміни схеми
+make db-seed ARGS=--demo  # додає облікові записи для кроку 6
 ```
 
-Очікуваний вивід:
-
-```text
-Database "vibe_template" created successfully.
-...
-[✓] migrations applied successfully!
-```
-
-`db:create` можна запускати повторно: для наявної БД він виводить `Database "vibe_template" already exists.`
-
-::: info Seed
-`db:seed` вставляє початкові AI-промпти й безпечний для повторного запуску. Щоб отримати адміна для локальної роботи, задайте `SEED_ADMIN_EMAIL` і `SEED_ADMIN_PASSWORD` у `.env` (опційно `SEED_USER_*`) і виконайте `make db-seed ARGS=--demo`. Запускайте seed до `make dev`, бо промпти кешуються на старті. Деталі: [База даних → Seed](/backend/database#seed).
-:::
-
-Детальніше про схему та міграції: [База даних](/backend/database).
+Для проєкту `acme` повідомлення `Database "acme" already exists.` означає, що база вже є. Продовжуйте з `make db-migrate`. Докладніше про [міграції та початкові дані](/backend/database).
 
 ## 4. Запуск
 
@@ -266,7 +228,9 @@ Database "vibe_template" created successfully.
 make dev
 ```
 
-Ціль викликає `pnpm dev`: скрипт збирає `shared` і `backend`, а потім паралельно запускає dev-сервери backend, frontend і лендінгу ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). Обидва dev-сервери читають `shared` із `src/`, тому зміни в `packages/shared/src` підхоплюються без перезбирання (див. [Структура проєкту](/guide/project-structure)). Після старту:
+[Скрипт запуску](https://github.com/Blazheiko/vibe-template/blob/main/package.json) автоматично збирає `shared` і бекенд, а потім запускає три сервери. Коли змінюєте [спільний код](/guide/project-structure) у `packages/shared/src`, достатньо зберегти файл. Усі три сервери читають вихідний код напряму.
+
+**Наступного разу** виконайте `make services-up`, якщо сервіси Docker зупинено, а потім `make dev`. Щоб зупинити сервери розробки, натисніть Ctrl+C.
 
 | Сервіс                     | URL                                                                                                                                                                                                                                              | Джерело                                                                                                  |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
@@ -305,7 +269,7 @@ content-type: application/json
 
 ![Форма входу](/screenshots/login.jpg)
 
-**Очікуваний результат:** відкривається Dashboard (`/dashboard`, в українському інтерфейсі «Огляд»): привітання, картки «Акаунт», «Безпека» (активні сесії, застосунок автентифікації й ключі доступу), «Сповіщення» з лічильником непрочитаних і «Підтримка», а для адміністратора ще картка адмінки з її сторінками. Статус з'єднання в шапці з'являється лише тоді, коли WebSocket-з'єднання перепідключається або втрачене.
+**Очікуваний результат:** відкривається Dashboard (`/dashboard`, в українському інтерфейсі «Огляд»): привітання, картки «Акаунт», «Безпека» (активні сесії, застосунок автентифікації й ключі доступу), «Сповіщення» з лічильником непрочитаних і, за наявності модуля `support`, «Підтримка», а для адміністратора ще картка адмінки з її сторінками. Статус з'єднання в шапці з'являється лише тоді, коли WebSocket-з'єднання перепідключається або втрачене.
 
 ![Dashboard після входу](/screenshots/dashboard.jpg)
 

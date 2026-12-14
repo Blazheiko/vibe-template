@@ -24,7 +24,11 @@ packages:
 | `landing`       | `packages/landing`  | The template's static landing page with Log in and Sign up buttons: Vue 3 + Vite, prerendered without JavaScript, an nginx image ([Landing page](/en/landing/), [package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/package.json))                                                                                                             |
 | `documentation` | `documentation`     | This documentation site on VitePress ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/documentation/package.json))                                                                                                                                                                                                                                          |
 
-`frontend`, `backend` and `landing` depend on `shared` via `workspace:*`, so `shared` must be built first (`pnpm build:shared`). The dev servers (`vite` and the backend's `tsx watch`) read `shared` straight from `src/` through the `shared-source` export condition ([packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), so a change in `packages/shared/src` reaches HMR and the backend restart without a rebuild. Vitest reads `src/` too; `typecheck` and `lint` read `dist/` but build it themselves (`tsc --build`), and `vite build`, `start` and Docker read `dist/`.
+The frontend, backend and landing page use `shared` for code they have in common, such as data types. **Run `make dev` to develop all three.** It builds `shared` and the backend automatically before starting the servers.
+
+- **While editing**, save the file in `packages/shared/src`. All three dev servers and Vitest read these source files directly through the [shared-source setting](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json).
+- **When checking changes**, `pnpm typecheck` and `pnpm lint` build the compiled files in `packages/shared/dist` automatically.
+- **When building for production**, `make build` builds packages in dependency order. If you run `vite build` directly after editing `shared`, run `pnpm build:shared` from the repository root first. Production builds and Docker use the compiled files.
 
 ## Key directories
 
