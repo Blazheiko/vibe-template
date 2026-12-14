@@ -34,16 +34,6 @@
             "dependencies": [],
             "status": "in_progress",
             "evidence": ""
-        },
-        {
-            "id": "feat-454",
-            "name": "Project skills: question guard, references, path check",
-            "description": "backend-feature answers questions without generating; its WebSocket and architecture sections move to references/; history ids leave both skills; scripts/verify-skills.mjs checks in make check that every repository path a SKILL.md names exists.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-454-skill-fixes",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
