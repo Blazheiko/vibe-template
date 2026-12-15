@@ -2790,6 +2790,13 @@
             "status": "done",
             "prs": [1285],
             "evidence": "PR #1285. All 8 emailService.send calls go through the PG queue: issueTokenLocked under withTransactionResult with afterIssue (token + job roll back together); jobs auth.password-reset-request (no lookup/lock in the request, worker issues token + child mail + completeJobIn in one tx), email.password-reset, email.verify-registration, email.verify-link, email.notice (sealed), oauth.verify-link via the module slot; skipped_stale, send result mapping (transport_error retry, mail_not_configured / invalid_message dead). Review fixes: prod-local throwaway queue keys (live e2e without keys), no dedupe on sign-in method notices, key error names make queue-keys, make env fills missing keys, validateRuntimeConfig({ queueJobs }), mail-off tests. make check exit 0 (backend 4543, frontend 2071); test-pg 797, test-redis 259 (0 skipped); e2e 278; live e2e 47 without queue keys; docs passed; prod-smoke passed; base profile make check green; golden path by hand with Mailpit: reset for existing/missing address same answer one mail, delivery after SMTP outage on attempt 2, mail off generic answer, no timing difference."
+        },
+        {
+            "id": "feat-450",
+            "name": "OpenAPI from the route contracts",
+            "status": "done",
+            "prs": [1286],
+            "evidence": "PR #1286 (registered on the owner explicit request). /doc/routes gains pathParams, files {name,required}, responses, security, successStatus (additive, version 1); vendor/routing/openapi.ts builds OpenAPI 3.1 from it (WS out), statuses from core steps + describeMiddleware (auth_guard, csrf_guard, can:*, session_web), cookie + CSRF securitySchemes; pnpm openapi / make openapi writes dist/openapi.json with no connections (main Redis lazyConnect + connectMainRedis). Review fixes: declared 201/202/302 success statuses with a scan spec, session_web described + every kernel middleware must be described, multipart file tuple as single source, path param pattern/maxLength. make check exit 0 (backend 4590, frontend 2071); test-pg 797, test-redis 259 (0 skipped); docs passed; conformance tests on a real uWS server (path param, avatar multipart, group middleware, multi-status); generated doc 86 paths / 99 operations, 0 validator problems."
         }
     ]
 }

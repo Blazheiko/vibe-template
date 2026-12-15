@@ -34,16 +34,6 @@
             "dependencies": [],
             "status": "in_progress",
             "evidence": ""
-        },
-        {
-            "id": "feat-450",
-            "name": "OpenAPI from the route contracts",
-            "description": "Route metadata of /doc/routes gains response statuses, path params, multipart file fields and effective security (additive, version 1 kept); vendor/routing/openapi.ts builds an OpenAPI 3.1 document from the same serialized result (JSON Schema from ArkType, WS left out, session cookie + CSRF header security from the actual middlewares); `pnpm --filter backend openapi` writes dist/openapi.json; conformance tests against real routes. Spec: docs/plan/template-simplification-f5-tasks.md, section feat-450. Registered on the owner's explicit request.",
-            "owner": "claude",
-            "branch": "feat/feat-450-openapi",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
