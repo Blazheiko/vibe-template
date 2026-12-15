@@ -8,8 +8,10 @@ Spec: `docs/plan/template-simplification-f5-tasks.md`, section "feat-449". Depen
 - 2026-12-15: started on `origin/dev` @ 0c4a1465. `./init.sh` green: backend 322 files /
   4516 tests, frontend 150 / 2071, landing 6 / 103; format, typecheck, lint, bundle graph, cold
   start, drift green.
-- 2026-12-15: implementation, tests and docs done; draft PR to `dev`. The "Mark done" archive
-  commit is not made.
+- 2026-12-15: implementation, tests and docs done; draft PR to `dev` (#1285). The "Mark done"
+  archive commit is not made.
+- 2026-12-15: review fixes of the independent review of #1285 on the same branch (see "Review
+  fixes"). Still a draft.
 
 ## What changed
 
@@ -76,22 +78,67 @@ Spec: `docs/plan/template-simplification-f5-tasks.md`, section "feat-449". Depen
 - **Notices with `tx`**: all four are called after their change committed, so none takes the
   caller's transaction (the spec's "otherwise after the commit, awaited" case).
 - **`email.notice` payload** is the rendered mail (address, subject, text, html), not a user id:
-  rendering in the worker would need the renderers of three domains in one handler. It holds no
-  secret and no link that acts on the account; it is kept until the retention purge.
-- **Dedupe of notices**: only where a duplicate is the same event (one new sign-in per session,
-  one sign-in method per provider); MFA and password reset notices have none.
+  rendering in the worker would need the renderers of three domains in one handler. Since the
+  review the job is `sensitive` (sealed at rest, cleared once done or dead).
+- **Dedupe of notices**: only the new sign-in (one per session). The sign-in method notice had a
+  `<user>:<provider>` key; the review showed it could hide a second, foreign identity of the same
+  provider, so it was dropped (see Review fixes).
 - **`queue:retry` of a dead token mail**: covered by the PG test (`payload_cleared`), not as a
   separate CLI run.
 
+## Review fixes (independent review of #1285)
+
+1. **Live backend without queue keys (IMPORTANT), fixed.** `scripts/prod-local.sh` exports a
+   throwaway `QUEUE_PAYLOAD_KEYS` / `QUEUE_DEDUPE_KEY` (as `prod-smoke.sh` does) only when neither
+   the environment nor `packages/backend/.env` has one. Every live Playwright config starts the
+   backend through this script, so `playwright.live.config.ts` itself needed no change (setting the
+   keys there would override a developer's `.env` keys). No workflow change. Proof: the live suite
+   with the keys absent from both the environment and a temporary `.env` (negative control: `node
+dist/index.js` with that `.env` refuses to start and names `make queue-keys ARGS=--write`). That
+   run also exposed a race in `e2e-live/registration.spec.ts` (the early login retired the first
+   token before the worker sent it, so the queue skipped it as stale; the first green run was luck):
+   the spec now waits for the first mail before the login. 47 passed.
+2. **Sign-in method dedupe (IMPORTANT), fixed.** The dedupe key is gone (a link is committed once;
+   two notices are two links). Spec: two identities of one provider → two notices, no dedupe key.
+3. **Key errors and `make env` (MINOR), fixed.** The refusal ends with "generate them with `make
+queue-keys ARGS=--write` (pnpm --filter backend queue:keys --write)". `scripts/env-init.mjs`
+   (`make env`) adds `QUEUE_PAYLOAD_KEYS` / `QUEUE_DEDUPE_KEY` to an existing `.env` when they are
+   missing or empty (an empty line filled in place, a missing one appended, other lines untouched;
+   tests). `.env.example`, the Makefile help, `reference/make.md` and `queue.md` say so. Keys are
+   not derived from APP_KEY.
+4. **`email.notice` sensitive (MINOR), fixed.** `sensitive: true`; specs, the PG test (payload
+   `{ v, ct }`, no address in the row, `null` after done) and the docs (uk + en).
+5. **Stale test reference (nit), fixed.**
+6. **`sendPasswordResetEmail` (nit), removed.** Its specs and PG tests use the real path: the
+   request job's handler, or the public request plus a worker pass. Mail snapshots unchanged.
+7. **Registry stub ×5 (nit), replaced by a seam.** `validateRuntimeConfig({ queueJobs })` takes
+   the registry from `src/index.ts`; the config check does not import the job graph, and the five
+   spec stubs are gone. `app/queue/jobs/index.spec.ts` pins that the real registry requires the
+   keys everywhere.
+8. **Mail-off tests (gap), added.** PG: a password reset by link and a login's new sign-in notice
+   with the mail off write no job and do not throw; change-password with the mail off succeeds with
+   no job (`reauth-and-reset-links.pg.test.ts`).
+
 ## Evidence of Completion
 
-- `make check`: exit 0. Backend 324 files / 4542 tests, frontend 150 / 2071, landing 6 / 103;
-  format, typecheck, lint, bundle graph, cold start, migration drift, module and skill checks green.
-- `make test-pg` (throwaway `pgvector/pgvector` PG 16 on :5440, Redis on :6390): 86 files / 794
+After the review fixes:
+
+- `make check`: exit 0. Backend 324 files / 4543 tests, frontend 150 / 2071, landing 6 / 103;
+  format, typecheck, lint (3 pre-existing warnings in untouched frontend e2e specs), bundle graph,
+  cold start, migration drift, module and skill checks green.
+- `make test-pg` (throwaway `pgvector/pgvector` PG 16 on :5440, Redis on :6390): 86 files / 797
   tests passed, 0 skipped.
 - `make test-redis` (Redis on :6390): 26 files / 259 tests passed, 0 skipped.
 - `pnpm --filter frontend test:e2e`: 278 passed.
-- `pnpm --filter frontend test:e2e:live live` (real backend, queue, test SMTP sink): 47 passed.
+- `pnpm --filter frontend test:e2e:live live` with no queue keys in the environment or `.env`:
+  47 passed.
+- `node --test scripts/env-init.test.mjs`: 6 passed.
+- `make prod-smoke` (SMOKE_HTTPS_PORT=8453): every check passed (registration, the verification
+  mail through the queue to Mailpit, confirmation, sign-in).
+
+Before the review: make check 324 / 4542; test-pg 86 / 794; test-redis 26 / 259; test:e2e 278;
+live 47 (that run had keys in `.env`).
+
 - `pnpm docs:build && pnpm docs:verify`: all checks passed.
 - Profile `base` (`.github/scripts/profiles.sh new base` + `check`): `make check` exit 0 in the
   generated project (backend 277 files / 3863 passed, 20 skipped module samples; frontend 126 /
