@@ -297,6 +297,7 @@ The initial backend audit (15 findings) is closed: the status of each finding �
 The checklist is compiled from the configuration code (see also [Configuration](/en/backend/configuration)):
 
 - `APP_KEY`: a random string of at least 32 characters, for example `APP_KEY=<openssl rand -hex 32>`. Without it the server does not start.
+- `QUEUE_PAYLOAD_KEYS` (`<keyId>:<base64 of 32 bytes>[,…]`) and `QUEUE_DEDUPE_KEY` (base64 of 32 bytes): without them the server does not start, because the mail jobs are encrypted and the password reset request hashes its dedupe key. `pnpm --filter backend queue:keys` generates them (in the image, `node dist/scripts/queue-keys.js`), or the `openssl` lines of `.env.prod.example`. Losing `QUEUE_PAYLOAD_KEYS` makes the encrypted jobs still pending unreadable; rotation follows the [queue keys](/en/backend/queue#keys).
 - `APP_ENV` must not equal `local`, because otherwise cookies lose `Secure`, and 500 error text includes details.
 - `APP_URL=https://...`. Do not set `SESSION_COOKIE_HOST_PREFIX`: with `APP_ENV=production`/`prod` or `APP_IS_PRODUCTION=true` the `__Host-` prefix is on, and `false` stops the start.
 - `CSRF_ALLOWED_ORIGINS=https://app.example.com` — required, otherwise the server does not start. Leave `CSRF_ENFORCE` and `CSRF_STRICT_ORIGIN` at their defaults (`true`).

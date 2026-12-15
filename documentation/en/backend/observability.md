@@ -159,6 +159,30 @@ The state of the main Redis client is held by [redis-health.ts](https://github.c
 
 Every run of a scheduler job writes one pino record with the fields `job`, `slot`, `trigger`, `dryRun`, `durationMs`, `matched`, `changed`, `outcome`, `category`. `failed` and `timeout` are logged as `error` and go to Sentry with the tags `job` and `outcome`; `lease-lost` is `warn`; the rest is `info`. To find a failing job: filter Sentry by the `job` tag; in the logs, `category: "failure"` or `"aborted"`. All outcomes: [Background jobs → Outcomes and logs](/en/backend/scheduler#outcomes-and-logs).
 
+### Job queue
+
+The [queue](/en/backend/queue) worker ([`vendor/queue/worker.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/queue/worker.ts)) writes fixed messages prefixed `Queue:`; a record about a job has the fields `jobId`, `job` (the type), `attempt`, and `code` for a failure (the payload is never logged; a `sensitive` job has no error text either, only the `code`):
+
+| Level   | Message                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `info`  | `Queue: worker started`, `Queue: job done`, `Queue: worker paused (no new claims)`, `Queue: attempt left to the reap by a shutdown`, `Queue: worker stopped`; with `QUEUE_ENABLED=false` the application writes `Queue: worker off on this process (QUEUE_ENABLED=false); enqueued jobs wait for a process that runs one`                                                                                                                                                                             |
+| `warn`  | `Queue: attempt failed; retry scheduled` (with `delayMs`), `Queue: job dead (no retry)` (the handler itself refused a retry), `Queue: payload key not configured in this process; job released` (with `keyId`), `Queue: attempts past their lock returned` (the reap, with `reaped`), `Queue: late result of an attempt that was taken over; discarded`, `Queue: pending jobs of names this process does not run (left in place)`, `Queue: jobs still running after the drain; the reap returns them` |
+| `error` | `Queue: job dead`, `Queue: a pass failed`, `Queue: the reap failed`, `Queue: the result of an attempt could not be written; the reap returns the job`                                                                                                                                                                                                                                                                                                                                                 |
+
+**A dead job** (attempts spent or an invalid payload) writes the `error` `Queue: job dead` with `sentrySkip: true` and goes separately to `errorReporter.captureException` with the tags `queueJob` (the job type) and `code`, and `jobId` in `extra`; for a `sensitive` job the error itself is replaced by `Error("Queue job <name> dead: <code>")`. To find queue failures, filter Sentry by the `queueJob` tag. `Queue: job dead (no retry)` is a deliberate refusal of the handler (`outcome: 'fail'`, for example `mail_not_configured`): a `warn` only, no event. The other `error` records of the queue carry `err` and reach Sentry the usual way of the logger.
+
+Dead jobs in the database:
+
+```sql
+SELECT id, name, attempts, last_error, finished_at
+FROM jobs
+WHERE status = 'dead'
+ORDER BY finished_at DESC
+LIMIT 50;
+```
+
+`make queue-retry ARGS=<id>` (`pnpm --filter backend queue:retry <id>`) puts a job of a plain type back in the queue; a `sensitive` job has lost its payload, so the action that created it is repeated instead. `dead` jobs are kept `QUEUE_DEAD_RETENTION_DAYS` days (default 30), see [Manual retry and retention](/en/backend/queue#manual-retry-and-retention).
+
 ### Observability services
 
 The error-reporter port `errorReporter` is the core's ([vendor/utils/observability/error-reporter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/observability/error-reporter.ts): `captureException`, `captureMessage`, `flush`, `registerErrorReporters`). The application registers the reporters in [app/start/error-reporters.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/error-reporters.ts) (the `error-reporters` slot), which `index.ts` imports right after the early Sentry bootstrap; before that, and without a reporter, the calls do nothing and an error is only logged. The Sentry module holds `sentryService` ([sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.ts): `init`, `isEnabled`, `captureException`, `captureMessage`, `withScope`, `flush`; its reporter `sentryErrorReporter` stands in the slot). The logger, the scheduler, the response validation and the process handlers of `index.ts` call the port, not `sentryService`. Tests are in [sentry-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.spec.ts).

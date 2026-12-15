@@ -11,7 +11,7 @@ The queue runs work "once, but reliably": a job is put in the `jobs` table (in t
 The registered types are the mails of the application: `auth.password-reset-request`, `email.password-reset`, `email.verify-registration`, `email.verify-link`, `email.notice` in the base and `oauth.verify-link` of the `oauth` module (the `queue-jobs` slot). What each does and what its duplicate or `dead` means for the user: [Mail → Mails through the queue](/en/backend/mail#mails-through-the-queue).
 
 ::: warning Before the first start
-Every mail job is `sensitive` and the password reset request hashes its dedupe key, so `QUEUE_PAYLOAD_KEYS` and `QUEUE_DEDUPE_KEY` are now required in development too: an existing `packages/backend/.env` without them does not start (the startup error names the command); `make env` or `make queue-keys ARGS=--write` adds them (see [Keys](#keys)).
+Every mail job is `sensitive` and the password reset request hashes its dedupe key, so `QUEUE_PAYLOAD_KEYS` and `QUEUE_DEDUPE_KEY` are now required in development too: an existing `packages/backend/.env` without them does not start (the startup error names the command); `make env` or `make queue-keys ARGS=--write` adds them (see [Keys](#keys)). An existing database also needs `make db-migrate`: the `jobs` table comes with the `…_queue_jobs` migration, and without it every enqueue fails and no mail goes out.
 :::
 
 ## Queue or schedule
@@ -174,7 +174,7 @@ An uncaught exception: the pause, no HTTP drain, the worker stops at once and ab
 | `QUEUE_PURGE_BATCH_SIZE`    | `1000`  | Rows one DELETE of `queue-jobs-retention` removes (1…10000).                                                                                                                |
 | `SHUTDOWN_HTTP_DRAIN_MS`    | `5000`  | How long a graceful stop waits for the HTTP requests in flight, ms (0…60000).                                                                                               |
 
-Read by [`config/queue.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/queue.ts) and [`config/shutdown.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/shutdown.ts); an invalid value stops the startup with `Invalid queue configuration: ...`.
+Read by [`config/queue.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/queue.ts) and [`config/shutdown.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/shutdown.ts); an invalid value stops the startup with `Invalid queue configuration: ...` (for `SHUTDOWN_HTTP_DRAIN_MS`, `Invalid shutdown configuration: ...`).
 
 ## Adding a job type
 

@@ -256,7 +256,7 @@ export const noteRepository: INoteRepository = {
 }
 ```
 
-`executor = db` lets a service run the write inside a transaction (`withTransactionResult`). The generator also writes `findForUser`, `update` and `delete`, each scoped by `userId`, and `note-repository.pg.test.ts`, which runs them on PostgreSQL (`make test-pg`).
+`executor = db` lets a service run the write inside a transaction (`withTransactionResult`). The generator also writes `findForUser`, `update` and `delete`, each scoped by `userId`, and `note-repository.pg.test.ts`, which runs them on PostgreSQL (`make test-pg`); it creates the owner of the notes with the `createFactories` factory ([Test data factories](/en/backend/testing#test-data-factories)), not a manual insert into `users`.
 
 The service and the transformer of the feature import it by a relative path (`./note-repository.js`). Nothing outside the feature does: another feature reaches `notes` only through its `index.ts`, and `index.ts` exports no repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts)).
 
@@ -402,7 +402,9 @@ export default {
 
 The handlers are arrow properties: the route passes them as `handler: fromResult(NoteController.list)`, without `.bind`. The `Answer<…>` annotation ties each handler to its response type: if `create` answers something other than the success body of `NoteResponse`, `tsc` fails here. The generated `get`, `update` and `remove` read the path id as `ParamsOf<Contracts['get']>` and parse it with `NoteId.parse`: text that is not an id answers like a row of another user.
 
-If an action has nothing to return (for example, a delete), a handler **not** wrapped in `fromResult` returns `null`: the response will be `204 No Content` with no body, while an explicitly set 201 or 202 is preserved. `fromResult` always answers a body, `{ ...value, status: 'success' }` (its value must be an object), so such a route passes its handler without it and maps an error itself (`respond` or `mapControllerError`). Details are in [Response without data](/en/backend/request-lifecycle#response-without-data). The generated `remove` answers `{ id }` instead, through `fromResult`.
+If an action has nothing to return (for example, a delete), a handler **not** wrapped in `fromResult` returns `null`: the response will be `204 No Content` with no body, while an explicitly set 201 or 202 is preserved. `fromResult` always answers a body, `{ ...value, status: 'success' }` (its value must be an object), so such a route passes its handler without it and maps an error itself (`respond` or `mapControllerError`). Details are in [Response without data](/en/backend/request-lifecycle#response-without-data). The generated `remove` answers `{ id }` instead, through `fromResult`. OpenAPI does not list the `204`: the operation of such a route shows `200`.
+
+If the action answers another success status (`201` for a creation, `202` for background work accepted, `302` for a redirect), it takes two steps: the handler sets it itself (`context.responseData.status = 201`; for a `302`, also the `Location` header), and the route in step 8 declares the same `successStatus: 201`. [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) checks them against the route table ([Routing → Documentation](/en/backend/routing#documentation)). `fromResult` keeps a status the handler set.
 
 ## Step 8. Contract and routes
 

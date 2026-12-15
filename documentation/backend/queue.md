@@ -11,7 +11,7 @@ sidebar:
 Зареєстровані типи — листи застосунку: `auth.password-reset-request`, `email.password-reset`, `email.verify-registration`, `email.verify-link`, `email.notice` у базі й `oauth.verify-link` модуля `oauth` (слот `queue-jobs`). Що кожен робить і що означають його дубль чи `dead` для користувача — [Пошта → Листи через чергу](/backend/mail#листи-через-чергу).
 
 ::: warning Перед першим запуском
-Усі задачі листів — `sensitive`, а заявка на скидання пароля хешує ключ дедуплікації, тож `QUEUE_PAYLOAD_KEYS` і `QUEUE_DEDUPE_KEY` тепер обов'язкові й у розробці: наявний `packages/backend/.env` без них не стартує (помилка старту підказує команду); `make env` чи `make queue-keys ARGS=--write` їх додає (див. [Ключі](#ключі)).
+Усі задачі листів — `sensitive`, а заявка на скидання пароля хешує ключ дедуплікації, тож `QUEUE_PAYLOAD_KEYS` і `QUEUE_DEDUPE_KEY` тепер обов'язкові й у розробці: наявний `packages/backend/.env` без них не стартує (помилка старту підказує команду); `make env` чи `make queue-keys ARGS=--write` їх додає (див. [Ключі](#ключі)). Наявній базі потрібен ще `make db-migrate`: таблицю `jobs` створює міграція `…_queue_jobs`, і без неї кожна постановка падає, а листи не йдуть.
 :::
 
 ## Черга чи розклад
@@ -174,7 +174,7 @@ pending ──claim──▶ running ──done──▶ done
 | `QUEUE_PURGE_BATCH_SIZE`    | `1000`           | Скільки рядків видаляє один DELETE `queue-jobs-retention` (1…10000).                                                                                                               |
 | `SHUTDOWN_HTTP_DRAIN_MS`    | `5000`           | Скільки graceful-зупинка чекає HTTP-запити, що виконуються, мс (0…60000).                                                                                                          |
 
-Читають [`config/queue.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/queue.ts) і [`config/shutdown.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/shutdown.ts); недійсне значення — помилка старту `Invalid queue configuration: ...`.
+Читають [`config/queue.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/queue.ts) і [`config/shutdown.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/shutdown.ts); недійсне значення — помилка старту `Invalid queue configuration: ...` (для `SHUTDOWN_HTTP_DRAIN_MS` — `Invalid shutdown configuration: ...`).
 
 ## Як додати тип задачі
 

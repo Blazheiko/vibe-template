@@ -256,7 +256,7 @@ export const noteRepository: INoteRepository = {
 }
 ```
 
-`executor = db` дає сервісу змогу виконати запис у транзакції (`withTransactionResult`). Генератор пише ще `findForUser`, `update` і `delete`, кожен з `userId`, і `note-repository.pg.test.ts`, який запускає їх на PostgreSQL (`make test-pg`).
+`executor = db` дає сервісу змогу виконати запис у транзакції (`withTransactionResult`). Генератор пише ще `findForUser`, `update` і `delete`, кожен з `userId`, і `note-repository.pg.test.ts`, який запускає їх на PostgreSQL (`make test-pg`); власника нотаток він створює фабрикою `createFactories` ([Фабрики тестових даних](/backend/testing#фабрики-тестових-даних)), а не ручною вставкою в `users`.
 
 Service і transformer фічі імпортують його відносним шляхом (`./note-repository.js`). Поза фічею його не імпортує ніхто: інша фіча дістається до `notes` лише через її `index.ts`, а `index.ts` не експортує repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts)).
 
@@ -402,7 +402,9 @@ export default {
 
 Handlers — стрілкові властивості: маршрут передає їх як `handler: fromResult(NoteController.list)`, без `.bind`. Анотація `Answer<…>` прив'язує кожен handler до його типу відповіді: якщо `create` поверне не успішне тіло `NoteResponse`, `tsc` впаде тут. Згенеровані `get`, `update` і `remove` читають id зі шляху як `ParamsOf<Contracts['get']>` і розбирають його через `NoteId.parse`: рядок, який не є id, отримує ту саму відповідь, що й рядок іншого користувача.
 
-Якщо дії нема чого повертати (наприклад, видалення), handler, **не** загорнутий у `fromResult`, повертає `null`: відповідь буде `204 No Content` без тіла, а явно заданий 201 чи 202 збережеться. `fromResult` завжди відповідає тілом, `{ ...value, status: 'success' }` (його значення має бути об'єктом), тож такий маршрут передає handler без нього, а помилку мапить сам (`respond` або `mapControllerError`). Деталі — [Відповідь без даних](/backend/request-lifecycle#відповідь-без-даних). Згенерований `remove` натомість відповідає `{ id }` через `fromResult`.
+Якщо дії нема чого повертати (наприклад, видалення), handler, **не** загорнутий у `fromResult`, повертає `null`: відповідь буде `204 No Content` без тіла, а явно заданий 201 чи 202 збережеться. `fromResult` завжди відповідає тілом, `{ ...value, status: 'success' }` (його значення має бути об'єктом), тож такий маршрут передає handler без нього, а помилку мапить сам (`respond` або `mapControllerError`). Деталі — [Відповідь без даних](/backend/request-lifecycle#відповідь-без-даних). Згенерований `remove` натомість відповідає `{ id }` через `fromResult`. Відповідь `204` OpenAPI не перелічує: операція такого маршруту показує `200`.
+
+Якщо дія відповідає іншим статусом успіху (`201` для створення, `202` для прийнятої фонової роботи, `302` для редиректу), кроків два: handler ставить його сам (`context.responseData.status = 201`; для `302` ще й заголовок `Location`), а маршрут у кроці 8 оголошує той самий `successStatus: 201`. [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) звіряє їх за таблицею маршрутів ([Маршрутизація → Документація](/backend/routing#документація)). `fromResult` статус, поставлений handler'ом, не змінює.
 
 ## Крок 8. Контракт і маршрути
 

@@ -80,6 +80,7 @@ import type { HttpContext, Middleware } from '#vendor/types/types.js'
 import { forbidden } from '#app/shared/errors/errors.js'
 import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
 import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
 
 const myGuard: Middleware = async (
     context: HttpContext,
@@ -94,9 +95,16 @@ const myGuard: Middleware = async (
     await next()
 }
 
-export default myGuard
+// What it answers instead of the route: /doc/routes and OpenAPI list it on its routes.
+export default describeMiddleware(myGuard, {
+    responses: [{ status: 403, description: 'Forbidden' }],
+})
 ```
 
-Next: import it in `kernel.ts`, add a key to `httpMiddlewares` (for example `my_guard: myGuard`; a WS middleware goes in `wsMiddlewares`, with the type `Middleware<WsContext>`, like `ws-permission-guard.ts`) and put the name in the `middlewares` of a route or group. Order matters: `auth_guard`/`can:<permission>` must come after `session_web`. A full feature example is in [Adding a feature](/en/backend/adding-a-feature).
+Then three steps, all of them required:
 
-To show what it answers in `/doc/routes` and the [OpenAPI document](/en/backend/openapi), export it through `describeMiddleware(myGuard, { responses: [{ status: 403, description: 'Forbidden' }] })` (and `security` / `methods` when it checks the session cookie or the CSRF token). Without a description its routes list only the statuses of the core.
+1. **The description.** An HTTP middleware of `kernel.ts` is exported through [`describeMiddleware`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts), as above: [`kernel-middleware-docs.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/kernel-middleware-docs.spec.ts) fails for every middleware of `httpMiddlewares` without one, because its answers would otherwise drop out of `/doc/routes` and the [OpenAPI document](/en/backend/openapi) in silence. A middleware that answers nothing of its own is described with an empty `{}`. The fields of `MiddlewareDoc`: `responses` (each `{ status, description, unlessRoute? }`), `security` (`sessionCookie` / `csrfToken`, when it checks the session cookie or the CSRF token) and `methods` (only these route methods, for example the unsafe ones for CSRF). `unlessRoute` names a boolean setting of the route that removes this answer: `session_web` describes its `403` with `unlessRoute: 'allowInRecovery'`, so a route with `allowInRecovery: true` does not list that status.
+2. **The name in the type.** Add the name to the `HttpMiddlewareName` union in [`kernel.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/kernel.ts) (for example `'my_guard'`) and the middleware as a key of `httpMiddlewares` (`my_guard: myGuard`). The map is typed `Record<HttpMiddlewareName, Middleware>`, so a key without its name in the union is a `tsc` error, and so is a route naming a name outside it. A WS middleware goes in `WsMiddlewareName` and `wsMiddlewares`, with the type `Middleware<WsContext>`, like `ws-permission-guard.ts`.
+3. **The route or group.** Put the name in the `middlewares` of a route or group. Order matters: `auth_guard`/`can:<permission>` must come after `session_web`.
+
+A full feature example is in [Adding a feature](/en/backend/adding-a-feature).

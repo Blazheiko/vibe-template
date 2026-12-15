@@ -159,6 +159,30 @@ flowchart TD
 
 Кожен запуск задачі планувальника пише один запис pino з полями `job`, `slot`, `trigger`, `dryRun`, `durationMs`, `matched`, `changed`, `outcome`, `category`. `failed` і `timeout` пишуться як `error` і йдуть у Sentry з тегами `job` і `outcome`; `lease-lost` — `warn`; решта — `info`. Шукати збої задачі: фільтр Sentry за тегом `job`, у логах — `category: "failure"` або `"aborted"`. Таблиця всіх `outcome`: [Фонові задачі → Результати і логи](/backend/scheduler#результати-і-логи).
 
+### Черга задач
+
+Worker [черги](/backend/queue) ([`vendor/queue/worker.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/queue/worker.ts)) пише фіксовані повідомлення з префіксом `Queue:`; запис про задачу має поля `jobId`, `job` (тип), `attempt`, а для невдачі — `code` (payload не логується; у `sensitive`-задачі немає й тексту помилки, лише `code`):
+
+| Рівень  | Повідомлення                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `info`  | `Queue: worker started`, `Queue: job done`, `Queue: worker paused (no new claims)`, `Queue: attempt left to the reap by a shutdown`, `Queue: worker stopped`; з `QUEUE_ENABLED=false` застосунок пише `Queue: worker off on this process (QUEUE_ENABLED=false); enqueued jobs wait for a process that runs one`                                                                                                                                                                           |
+| `warn`  | `Queue: attempt failed; retry scheduled` (з `delayMs`), `Queue: job dead (no retry)` (обробник сам відмовився від повтору), `Queue: payload key not configured in this process; job released` (з `keyId`), `Queue: attempts past their lock returned` (reap, з `reaped`), `Queue: late result of an attempt that was taken over; discarded`, `Queue: pending jobs of names this process does not run (left in place)`, `Queue: jobs still running after the drain; the reap returns them` |
+| `error` | `Queue: job dead`, `Queue: a pass failed`, `Queue: the reap failed`, `Queue: the result of an attempt could not be written; the reap returns the job`                                                                                                                                                                                                                                                                                                                                     |
+
+**Мертва задача** (вичерпані спроби або недійсний payload) пише `error` `Queue: job dead` з `sentrySkip: true` і окремо йде в `errorReporter.captureException` з тегами `queueJob` (тип задачі) і `code`, а в `extra` — `jobId`; для `sensitive`-задачі замість самої помилки — `Error("Queue job <name> dead: <code>")`. Шукати збої черги: фільтр Sentry за тегом `queueJob`. `Queue: job dead (no retry)` — свідома відмова обробника (`outcome: 'fail'`, наприклад `mail_not_configured`), лише `warn`, без події. Решта `error`-записів черги має `err` і доходить до Sentry звичайним шляхом логера.
+
+Мертві задачі в базі:
+
+```sql
+SELECT id, name, attempts, last_error, finished_at
+FROM jobs
+WHERE status = 'dead'
+ORDER BY finished_at DESC
+LIMIT 50;
+```
+
+Задачу звичайного типу повертає в чергу `make queue-retry ARGS=<id>` (`pnpm --filter backend queue:retry <id>`); у `sensitive`-задачі payload уже очищено, тож повторюють дію, що її створила. `dead` зберігаються `QUEUE_DEAD_RETENTION_DAYS` днів (за замовчуванням 30), див. [Ручний повтор і retention](/backend/queue#ручнии-повтор-і-retention).
+
 ### Сервіси observability
 
 Порт звітування `errorReporter` — у ядрі ([vendor/utils/observability/error-reporter.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/observability/error-reporter.ts): `captureException`, `captureMessage`, `flush`, `registerErrorReporters`). Репортери реєструє застосунок у [app/start/error-reporters.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/error-reporters.ts) (слот `error-reporters`), який `index.ts` імпортує одразу після раннього bootstrap Sentry; до реєстрації й без репортерів виклики нічого не роблять, помилка лише логується. Модуль Sentry — `sentryService` ([sentry-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.ts): `init`, `isEnabled`, `captureException`, `captureMessage`, `withScope`, `flush`; його репортер `sentryErrorReporter` стоїть у слоті). Логер, планувальник, валідація відповідей і обробники процесу в `index.ts` викликають порт, а не `sentryService`. Тести — [sentry-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/sentry/sentry-service.spec.ts).

@@ -167,10 +167,17 @@ These fields exist in `RouteConfig`, but you **do not write them** in `defineRou
 
 ### Documentation
 
-| Field           | Type                | What it does                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `description`   | `string`            | Short description for `/doc/routes` and the playground.                                                                                                                                                                                                                                                                                                                         |
-| `successStatus` | `201 \| 202 \| 302` | The success status when the handler sets one other than 200 (`responseData.status`); `/doc/routes` and OpenAPI list it in place of 200, a `302` with its `Location` header. [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) finds a handler that sets one without its route declaring it. |
+| Field           | Type                | What it does                                                                                                                                                                                               |
+| --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`   | `string`            | Short description for `/doc/routes` and the playground.                                                                                                                                                    |
+| `successStatus` | `201 \| 202 \| 302` | The success status when the handler sets one other than 200 (`responseData.status`); `/doc/routes` and OpenAPI list it in place of 200, a `302` with its `Location` header. The recipe is below the table. |
+
+**A success status other than 200** (`201` created, `202` accepted, `302` redirect) takes two steps:
+
+1. the handler sets it itself: `context.responseData.status = 201` (for a `302`, also `context.responseData.setHeader('Location', url)`);
+2. the route declares the same `successStatus: 201`, and `/doc/routes` and OpenAPI list it in place of 200.
+
+There is no table to keep: [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) records every route of the table with its handler and fails when a handler sets a status its route does not declare, when a declared status is not set by its handler, or when the OpenAPI operation does not list it in place of 200. A handler that returns `null` answers `204 No Content` ([Response without data](/en/backend/request-lifecycle#response-without-data)); there is no `successStatus` for it, and OpenAPI describes such a route with `200`.
 
 ### Internal fields
 

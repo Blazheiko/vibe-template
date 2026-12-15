@@ -32,22 +32,22 @@ pnpm gen:resource --remove demo-items --force-edits   # … і тоді, кол�
 
 ## Що він пише
 
-| Файл                                                                    | Шар                                                                                  |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `packages/backend/src/database/schema.ts` (додана таблиця)              | таблиця `title varchar(200)`, `body text`, мітки часу, власник з `ON DELETE CASCADE` |
-| `packages/backend/src/database/ids.ts` (два рядки)                      | бренд id рядка                                                                       |
-| `packages/backend/src/drizzle/migrations/<timestamp>_create_<table>/`   | міграція, яку пише `drizzle-kit generate` (база не потрібна)                         |
-| `app/features/<name>/<one>-repository.ts`                               | запити Drizzle, кожен обмежений власником                                            |
-| `app/features/<name>/<one>-transformer.ts` + `.spec.ts`                 | wire-форма, кожне поле назване явно                                                  |
-| `app/features/<name>/<one>-service.ts` + `.spec.ts`                     | `AppResult` для «не знайдено» і порожньої зміни                                      |
-| `app/features/<name>/<one>-controller.ts`                               | хендлери `(context, userId)`, id зі шляху через `<One>Id.parse`                      |
-| `app/features/<name>/routes.ts`                                         | `authenticatedGroup` зі схемами біля кожного маршруту                                |
-| `app/features/<name>/index.ts`                                          | публічна поверхня для інших фіч                                                      |
-| `app/features/<name>/<one>-repository.pg.test.ts`                       | репозиторій на PostgreSQL (`make test-pg`)                                           |
-| `packages/backend/src/app/http/http-routes.ts` (два рядки)              | реєстрація групи                                                                     |
-| `packages/shared/src/features/<name>/contract.ts`                       | клієнтський дескриптор п'яти маршрутів; його імпортує браузер, схеми — лише як типи  |
-| `packages/shared/src/features/<name>/schemas.ts`                        | тіла створення й зміни та схеми відповідей (allow-list)                              |
-| `documentation/backend/<name>.md`, `documentation/en/backend/<name>.md` | заготовка документації в обох локалях, у групі «Бекенд»                              |
+| Файл                                                                    | Шар                                                                                                                                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/backend/src/database/schema.ts` (додана таблиця)              | таблиця `title varchar(200)`, `body text`, мітки часу, власник з `ON DELETE CASCADE`                                                                   |
+| `packages/backend/src/database/ids.ts` (два рядки)                      | бренд id рядка                                                                                                                                         |
+| `packages/backend/src/drizzle/migrations/<timestamp>_create_<table>/`   | міграція, яку пише `drizzle-kit generate` (база не потрібна)                                                                                           |
+| `app/features/<name>/<one>-repository.ts`                               | запити Drizzle, кожен обмежений власником                                                                                                              |
+| `app/features/<name>/<one>-transformer.ts` + `.spec.ts`                 | wire-форма, кожне поле назване явно                                                                                                                    |
+| `app/features/<name>/<one>-service.ts` + `.spec.ts`                     | `AppResult` для «не знайдено» і порожньої зміни                                                                                                        |
+| `app/features/<name>/<one>-controller.ts`                               | хендлери `(context, userId)`, id зі шляху через `<One>Id.parse`                                                                                        |
+| `app/features/<name>/routes.ts`                                         | `authenticatedGroup` зі схемами біля кожного маршруту                                                                                                  |
+| `app/features/<name>/index.ts`                                          | публічна поверхня для інших фіч                                                                                                                        |
+| `app/features/<name>/<one>-repository.pg.test.ts`                       | репозиторій на PostgreSQL (`make test-pg`); користувачів створює `createFactories` ([Фабрики тестових даних](/backend/testing#фабрики-тестових-даних)) |
+| `packages/backend/src/app/http/http-routes.ts` (два рядки)              | реєстрація групи                                                                                                                                       |
+| `packages/shared/src/features/<name>/contract.ts`                       | клієнтський дескриптор п'яти маршрутів; його імпортує браузер, схеми — лише як типи                                                                    |
+| `packages/shared/src/features/<name>/schemas.ts`                        | тіла створення й зміни та схеми відповідей (allow-list)                                                                                                |
+| `documentation/backend/<name>.md`, `documentation/en/backend/<name>.md` | заготовка документації в обох локалях, у групі «Бекенд»                                                                                                |
 
 Маршрути, усі за `session_web`, `csrf_guard` і `auth_guard`:
 

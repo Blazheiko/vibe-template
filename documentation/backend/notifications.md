@@ -22,16 +22,16 @@ sidebar:
 
 `notifications` (міграція [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)):
 
-| Колонка      | Тип                               | Значення                                       |
-| ------------ | --------------------------------- | ---------------------------------------------- |
-| `id`         | `bigserial`                       | рядок в API; він же курсор сторінки            |
-| `user_id`    | `bigint`, FK `users`, `cascade`   | видалення акаунта видаляє його історію         |
-| `category`   | `varchar(32)`, `CHECK IN (…)`     | `security`, `support`                          |
-| `kind`       | `varchar(64)`, `CHECK IN (…)`     | ключ каталогу                                  |
-| `params`     | `jsonb`                           | лише ключі виду, не більше 1024 байтів         |
-| `link`       | `varchar(512)`, починається з `/` | сторінка, яку відкриває сповіщення, або `NULL` |
-| `created_at` | `timestamp`                       |                                                |
-| `read_at`    | `timestamp`                       | `NULL`: непрочитане                            |
+| Колонка      | Тип                               | Значення                                                                                                          |
+| ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`         | `bigserial`                       | рядок в API; ключ сторінки, який непрозорий курсор несе всередині ([Пагінація](/backend/repositories#pagination)) |
+| `user_id`    | `bigint`, FK `users`, `cascade`   | видалення акаунта видаляє його історію                                                                            |
+| `category`   | `varchar(32)`, `CHECK IN (…)`     | `security`, `support`                                                                                             |
+| `kind`       | `varchar(64)`, `CHECK IN (…)`     | ключ каталогу                                                                                                     |
+| `params`     | `jsonb`                           | лише ключі виду, не більше 1024 байтів                                                                            |
+| `link`       | `varchar(512)`, починається з `/` | сторінка, яку відкриває сповіщення, або `NULL`                                                                    |
+| `created_at` | `timestamp`                       |                                                                                                                   |
+| `read_at`    | `timestamp`                       | `NULL`: непрочитане                                                                                               |
 
 Індекси: `(user_id, id DESC)` для сторінок, частковий із `WHERE read_at IS NULL` для лічильника й фільтра непрочитаних, `(created_at)` для строку зберігання.
 

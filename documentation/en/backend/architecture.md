@@ -7,7 +7,7 @@ sidebar:
 
 # Backend architecture
 
-The backend (`packages/backend`) is a TypeScript server on uWebSockets.js with no third-party web framework. The code is split into two parts: `src/vendor/` is the core (HTTP/WS server, route assembly, validation, middleware execution, sessions, rate limits, logger, the scheduler engine), and `src/app/` is the application: the features (each with all its layers), the optional modules, the code several features share (`app/shared/`), the HTTP and WS side (`app/http/`, `app/realtime/`), the scheduler's jobs and the startup. The core does not import the application (see [the boundary](#the-vendor-app-boundary)). The contracts between the backend and the frontend (validation schemas, response types, enums) live in the `shared` workspace package.
+The backend (`packages/backend`) is a TypeScript server on uWebSockets.js with no third-party web framework. The code is split into two parts: `src/vendor/` is the core (HTTP/WS server, route assembly, validation, middleware execution, sessions, rate limits, logger, the engines of the scheduler and the job queue), and `src/app/` is the application: the features (each with all its layers), the optional modules, the code several features share (`app/shared/`), the HTTP and WS side (`app/http/`, `app/realtime/`), the scheduler's jobs and the startup. The core does not import the application (see [the boundary](#the-vendor-app-boundary)). The contracts between the backend and the frontend (validation schemas, response types, enums) live in the `shared` workspace package.
 
 ## vendor/ and app/ split
 
@@ -32,7 +32,7 @@ The backend (`packages/backend`) is a TypeScript server on uWebSockets.js with n
 
 ### The vendor/app boundary
 
-`vendor/` is the core: the mechanism (the server, route assembly, validation, middleware execution, sessions, rate limits, the logger, the scheduler engine). `app/` is the policy: which routes and middleware exist, in what order `auth_guard` and `can:*` run, which codes `AppError` has. **The core imports nothing from `app/`, not even types.** What it needs from the application it receives through its entry calls: the routes and the middleware maps through `initServer` (which passes each map as an argument to the handlers of its transport, with no global state), the WS hooks and the envelope validator through `registerWsAppHooks` / `registerWsMessageValidator`, the error reporters through `registerErrorReporters` (`app/start/error-reporters.ts`).
+`vendor/` is the core: the mechanism (the server, route assembly, validation, middleware execution, sessions, rate limits, the logger, the engines of the scheduler and the job queue). `app/` is the policy: which routes and middleware exist, in what order `auth_guard` and `can:*` run, which codes `AppError` has. **The core imports nothing from `app/`, not even types.** What it needs from the application it receives through its entry calls: the routes and the middleware maps through `initServer` (which passes each map as an argument to the handlers of its transport, with no global state), the WS hooks and the envelope validator through `registerWsAppHooks` / `registerWsMessageValidator`, the error reporters through `registerErrorReporters` (`app/start/error-reporters.ts`).
 
 [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts) checks the boundary (the "core boundary" block):
 
