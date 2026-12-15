@@ -6,7 +6,8 @@ import process from 'node:process'
 import '#app/start/error-reporters.js'
 import logger from '#vendor/utils/logger.js'
 import { toSafeError } from '#vendor/utils/errors/scrub-error.js'
-import { initServer, stopServer } from '#vendor/start/server.js'
+import { drainHttp, initServer, stopServer } from '#vendor/start/server.js'
+import { createShutdown } from '#vendor/start/shutdown.js'
 import configApp from '#config/app.js'
 import { createWsRoutesByUrl, routesHandler } from '#vendor/start/router.js'
 import httpRoutes from '#app/http/http-routes.js'
@@ -33,12 +34,18 @@ import rateLimitRedis, { connectRateLimitRedis } from '#database/redis-rate-limi
 import schedulerConfig from '#config/scheduler.js'
 import { createAppScheduler } from '#app/scheduler/app-scheduler.js'
 import type { Scheduler } from '#vendor/scheduler/scheduler.js'
+import shutdownConfig from '#config/shutdown.js'
+import { createAppQueueWorker, startAppQueueWorker } from '#app/queue/app-queue-worker.js'
+import type { QueueWorker } from '#vendor/queue/worker.js'
 // @module-imports
 import { aiModuleStartup } from '#app/modules/ai/startup.js'
 
 // Built at startup (a SCHEDULER_DISABLED_JOBS typo stops it before the server listens),
 // started after initServer when SCHEDULER_ENABLED, stopped before the pools and Redis close.
 let scheduler: Scheduler | null = null
+// Built at startup with the scheduler, started after initServer when QUEUE_ENABLED; stopped after
+// the HTTP drain (requests in flight still enqueue) and before the pools close.
+let queueWorker: QueueWorker | null = null
 
 const start = async (): Promise<void> => {
     try {
@@ -57,6 +64,7 @@ const start = async (): Promise<void> => {
         )
 
         scheduler = createAppScheduler()
+        queueWorker = createAppQueueWorker()
         connectRateLimitRedis()
         // What each module prepares before the server listens.
         // @module-slot startup
@@ -100,6 +108,7 @@ const start = async (): Promise<void> => {
         onSessionAuthRaised(announceSessionAuthChanged)
         if (schedulerConfig.enabled) scheduler.start()
         else logger.info('Scheduler: off on this process (SCHEDULER_ENABLED=false)')
+        startAppQueueWorker(queueWorker)
 
         process.on('SIGINT', stopSIGINT)
         process.on('SIGHUP', stopSIGHUP)
@@ -116,8 +125,6 @@ const start = async (): Promise<void> => {
         process.exit(1)
     }
 }
-
-let isStopping = false
 
 const removeListeners = (): void => {
     process.removeListener('SIGINT', stopSIGINT)
@@ -138,21 +145,28 @@ const stopHandler = async (type: string): Promise<void> => {
 
 const SHUTDOWN_DRAIN_MS = 3000
 
-const stopGracefully = async (type: string): Promise<void> => {
-    if (isStopping) {
-        logger.warn({ type }, 'Shutdown already in progress')
-        return
-    }
-
-    isStopping = true
-    try {
-        await stopHandler(type)
+// The order of the stop is vendor/start/shutdown.ts: the server, the HTTP drain (not on an
+// uncaught exception), the queue worker, then the pools.
+const shutdown = createShutdown({
+    pauseQueue: () => {
+        queueWorker?.pause()
+    },
+    stopHandler,
+    drainHttp,
+    httpDrainMs: shutdownConfig.httpDrainMs,
+    stopQueue: async (options) => {
+        await queueWorker?.stop(options)
+    },
+    beforeClose: async () => {
         // The sockets closeAllWs ended start their user_online
         // disconnect UPDATEs; they finish before the pool ends (bounded), or their rows stay open.
         await new Promise((resolve) => setImmediate(resolve))
         const drained = await websocketCoordinator.drainDisconnects(SHUTDOWN_DRAIN_MS)
         if (!drained) logger.warn('Shutdown: some user_online disconnects did not finish in time')
         await errorReporter.flush(2000)
+    },
+    flushErrors: () => errorReporter.flush(2000).then(() => undefined),
+    closeConnections: async () => {
         // Before quit: the closing connection is not an incident.
         redisHealth.stop()
         await Promise.allSettled([
@@ -162,41 +176,35 @@ const stopGracefully = async (type: string): Promise<void> => {
             redis.quit(),
             rateLimitRedis.quit(),
         ])
-    } catch (error: unknown) {
+    },
+    onError: (error) => {
         console.error(toSafeError(error))
-    } finally {
+    },
+    exit: (code) => {
         removeListeners()
-        process.exit(0)
-    }
-}
+        process.exit(code)
+    },
+    logger,
+})
 
 const stopSIGINT = (): void => {
     logger.info('stop SIGINT')
-    void stopGracefully('SIGINT')
+    void shutdown.stopGracefully('SIGINT')
 }
 const stopSIGHUP = (): void => {
     logger.info('stop SIGHUP')
-    void stopGracefully('SIGHUP')
+    void shutdown.stopGracefully('SIGHUP')
 }
 const stopSIGTERM = (): void => {
     logger.info('stop SIGTERM')
-    void stopGracefully('SIGTERM')
+    void shutdown.stopGracefully('SIGTERM')
 }
 const handleUncaughtException = async (err: unknown, origin: unknown): Promise<void> => {
     logger.error({ err, origin, sentrySkip: true }, 'event uncaughtException')
     errorReporter.captureException(err, {
         extra: { origin: String(origin) },
     })
-
-    try {
-        await stopHandler('uncaughtException')
-        await errorReporter.flush(2000)
-    } catch (stopError: unknown) {
-        console.error(toSafeError(stopError))
-    } finally {
-        removeListeners()
-        process.exit(1)
-    }
+    await shutdown.stopOnUncaughtException()
 }
 // process.on() ignores the returned promise; handleUncaughtException catches its own errors.
 const stopUncaughtException = (err: unknown, origin: unknown): void => {

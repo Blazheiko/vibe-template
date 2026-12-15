@@ -1,5 +1,6 @@
 // `make env`: creates packages/backend/.env from .env.example when it is missing, with the
-// secrets a local run needs filled in: APP_KEY, MFA_ENCRYPTION_KEYS (one key, `k1`) and the demo
+// secrets a local run needs filled in: APP_KEY, MFA_ENCRYPTION_KEYS (one key, `k1`), the queue keys
+// (QUEUE_PAYLOAD_KEYS, one key `k1`; QUEUE_DEDUPE_KEY) and the demo
 // accounts of `db:seed --demo` (example.com addresses, random passwords, printed once). An
 // existing .env is never touched.
 //
@@ -21,6 +22,8 @@ export function secretsFor(random = randomBytes) {
     return {
         APP_KEY: random(32).toString('base64url'),
         MFA_ENCRYPTION_KEYS: `k1:${random(32).toString('base64')}`,
+        QUEUE_PAYLOAD_KEYS: `k1:${random(32).toString('base64')}`,
+        QUEUE_DEDUPE_KEY: random(32).toString('base64'),
         SEED_ADMIN_EMAIL: DEMO_ADMIN_EMAIL,
         SEED_ADMIN_PASSWORD: password(random),
         SEED_USER_EMAIL: DEMO_USER_EMAIL,
@@ -64,7 +67,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         console.log(`${envFile} already exists, left as is`)
     } else {
         const { values } = result
-        console.log(`Created ${envFile} with a new APP_KEY and MFA_ENCRYPTION_KEYS.`)
+        console.log(
+            `Created ${envFile} with a new APP_KEY, MFA_ENCRYPTION_KEYS, QUEUE_PAYLOAD_KEYS and QUEUE_DEDUPE_KEY.`,
+        )
         console.log('Demo accounts for `make db-seed ARGS=--demo` (saved in .env):')
         console.log(`  admin  ${values.SEED_ADMIN_EMAIL}  ${values.SEED_ADMIN_PASSWORD}`)
         console.log(`  user   ${values.SEED_USER_EMAIL}  ${values.SEED_USER_PASSWORD}`)

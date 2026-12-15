@@ -26,7 +26,7 @@ ENV_FILE := packages/backend/.env
 	check check-fast check-static verify-makefile verify-compose verify-modules verify-skills check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
-	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys \
+	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys queue-keys queue-retry \
 	app-build app-up app-down app-seed app-logs \
 	docs-dev docs-build docs-preview docs-verify \
 	build build-landing preview-landing pwa-images clean
@@ -198,6 +198,12 @@ user-mfa-reset: ## Reset a user's second factors (ARGS='--email <email> --reason
 
 mfa-keys: ## Generate, rotate or check MFA_ENCRYPTION_KEYS (ARGS="--rotate --write" | ARGS=--check)
 	$(PNPM) --filter backend mfa:keys $(ARGS)
+
+queue-keys: ## Generate, rotate or check QUEUE_PAYLOAD_KEYS and QUEUE_DEDUPE_KEY (ARGS=--write | ARGS="--rotate --write" | ARGS=--check)
+	$(PNPM) --filter backend queue:keys $(ARGS)
+
+queue-retry: ## Put a dead queue job of a plain type back in the queue (ARGS=<job id>)
+	$(PNPM) --filter backend queue:retry $(ARGS)
 
 ##@ App in Docker
 

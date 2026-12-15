@@ -28,6 +28,8 @@
         "mail:test": "tsx src/scripts/send-test-email.ts",
         "push:vapid": "tsx src/scripts/generate-vapid-keys.ts",
         "mfa:keys": "tsx src/scripts/mfa-keys.ts",
+        "queue:keys": "tsx src/scripts/queue-keys.ts",
+        "queue:retry": "tsx src/scripts/queue-retry.ts",
         "llm:purge-prompts": "tsx src/scripts/purge-llm-prompts.ts",
         "job:run": "tsx src/scripts/run-job.ts",
         "user:set-role": "tsx src/scripts/user-set-role.ts",

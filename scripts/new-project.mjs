@@ -921,7 +921,9 @@ function main() {
             (result.template.tag === null ? '' : ` (${result.template.tag})`),
     )
     if (result.secrets !== undefined) {
-        console.log('  packages/backend/.env: new APP_KEY and MFA_ENCRYPTION_KEYS; demo accounts:')
+        console.log(
+            '  packages/backend/.env: new APP_KEY, MFA_ENCRYPTION_KEYS, QUEUE_PAYLOAD_KEYS and QUEUE_DEDUPE_KEY; demo accounts:',
+        )
         console.log(
             `    admin  ${result.secrets.SEED_ADMIN_EMAIL}  ${result.secrets.SEED_ADMIN_PASSWORD}`,
         )

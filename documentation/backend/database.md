@@ -113,6 +113,31 @@ async findById(id) {
 
 Налаштування інтерфейсу користувача живуть у `user_preferences`, по рядку на користувача, окремо від `users`, бо рядок `users` читає кожна перевірка сесії. `NULL` у налаштуванні означає «вибору немає», а `revision` рахує зміни профілю; див. [Акаунт і профіль](/backend/account).
 
+## Черга задач (`jobs`)
+
+Таблиця [черги задач](/backend/queue) (`jobs` у [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts), міграція `…_queue_jobs`). Час — `timestamp(6)` без поясу в UTC, як у решті схеми; SQL черги пише його з `(clock_timestamp() AT TIME ZONE 'UTC')`.
+
+| Колонка          | Тип                      | Що зберігає                                                                                         |
+| ---------------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `id`             | `bigserial`              | id задачі (`QueueJobRowId`)                                                                         |
+| `name`           | `varchar(100)`           | тип задачі (`email.password-reset`)                                                                 |
+| `payload`        | `jsonb`, nullable        | payload; для `sensitive` — `{ "v": 1, "ct": "<base64>" }`; `NULL` у `sensitive` після `done`/`dead` |
+| `sensitive`      | `boolean`                | payload зашифровано й очищається після завершення                                                   |
+| `payload_key_id` | `varchar(16)`, nullable  | id ключа `QUEUE_PAYLOAD_KEYS`, яким зашифровано payload                                             |
+| `status`         | `varchar(16)`            | `pending`, `running`, `done`, `dead` (CHECK)                                                        |
+| `claim_token`    | `uuid`, nullable         | власник поточної спроби; є лише в `running` (CHECK разом з `locked_until`)                          |
+| `attempts`       | `integer`                | розпочаті спроби, `0 ≤ attempts ≤ max_attempts` (CHECK)                                             |
+| `max_attempts`   | `integer`                | усього спроб, з `defineQueueJob`                                                                    |
+| `timeout_ms`     | `integer`                | таймаут спроби, з `defineQueueJob`: один claim бере задачі з різними таймаутами                     |
+| `run_at`         | `timestamp(6)`           | не раніше цього моменту                                                                             |
+| `locked_until`   | `timestamp(6)`, nullable | кінець спроби (`timeout_ms` + запас); після нього reap повертає рядок                               |
+| `last_error`     | `varchar(1000)`          | код (і для звичайних типів — повідомлення через `scrub-error`) останньої невдачі                    |
+| `dedupe_key`     | `varchar(200)`, nullable | ключ дедуплікації (HMAC для персональних даних); `NULL` після `done`/`dead`                         |
+| `created_at`     | `timestamp(6)`           | момент постановки                                                                                   |
+| `finished_at`    | `timestamp(6)`, nullable | момент `done`/`dead`                                                                                |
+
+Індекси часткові: `jobs_pending_run_at_idx` (`run_at` для `pending`, claim), `jobs_running_locked_until_idx` (`locked_until` для `running`, reap), `jobs_finished_at_idx` (`finished_at` для `done`/`dead`, [`queue-jobs-retention`](/backend/scheduler#задачі)) і унікальний `jobs_name_dedupe_key_open_idx` (`(name, dedupe_key)` для відкритих задач з ключем).
+
 ## pgvector
 
 Розширення [pgvector](https://github.com/pgvector/pgvector) (`vector`) — вимога модуля `support`, а не бази. Його ставить міграція модуля (`20261209155933_support_module`): перші її оператори — власний SQL модуля [`app/modules/support/pgvector.sql`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/support/pgvector.sql), далі таблиці `support_*`. `db:create` і базові міграції розширень не створюють і проходять на звичайному `postgres:16`. Поки модуль `support` є в проєкті (у шаблоні — так), сервер PostgreSQL мусить мати pgvector **навіть тоді, коли AI не налаштовано**: без нього `db:migrate` зупиниться на міграції модуля. Образ локального PostgreSQL задає `POSTGRES_IMAGE` ([Конфігурація](/backend/configuration)). Рішення й перехід локальних БД — [ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md).

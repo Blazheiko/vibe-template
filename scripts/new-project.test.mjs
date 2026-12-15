@@ -143,6 +143,8 @@ for (const profile of ['base', 'full']) {
             const env = read(target, 'packages/backend/.env')
             assert.match(env, /^APP_KEY=\S{20,}$/m)
             assert.match(env, /^MFA_ENCRYPTION_KEYS=k1:\S+$/m)
+            assert.match(env, /^QUEUE_PAYLOAD_KEYS=k1:\S+$/m)
+            assert.match(env, /^QUEUE_DEDUPE_KEY=\S{43}=$/m)
             assert.match(env, /^APP_NAME=acme$/m)
             assert.match(read(target, 'docker-compose.yml'), /^name: acme$/m)
             assert.match(read(target, 'package.json'), /"name": "acme"/)

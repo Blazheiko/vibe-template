@@ -85,6 +85,8 @@ export const LlmTextUsageId = defineRowId('LlmTextUsageId')
 export type LlmTextUsageId = RowIdOf<typeof LlmTextUsageId>
 export const AuditEventId = defineRowId('AuditEventId')
 export type AuditEventId = RowIdOf<typeof AuditEventId>
+export const QueueJobRowId = defineRowId('QueueJobRowId')
+export type QueueJobRowId = RowIdOf<typeof QueueJobRowId>
 
 /**
  * sms_auth_challenges.id is a nanoid of 24 characters, not a bigserial: its constructors are in
