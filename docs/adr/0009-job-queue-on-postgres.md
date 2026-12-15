@@ -99,3 +99,18 @@ AND status IN ('pending', 'running')`; `enqueue` — `ON CONFLICT … DO NOTHING
   з'явиться перша `sensitive`-задача (feat-449): `pnpm --filter backend queue:keys --write`.
 - Сторінка [`documentation/backend/queue.md`](../../documentation/backend/queue.md); skill
   `.claude/skills/background-job`.
+
+## Доповнення: листи через чергу (feat-449)
+
+Усі вісім відправок пошти застосунку йдуть через чергу ([`documentation/backend/mail.md`](../../documentation/backend/mail.md#листи-через-чергу)).
+Лист із токеном ставиться в транзакції видачі токена (`issueTokenLocked` з `afterIssue` під
+`withTransactionResult`); публічне «забули пароль» ставить заявку `auth.password-reset-request`
+для будь-якої адреси, а worker видає токен, ставить лист і завершує заявку (`completeJobIn`) в
+одній транзакції.
+
+**Гарантії «рівно одного листа» немає.** Лист пропускається (`skipped_stale`) лише за станом
+токена на момент перевірки: токен можуть анулювати одразу після неї; дві спроби (після
+перехоплення) можуть обидві побачити чинний токен; якщо SMTP прийняв лист, а `done` не записано,
+лист піде ще раз із тим самим одноразовим посиланням. Простій, довший за TTL токена, чи вичерпані
+спроби дають `skipped_stale` або `dead` без листа: користувач робить новий запит. `dead`-лист із
+токеном вручну не повторюється (payload стерто).

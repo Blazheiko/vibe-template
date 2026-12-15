@@ -8,8 +8,10 @@ sidebar:
 
 Черга виконує роботу «один раз, але надійно»: задачу ставлять у таблицю `jobs` (за потреби в тій самій транзакції, що й дані), а worker у процесі `app` бере її, виконує і повторює зі зростаючою затримкою, поки не вичерпає спроби. Задача переживає рестарт: вона в PostgreSQL, а не в пам'яті. Рішення й альтернативи — [ADR 0009](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0009-job-queue-on-postgres.md). Двигун — [`vendor/queue`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/queue), адаптер PostgreSQL, `enqueue` і реєстр — [`app/queue`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/queue).
 
-::: warning План
-Реєстр поки порожній: жоден виклик застосунку ще не переведено на чергу. Першими туди переходять листи з токенами і сповіщення (feat-449).
+Зареєстровані типи — листи застосунку: `auth.password-reset-request`, `email.password-reset`, `email.verify-registration`, `email.verify-link`, `email.notice` у базі й `oauth.verify-link` модуля `oauth` (слот `queue-jobs`). Що кожен робить і що означають його дубль чи `dead` для користувача — [Пошта → Листи через чергу](/backend/mail#листи-через-чергу).
+
+::: warning Перед першим запуском
+Листи з токенами — `sensitive`, а заявка на скидання пароля хешує ключ дедуплікації, тож `QUEUE_PAYLOAD_KEYS` і `QUEUE_DEDUPE_KEY` тепер обов'язкові й у розробці: наявний `packages/backend/.env` без них не стартує, `pnpm --filter backend queue:keys --write` їх додає (див. [Ключі](#ключі)).
 :::
 
 ## Черга чи розклад
