@@ -18,7 +18,7 @@ sidebar:
 4. `createWsRoutesByUrl` будує таблицю WS-маршрутів (лише точний збіг URL, без `:param`);
 5. `initServer(...)` з [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts) отримує маршрути й мапи middleware (`middlewares: appMiddlewares` з `kernel.ts`), викликає `configureWebsockets` і `configureHttp`, які передають обробникам мапу middleware їхнього транспорту, і `listen` (або `listen_unix`, якщо задано `unixPath`). Сервер запускається один раз на процес: другий виклик, під час запуску чи після нього, відхиляється до реєстрації будь-якого маршруту; невдалий `listen` остаточний: зареєстровані ним обробники лишаються на тому самому uWS-застосунку, тож наступний виклик відхиляється, а `src/index.ts` завершує процес. Токен прослуховування зберігається в `state.listenSocket`.
 
-Сигнали `SIGINT`/`SIGHUP`/`SIGTERM` запускають `stopGracefully`: `stopServer` (закриття всіх WS і listen-сокета), `errorReporter.flush` (порт звітування), закриття пулу БД і Redis.
+Сигнали `SIGINT`/`SIGHUP`/`SIGTERM` запускають `stopGracefully` ([`vendor/start/shutdown.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/shutdown.ts)): `stopServer` (закриття listen-сокета і всіх WS), `drainHttp` (запити, що вже виконуються, завершуються, до `SHUTDOWN_HTTP_DRAIN_MS`), зупинка worker'а [черги](/backend/queue#зупинка), `errorReporter.flush` (порт звітування), закриття пулу БД і Redis.
 
 ## Реєстрація HTTP-обробників
 
@@ -81,7 +81,7 @@ sequenceDiagram
 
 Кроки у [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts):
 
-1. **Відмова під час зупинки.** Якщо `state.listenSocket === undefined`, з'єднання закривається (`res.close()`).
+1. **Відмова під час зупинки.** Після `stopServer()` запит, що ще надійшов (на keep-alive з'єднанні, яке закритий listen-сокет не завершує), отримує `503 service_unavailable` із `Connection: close`. Запит, що вже виконувався, рахується в `httpRequestsInFlight()`, відповідає як звичайно і теж закриває з'єднання; `drainHttp(timeoutMs)` чекає такі запити, обмежено в часі.
 2. **onAborted.** Реєструється один раз; прапорець передається в `readData` через об'єкт `RequestAbortSignal`, бо в uWS `onAborted` — один слот. Після abort відповідь не пишеться.
 3. **Метадані синхронно.** `collectRequestMetadata` до першого `await` збирає cookies (`parseCookies`), query, заголовки (`getHeaders`, без `cookie`, з валідацією `validateHeader`), параметри маршруту (`extractParameters` з `validateParameter`), IP (`getIP`), `content-type` і `bodyKind`. `hasBody` дорівнює `true` для `post`, `put` і `patch` (`BODY_METHODS` у [body-methods.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/body-methods.ts)); для `get` і `delete` тіло не читається.
 4. **Rate limit до читання тіла.** Спершу `checkGlobalRateLimit` (L1: один бюджет на IP для всіх API-запитів, за замовчуванням 600 на хвилину), потім `checkRateLimit` ([http-rate-limit.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/rate-limit/http-rate-limit.ts)): ліміт маршруту, інакше групи, без ліміту — пропускає. Обидві перевірки синхронні, щоб не пропустити `onData`. API-404, preflight `OPTIONS` і `/<pathPrefix>/doc/routes` не проходять через `setHttpHandler`, але L1 для них викликається окремо. Деталі — [Обмеження частоти запитів](/backend/security#обмеження-частоти-запитів).

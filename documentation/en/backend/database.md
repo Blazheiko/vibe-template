@@ -113,6 +113,31 @@ One-time tokens live in tables with the same base (`user_id`, `token_hash`, `exp
 
 The interface preferences of a user live in `user_preferences`, one row per user, kept out of `users` because every session check reads the `users` row. A `NULL` preference means "no choice", and `revision` counts the profile changes; see [Account and profile](/en/backend/account).
 
+## Job queue (`jobs`)
+
+The table of the [job queue](/en/backend/queue) (`jobs` in [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts), migration `…_queue_jobs`). Times are `timestamp(6)` without time zone in UTC, like the rest of the schema; the queue's SQL writes them from `(clock_timestamp() AT TIME ZONE 'UTC')`.
+
+| Column           | Type                     | What it holds                                                                                            |
+| ---------------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `id`             | `bigserial`              | the job id (`QueueJobRowId`)                                                                             |
+| `name`           | `varchar(100)`           | the job type (`email.password-reset`)                                                                    |
+| `payload`        | `jsonb`, nullable        | the payload; for `sensitive`, `{ "v": 1, "ct": "<base64>" }`; `NULL` in a `sensitive` job once done/dead |
+| `sensitive`      | `boolean`                | the payload is encrypted and cleared once finished                                                       |
+| `payload_key_id` | `varchar(16)`, nullable  | the id of the `QUEUE_PAYLOAD_KEYS` key that sealed the payload                                           |
+| `status`         | `varchar(16)`            | `pending`, `running`, `done`, `dead` (CHECK)                                                             |
+| `claim_token`    | `uuid`, nullable         | the owner of the current attempt; set only in `running` (CHECK with `locked_until`)                      |
+| `attempts`       | `integer`                | attempts started, `0 ≤ attempts ≤ max_attempts` (CHECK)                                                  |
+| `max_attempts`   | `integer`                | attempts in all, from `defineQueueJob`                                                                   |
+| `timeout_ms`     | `integer`                | the attempt's timeout, from `defineQueueJob`: one claim takes jobs with different timeouts               |
+| `run_at`         | `timestamp(6)`           | not before this instant                                                                                  |
+| `locked_until`   | `timestamp(6)`, nullable | the end of the attempt (`timeout_ms` + a margin); past it the reap returns the row                       |
+| `last_error`     | `varchar(1000)`          | the code (and for plain types the message through `scrub-error`) of the last failure                     |
+| `dedupe_key`     | `varchar(200)`, nullable | the dedupe key (an HMAC for personal data); `NULL` once done/dead                                        |
+| `created_at`     | `timestamp(6)`           | when the job was enqueued                                                                                |
+| `finished_at`    | `timestamp(6)`, nullable | when it became done/dead                                                                                 |
+
+The indexes are partial: `jobs_pending_run_at_idx` (`run_at` of `pending`, the claim), `jobs_running_locked_until_idx` (`locked_until` of `running`, the reap), `jobs_finished_at_idx` (`finished_at` of `done`/`dead`, [`queue-jobs-retention`](/en/backend/scheduler#jobs)) and the unique `jobs_name_dedupe_key_open_idx` (`(name, dedupe_key)` of open jobs with a key).
+
 ## pgvector
 
 The [pgvector](https://github.com/pgvector/pgvector) extension (`vector`) is a requirement of the `support` module, not of the base. The module's migration (`20261209155933_support_module`) installs it: its first statements are the module's own SQL, [`app/modules/support/pgvector.sql`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/support/pgvector.sql), then the `support_*` tables. `db:create` and the base migrations create no extension and pass on stock `postgres:16`. While the `support` module is in the project (in the template it is), the PostgreSQL server must have pgvector **even when AI is not configured**: without it `db:migrate` stops at the module's migration. The image of the local PostgreSQL is set by `POSTGRES_IMAGE` ([Configuration](/en/backend/configuration)). The decision and how to move local databases: [ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md).
