@@ -2762,6 +2762,13 @@
             "status": "done",
             "prs": [1278],
             "evidence": "PR #1278. Rewrote backend/index.md (UK + EN) tree/src table and synced README, scheduler/configuration/validation/testing/account/database/websocket/modules/workflow/getting-started/index/reference/shared/frontend docs; fixed first-day sidebar numbering and ::: fences; added doc-drift.{mjs,test.mjs}. make check exit 0 (backend 4417, frontend 2063, documentation 51, scripts 248); pnpm docs:build && pnpm docs:verify passed."
+        },
+        {
+            "id": "feat-454",
+            "name": "Project skills: question guard, references, path check",
+            "status": "done",
+            "prs": [1281],
+            "evidence": "PR #1281. backend-feature answers questions without generating, base-profile models only, WS/architecture in references/; scheduled-job cleaned; scripts/verify-skills.mjs in make check and check-fast. make check exit 0 (backend 4417, frontend 2063, landing 103, scripts 256); docs:build && docs:verify passed; base-profile project: old skills 11 problems, new skills ok."
         }
     ]
 }
