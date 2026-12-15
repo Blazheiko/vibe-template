@@ -22,8 +22,7 @@ import auditEventsRetentionConfig from '#config/audit-events-retention.js'
 import notificationsRetentionConfig from '#config/notifications-retention.js'
 import queueConfig from '#config/queue.js'
 import shutdownConfig from '#config/shutdown.js'
-import { queueJobs } from '#app/queue/jobs/index.js'
-import { getQueueKeysError } from '#app/queue/queue-config-check.js'
+import { getQueueKeysError, type QueueJobKeyNeeds } from '#app/queue/queue-config-check.js'
 import logger from '#logger'
 import type { StaffFactorMode } from 'shared/mfa'
 import { nonEmpty } from '#vendor/utils/env/non-empty.js'
@@ -91,7 +90,16 @@ export function getStaffPasskeyModeError(
     return null
 }
 
-export function validateRuntimeConfig(): void {
+export interface RuntimeConfigInputs {
+    /**
+     * The registered queue job types, by what their keys need (`sensitive`, `dedupeHmac`): the
+     * caller passes the registry (src/index.ts), so this module does not load the job graph. None
+     * → the queue keys are required in a production-like environment only.
+     */
+    queueJobs?: readonly QueueJobKeyNeeds[]
+}
+
+export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
     const unixPathError = getUnixPathError()
     if (unixPathError !== null) throw new Error(`Invalid app configuration: ${unixPathError}`)
 
@@ -252,7 +260,11 @@ export function validateRuntimeConfig(): void {
     }
 
     // The keys of the queue: needed by enqueue, so whether or not this process runs the worker.
-    const queueKeysError = getQueueKeysError(queueConfig, queueJobs, appConfig.isProductionLike)
+    const queueKeysError = getQueueKeysError(
+        queueConfig,
+        inputs.queueJobs ?? [],
+        appConfig.isProductionLike,
+    )
     if (queueKeysError !== null) {
         throw new Error(`Invalid queue configuration: ${queueKeysError}`)
     }

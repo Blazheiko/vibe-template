@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// validateRuntimeConfig reads the queue registry, which loads the mail jobs of the auth feature;
-// a stub with the real flags (pinned by app/queue/jobs/index.spec.ts) keeps this spec light.
-vi.mock('#app/queue/jobs/index.js', () => ({
-    queueJobs: [{ name: 'auth.password-reset-request', sensitive: true, dedupeHmac: true }],
-}))
-
 const ORIGINAL_ENV = { ...process.env }
 
 afterEach(() => {
