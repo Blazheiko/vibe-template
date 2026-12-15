@@ -62,13 +62,12 @@ const enqueueMail = async (notice: SignInMethodAdded, to: string): Promise<void>
         providerTitle: providerTitle(notice.provider),
         providerName: notice.providerName,
     })
-    // The same provider is linked once: a second open notice for it is a duplicate.
+    // No dedupe key: a link is committed once, so two notices are two links, and an account may
+    // hold two identities of one provider (the unique index is provider + provider user id). A
+    // second, foreign link must never be hidden behind the first one's notice.
     await enqueueEmailNotice(
         { to, subject: content.subject, text: content.text, html: content.html },
-        {
-            userId: notice.userId,
-            dedupeKey: `sign-in-method-added:${String(notice.userId)}:${notice.provider}`,
-        },
+        { userId: notice.userId },
     )
 }
 

@@ -54,7 +54,7 @@ describe('notifySignInMethodAdded', () => {
                 subject: 'A new sign-in method was added to your account',
                 text: expect.stringContaining('The GitHub account "Jane Doe" was linked to your'),
             }),
-            { userId: 5n, dedupeKey: 'sign-in-method-added:5:github' },
+            { userId: 5n },
         )
     })
 
@@ -76,6 +76,19 @@ describe('notifySignInMethodAdded', () => {
 
         expect(security).toHaveBeenCalledWith(5n, 'sign_in_method_added', { provider: 'github' })
         expect(send).not.toHaveBeenCalled()
+    })
+
+    it('two identities of one provider linked in a row: two notices, none deduplicated', async () => {
+        await notifySignInMethodAdded(notice({ providerName: 'Owner' }))
+        await notifySignInMethodAdded(notice({ providerName: 'Somebody else' }))
+
+        expect(send).toHaveBeenCalledTimes(2)
+        for (const call of send.mock.calls) {
+            expect(call[1]).not.toHaveProperty('dedupeKey')
+        }
+        expect(send.mock.calls[1]?.[0]).toMatchObject({
+            text: expect.stringContaining('"Somebody else"') as unknown,
+        })
     })
 
     it('does not reject when the notice cannot be enqueued; it is logged', async () => {
