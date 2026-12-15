@@ -60,7 +60,55 @@ request is the reason for the row.
     - `DELETE /api/push-subscriptions/{subscriptionId}`: path param, cookie + CSRF.
     - No WS route in the document (only the title and one description mention WebSocket).
 
+## Review fixes (independent review, 2026-12-15)
+
+1. **Success status other than 200 (IMPORTANT): fixed.** `successStatus?: 201 | 202 | 302` on
+   the route (RouteConfig; passes through `assembleContractRoute` with the settings); the routes
+   doc gets an additive `successStatus` and lists it in place of 200; OpenAPI describes a 302 by
+   its `Location` header without a body. Declared on KB create (201), KB init (202), OAuth
+   redirect/callback and support screenshot (302). `app/http/success-status.spec.ts` scans the
+   app sources for `responseData.status = 2xx/3xx` (not 200), checks the table and that the
+   operations list the status and not 200; removing one declaration fails it (checked).
+2. **session_web undescribed (IMPORTANT): fixed.** It now describes 403 (recovery session, via
+   the new `unlessRoute: 'allowInRecovery'` of a described answer) and 503 (session store). New
+   `app/http/kernel-middleware-docs.spec.ts` fails on any `httpMiddlewares` entry without a
+   description; the serializer spec now says "empty description or missing name adds nothing".
+3. **`pnpm openapi` opened a Redis connection (MINOR): fixed; my earlier claim was wrong.** The
+   main client is `lazyConnect`; `connectMainRedis()` (idempotent, failure left to the health
+   listener and retryStrategy) is called by `src/index.ts` at module start and by the 4 CLIs
+   that use Redis (run-job, purge-llm-prompts, user-mfa-reset, user-set-role). ioredis checked:
+   a lazy client makes no attempt until `connect()`, then retries as before. Proof: a TCP
+   listener on 6399, `REDIS_PORT=6399 pnpm openapi` → 0 connections; control calling
+   `connectMainRedis()` → 3. `src/database/redis-lazy.spec.ts` added. Before the fix, my runs of
+   the script in this worktree (no `.env`) connected to the default 127.0.0.1:6379 (no command
+   sent: health pings only when unhealthy).
+4. **multipart file list could drift (MINOR): fixed.** `multipartContract<Fields, Response>()
+(method, path, files)`: the const tuple is the single source of the required and optional file
+   names (`{ name, optional: true }`); doc `files` is `{ name, required }[]`; OpenAPI requires only
+   the required ones; the frontend skips an optional file left out. Type test in
+   `define-route.spec.ts` (`@ts-expect-error` for a missing required / an unknown file).
+
+- **Nits: all fixed.** Path params carry `pattern`/`maxLength` exported from
+  `parameter-checker.ts`; the middleware map argument is required; `requestBody.required` is false
+  when `{}` satisfies the body schema; operation ids spell params as `By<Name>`.
+
+### Evidence after the review fixes
+
+- `make check`: exit 0 on the first run. Backend 330 files / 4590 tests, frontend 150 / 2071,
+  landing 6 / 103, shared 177, documentation 51, root scripts 257; bundle graph 864 modules,
+  cold start 143.1 / 147.5 KB, drift clean, verify-makefile 67 targets. (No upload-limits flake
+  this time.)
+- `make test-pg` (throwaway pgvector on 5440 + `REDIS_TEST_URL` on 6390): 86 files / 797 tests,
+  0 skipped. `make test-redis` (6390): 26 files / 259 tests, 0 skipped. Containers removed.
+- `pnpm docs:build && pnpm docs:verify`: green.
+- `REDIS_PORT=6399 pnpm openapi`: 86 paths / 99 operations, validator 0 problems. KB create lists
+  201, KB init 202, OAuth callback and support screenshot 302 (with Location, no body), no 200 on
+  them; session routes list 503 and (without `allowInRecovery`) 403; path params carry
+  `maxLength: 256` and the core's pattern; `POST /notifications/{id}/read` (empty form) has
+  `requestBody.required: false`, the avatar upload `true`; operation id
+  `post_notifications_ById_read`.
+
 ## Notes for Next Session
 
-- Draft PR waits for review; then the last commit moves the row to the archive.
+- Review fixes pushed; the PR stays a draft. The last commit (archive move) is not made.
 - The api-playground repo keeps a copy of `routes-doc.v1.json`: refresh it there (additive).
