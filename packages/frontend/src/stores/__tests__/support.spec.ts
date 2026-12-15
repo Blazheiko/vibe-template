@@ -206,6 +206,24 @@ describe('support store: the history in pages', () => {
         expect(store.error).toBeNull()
     })
 
+    it('an invalid cursor answered after the conversation was cleared reads nothing again', async () => {
+        const store = await freshStore()
+        getChatHistory.mockResolvedValueOnce(page([8, 9, 10], true))
+        await store.loadHistory()
+        let answer: (value: unknown) => void = () => undefined
+        getChatHistory.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+        deleteChatHistory.mockResolvedValue(true)
+
+        const earlier = store.loadEarlier()
+        await store.clearHistory()
+        answer('invalid_cursor')
+
+        expect(await earlier).toBe(0)
+        expect(getChatHistory).toHaveBeenCalledTimes(2)
+        expect(store.messages).toEqual([])
+        expect(store.hasMoreHistory).toBe(false)
+    })
+
     it('does not wipe the conversation when the latest page cannot be read', async () => {
         const store = await freshStore()
         getChatHistory.mockResolvedValueOnce(page([8, 9, 10], false))

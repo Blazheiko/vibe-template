@@ -196,6 +196,9 @@ export const useSupportStore = defineStore('support', () => {
         isLoadingEarlier.value = true
         try {
             const page = await supportApi.getChatHistory({ cursor })
+            // The conversation was read again or cleared meanwhile: this answer belongs to an
+            // older list, whatever it says.
+            if (historyCursor.value !== cursor) return 0
             if (page === INVALID_HISTORY_CURSOR) {
                 historyCursor.value = null
                 await runHistoryLoad(true)
@@ -205,9 +208,6 @@ export const useSupportStore = defineStore('support', () => {
                 error.value = 'Failed to load earlier messages'
                 return 0
             }
-            // The conversation was read again or cleared meanwhile: this page continues an
-            // older list.
-            if (historyCursor.value !== cursor) return 0
             const known = new Set(messages.value.map((m) => m.id))
             const fresh = page.messages.filter((m) => !known.has(m.id))
             messages.value = [...fresh, ...messages.value]
