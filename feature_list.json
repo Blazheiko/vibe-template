@@ -42,7 +42,7 @@
             "owner": "claude",
             "branch": "feat/feat-447-cursor-pagination",
             "dependencies": ["feat-446"],
-            "status": "in_progress",
+            "status": "review",
             "evidence": ""
         }
     ]
