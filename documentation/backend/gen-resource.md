@@ -51,13 +51,13 @@ pnpm gen:resource --remove demo-items --force-edits   # … і тоді, кол�
 
 Маршрути, усі за `session_web`, `csrf_guard` і `auth_guard`:
 
-| Метод    | Шлях                   | Відповідь                                              |
-| -------- | ---------------------- | ------------------------------------------------------ |
-| `GET`    | `/api/<name>`          | `{ status, items }`, найновіші 100                     |
-| `POST`   | `/api/<name>`          | `{ status, item }`                                     |
-| `GET`    | `/api/<name>/:<one>Id` | `{ status, item }`, `404` для рядка іншого користувача |
-| `PATCH`  | `/api/<name>/:<one>Id` | `{ status, item }`; жодного поля → `400`               |
-| `DELETE` | `/api/<name>/:<one>Id` | `{ status, id }`                                       |
+| Метод    | Шлях                   | Відповідь                                                                                              |
+| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/<name>`          | курсорна сторінка `{ status, items, nextCursor }`, новіші першими; `cursor`, `limit` 1–100 (типово 20) |
+| `POST`   | `/api/<name>`          | `{ status, item }`                                                                                     |
+| `GET`    | `/api/<name>/:<one>Id` | `{ status, item }`, `404` для рядка іншого користувача                                                 |
+| `PATCH`  | `/api/<name>/:<one>Id` | `{ status, item }`; жодного поля → `400`                                                               |
+| `DELETE` | `/api/<name>/:<one>Id` | `{ status, id }`                                                                                       |
 
 Файлам у `shared` index не потрібен: їх імпортують як `shared/features/<name>/contract` і `shared/features/<name>/schemas` (exports `./features/*/contract` і `./features/*/schemas` у [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)). `route-contracts.spec.ts` знаходить кожен `shared/src/features/*/contract.ts`, а `check-bundle-graph` падає, коли в бандлі фронтенду є `schemas.ts` папки фічі. Тож генератор править три наявні файли: `schema.ts`, `ids.ts` і `http-routes.ts`. Фічі, написані до цієї розкладки, лишаються в `shared/src/contracts/`, `shared/src/schemas/` і `shared/src/responses/`.
 

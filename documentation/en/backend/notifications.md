@@ -77,17 +77,17 @@ Push is the `push` [module](/en/backend/modules): the notification center delive
 
 All routes are in a group with `session_web`, `csrf_guard` and `auth_guard`; each is bound to the user of the session.
 
-| Route                             | Answer                                                                                             |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `GET /notifications`              | `{ items, next, unreadCount }`; `unread=1`, `before=<id>`, `limit` 1–50 (default 20), newest first |
-| `GET /notifications/unread-count` | `{ unreadCount }`, capped at 100 (the client shows "99+")                                          |
-| `POST /notifications/:id/read`    | `{ link, unreadCount }`; idempotent: one read already answers the same link                        |
-| `POST /notifications/read-all`    | `{ upTo }` → `{ unreadCount }`: every notification with `id <= upTo`, older pages included         |
-| `GET /notifications/preferences`  | `{ preferences: [{ category, channel, enabled, locked }] }`                                        |
-| `PUT /notifications/preferences`  | `{ category, channel, enabled }` → the matrix                                                      |
+| Route                             | Answer                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /notifications`              | a [cursor page](/en/backend/repositories#pagination) `{ items, nextCursor, unreadCount }`; `unread=1`, `cursor`, `limit` 1–50 (default 20), newest first |
+| `GET /notifications/unread-count` | `{ unreadCount }`, capped at 100 (the client shows "99+")                                                                                                |
+| `POST /notifications/:id/read`    | `{ link, unreadCount }`; idempotent: one read already answers the same link                                                                              |
+| `POST /notifications/read-all`    | `{ upTo }` → `{ unreadCount }`: every notification with `id <= upTo`, older pages included                                                               |
+| `GET /notifications/preferences`  | `{ preferences: [{ category, channel, enabled, locked }] }`                                                                                              |
+| `PUT /notifications/preferences`  | `{ category, channel, enabled }` → the matrix                                                                                                            |
 
 - A notification of another user, a missing one, a malformed id and one past the PostgreSQL `bigint` range are the same `404`: existence is not revealed.
-- A `before` or `upTo` that is not a row id (`0`, `007`, past `bigint`) is the `422` of validation, as is a `limit` outside 1–50 (feat-262). The controller checks the id again (`400` `invalid_cursor`, `invalid_up_to`), so neither reaches a query.
+- An `upTo` that is not a row id (`0`, `007`, past `bigint`) is the `422` of validation, as is a `limit` outside 1–50, an unknown key (the old `before` too) or a `cursor` longer than 512 (feat-262, feat-447). The controller checks `upTo` again (`400` `invalid_up_to`), and a cursor the list did not make is `400` `invalid_cursor`, so neither reaches a query.
 - A locked channel or one the category does not have is `400` with `reason` `channel_locked` or `channel_unavailable`.
 - `read-all` guarantees `id <= upTo`, not "only the ones shown": `bigserial` orders ids by allocation, not by commit, so a concurrent insert with a smaller id committed later is marked too.
 - The count is `COUNT(*)` over a subquery with `LIMIT 100` on the partial index.

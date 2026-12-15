@@ -75,10 +75,13 @@ import { type } from '@arktype/type'
 
 import { EntityIdSchema } from '../../brands/ids.js'
 import { IsoDateTimeSchema } from '../../brands/wire.js'
+import { cursorPageSchema } from '../../responses/cursor-page.js'
 import {
     CanonicalErrorResponseSchema,
     type WithCanonicalError,
 } from '../../responses/error-response.js'
+import { cursorPageQueryFields } from '../../schemas/query/common.js'
+import type { QueryInputOf } from '../../schemas/query/types.js'
 
 // The request and response schemas of the feature: the server validates with them (routes.ts),
 // the browser imports only their types (contract.ts).
@@ -111,11 +114,20 @@ export const NoteSchema = type({
 })
 export type Note = typeof NoteSchema.infer
 
-/** The newest notes of the user, newest first. */
-export const GetNotesResponseSchema = type.or(
-    { status: "'success'", items: NoteSchema.array() },
-    CanonicalErrorResponseSchema,
-)
+/** The page of the list when the query names no `limit`, and the largest one. */
+export const NOTE_PAGE_DEFAULT = 20
+export const NOTE_PAGE_MAX = 100
+
+// GET: a cursor page; `cursor` is the `nextCursor` of the previous page.
+export const ListNotesQuerySchema = type({
+    ...cursorPageQueryFields({ defaultLimit: NOTE_PAGE_DEFAULT, maxLimit: NOTE_PAGE_MAX }),
+    '+': 'reject',
+})
+export type ListNotesQuery = typeof ListNotesQuerySchema.infer
+export type ListNotesQueryInput = QueryInputOf<typeof ListNotesQuerySchema>
+
+/** A cursor page of the notes of the user, newest first. */
+export const GetNotesResponseSchema = cursorPageSchema(NoteSchema)
 export type GetNotesResponse = WithCanonicalError<typeof GetNotesResponseSchema.infer>
 
 /** One note: the answer of GET, POST and PATCH. */
@@ -127,6 +139,8 @@ export type NoteResponse = WithCanonicalError<typeof NoteResponseSchema.infer>
 ```
 
 The generator also writes `DeleteNoteResponseSchema` (`{ status, id }`). Ids are `EntityIdSchema` (a string on the wire), dates `IsoDateTimeSchema`.
+
+The list is a cursor page ([Pagination](/en/backend/repositories#pagination)): `ListNotesQuerySchema` takes `cursor` (the `nextCursor` of the previous page) and `limit`, and `cursorPageSchema(NoteSchema)` answers `{ status, items, nextCursor }`; a list that needs more fields passes them as the second argument (`cursorPageSchema(NoteSchema, { total: 'number' })`).
 
 No manual rebuild of the package is needed. The dev server (`pnpm dev`) and Vitest read `src/` through the `shared-source` condition (see `exports` in [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)), and `pnpm typecheck` and `pnpm lint` build `dist/`, which they read the types from, incrementally themselves (`tsc --build`).
 
@@ -197,16 +211,14 @@ The repository is the only place where Drizzle queries are run. Every query name
 
 ```ts
 // packages/backend/src/app/features/notes/note-repository.ts
-import { desc, eq } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { notes } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
-import type { UserId } from '#app/shared/domain/ids.js'
-
-/** The most rows one list returns. */
-export const NOTE_LIST_LIMIT = 100
+import type { NoteId, UserId } from '#app/shared/domain/ids.js'
+import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 
 export type NoteRow = InferSelectModel<typeof notes>
 export type NoteInsert = InferInsertModel<typeof notes>
@@ -214,8 +226,11 @@ export type NoteInsert = InferInsertModel<typeof notes>
 // Every query names the owner: a row of another user is never read, changed or deleted.
 export interface INoteRepository {
     create(data: NoteInsert, executor?: DbExecutor): Promise<NoteRow>
-    /** The newest NOTE_LIST_LIMIT rows of the user, newest first. */
-    listForUser(userId: UserId): Promise<NoteRow[]>
+    /**
+     * Rows of the user newest first, after the id `after` when given: `limit + 1` of them, so
+     * the caller cuts the page and knows whether more follow.
+     */
+    listForUser(userId: UserId, page: { after: NoteId | null; limit: number }): Promise<NoteRow[]>
 }
 
 export const noteRepository: INoteRepository = {
@@ -225,13 +240,18 @@ export const noteRepository: INoteRepository = {
         return created
     },
 
-    async listForUser(userId) {
+    async listForUser(userId, page) {
+        const owner = eq(notes.userId, userId)
         return await db
             .select()
             .from(notes)
-            .where(eq(notes.userId, userId))
+            .where(
+                page.after === null
+                    ? owner
+                    : and(owner, keysetAfter([notes.id], [sql`${page.after}::bigint`])),
+            )
             .orderBy(desc(notes.id))
-            .limit(NOTE_LIST_LIMIT)
+            .limit(page.limit + 1)
     },
 }
 ```
@@ -284,19 +304,44 @@ The service holds the business logic. It returns expected outcomes (not found, c
 ```ts
 // packages/backend/src/app/features/notes/note-service.ts
 import { Result } from 'better-result'
+import type { CursorPage } from 'shared/responses'
 import type { CreateNoteInput, Note } from 'shared/features/notes/schemas'
 
-import type { UserId } from '#app/shared/domain/ids.js'
-import type { AppResult } from '#app/shared/errors/errors.js'
+import { decodeCursor, encodeCursor, onePart, takePage } from '#vendor/utils/db/keyset.js'
+import { NoteId, type UserId } from '#app/shared/domain/ids.js'
+import { asCursor } from '#app/shared/domain/wire.js'
+import { badRequest, type AppResult } from '#app/shared/errors/errors.js'
 import { noteRepository } from './note-repository.js'
 import { noteTransformer } from './note-transformer.js'
+
+/** The format of the parts of a list cursor: the id of the last row of the page. */
+const NOTE_CURSOR_VERSION = 'v1'
 
 // The notes of the signed-in user. Expected outcomes are results; a database failure
 // throws and the route answers 500 (ADR 0004).
 export const noteService = {
-    async list(userId: UserId): Promise<AppResult<{ items: Note[] }>> {
-        const rows = await noteRepository.listForUser(userId)
-        return Result.ok({ items: noteTransformer.serializeArray(rows) })
+    /**
+     * A cursor page of the user's rows, newest first. A cursor this list did not make is a 400
+     * with reason `invalid_cursor`.
+     */
+    async list(
+        userId: UserId,
+        page: { cursor?: string | undefined; limit: number },
+    ): Promise<AppResult<CursorPage<Note>>> {
+        let after: NoteId | null = null
+        if (page.cursor !== undefined) {
+            after = decodeCursor(page.cursor, NOTE_CURSOR_VERSION, onePart(NoteId.parse))
+            if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
+        }
+        const rows = await noteRepository.listForUser(userId, { after, limit: page.limit })
+        const cut = takePage(rows, page.limit, (row) => row.id)
+        return Result.ok({
+            items: noteTransformer.serializeArray(cut.items),
+            nextCursor:
+                cut.next === null
+                    ? null
+                    : asCursor(encodeCursor(NOTE_CURSOR_VERSION, [String(cut.next)])),
+        })
     },
 
     async create(userId: UserId, input: CreateNoteInput): Promise<AppResult<{ item: Note }>> {
@@ -312,6 +357,8 @@ export const noteService = {
 
 The generated `get`, `update` and `remove` answer `Result.err(noteNotFound())` (404) for a row of another user, and `update` answers `400` for a body that names no field.
 
+The list reads `limit + 1` rows after the position of the cursor and cuts the page with `takePage`: the extra row only says that more follow. A cursor the list did not make (garbage, another list, an older format) is `400 bad_request` with reason `invalid_cursor`.
+
 **After `gen:resource`:** put the rules of the resource here (a limit, a conflict, a per-user cap on create: the generator sets none) and test them in the spec.
 
 ## Step 7. Controller
@@ -320,7 +367,12 @@ The controller is a thin layer. Its routes belong to an authenticated group (nex
 
 ```ts
 // packages/backend/src/app/features/notes/note-controller.ts
-import type { CreateNoteInput, GetNotesResponse, NoteResponse } from 'shared/features/notes/schemas'
+import type {
+    CreateNoteInput,
+    GetNotesResponse,
+    ListNotesQuery,
+    NoteResponse,
+} from 'shared/features/notes/schemas'
 
 import type { HttpContext } from '#vendor/types/types.js'
 import { getTypedPayload } from '#vendor/validation/get-typed-payload.js'
@@ -335,8 +387,13 @@ import { noteService } from './note-service.js'
 type Answer<TResponse> = Promise<AppResult<SuccessValue<TResponse>>>
 
 export default {
-    list: (_context: HttpContext, userId: UserId): Answer<GetNotesResponse> =>
-        noteService.list(userId),
+    list: (
+        context: HttpContext<unknown, ListNotesQuery>,
+        userId: UserId,
+    ): Answer<GetNotesResponse> => {
+        const { cursor, limit } = context.httpData.query
+        return noteService.list(userId, { cursor, limit })
+    },
 
     create: (context: HttpContext<CreateNoteInput>, userId: UserId): Answer<NoteResponse> =>
         noteService.create(userId, getTypedPayload(context)),
@@ -356,12 +413,17 @@ Every HTTP route of the application is declared through a contract, with its sch
 ```ts
 // packages/shared/src/features/notes/contract.ts
 import { contract } from '../../contracts/core.js'
-import type { CreateNoteInputSchema, GetNotesResponse, NoteResponse } from './schemas.js'
+import type {
+    CreateNoteInputSchema,
+    GetNotesResponse,
+    ListNotesQueryInput,
+    NoteResponse,
+} from './schemas.js'
 
 // The client descriptor of the routes: the browser imports it, so the schemas are imported as
 // types only (check-bundle-graph keeps ArkType out of the bundle).
 export const noteContracts = {
-    list: contract<undefined, undefined, GetNotesResponse>()('get', '/notes'),
+    list: contract<undefined, ListNotesQueryInput, GetNotesResponse>()('get', '/notes'),
     create: contract<typeof CreateNoteInputSchema.inferIn, undefined, NoteResponse>()(
         'post',
         '/notes',
@@ -379,6 +441,7 @@ import { noteContracts as contracts } from 'shared/features/notes/contract'
 import {
     CreateNoteInputSchema,
     GetNotesResponseSchema,
+    ListNotesQuerySchema,
     NoteResponseSchema,
 } from 'shared/features/notes/schemas'
 
@@ -395,9 +458,9 @@ export const noteRoutes = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({
             contract: contracts.list,
-            schemas: { response: GetNotesResponseSchema },
+            schemas: { query: ListNotesQuerySchema, response: GetNotesResponseSchema },
             handler: fromResult(NoteController.list),
-            description: 'The notes of the current user, newest first',
+            description: 'A cursor page of the notes of the current user, newest first',
         }),
         defineAuthenticatedRoute({
             contract: contracts.create,
@@ -443,7 +506,9 @@ import type { CreateNoteInput } from 'shared/features/notes/schemas'
 import { noteContracts } from 'shared/features/notes/contract'
 
 export const noteApi = {
-    list: () => callApi(noteContracts.list),
+    // `cursor` is the `nextCursor` of the page before; absent for the first page.
+    list: (cursor?: string) =>
+        callApi(noteContracts.list, cursor === undefined ? {} : { query: { cursor } }),
     create: (body: CreateNoteInput) => callApi(noteContracts.create, { body }),
 }
 ```
@@ -485,14 +550,15 @@ afterEach(() => {
 })
 
 describe('noteService', () => {
-    it('lists the rows of the user as the wire form', async () => {
+    it('lists the rows of the user as the wire form, with no cursor on the last page', async () => {
         repository.listForUser.mockResolvedValue([row])
-        const result = await (await load()).list(USER)
+        const result = await (await load()).list(USER, { limit: 20 })
 
-        expect(repository.listForUser).toHaveBeenCalledWith(USER)
-        expect(Result.isOk(result) ? result.value.items.map((item) => item.id) : result).toEqual([
-            '5',
-        ])
+        expect(repository.listForUser).toHaveBeenCalledWith(USER, { after: null, limit: 20 })
+        expect(Result.isOk(result) ? result.value : result).toMatchObject({
+            items: [{ id: '5' }],
+            nextCursor: null,
+        })
     })
 
     it('creates a row of the user, an absent body stored as null', async () => {
@@ -505,7 +571,7 @@ describe('noteService', () => {
 
     it('lets a database failure reject instead of answering a result', async () => {
         repository.listForUser.mockRejectedValue(new Error('connection lost'))
-        await expect((await load()).list(USER)).rejects.toThrow('connection lost')
+        await expect((await load()).list(USER, { limit: 20 })).rejects.toThrow('connection lost')
     })
 })
 ```
@@ -593,6 +659,7 @@ curl -s -b cookies.txt $B/notes
             "updatedAt": "2026-12-08T16:41:30.999Z"
         }
     ],
+    "nextCursor": null,
     "status": "success"
 }
 ```
