@@ -1,6 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
+import type { DbExecutor } from '#database/transaction.js'
 import { jobs } from '#database/schema.js'
 import { QueueJobRowId } from '#app/shared/domain/ids.js'
 import type { PreparedJobRow } from '#vendor/queue/payload.js'
@@ -12,8 +13,11 @@ import type { AttemptRef, ClaimedJob, QueueStore } from '#vendor/queue/store.js'
 // the past. Every transition out of `running` names the attempt (id + claim_token) and changes 0 rows
 // once the attempt is no longer the caller's.
 
-/** What a queue statement runs on: the database, or the caller's transaction. */
-export type QueueExecutor = Pick<typeof db, 'execute'>
+/**
+ * What enqueue and completeIn run on: the database or the caller's transaction, the same
+ * `DbExecutor` the repositories take (query builders only).
+ */
+export type QueueExecutor = DbExecutor
 
 const NOW = sql.raw(`(clock_timestamp() AT TIME ZONE 'UTC')`)
 const after = (ms: SQL): SQL =>
@@ -45,8 +49,8 @@ const FINISHED = sql`
     payload        = CASE WHEN sensitive THEN NULL ELSE payload END,
     payload_key_id = CASE WHEN sensitive THEN NULL ELSE payload_key_id END`
 
-const changedOne = async (executor: QueueExecutor, statement: SQL): Promise<boolean> => {
-    const result = await executor.execute<{ id: string }>(statement)
+const changedOne = async (statement: SQL): Promise<boolean> => {
+    const result = await db.execute<{ id: string }>(statement)
     return result.rows.length === 1
 }
 
@@ -106,17 +110,27 @@ export const pgQueueStore: QueueStore<QueueExecutor> = {
         }))
     },
 
-    complete(attempt, executor = db): Promise<boolean> {
-        return changedOne(
-            executor,
-            sql`UPDATE ${jobs} SET status = 'done', last_error = NULL, ${FINISHED}
-                WHERE ${isAttemptOf(attempt)} RETURNING id`,
-        )
+    // Through the query builder, so a caller's DbExecutor (a transaction) can run it.
+    async complete(attempt, executor = db): Promise<boolean> {
+        const rows = await executor
+            .update(jobs)
+            .set({
+                status: 'done',
+                lastError: null,
+                finishedAt: NOW,
+                claimToken: null,
+                lockedUntil: null,
+                dedupeKey: null,
+                payload: sql`CASE WHEN ${jobs.sensitive} THEN NULL ELSE ${jobs.payload} END`,
+                payloadKeyId: sql`CASE WHEN ${jobs.sensitive} THEN NULL ELSE ${jobs.payloadKeyId} END`,
+            })
+            .where(isAttemptOf(attempt))
+            .returning({ id: jobs.id })
+        return rows.length === 1
     },
 
     retry(attempt, { delayMs, error }): Promise<boolean> {
         return changedOne(
-            db,
             sql`UPDATE ${jobs} SET status = 'pending', last_error = ${error},
                     run_at = ${after(sql`${delayMs}`)}, claim_token = NULL, locked_until = NULL
                 WHERE ${isAttemptOf(attempt)} RETURNING id`,
@@ -125,7 +139,6 @@ export const pgQueueStore: QueueStore<QueueExecutor> = {
 
     release(attempt, { delayMs, error }): Promise<boolean> {
         return changedOne(
-            db,
             sql`UPDATE ${jobs} SET status = 'pending', last_error = ${error},
                     attempts = GREATEST(attempts - 1, 0),
                     run_at = ${after(sql`${delayMs}`)}, claim_token = NULL, locked_until = NULL
@@ -135,7 +148,6 @@ export const pgQueueStore: QueueStore<QueueExecutor> = {
 
     kill(attempt, { error }): Promise<boolean> {
         return changedOne(
-            db,
             sql`UPDATE ${jobs} SET status = 'dead', last_error = ${error}, ${FINISHED}
                 WHERE ${isAttemptOf(attempt)} RETURNING id`,
         )
@@ -143,7 +155,6 @@ export const pgQueueStore: QueueStore<QueueExecutor> = {
 
     extend(attempt, { lockForMs }): Promise<boolean> {
         return changedOne(
-            db,
             sql`UPDATE ${jobs} SET locked_until = ${after(sql`${lockForMs}`)}
                 WHERE ${isAttemptOf(attempt)} RETURNING id`,
         )
@@ -167,18 +178,26 @@ export async function insertJob(
     executor: QueueExecutor = db,
 ): Promise<QueueJobRowId | null> {
     const due = runAt === null ? NOW : sql`${runAt.toISOString()}::timestamptz AT TIME ZONE 'UTC'`
-    const result = await executor.execute<{ id: string }>(sql`
-        INSERT INTO jobs (name, payload, sensitive, payload_key_id, status, max_attempts, timeout_ms,
-            run_at, dedupe_key, created_at)
-        VALUES (${row.name}, ${row.payload === undefined ? null : JSON.stringify(row.payload)}::jsonb,
-            ${row.sensitive}, ${row.payloadKeyId}, 'pending', ${row.maxAttempts}, ${row.timeoutMs},
-            ${due}, ${row.dedupeKey}, ${NOW})
-        ON CONFLICT (name, dedupe_key)
-            WHERE dedupe_key IS NOT NULL AND status IN ('pending', 'running')
-            DO NOTHING
-        RETURNING id::text AS id`)
-    const id = result.rows[0]?.id
-    return id === undefined ? null : QueueJobRowId.of(id)
+    const inserted = await executor
+        .insert(jobs)
+        .values({
+            name: row.name,
+            payload: row.payload ?? null,
+            sensitive: row.sensitive,
+            payloadKeyId: row.payloadKeyId,
+            status: 'pending',
+            maxAttempts: row.maxAttempts,
+            timeoutMs: row.timeoutMs,
+            runAt: due,
+            dedupeKey: row.dedupeKey,
+            createdAt: NOW,
+        })
+        .onConflictDoNothing({
+            target: [jobs.name, jobs.dedupeKey],
+            where: sql`dedupe_key IS NOT NULL AND status IN ('pending', 'running')`,
+        })
+        .returning({ id: jobs.id })
+    return inserted[0]?.id ?? null
 }
 
 /** Deletes up to `limit` jobs of `status` finished before `before`; returns how many. */
@@ -242,7 +261,6 @@ export async function findJobForRetry(id: QueueJobRowId): Promise<DeadJobRow | n
  */
 export async function requeueDeadJob(id: QueueJobRowId): Promise<boolean> {
     return changedOne(
-        db,
         sql`UPDATE ${jobs} SET status = 'pending', attempts = 0, run_at = ${NOW},
                 finished_at = NULL
             WHERE ${jobs.id} = ${id}::bigint AND ${jobs.status} = 'dead'

@@ -5,6 +5,7 @@ import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../test-support/pg-test-db.js'
 import { describeIf } from '../../test-support/describe-if.js'
+import type { DbExecutor } from '#database/transaction.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -132,6 +133,14 @@ describeIf(hasPg)('queue store on PostgreSQL', async () => {
         const { default: queueConfig } = await import('#config/queue.js')
         expect(queueConfig.enabled).toBe(false)
         await enqueue(plain, { to: 'a' })
+        expect(await count()).toBe(1)
+    })
+
+    it('enqueue takes the DbExecutor a repository-style service passes on', async () => {
+        const fromService = (executor: DbExecutor) => enqueue(plain, { to: 'x' }, { tx: executor })
+        await withTransaction(async (tx) => {
+            expect((await fromService(tx)).enqueued).toBe(true)
+        })
         expect(await count()).toBe(1)
     })
 
