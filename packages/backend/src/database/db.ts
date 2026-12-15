@@ -3,6 +3,7 @@ import pg from 'pg'
 import { connectionOptions } from './pool-options.js'
 import appConfig from '#config/app.js'
 import databasePoolConfig, {
+    DB_POOL_MAX,
     POOL_CONNECTION_TIMEOUT_MS,
     QUERY_TIMEOUT_GRACE_MS,
 } from '#config/database-pool.js'
@@ -17,7 +18,7 @@ export { QUERY_TIMEOUT_GRACE_MS }
 // driver's query_timeout fires a little later and pg-pool drops the connection.
 const pool = new pg.Pool({
     ...connectionOptions,
-    max: 10,
+    max: DB_POOL_MAX,
     connectionTimeoutMillis: POOL_CONNECTION_TIMEOUT_MS,
     statement_timeout: databasePoolConfig.queryTimeoutMs,
     query_timeout: databasePoolConfig.queryTimeoutMs + QUERY_TIMEOUT_GRACE_MS,

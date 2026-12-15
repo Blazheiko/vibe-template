@@ -160,17 +160,17 @@ An uncaught exception: the pause, no HTTP drain, the worker stops at once and ab
 
 ## Variables
 
-| Variable                    | Default | Description                                                                                                        |
-| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `QUEUE_ENABLED`             | `true`  | Whether this process runs the worker. `enqueue` always writes; with `false` jobs wait for a process that runs one. |
-| `QUEUE_CONCURRENCY`         | `4`     | Jobs this process runs at once (1…64).                                                                             |
-| `QUEUE_POLL_MS`             | `1000`  | Pause between passes that found no due job, ms (100…60000).                                                        |
-| `QUEUE_PAYLOAD_KEYS`        | empty   | Encryption keys of `sensitive` payloads (see [Keys](#keys)).                                                       |
-| `QUEUE_DEDUPE_KEY`          | empty   | HMAC key of personal dedupe keys (see [Keys](#keys)).                                                              |
-| `QUEUE_DONE_RETENTION_DAYS` | `7`     | Days a `done` job is kept (1…3650).                                                                                |
-| `QUEUE_DEAD_RETENTION_DAYS` | `30`    | Days a `dead` job is kept (1…3650).                                                                                |
-| `QUEUE_PURGE_BATCH_SIZE`    | `1000`  | Rows one DELETE of `queue-jobs-retention` removes (1…10000).                                                       |
-| `SHUTDOWN_HTTP_DRAIN_MS`    | `5000`  | How long a graceful stop waits for the HTTP requests in flight, ms (0…60000).                                      |
+| Variable                    | Default | Description                                                                                                                                                                 |
+| --------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `QUEUE_ENABLED`             | `true`  | Whether this process runs the worker. `enqueue` always writes; with `false` jobs wait for a process that runs one.                                                          |
+| `QUEUE_CONCURRENCY`         | `4`     | Jobs this process runs at once (1…5): a job holds a connection of the main pool (10) while it writes, so the queue takes at most half and the rest stays for HTTP requests. |
+| `QUEUE_POLL_MS`             | `1000`  | Pause between passes that found no due job, ms (100…60000).                                                                                                                 |
+| `QUEUE_PAYLOAD_KEYS`        | empty   | Encryption keys of `sensitive` payloads (see [Keys](#keys)).                                                                                                                |
+| `QUEUE_DEDUPE_KEY`          | empty   | HMAC key of personal dedupe keys (see [Keys](#keys)).                                                                                                                       |
+| `QUEUE_DONE_RETENTION_DAYS` | `7`     | Days a `done` job is kept (1…3650).                                                                                                                                         |
+| `QUEUE_DEAD_RETENTION_DAYS` | `30`    | Days a `dead` job is kept (1…3650).                                                                                                                                         |
+| `QUEUE_PURGE_BATCH_SIZE`    | `1000`  | Rows one DELETE of `queue-jobs-retention` removes (1…10000).                                                                                                                |
+| `SHUTDOWN_HTTP_DRAIN_MS`    | `5000`  | How long a graceful stop waits for the HTTP requests in flight, ms (0…60000).                                                                                               |
 
 Read by [`config/queue.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/queue.ts) and [`config/shutdown.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/shutdown.ts); an invalid value stops the startup with `Invalid queue configuration: ...`.
 

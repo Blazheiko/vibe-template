@@ -1,6 +1,7 @@
 import { env } from 'node:process'
 
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { DB_POOL_MAX } from '#config/database-pool.js'
 import { decodeKey, parseKeyList } from '#vendor/utils/crypto/key-list.js'
 import type { SecretKey } from '#vendor/utils/crypto/secret-box.js'
 
@@ -11,7 +12,7 @@ import type { SecretKey } from '#vendor/utils/crypto/secret-box.js'
 export interface QueueConfig {
     /** QUEUE_ENABLED: whether this process runs the worker (default true); enqueue always writes. */
     enabled: boolean
-    /** QUEUE_CONCURRENCY: jobs this process runs at once (default 4, 1…64). */
+    /** QUEUE_CONCURRENCY: jobs this process runs at once (default 4, 1…QUEUE_CONCURRENCY_MAX). */
     concurrency: number
     /** QUEUE_POLL_MS: the wait between passes that found no due job (default 1000, 100…60000). */
     pollMs: number
@@ -28,12 +29,18 @@ export interface QueueConfig {
     configError: string | null
 }
 
+/**
+ * A running job holds a connection of the main pool while it writes (its transaction, its result):
+ * at most half the pool, so HTTP requests always keep the other half.
+ */
+export const QUEUE_CONCURRENCY_MAX = Math.floor(DB_POOL_MAX / 2)
+
 export function readQueueConfig(source: NodeJS.ProcessEnv = env): QueueConfig {
     const reader = createEnvReader(source)
     const errors: string[] = []
 
     const enabled = reader.bool('QUEUE_ENABLED', true)
-    const concurrency = reader.int('QUEUE_CONCURRENCY', 4, { min: 1, max: 64 })
+    const concurrency = reader.int('QUEUE_CONCURRENCY', 4, { min: 1, max: QUEUE_CONCURRENCY_MAX })
     const pollMs = reader.int('QUEUE_POLL_MS', 1000, { min: 100, max: 60_000 })
     const doneRetentionDays = reader.int('QUEUE_DONE_RETENTION_DAYS', 7, { min: 1, max: 3650 })
     const deadRetentionDays = reader.int('QUEUE_DEAD_RETENTION_DAYS', 30, { min: 1, max: 3650 })

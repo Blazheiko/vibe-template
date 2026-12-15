@@ -892,7 +892,8 @@ describe('queue keys (feat-448)', () => {
         ['QUEUE_PAYLOAD_KEYS', 'k1:short', /QUEUE_PAYLOAD_KEYS: the key "k1" must be 32 bytes/],
         ['QUEUE_PAYLOAD_KEYS', 'nokeyid', /QUEUE_PAYLOAD_KEYS: every entry is <keyId>:<base64>/],
         ['QUEUE_DEDUPE_KEY', 'c2hvcnQ=', /QUEUE_DEDUPE_KEY must be 32 bytes in base64/],
-        ['QUEUE_CONCURRENCY', '0', /QUEUE_CONCURRENCY must be an integer from 1 to 64/],
+        ['QUEUE_CONCURRENCY', '0', /QUEUE_CONCURRENCY must be an integer from 1 to 5/],
+        ['QUEUE_CONCURRENCY', '6', /QUEUE_CONCURRENCY must be an integer from 1 to 5/],
         ['SHUTDOWN_HTTP_DRAIN_MS', '-1', /SHUTDOWN_HTTP_DRAIN_MS must be an integer/],
     ])('refuses %s=%s', async (name, value, message) => {
         process.env[name] = value

@@ -16,6 +16,8 @@ export interface DatabasePoolConfig {
 
 /** The driver's client-side timeout fires after the server-side cancel has had its chance. */
 export const QUERY_TIMEOUT_GRACE_MS = 500
+/** Connections of the main pool (database/db.ts). */
+export const DB_POOL_MAX = 10
 /** How long a query waits for a connection of the main pool. */
 export const POOL_CONNECTION_TIMEOUT_MS = 2000
 
