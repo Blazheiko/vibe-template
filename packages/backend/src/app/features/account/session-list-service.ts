@@ -30,7 +30,7 @@ import {
     listSessions,
 } from '#vendor/utils/session/redis-session-storage.js'
 import {
-    SESSION_CURSOR_VERSION,
+    SESSION_CURSOR_FORMAT,
     sessionPositionOf,
     sessionPositionParts,
 } from '#vendor/utils/session/session-page-cursor.js'
@@ -96,7 +96,7 @@ export const sessionListService = {
         const after =
             input.cursor === undefined
                 ? null
-                : decodeCursor(input.cursor, SESSION_CURSOR_VERSION, sessionPositionOf)
+                : decodeCursor(input.cursor, SESSION_CURSOR_FORMAT, sessionPositionOf)
         if (input.cursor !== undefined && after === null) {
             return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
         }
@@ -140,7 +140,7 @@ export const sessionListService = {
                 page.next === null
                     ? null
                     : asCursor(
-                          encodeCursor(SESSION_CURSOR_VERSION, sessionPositionParts(page.next)),
+                          encodeCursor(SESSION_CURSOR_FORMAT, sessionPositionParts(page.next)),
                       ),
         })
     },

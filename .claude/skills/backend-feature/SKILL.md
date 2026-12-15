@@ -109,7 +109,8 @@ Change the layers together; each generated test shows what its layer owns.
   reads `limit + 1` rows after ``keysetAfter([...columns], [sql`${v}::<type>`, …])``
   (`#app/shared/db/keyset-sql.js`); the service decodes the cursor with `decodeCursor` (a bad one →
   `badRequest('Invalid cursor', 'invalid_cursor')`), cuts with `takePage` and encodes with
-  `encodeCursor` (`#vendor/utils/db/keyset.js`). No list writes its own cursor codec; a list ordered
+  `encodeCursor` (`#vendor/utils/db/keyset.js`), with a cursor format of its own (`'<name>.v1'`: the
+  tag keeps a cursor of another list out). No list writes its own cursor codec; a list ordered
   by more than the id puts every key part (and the id last) into the cursor. Offset pages
   (`OffsetPageFields`) only for a small list read by page number.
 - **Transformer** (`<one>-transformer.ts` + spec): the only place a row becomes the wire form; it

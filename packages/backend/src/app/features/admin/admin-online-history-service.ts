@@ -19,8 +19,8 @@ interface AdminOnlineHistoryFilters {
     limit?: number
 }
 
-/** The format of the parts of a history cursor: the id of the last connection of the page. */
-const HISTORY_CURSOR_VERSION = 'v1'
+/** The cursor format of the history: its tag, then the id of the last connection of the page. */
+const HISTORY_CURSOR_FORMAT = 'online-history.v1'
 
 export interface AdminOnlineHistoryItem {
     id: EntityId
@@ -50,7 +50,7 @@ export const adminOnlineHistoryService = {
         if (filters.cursor !== undefined) {
             const after = decodeCursor(
                 filters.cursor,
-                HISTORY_CURSOR_VERSION,
+                HISTORY_CURSOR_FORMAT,
                 onePart(UserOnlineId.parse),
             )
             if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
@@ -79,7 +79,7 @@ export const adminOnlineHistoryService = {
         const nextCursor =
             page.next === null
                 ? null
-                : asCursor(encodeCursor(HISTORY_CURSOR_VERSION, [String(page.next)]))
+                : asCursor(encodeCursor(HISTORY_CURSOR_FORMAT, [String(page.next)]))
         const userIds = Array.from(new Set(pageRows.map((row) => row.userId)))
         const users =
             userIds.length > 0 ? await userRepository.findAdminOnlineUsersByIds(userIds) : []

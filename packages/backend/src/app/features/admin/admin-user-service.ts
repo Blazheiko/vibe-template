@@ -24,8 +24,8 @@ export interface AdminUserListPage extends CursorPage<AdminUserListItem> {
     total: number
 }
 
-/** The format of the parts of a user list cursor: the id of the last user of the page. */
-const USERS_CURSOR_VERSION = 'v1'
+/** The cursor format of the user list: its tag, then the id of the last user of the page. */
+const USERS_CURSOR_FORMAT = 'admin-users.v1'
 
 export interface AdminUserListQuery extends Omit<AdminUserListFilters, 'cursor' | 'limit'> {
     /** The `nextCursor` of the previous page. */
@@ -43,7 +43,7 @@ export const adminUserService = {
         const { cursor: text, ...filters } = query
         let cursor: UserId | undefined
         if (text !== undefined) {
-            const after = decodeCursor(text, USERS_CURSOR_VERSION, onePart(UserId.parse))
+            const after = decodeCursor(text, USERS_CURSOR_FORMAT, onePart(UserId.parse))
             if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
             cursor = after
         }
@@ -67,7 +67,7 @@ export const adminUserService = {
             nextCursor:
                 page.next === null
                     ? null
-                    : asCursor(encodeCursor(USERS_CURSOR_VERSION, [String(page.next)])),
+                    : asCursor(encodeCursor(USERS_CURSOR_FORMAT, [String(page.next)])),
         })
     },
 }

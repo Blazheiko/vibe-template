@@ -467,5 +467,25 @@ describeIf(hasPg && hasRedis)('PATCH /admin/users/:id/role (feat-241)', async ()
             expect(long.status, path).toBe(422)
             expect(long.body['code']).toBe('validation_failed')
         }
+
+        // A cursor of one list is not a cursor of another, though both are keyed by an id.
+        const foreign = await browser.request(
+            'GET',
+            `/admin/history-online?cursor=${String(cursor)}`,
+        )
+        expect(foreign.status).toBe(400)
+        expect(foreign.body).toMatchObject({ code: 'bad_request', reason: 'invalid_cursor' })
+
+        // An id inside the cursor that is not a row id: past bigint, zero, a leading zero.
+        for (const id of ['9223372036854775808', '0', '007']) {
+            const text = `v1.${Buffer.from(JSON.stringify(['online-history', id])).toString('base64url')}`
+            const reply = await browser.request('GET', `/admin/history-online?cursor=${text}`)
+            expect(reply.status, id).toBe(400)
+            expect(reply.body).toMatchObject({ code: 'bad_request', reason: 'invalid_cursor' })
+        }
+        const valid = `v1.${Buffer.from('["online-history","9223372036854775807"]').toString('base64url')}`
+        expect((await browser.request('GET', `/admin/history-online?cursor=${valid}`)).status).toBe(
+            200,
+        )
     })
 })

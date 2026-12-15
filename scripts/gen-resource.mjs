@@ -117,7 +117,7 @@ export function identifiersOf(n) {
         `${n.One}Update`,
         `I${n.One}Repository`,
         `${n.one}NotFound`,
-        `${constName(n)}_CURSOR_VERSION`,
+        `${constName(n)}_CURSOR_FORMAT`,
         n.routes,
         n.repository,
         n.transformer,
@@ -560,8 +560,8 @@ import { ${n.transformer} } from './${n.singular}-transformer.js'
 /** The answer for an id that names no ${n.oneWords} of the user, theirs or nobody's alike. */
 export const ${n.one}NotFound = (): AppError => notFound('${n.One}', '${capitalized(n.oneWords)} not found')
 
-/** The format of the parts of a list cursor: the id of the last row of the page. */
-const ${constName(n)}_CURSOR_VERSION = 'v1'
+/** The cursor format of the list: its tag, then the id of the last row of the page. */
+const ${constName(n)}_CURSOR_FORMAT = '${n.plural}.v1'
 
 // The ${n.manyWords} of the signed-in user. Expected outcomes are results; a database failure
 // throws and the route answers 500 (ADR 0004).
@@ -576,7 +576,7 @@ export const ${n.service} = {
     ): Promise<AppResult<CursorPage<${n.One}>>> {
         let after: ${n.idBrand} | null = null
         if (page.cursor !== undefined) {
-            after = decodeCursor(page.cursor, ${constName(n)}_CURSOR_VERSION, onePart(${n.idBrand}.parse))
+            after = decodeCursor(page.cursor, ${constName(n)}_CURSOR_FORMAT, onePart(${n.idBrand}.parse))
             if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
         }
         const rows = await ${n.repository}.listForUser(userId, { after, limit: page.limit })
@@ -586,7 +586,7 @@ export const ${n.service} = {
             nextCursor:
                 cut.next === null
                     ? null
-                    : asCursor(encodeCursor(${constName(n)}_CURSOR_VERSION, [String(cut.next)])),
+                    : asCursor(encodeCursor(${constName(n)}_CURSOR_FORMAT, [String(cut.next)])),
         })
     },
 

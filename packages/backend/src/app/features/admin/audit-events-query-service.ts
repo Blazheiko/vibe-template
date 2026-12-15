@@ -21,14 +21,14 @@ import { badRequest, forbidden, type AppResult } from '#app/shared/errors/errors
 import { auditEventTransformer } from './audit-event-transformer.js'
 import { type UserId, AuditEventId } from '#app/shared/domain/ids.js'
 
-/** The format of the parts of an audit cursor: `occurred_at` as PostgreSQL printed it, the id. */
-const AUDIT_CURSOR_VERSION = 'v1'
+/** The cursor format of the audit log: its tag, `occurred_at` as PostgreSQL printed it, the id. */
+const AUDIT_CURSOR_FORMAT = 'audit-events.v1'
 
 const OCCURRED_AT_TEXT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?$/
 
 /** The cursor of the page after `position`. */
 export function auditCursorOf(position: AuditEventCursor): Cursor {
-    return asCursor(encodeCursor(AUDIT_CURSOR_VERSION, [position.occurredAt, String(position.id)]))
+    return asCursor(encodeCursor(AUDIT_CURSOR_FORMAT, [position.occurredAt, String(position.id)]))
 }
 
 /** Whether `text` (`YYYY-MM-DD HH:MM:SS[.ffffff]`) names a real instant, not one Date would roll over. */
@@ -65,7 +65,7 @@ function auditPositionOf(parts: readonly string[]): AuditEventCursor | null {
 
 /** The position a cursor names, or null when it is not one this service made. */
 export function auditPositionOfCursor(text: string): AuditEventCursor | null {
-    return decodeCursor(text, AUDIT_CURSOR_VERSION, auditPositionOf)
+    return decodeCursor(text, AUDIT_CURSOR_FORMAT, auditPositionOf)
 }
 
 export interface AuditEventsQuery {

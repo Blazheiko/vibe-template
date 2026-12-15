@@ -309,8 +309,11 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
     it.each([
         ['a bare message id', '123'],
         ['garbage', '!!!'],
-        ['another version', `v2.${Buffer.from('["1"]').toString('base64url')}`],
-        ['an id past bigint', `v1.${Buffer.from('["9223372036854775808"]').toString('base64url')}`],
+        ['another version', `v2.${Buffer.from('["support-history","1"]').toString('base64url')}`],
+        [
+            'an id past bigint',
+            `v1.${Buffer.from('["support-history","9223372036854775808"]').toString('base64url')}`,
+        ],
     ])('answers the cursor %s with 400 invalid_cursor', async (_, cursor) => {
         const { browser } = await userWith(2)
 

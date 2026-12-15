@@ -4,18 +4,18 @@ vi.hoisted(() => {
     process.env['APP_KEY'] ??= 'k'.repeat(16) + '3f9a1c7e5b2d4f60'
 })
 
-const { SESSION_CURSOR_VERSION, isAfter, sessionPositionOf, sessionPositionParts } =
+const { SESSION_CURSOR_FORMAT, isAfter, sessionPositionOf, sessionPositionParts } =
     await import('./session-page-cursor.js')
 const { decodeCursor, encodeCursor } = await import('#vendor/utils/db/keyset.js')
 const { sessionPublicId, isSessionPublicId } = await import('./session-public-id.js')
 
 const ID = 'AbCdEfGhIjKlMnOpQrSt_-'
-const decode = (cursor: string) => decodeCursor(cursor, SESSION_CURSOR_VERSION, sessionPositionOf)
+const decode = (cursor: string) => decodeCursor(cursor, SESSION_CURSOR_FORMAT, sessionPositionOf)
 
 describe('session page cursor (feat-233, Р7)', () => {
     it('round-trips a position as an opaque keyset cursor', () => {
         const position = { createdAtMs: 1_763_500_000_123, publicId: ID }
-        const cursor = encodeCursor(SESSION_CURSOR_VERSION, sessionPositionParts(position))
+        const cursor = encodeCursor(SESSION_CURSOR_FORMAT, sessionPositionParts(position))
         expect(cursor).toMatch(/^v1\.[\w-]+$/)
         expect(decode(cursor)).toEqual(position)
     })
@@ -30,7 +30,7 @@ describe('session page cursor (feat-233, Р7)', () => {
         ['extra part', ['1', ID, 'x']],
     ])('refuses a cursor it never gave out: %s', (_, value) => {
         const cursor =
-            typeof value === 'string' ? value : encodeCursor(SESSION_CURSOR_VERSION, value)
+            typeof value === 'string' ? value : encodeCursor(SESSION_CURSOR_FORMAT, value)
         expect(decode(cursor)).toBeNull()
     })
 

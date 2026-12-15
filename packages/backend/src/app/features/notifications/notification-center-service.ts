@@ -39,8 +39,8 @@ export interface NotificationsPage extends CursorPage<NotificationItem> {
     unreadCount: number
 }
 
-/** The format of the parts of a notifications cursor: the id of the last one of the page. */
-const NOTIFICATIONS_CURSOR_VERSION = 'v1'
+/** The cursor format of the notifications: its tag, then the id of the last one of the page. */
+const NOTIFICATIONS_CURSOR_FORMAT = 'notifications.v1'
 
 export const notificationCenterService = {
     /**
@@ -55,7 +55,7 @@ export const notificationCenterService = {
         if (options.cursor !== undefined) {
             after = decodeCursor(
                 options.cursor,
-                NOTIFICATIONS_CURSOR_VERSION,
+                NOTIFICATIONS_CURSOR_FORMAT,
                 onePart(NotificationId.parse),
             )
             if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
@@ -72,7 +72,7 @@ export const notificationCenterService = {
             nextCursor:
                 page.next === null
                     ? null
-                    : asCursor(encodeCursor(NOTIFICATIONS_CURSOR_VERSION, [String(page.next)])),
+                    : asCursor(encodeCursor(NOTIFICATIONS_CURSOR_FORMAT, [String(page.next)])),
             unreadCount,
         })
     },

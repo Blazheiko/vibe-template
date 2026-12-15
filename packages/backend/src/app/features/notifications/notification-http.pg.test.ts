@@ -379,8 +379,10 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
             expect(reply.status, query).toBe(422)
             expect(reply.body['code'], query).toBe('validation_failed')
         }
-        const past = Buffer.from(`["${OUT_OF_RANGE}"]`).toString('base64url')
-        for (const cursor of ['123', '!!!', `v2.${past}`, `v1.${past}`]) {
+        const past = Buffer.from(`["notifications","${OUT_OF_RANGE}"]`).toString('base64url')
+        // A support history cursor holds a row id too: it is not a cursor of this list.
+        const foreign = Buffer.from('["support-history","5"]').toString('base64url')
+        for (const cursor of ['123', '!!!', `v2.${past}`, `v1.${past}`, `v1.${foreign}`]) {
             const reply = await browser.request(
                 'GET',
                 `/notifications?cursor=${encodeURIComponent(cursor)}`,

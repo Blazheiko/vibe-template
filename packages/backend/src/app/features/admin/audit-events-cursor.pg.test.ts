@@ -19,7 +19,7 @@ vi.mock('#database/pool-options.js', async (importOriginal) => {
         connectionOptions: {
             ...actual.connectionOptions,
             get options(): string {
-                return `-c TimeZone=${zone.value}`
+                return `-c TimeZone=${zone.value} -c DateStyle=ISO`
             },
         },
     }

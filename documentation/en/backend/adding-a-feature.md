@@ -314,8 +314,8 @@ import { badRequest, type AppResult } from '#app/shared/errors/errors.js'
 import { noteRepository } from './note-repository.js'
 import { noteTransformer } from './note-transformer.js'
 
-/** The format of the parts of a list cursor: the id of the last row of the page. */
-const NOTE_CURSOR_VERSION = 'v1'
+/** The cursor format of the list: its tag, then the id of the last row of the page. */
+const NOTE_CURSOR_FORMAT = 'notes.v1'
 
 // The notes of the signed-in user. Expected outcomes are results; a database failure
 // throws and the route answers 500 (ADR 0004).
@@ -330,7 +330,7 @@ export const noteService = {
     ): Promise<AppResult<CursorPage<Note>>> {
         let after: NoteId | null = null
         if (page.cursor !== undefined) {
-            after = decodeCursor(page.cursor, NOTE_CURSOR_VERSION, onePart(NoteId.parse))
+            after = decodeCursor(page.cursor, NOTE_CURSOR_FORMAT, onePart(NoteId.parse))
             if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
         }
         const rows = await noteRepository.listForUser(userId, { after, limit: page.limit })
@@ -340,7 +340,7 @@ export const noteService = {
             nextCursor:
                 cut.next === null
                     ? null
-                    : asCursor(encodeCursor(NOTE_CURSOR_VERSION, [String(cut.next)])),
+                    : asCursor(encodeCursor(NOTE_CURSOR_FORMAT, [String(cut.next)])),
         })
     },
 

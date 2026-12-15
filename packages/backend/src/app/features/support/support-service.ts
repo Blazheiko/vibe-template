@@ -38,8 +38,8 @@ import { asCursor } from '#app/shared/domain/wire.js'
 import { decodeCursor, encodeCursor, onePart, takePage } from '#vendor/utils/db/keyset.js'
 import type { CursorPage } from 'shared/responses'
 
-/** The format of the parts of a history cursor: the id of the oldest message of the page. */
-const HISTORY_CURSOR_VERSION = 'v1'
+/** The cursor format of the history: its tag, then the id of the oldest message of the page. */
+const HISTORY_CURSOR_FORMAT = 'support-history.v1'
 
 export interface SupportChatHistoryItem {
     id: EntityId
@@ -289,7 +289,7 @@ export const supportService = {
         if (page.cursor !== undefined) {
             after = decodeCursor(
                 page.cursor,
-                HISTORY_CURSOR_VERSION,
+                HISTORY_CURSOR_FORMAT,
                 onePart(SupportMessageId.parse),
             )
             if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
@@ -306,7 +306,7 @@ export const supportService = {
             nextCursor:
                 cut.next === null
                     ? null
-                    : asCursor(encodeCursor(HISTORY_CURSOR_VERSION, [String(cut.next)])),
+                    : asCursor(encodeCursor(HISTORY_CURSOR_FORMAT, [String(cut.next)])),
             items: cut.items.reverse().map((m) => ({
                 id: toEntityId(m.id),
                 role: m.role,

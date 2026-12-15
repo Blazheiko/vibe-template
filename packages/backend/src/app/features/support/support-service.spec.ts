@@ -220,7 +220,7 @@ describe('supportService', () => {
 
             const page = Result.isOk(result) ? result.value : null
             expect(page?.items.map((item) => item.id)).toEqual(['8', '9'])
-            expect(page?.nextCursor).toBe(encodeCursor('v1', ['8']))
+            expect(page?.nextCursor).toBe(encodeCursor('support-history.v1', ['8']))
         })
 
         // feat-306 (second review): the client keeps a message whose delivery it could not
@@ -244,7 +244,7 @@ describe('supportService', () => {
 
             const { supportService } = await loadSupportService()
             await supportService.getChatHistory(uid(11), {
-                cursor: encodeCursor('v1', ['812']),
+                cursor: encodeCursor('support-history.v1', ['812']),
                 limit: 20,
             })
             await supportService.getChatHistory(uid(11), { limit: 50 })
@@ -257,7 +257,13 @@ describe('supportService', () => {
 
         it('answers a cursor it did not make with 400 invalid_cursor', async () => {
             const { supportService } = await loadSupportService()
-            for (const cursor of ['812', '!!!', encodeCursor('v1', ['0'])]) {
+            for (const cursor of [
+                '812',
+                '!!!',
+                encodeCursor('support-history.v1', ['0']),
+                // A notifications cursor holds an id too; it is not one of this list.
+                encodeCursor('notifications.v1', ['812']),
+            ]) {
                 const result = await supportService.getChatHistory(uid(11), { cursor, limit: 20 })
                 expect(Result.isError(result) && result.error).toMatchObject({
                     _tag: 'BadRequest',

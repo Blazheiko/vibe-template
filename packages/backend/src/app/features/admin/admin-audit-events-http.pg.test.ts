@@ -422,7 +422,7 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
     it('refuses an invalid cursor, time, action, id or an unknown key, never with a 500', async () => {
         const { browser } = await signedIn('admin')
         const cursorOf = (...parts: string[]) =>
-            `v1.${Buffer.from(JSON.stringify(parts), 'utf8').toString('base64url')}`
+            `v1.${Buffer.from(JSON.stringify(['audit-events', ...parts]), 'utf8').toString('base64url')}`
         const old = (text: string) => Buffer.from(text, 'utf8').toString('base64url')
 
         // A cursor this list did not make, or one PostgreSQL could not take: 400 invalid_cursor

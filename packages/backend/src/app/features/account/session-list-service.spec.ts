@@ -63,7 +63,7 @@ vi.mock('#vendor/utils/logger.js', () => ({
 const { sessionListService } = await import('./session-list-service.js')
 const { encodeCursor } = await import('#vendor/utils/db/keyset.js')
 const sessionCursor = (createdAtMs: number, publicId: string): string =>
-    encodeCursor('v1', [String(createdAtMs), publicId])
+    encodeCursor('sessions.v1', [String(createdAtMs), publicId])
 
 const device = (publicId: string, over: Record<string, unknown> = {}) => ({
     publicId,

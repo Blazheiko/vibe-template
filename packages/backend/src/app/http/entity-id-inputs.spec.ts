@@ -279,7 +279,8 @@ describe('feat-262 contract table: schema inputs (after)', () => {
 })
 
 describe('feat-262 contract table: the audit-log cursor', () => {
-    const cursorOf = (id: string) => encodeCursor('v1', ['2026-11-25 10:00:00.123456', id])
+    const cursorOf = (id: string) =>
+        encodeCursor('audit-events.v1', ['2026-11-25 10:00:00.123456', id])
 
     it.each(['0', '007', TOO_BIG, ' 1'])('a cursor with id %j is not a cursor', (id) => {
         expect(auditPositionOfCursor(cursorOf(id))).toBeNull()

@@ -9,8 +9,8 @@ export interface IndexPosition {
     publicId: string
 }
 
-/** The format of the parts of a session list cursor (vendor/utils/db/keyset). */
-export const SESSION_CURSOR_VERSION = 'v1'
+/** The cursor format of the session list (vendor/utils/db/keyset): its tag and version. */
+export const SESSION_CURSOR_FORMAT = 'sessions.v1'
 
 /** The key parts of a position, for encodeCursor: `createdAt` in decimal, the public id. */
 export const sessionPositionParts = (position: IndexPosition): string[] => [
