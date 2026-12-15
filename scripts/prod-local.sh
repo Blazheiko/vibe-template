@@ -56,6 +56,18 @@ export DOC_PAGE=false
 export CSP_ENABLED="${CSP_ENABLED:-true}"
 export CSP_REPORT_ONLY="${CSP_REPORT_ONLY:-false}"
 
+# The queue keys are required at startup (the mail jobs are sensitive). A key set in the
+# environment or in packages/backend/.env is kept; when neither has one (CI, the live e2e runs)
+# the run gets a throwaway key, as scripts/prod-smoke.sh does: jobs sealed with it are only this
+# run's.
+env_value() { sed -n "s/^$1=//p" .env 2>/dev/null | tail -n 1 | tr -d '"'; }
+if [ -z "${QUEUE_PAYLOAD_KEYS:-}" ] && [ -z "$(env_value QUEUE_PAYLOAD_KEYS)" ]; then
+    export QUEUE_PAYLOAD_KEYS="local:$(openssl rand -base64 32 | tr -d '\n')"
+fi
+if [ -z "${QUEUE_DEDUPE_KEY:-}" ] && [ -z "$(env_value QUEUE_DEDUPE_KEY)" ]; then
+    export QUEUE_DEDUPE_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+fi
+
 if [ "$LANDING" != "true" ]; then
     exec node dist/index.js
 fi
