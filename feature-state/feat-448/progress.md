@@ -10,6 +10,8 @@ Spec: `docs/plan/template-simplification-f5-tasks.md`, section "feat-448".
   (310 files / 4425 tests passed). Not a baseline failure; every later `make check` is green.
 - 2026-12-15: implementation, tests, docs done; draft PR to `dev`, awaiting code review and review
   fixes. The "Mark done" archive commit is not made.
+- 2026-12-15: review fixes (independent review of PR #1284, no blocker) on the same branch; see
+  "Review fixes" below. Still a draft.
 
 ## What changed
 
@@ -97,3 +99,37 @@ code }`; feat-449's `skipped_stale` / `no_account` are `done` with a `note`.
   `QUEUE_DEDUPE_KEY=…`.
 - Not run: `make setup` on a full clean clone (env-init checked alone), the base profile's
   `make check`, a real `docker stop` of a busy server.
+
+## Review fixes (PR #1284 review)
+
+1. **Unknown payload key no longer kills a sensitive job.** `openPayload` throws `key_unavailable`
+   (new closed code) when the box is missing or lacks the row's key id (`SecretBox.hasKey`);
+   the worker releases the row to `pending` without counting the attempt (new store transition
+   `release`, `attempts - 1`), payload kept. `invalid_payload` stays for a ciphertext that does not
+   open with its key (AAD, tamper) and schema mismatch. Two-step rotation (`k1,k2` everywhere, then
+   `k2,k1`) in the queue page (uk + en) and ADR 0009. PG test: a k2-only worker releases a k1 job,
+   a k1 worker then runs it (attempts 1).
+2. **`enqueue`/`completeIn` take `DbExecutor`.** `insertJob` and `complete` use the Drizzle builder
+   (`onConflictDoNothing({ target: [name, dedupe_key], where })`, clock expressions as values);
+   `QueueExecutor = DbExecutor`. PG test passes a `DbExecutor` through a service-style function.
+3. **Pause at the start of a stop.** `QueueWorker.pause()`; `createShutdown` calls `pauseQueue`
+   first (both paths); the bounded wait stays at `stop()`. Docs updated.
+4. **`stop_grace_period: 25s`** on the app service of `docker-compose-prod.yml` and
+   `docker-compose.yml`; deployment page says so.
+5. **`fail` after a committed `completeIn`** → `done` (no late-result warning). Spec added.
+6. **A claim that lands after `pause()`/`stop()`** (abort included) starts no handler; the row is
+   released without counting the attempt. Spec added.
+7. **Dedupe key over 200 characters** throws in `prepareJobRow` before SQL. Spec added.
+8. **`QUEUE_CONCURRENCY` capped at half the pool** (`DB_POOL_MAX` = 10 now a named constant;
+   max 5). Documented (queue, configuration, `.env.example`, `.env.optional.example`).
+9. **Deterministic parallel-claim test**: both claims queue behind a table lock released after
+   `waitForLockWaiters(2)`; every row ends with attempts 1. Removing `FOR UPDATE SKIP LOCKED`
+   makes it fail (30 ids for 15 distinct), checked.
+
+- Nits: the store header names `queue-repository.ts`; a failing reap is logged and the pass still
+  claims (spec); `enqueue` / `hmacDedupeKey` / the queue page say the caller normalises the key.
+
+**Evidence after the fixes:** `make check` exit 0 — backend 322 files / 4516 tests, frontend
+150 / 2071, landing 6 / 103, shared 177, documentation 51, root scripts 256; no drift; cold start
+143.1 / 147.5 KB. `make test-pg` 85 files / 779 tests, 0 skipped. `make test-redis` 26 / 259,
+0 skipped. `pnpm docs:build && pnpm docs:verify` passed.
