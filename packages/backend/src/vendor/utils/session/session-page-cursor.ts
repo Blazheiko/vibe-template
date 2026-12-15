@@ -9,24 +9,23 @@ export interface IndexPosition {
     publicId: string
 }
 
-/** The opaque cursor of a page: base64url("<createdAt>:<publicId>") of the last member looked at. */
-export const encodeSessionCursor = (position: IndexPosition): string =>
-    Buffer.from(`${String(position.createdAtMs)}:${position.publicId}`, 'utf8').toString(
-        'base64url',
-    )
+/** The format of the parts of a session list cursor (vendor/utils/db/keyset). */
+export const SESSION_CURSOR_VERSION = 'v1'
 
-const CURSOR_TEXT = /^(0|[1-9]\d{0,15}):([\w-]+)$/
+/** The key parts of a position, for encodeCursor: `createdAt` in decimal, the public id. */
+export const sessionPositionParts = (position: IndexPosition): string[] => [
+    String(position.createdAtMs),
+    position.publicId,
+]
 
-/** The position a cursor names, or null when it is not one this server gives out. */
-export const decodeSessionCursor = (cursor: string): IndexPosition | null => {
-    if (!/^[\w-]{1,128}$/.test(cursor)) return null
-    const text = Buffer.from(cursor, 'base64url').toString('utf8')
-    // A round trip proves the cursor is canonical base64url of that text.
-    if (Buffer.from(text, 'utf8').toString('base64url') !== cursor) return null
-    const match = CURSOR_TEXT.exec(text)
-    if (match === null) return null
-    const createdAtMs = Number(match[1])
-    const publicId = match[2]
+const CREATED_AT_TEXT = /^(0|[1-9]\d{0,15})$/
+
+/** The position the parts of a cursor name, or null when they are not one this server gives out. */
+export const sessionPositionOf = (parts: readonly string[]): IndexPosition | null => {
+    const [createdAt, publicId, ...rest] = parts
+    if (rest.length > 0 || createdAt === undefined || publicId === undefined) return null
+    if (!CREATED_AT_TEXT.test(createdAt)) return null
+    const createdAtMs = Number(createdAt)
     if (!Number.isSafeInteger(createdAtMs) || !isSessionPublicId(publicId)) return null
     return { createdAtMs, publicId }
 }

@@ -184,6 +184,7 @@ describeIf(hasPg)('prompt edits in the audit log', async () => {
         const history = await auditEventsQueryService.list({
             targetType: 'llm_prompt',
             targetId: type,
+            limit: 50,
         })
         expect(history.isOk() ? history.value.items.map((item) => item.changes) : []).toEqual([
             { model: { from: 'from-second', to: 'from-first' } },

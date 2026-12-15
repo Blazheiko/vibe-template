@@ -1,24 +1,26 @@
+import { Result } from 'better-result'
 import { userOnlineRepository } from '#app/shared/communication/user-online-repository.js'
 import { userRepository } from '#app/shared/user/user-repository.js'
 import { asCursor } from '#app/shared/domain/wire.js'
-import {
-    toIsoDateTime,
-    toIsoDateTimeOrNull,
-    type EntityId,
-    type IsoDateTime,
-    type Cursor,
-} from 'shared/brand'
+import { toIsoDateTime, toIsoDateTimeOrNull, type EntityId, type IsoDateTime } from 'shared/brand'
+import type { CursorPage } from 'shared/responses'
 import { MAX_PAGE_LIMIT } from 'shared/schemas'
 import logger from '#vendor/utils/logger.js'
-import { type UserOnlineId, type UserId, toEntityId } from '#app/shared/domain/ids.js'
+import { decodeCursor, encodeCursor, onePart, takePage } from '#vendor/utils/db/keyset.js'
+import { badRequest, type AppResult } from '#app/shared/errors/errors.js'
+import { UserOnlineId, type UserId, toEntityId } from '#app/shared/domain/ids.js'
 
 interface AdminOnlineHistoryFilters {
     userId?: UserId
     dateFrom?: Date
     dateTo?: Date
-    cursor?: UserOnlineId
+    /** The `nextCursor` of the previous page. */
+    cursor?: string
     limit?: number
 }
+
+/** The format of the parts of a history cursor: the id of the last connection of the page. */
+const HISTORY_CURSOR_VERSION = 'v1'
 
 export interface AdminOnlineHistoryItem {
     id: EntityId
@@ -37,13 +39,23 @@ export interface AdminOnlineHistoryItem {
 }
 
 export const adminOnlineHistoryService = {
-    async listHistory(filters: AdminOnlineHistoryFilters): Promise<{
-        items: AdminOnlineHistoryItem[]
-        total: number
-        limit: number
-        nextCursor: Cursor | null
-        hasMore: boolean
-    }> {
+    /**
+     * One page of connections, newest first by id, and the count of every match. A cursor this
+     * list did not make is a 400 with reason `invalid_cursor`.
+     */
+    async listHistory(
+        filters: AdminOnlineHistoryFilters,
+    ): Promise<AppResult<CursorPage<AdminOnlineHistoryItem> & { total: number }>> {
+        let cursor: UserOnlineId | undefined
+        if (filters.cursor !== undefined) {
+            const after = decodeCursor(
+                filters.cursor,
+                HISTORY_CURSOR_VERSION,
+                onePart(UserOnlineId.parse),
+            )
+            if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
+            cursor = after
+        }
         // One row more than the page tells whether there is a next one; the repository does not
         // cut that row off.
         const limit = Math.min(Math.max(filters.limit ?? 100, 1), MAX_PAGE_LIMIT)
@@ -54,20 +66,26 @@ export const adminOnlineHistoryService = {
         }
 
         const [rows, total] = await Promise.all([
-            userOnlineRepository.listHistory({ ...filters, limit: limit + 1 }),
+            userOnlineRepository.listHistory({
+                ...countFilters,
+                ...(cursor !== undefined && { cursor }),
+                limit: limit + 1,
+            }),
             userOnlineRepository.countHistory(countFilters),
         ])
 
-        const hasMore = rows.length > limit
-        const pageRows = hasMore ? rows.slice(0, limit) : rows
-        const lastRow = pageRows.at(-1)
-        const nextCursor = hasMore && lastRow !== undefined ? asCursor(String(lastRow.id)) : null
+        const page = takePage(rows, limit, (row) => row.id)
+        const pageRows = page.items
+        const nextCursor =
+            page.next === null
+                ? null
+                : asCursor(encodeCursor(HISTORY_CURSOR_VERSION, [String(page.next)]))
         const userIds = Array.from(new Set(pageRows.map((row) => row.userId)))
         const users =
             userIds.length > 0 ? await userRepository.findAdminOnlineUsersByIds(userIds) : []
         const usersById = new Map(users.map((user) => [String(user.id), user]))
 
-        return {
+        return Result.ok({
             items: pageRows
                 .map((row) => {
                     const user = usersById.get(String(row.userId))
@@ -104,9 +122,7 @@ export const adminOnlineHistoryService = {
                 })
                 .filter((row): row is AdminOnlineHistoryItem => row !== null),
             total,
-            limit,
             nextCursor,
-            hasMore,
-        }
+        })
     },
 }

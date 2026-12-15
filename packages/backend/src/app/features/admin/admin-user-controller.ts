@@ -35,18 +35,9 @@ export default {
             userId = parsed
         }
 
-        let cursor: UserId | undefined
-        if (query.cursor !== undefined && query.cursor !== '') {
-            const parsed = UserId.parse(query.cursor)
-            if (parsed === null) {
-                return mapControllerError(context, badRequest('cursor must be a numeric string'))
-            }
-            cursor = parsed
-        }
-
         const filters = {
             ...(userId !== undefined && { userId }),
-            ...(cursor !== undefined && { cursor }),
+            ...(query.cursor !== undefined && { cursor: query.cursor }),
             ...(query.role !== undefined && { role: query.role }),
             ...(query.dateFrom !== undefined && { dateFrom: query.dateFrom }),
             ...(query.dateTo !== undefined && { dateTo: query.dateTo }),
@@ -54,14 +45,7 @@ export default {
         }
 
         const result = await adminUserService.listUsers(filters)
-
-        return {
-            status: 'success',
-            items: result.items,
-            total: result.total,
-            nextCursor: result.nextCursor,
-            hasMore: result.hasMore,
-        }
+        return respond(context, result, (page) => ({ status: 'success' as const, ...page }))
     },
 
     /**

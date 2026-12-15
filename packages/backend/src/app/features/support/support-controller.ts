@@ -1,5 +1,5 @@
 import type { HttpContext } from '#vendor/types/types.js'
-import { SupportArticleId, SupportMessageId, type UserId } from '#app/shared/domain/ids.js'
+import { SupportArticleId, type UserId } from '#app/shared/domain/ids.js'
 import type { ParamsOf } from '#vendor/routing/contract-types.js'
 import type { supportContracts } from 'shared/contracts'
 import { mapControllerError, respond } from '#app/shared/errors/controller-error.js'
@@ -19,17 +19,9 @@ export default {
         context: HttpContext<unknown, SupportChatHistoryQuery>,
         userId: UserId,
     ): Promise<SupportGetChatHistoryResponse> => {
-        const { before: rawBefore, limit } = context.httpData.query
-        // The cursor is read by its brand here, like every id of a request; the schema
-        // has already refused a value that is not a row id (422), so this is the last guard.
-        const before = rawBefore === undefined ? undefined : SupportMessageId.parse(rawBefore)
-        if (before === null) return mapControllerError(context, badRequest('Invalid before'))
-        const result = await supportService.getChatHistory(userId, { before, limit })
-        return respond(context, result, (value) => ({
-            status: 'ok',
-            data: value.data,
-            hasMore: value.hasMore,
-        }))
+        const { cursor, limit } = context.httpData.query
+        const result = await supportService.getChatHistory(userId, { cursor, limit })
+        return respond(context, result, (page) => ({ status: 'success' as const, ...page }))
     },
 
     deleteChatHistory: async (

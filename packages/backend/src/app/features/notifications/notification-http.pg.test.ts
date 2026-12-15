@@ -277,14 +277,18 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
             readAt: null,
         })
         expect(first.body['unreadCount']).toBe(25)
-        expect(first.body['next']).toBe(String(ids[5]))
+        expect(first.body).not.toHaveProperty('next')
+        const cursor = first.body['nextCursor']
+        expect(cursor).toEqual(expect.any(String))
 
         const second = await browser.request(
             'GET',
-            `/notifications?before=${String(first.body['next'])}&limit=10`,
+            `/notifications?cursor=${String(cursor)}&limit=10`,
         )
-        expect((second.body['items'] as unknown[]).length).toBe(5)
-        expect(second.body['next']).toBeNull()
+        const secondItems = second.body['items'] as { id: string }[]
+        expect(secondItems.map((item) => item.id)).toEqual(ids.slice(0, 5).reverse().map(String))
+        expect(second.body['nextCursor']).toBeNull()
+        expect(second.body['unreadCount']).toBe(25)
 
         await browser.request('POST', `/notifications/${String(ids[24])}/read`, { body: {} })
         const unread = await browser.request('GET', '/notifications?unread=1&limit=50')
@@ -356,8 +360,6 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
 
         // The schema refuses an id past bigint (and 0, a leading zero) with 422.
         for (const value of [OUT_OF_RANGE, '0', '007']) {
-            const cursor = await browser.request('GET', `/notifications?before=${value}`)
-            expect(cursor.status, value).toBe(422)
             const upTo = await browser.request('POST', '/notifications/read-all', {
                 body: { upTo: value },
             })
@@ -365,6 +367,29 @@ describeIf(hasPg && hasRedis)('notification center over HTTP', async () => {
         }
         for (const limit of ['0', '51', 'x']) {
             expect((await browser.request('GET', `/notifications?limit=${limit}`)).status).toBe(422)
+        }
+    })
+
+    it('cursor: the old ?before and an over-long cursor are 422, a foreign one 400 invalid_cursor', async () => {
+        const user = await insertUser()
+        const browser = await signedIn(user.email ?? '')
+
+        for (const query of ['before=123', `cursor=${'x'.repeat(513)}`]) {
+            const reply = await browser.request('GET', `/notifications?${query}`)
+            expect(reply.status, query).toBe(422)
+            expect(reply.body['code'], query).toBe('validation_failed')
+        }
+        const past = Buffer.from(`["${OUT_OF_RANGE}"]`).toString('base64url')
+        for (const cursor of ['123', '!!!', `v2.${past}`, `v1.${past}`]) {
+            const reply = await browser.request(
+                'GET',
+                `/notifications?cursor=${encodeURIComponent(cursor)}`,
+            )
+            expect(reply.status, cursor).toBe(400)
+            expect(reply.body, cursor).toMatchObject({
+                code: 'bad_request',
+                reason: 'invalid_cursor',
+            })
         }
     })
 

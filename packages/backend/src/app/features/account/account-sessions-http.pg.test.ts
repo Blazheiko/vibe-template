@@ -257,7 +257,8 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
     type View = Record<string, unknown> & { id: string; online: boolean }
     const viewsOf = (reply: Reply) => ({
         current: reply.body['current'] as View | null,
-        others: reply.body['others'] as View[],
+        // The other sessions: the `items` of the cursor page.
+        others: reply.body['items'] as View[],
     })
     const tokenOf = async (id: UserId) =>
         (await db.select({ t: users.sessionToken }).from(users).where(eq(users.id, id))).at(0)?.t
@@ -316,6 +317,22 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
         await pool.end()
     })
 
+    it('refuses a cursor it did not make with 400 invalid_cursor, an over-long one with 422', async () => {
+        const user = await insertUser()
+        const laptop = await signedIn(user.email ?? '')
+
+        // The format before the keyset cursor: base64url("<createdAt>:<publicId>").
+        const old = Buffer.from(`1763500000000:${'a'.repeat(22)}`).toString('base64url')
+        for (const cursor of [old, 'garbage']) {
+            const reply = await laptop.list(cursor)
+            expect(reply.status, cursor).toBe(400)
+            expect(reply.body).toMatchObject({ code: 'bad_request', reason: 'invalid_cursor' })
+        }
+        const long = await laptop.list('x'.repeat(513))
+        expect(long.status).toBe(422)
+        expect(long.body['code']).toBe('validation_failed')
+    })
+
     it('lists the current session apart and the others with their devices', async () => {
         const user = await insertUser()
         const laptop = await signedIn(user.email ?? '')
@@ -340,6 +357,7 @@ describeIf(hasPg && hasRedis)('account sessions over HTTP (feat-233)', async () 
         expect(others[0]).toMatchObject({ current: false, browser: 'Firefox', os: 'Linux' })
         expect(others[0]?.id).not.toBe(current?.id)
         expect(reply.body['nextCursor']).toBeNull()
+        expect(reply.body).not.toHaveProperty('others')
         // The session id itself is never sent.
         expect(JSON.stringify(reply.body)).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/)
 

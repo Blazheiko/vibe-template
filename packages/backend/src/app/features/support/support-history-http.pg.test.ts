@@ -112,7 +112,13 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
     }
     interface Reply {
         status: number
-        body: { status?: string; data?: Page[]; hasMore?: boolean }
+        body: {
+            status?: string
+            items?: Page[]
+            nextCursor?: string | null
+            code?: string
+            reason?: string
+        }
         setCookie: string | undefined
     }
 
@@ -186,7 +192,7 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
         await browser.signIn(row.email ?? '')
         return { user: row, browser }
     }
-    const contents = (reply: Reply): string[] => (reply.body.data ?? []).map((m) => m.content)
+    const contents = (reply: Reply): string[] => (reply.body.items ?? []).map((m) => m.content)
 
     beforeAll(async () => {
         await admin.connect()
@@ -221,13 +227,14 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
         const reply = await browser.history()
 
         expect(reply.status).toBe(200)
-        expect(reply.body.data).toHaveLength(50)
+        expect(reply.body.status).toBe('success')
+        expect(reply.body.items).toHaveLength(50)
         expect(contents(reply)[0]).toBe('m71')
         expect(contents(reply).at(-1)).toBe('m120')
-        expect(reply.body.hasMore).toBe(true)
+        expect(reply.body.nextCursor).toEqual(expect.any(String))
     })
 
-    it('walks the whole conversation back with the id of the oldest message it has', async () => {
+    it('walks the whole conversation back with the cursor of each page, without gaps or repeats', async () => {
         const { browser } = await userWith(120)
 
         const collected: string[] = []
@@ -238,8 +245,9 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
             expect(reply.status).toBe(200)
             collected.unshift(...contents(reply))
             pages += 1
-            if (reply.body.hasMore !== true) break
-            query = `?limit=40&before=${reply.body.data?.[0]?.id ?? ''}`
+            const next = reply.body.nextCursor
+            if (next === null || next === undefined) break
+            query = `?limit=40&cursor=${next}`
         }
 
         expect(pages).toBe(3)
@@ -252,7 +260,7 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
         const reply = await browser.history()
 
         expect(contents(reply)).toEqual(['m1', 'm2', 'm3'])
-        expect(reply.body.hasMore).toBe(false)
+        expect(reply.body.nextCursor).toBeNull()
     })
 
     // feat-306 (second review): the client finds its pending message by the id it gave it.
@@ -262,8 +270,8 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
 
         const reply = await browser.history()
 
-        const data = reply.body.data ?? []
-        expect(data.map((m) => m.clientMessageId)).toEqual([undefined, 'client-id-1'])
+        const items = reply.body.items ?? []
+        expect(items.map((m) => m.clientMessageId)).toEqual([undefined, 'client-id-1'])
     })
 
     it('is empty for a user without messages', async () => {
@@ -272,8 +280,8 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
         const reply = await browser.history()
 
         expect(reply.status).toBe(200)
-        expect(reply.body.data).toEqual([])
-        expect(reply.body.hasMore).toBe(false)
+        expect(reply.body.items).toEqual([])
+        expect(reply.body.nextCursor).toBeNull()
     })
 
     it.each([['?limit=0'], ['?limit=101'], ['?limit=-3'], ['?limit=abc'], ['?limit=1.5']])(
@@ -286,17 +294,29 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
     )
 
     it.each([
-        ['?before=abc'],
-        ['?before=0'],
-        ['?before=007'],
-        ['?before=1e3'],
-        [`?before=${'9'.repeat(19)}`],
-        // One past the bigint bound, which the service would not parse again.
-        ['?before=9223372036854775808'],
-    ])('refuses the cursor %s with 422', async (query) => {
+        // A message id: the `before` of the format before the keyset cursor, now an unknown key.
+        ['?before=123'],
+        ['?cursor='],
+        [`?cursor=${'x'.repeat(513)}`],
+    ])('refuses %s with 422 validation_failed', async (query) => {
         const { browser } = await userWith(2)
 
-        expect((await browser.history(query)).status).toBe(422)
+        const reply = await browser.history(query)
+        expect(reply.status).toBe(422)
+        expect(reply.body.code).toBe('validation_failed')
+    })
+
+    it.each([
+        ['a bare message id', '123'],
+        ['garbage', '!!!'],
+        ['another version', `v2.${Buffer.from('["1"]').toString('base64url')}`],
+        ['an id past bigint', `v1.${Buffer.from('["9223372036854775808"]').toString('base64url')}`],
+    ])('answers the cursor %s with 400 invalid_cursor', async (_, cursor) => {
+        const { browser } = await userWith(2)
+
+        const reply = await browser.history(`?cursor=${encodeURIComponent(cursor)}`)
+        expect(reply.status).toBe(400)
+        expect(reply.body).toMatchObject({ code: 'bad_request', reason: 'invalid_cursor' })
     })
 
     it('accepts the largest page size', async () => {
@@ -305,16 +325,16 @@ describeIf(hasPg && hasRedis)('support chat history over HTTP', async () => {
         const reply = await browser.history('?limit=100')
 
         expect(reply.status).toBe(200)
-        expect(reply.body.data).toHaveLength(100)
-        expect(reply.body.hasMore).toBe(true)
+        expect(reply.body.items).toHaveLength(100)
+        expect(reply.body.nextCursor).toEqual(expect.any(String))
     })
 
     it('does not show another user’s messages, even with their cursor', async () => {
         const mine = await userWith(2)
         const theirs = await userWith(2)
-        const theirLast = (await theirs.browser.history()).body.data?.at(-1)?.id ?? ''
+        const theirCursor = (await theirs.browser.history('?limit=1')).body.nextCursor ?? ''
 
-        const reply = await mine.browser.history(`?before=${theirLast}`)
+        const reply = await mine.browser.history(`?cursor=${theirCursor}`)
 
         expect(reply.status).toBe(200)
         expect(contents(reply)).toEqual(['m1', 'm2'])

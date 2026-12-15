@@ -57,7 +57,9 @@ const { default: client, redisHealth } = (await import('#database/redis.js')) as
 }
 const storage = await import('./redis-session-storage.js')
 const { sessionPublicId } = await import('./session-public-id.js')
-const { decodeSessionCursor, encodeSessionCursor } = await import('./session-page-cursor.js')
+const { SESSION_CURSOR_VERSION, sessionPositionOf, sessionPositionParts } =
+    await import('./session-page-cursor.js')
+const { decodeCursor, encodeCursor } = await import('#vendor/utils/db/keyset.js')
 const { SESSION_PAGE_SCAN_LIMIT } = await import('./session-index.js')
 const { default: sessionConfig } = await import('#config/session.js')
 
@@ -116,12 +118,12 @@ const allPages = async (excludePublicId?: string): Promise<string[][]> => {
     const pages: string[][] = []
     let cursor: string | null = null
     for (let guard = 0; guard < 100; guard += 1) {
-        const after: ReturnType<typeof decodeSessionCursor> =
-            cursor === null ? null : decodeSessionCursor(cursor)
+        const after: ReturnType<typeof sessionPositionOf> =
+            cursor === null ? null : decodeCursor(cursor, SESSION_CURSOR_VERSION, sessionPositionOf)
         const page = await storage.listSessions(TOKEN, { after, excludePublicId })
         pages.push(page.sessions.map((s) => s.publicId))
         if (page.next === null) return pages
-        cursor = encodeSessionCursor(page.next)
+        cursor = encodeCursor(SESSION_CURSOR_VERSION, sessionPositionParts(page.next))
     }
     throw new Error('pages did not end')
 }

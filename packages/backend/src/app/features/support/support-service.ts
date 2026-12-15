@@ -18,7 +18,7 @@ import { broadcastService } from '#app/realtime/broadcast-service.js'
 import { Result } from 'better-result'
 import type { BroadcastMessage } from 'shared/schemas'
 import logger from '#logger'
-import { rateLimited, type AppResult } from '#app/shared/errors/errors.js'
+import { badRequest, rateLimited, type AppResult } from '#app/shared/errors/errors.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { throttlePolicies, type ThrottlePolicy } from '#config/throttle-policies.js'
 import { consumeAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
@@ -33,7 +33,13 @@ import {
 } from '#app/modules/ai/index.js'
 import { BUDGET_CALLS, estimateSupportParts, reportedTokens } from './support-budget.js'
 import { acquireSupportLock, type SupportLease } from './support-inflight-lock.js'
-import { type SupportMessageId, type UserId, toEntityId } from '#app/shared/domain/ids.js'
+import { SupportMessageId, type UserId, toEntityId } from '#app/shared/domain/ids.js'
+import { asCursor } from '#app/shared/domain/wire.js'
+import { decodeCursor, encodeCursor, onePart, takePage } from '#vendor/utils/db/keyset.js'
+import type { CursorPage } from 'shared/responses'
+
+/** The format of the parts of a history cursor: the id of the oldest message of the page. */
+const HISTORY_CURSOR_VERSION = 'v1'
 
 export interface SupportChatHistoryItem {
     id: EntityId
@@ -270,22 +276,38 @@ function tellClient(
 
 export const supportService = {
     /**
-     * One page of the history: the `limit` messages before the cursor `before` (the id of the
-     * oldest message the client has), oldest-first, and whether older ones exist. The whole
-     * history is never read in one go.
+     * One page of the history: the latest `limit` messages, or the `limit` older than the cursor,
+     * oldest-first (the order they are shown in). The cursor of the next page names the oldest
+     * message of this one. The whole history is never read in one go. A cursor this list did not
+     * make is a 400 with reason `invalid_cursor`.
      */
     async getChatHistory(
         userId: UserId,
-        page: { before?: SupportMessageId | undefined; limit: number },
-    ): Promise<AppResult<{ data: SupportChatHistoryItem[]; hasMore: boolean }>> {
-        const { rows, hasMore } = await supportRepository.findChatHistoryPage(userId, {
-            before: page.before,
+        page: { cursor?: string | undefined; limit: number },
+    ): Promise<AppResult<CursorPage<SupportChatHistoryItem>>> {
+        let after: SupportMessageId | null = null
+        if (page.cursor !== undefined) {
+            after = decodeCursor(
+                page.cursor,
+                HISTORY_CURSOR_VERSION,
+                onePart(SupportMessageId.parse),
+            )
+            if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
+        }
+        const rows = await supportRepository.findChatHistoryPage(userId, {
+            after,
             limit: page.limit,
         })
+        // Cut in the order read (newest first), so the cursor is the oldest message of the page;
+        // only then turned to the order of display.
+        const cut = takePage(rows, page.limit, (m) => m.id)
 
         return Result.ok({
-            hasMore,
-            data: rows.map((m) => ({
+            nextCursor:
+                cut.next === null
+                    ? null
+                    : asCursor(encodeCursor(HISTORY_CURSOR_VERSION, [String(cut.next)])),
+            items: cut.items.reverse().map((m) => ({
                 id: toEntityId(m.id),
                 role: m.role,
                 content: m.content,

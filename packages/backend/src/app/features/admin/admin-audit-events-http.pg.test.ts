@@ -421,27 +421,39 @@ describeIf(hasPg && hasRedis)('GET /admin/audit-events (feat-235)', async () => 
 
     it('refuses an invalid cursor, time, action, id or an unknown key, never with a 500', async () => {
         const { browser } = await signedIn('admin')
-        const cursorOf = (text: string) => Buffer.from(text, 'utf8').toString('base64url')
+        const cursorOf = (...parts: string[]) =>
+            `v1.${Buffer.from(JSON.stringify(parts), 'utf8').toString('base64url')}`
+        const old = (text: string) => Buffer.from(text, 'utf8').toString('base64url')
 
-        // What the query schema accepts by shape but PostgreSQL could not take: 400 from the
-        // service, before any query.
+        // A cursor this list did not make, or one PostgreSQL could not take: 400 invalid_cursor
+        // from the service, before any query.
         for (const query of [
+            'cursor=has%20space',
             `cursor=${cursorOf('not a cursor')}`,
-            `cursor=${cursorOf('2026-13-45 99:00:00|1')}`,
+            // The format before the keyset cursor.
+            `cursor=${old('2026-11-20 10:00:00|1')}`,
+            `cursor=${cursorOf('2026-13-45 99:00:00', '1')}`,
             // February 30th: Date.parse rolls it over to March 2nd.
-            `cursor=${cursorOf('2026-02-30 10:00:00|1')}`,
-            `cursor=${cursorOf('2026-11-20 10:00:00|9223372036854775808')}`,
-            `cursor=${cursorOf('2026-11-20 10:00:00|0')}`,
-            `cursor=${cursorOf('2026-11-20 10:00:00|007')}`,
-            'from=2026-10-02T00:00:00Z&to=2026-10-01T00:00:00Z',
+            `cursor=${cursorOf('2026-02-30 10:00:00', '1')}`,
+            `cursor=${cursorOf('2026-11-20 10:00:00', '9223372036854775808')}`,
+            `cursor=${cursorOf('2026-11-20 10:00:00', '0')}`,
+            `cursor=${cursorOf('2026-11-20 10:00:00', '007')}`,
         ]) {
             const reply = await browser.list(query)
             expect(reply.status, query).toBe(400)
-            expect(reply.body['items'], query).toBeUndefined()
+            expect(reply.body, query).toMatchObject({
+                code: 'bad_request',
+                reason: 'invalid_cursor',
+            })
         }
+        const range = await browser.list('from=2026-10-02T00:00:00Z&to=2026-10-01T00:00:00Z')
+        expect(range.status).toBe(400)
+        expect(range.body['reason']).toBe('invalid_range')
         // What the query schema refuses by shape: the framework's 422.
         for (const query of [
-            'cursor=has%20space',
+            `cursor=${'x'.repeat(513)}`,
+            'limit=0',
+            'limit=201',
             'from=yesterday',
             'to=2026-13-01',
             'action=kb.article.unknown',

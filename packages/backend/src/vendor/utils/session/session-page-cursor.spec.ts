@@ -4,35 +4,34 @@ vi.hoisted(() => {
     process.env['APP_KEY'] ??= 'k'.repeat(16) + '3f9a1c7e5b2d4f60'
 })
 
-const { decodeSessionCursor, encodeSessionCursor, isAfter } =
+const { SESSION_CURSOR_VERSION, isAfter, sessionPositionOf, sessionPositionParts } =
     await import('./session-page-cursor.js')
+const { decodeCursor, encodeCursor } = await import('#vendor/utils/db/keyset.js')
 const { sessionPublicId, isSessionPublicId } = await import('./session-public-id.js')
 
 const ID = 'AbCdEfGhIjKlMnOpQrSt_-'
+const decode = (cursor: string) => decodeCursor(cursor, SESSION_CURSOR_VERSION, sessionPositionOf)
 
 describe('session page cursor (feat-233, Р7)', () => {
-    it('round-trips a position as opaque base64url', () => {
-        const cursor = encodeSessionCursor({ createdAtMs: 1_763_500_000_123, publicId: ID })
-        expect(cursor).toMatch(/^[\w-]+$/)
-        expect(decodeSessionCursor(cursor)).toEqual({
-            createdAtMs: 1_763_500_000_123,
-            publicId: ID,
-        })
+    it('round-trips a position as an opaque keyset cursor', () => {
+        const position = { createdAtMs: 1_763_500_000_123, publicId: ID }
+        const cursor = encodeCursor(SESSION_CURSOR_VERSION, sessionPositionParts(position))
+        expect(cursor).toMatch(/^v1\.[\w-]+$/)
+        expect(decode(cursor)).toEqual(position)
     })
 
     it.each([
-        ['empty', ''],
-        ['not base64url', 'a b'],
-        ['padding', `${Buffer.from(`1:${ID}`).toString('base64')}=`],
-        ['no separator', Buffer.from(`1763500000000${ID}`).toString('base64url')],
-        ['short public id', Buffer.from('1763500000000:abc').toString('base64url')],
-        ['negative time', Buffer.from(`-1:${ID}`).toString('base64url')],
-        ['leading zero', Buffer.from(`0123:${ID}`).toString('base64url')],
-        ['too large', Buffer.from(`99999999999999999:${ID}`).toString('base64url')],
-        ['extra text', Buffer.from(`1:${ID}:x`).toString('base64url')],
-        ['too long', 'x'.repeat(129)],
-    ])('refuses a cursor it never gave out: %s', (_, cursor) => {
-        expect(decodeSessionCursor(cursor)).toBeNull()
+        ['the format before the keyset cursor', Buffer.from(`1:${ID}`).toString('base64url')],
+        ['one part', [`1763500000000`]],
+        ['short public id', ['1763500000000', 'abc']],
+        ['negative time', ['-1', ID]],
+        ['leading zero', ['0123', ID]],
+        ['too large', ['99999999999999999', ID]],
+        ['extra part', ['1', ID, 'x']],
+    ])('refuses a cursor it never gave out: %s', (_, value) => {
+        const cursor =
+            typeof value === 'string' ? value : encodeCursor(SESSION_CURSOR_VERSION, value)
+        expect(decode(cursor)).toBeNull()
     })
 
     it('orders by createdAt desc, then publicId desc', () => {
