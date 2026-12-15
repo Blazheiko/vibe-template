@@ -2783,6 +2783,13 @@
             "status": "done",
             "prs": [1284],
             "evidence": "PR #1284. PG job queue: engine in vendor/queue over QueueStore (claim FOR UPDATE SKIP LOCKED, claim_token + locked_until fencing, reap, backoff, timeouts), jobs table, enqueue(..., { tx: DbExecutor }), sealed payloads + HMAC dedupe (queue:keys, two-step rotation), worker paused at shutdown start after HTTP drain, retention job, queue:retry, ADR 0009, docs uk+en, background-job skill. Review fixes: unknown key id releases instead of killing, DbExecutor tx, pause on stop, stop_grace_period 25s, QUEUE_CONCURRENCY ≤ half pool, deterministic parallel-claim test. make check exit 0 (backend 4516, frontend 2071); test-pg 779, test-redis 259 (0 skipped); docs passed; prod-smoke passed; golden path by hand on real PG: job failing twice done on attempt 3, worker start/stop with server, SIGTERM exit 0."
+        },
+        {
+            "id": "feat-449",
+            "name": "Emails through the queue",
+            "status": "done",
+            "prs": [1285],
+            "evidence": "PR #1285. All 8 emailService.send calls go through the PG queue: issueTokenLocked under withTransactionResult with afterIssue (token + job roll back together); jobs auth.password-reset-request (no lookup/lock in the request, worker issues token + child mail + completeJobIn in one tx), email.password-reset, email.verify-registration, email.verify-link, email.notice (sealed), oauth.verify-link via the module slot; skipped_stale, send result mapping (transport_error retry, mail_not_configured / invalid_message dead). Review fixes: prod-local throwaway queue keys (live e2e without keys), no dedupe on sign-in method notices, key error names make queue-keys, make env fills missing keys, validateRuntimeConfig({ queueJobs }), mail-off tests. make check exit 0 (backend 4543, frontend 2071); test-pg 797, test-redis 259 (0 skipped); e2e 278; live e2e 47 without queue keys; docs passed; prod-smoke passed; base profile make check green; golden path by hand with Mailpit: reset for existing/missing address same answer one mail, delivery after SMTP outage on attempt 2, mail off generic answer, no timing difference."
         }
     ]
 }
