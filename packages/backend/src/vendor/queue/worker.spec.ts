@@ -107,6 +107,17 @@ const createMemoryStore = () => {
             row.lockedUntil = null
             return Promise.resolve(true)
         },
+        release(attempt, { delayMs, error }) {
+            const row = owns(attempt)
+            if (row === undefined) return Promise.resolve(false)
+            row.status = 'pending'
+            row.lastError = error
+            row.attempts = Math.max(0, row.attempts - 1)
+            row.runAt = clock.ms + delayMs
+            row.claimToken = null
+            row.lockedUntil = null
+            return Promise.resolve(true)
+        },
         kill(attempt, { error }) {
             const row = owns(attempt)
             if (row === undefined) return Promise.resolve(false)
@@ -251,6 +262,27 @@ describe('createQueueWorker', () => {
         expect(JSON.stringify([logger.warn.mock.calls, logger.error.mock.calls])).not.toContain(
             'a@example.com',
         )
+    })
+
+    it('a payload key this process does not hold releases the job without spending the attempt', async () => {
+        const memory = createMemoryStore()
+        const k2 = createSecretBox([{ id: 'k2', key: Buffer.alloc(32, 2) }])
+        const handle = vi.fn(() => Promise.resolve(undefined))
+        const secret = job(handle, { sensitive: true })
+        const row = memory.add(secret, { to: 'a@example.com' }, k2)
+        const onlyK1 = createSecretBox([{ id: 'k1', key: Buffer.alloc(32, 1) }])
+        const logger = quiet()
+        expect(
+            (await worker(memory.store, [secret], { secretBox: onlyK1, logger }).runOnce()).results,
+        ).toEqual(['released'])
+        expect(row).toMatchObject({ status: 'pending', attempts: 0, lastError: 'key_unavailable' })
+        expect(row.payload).not.toBeNull()
+        expect(handle).not.toHaveBeenCalled()
+        memory.clock.ms = row.runAt
+        expect((await worker(memory.store, [secret], { secretBox: k2 }).runOnce()).results).toEqual(
+            ['done'],
+        )
+        expect(handle).toHaveBeenCalledTimes(1)
     })
 
     it('a payload that no longer matches the schema is dead at once (invalid_payload)', async () => {

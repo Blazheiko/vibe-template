@@ -24,6 +24,7 @@ export const QUEUE_ERROR_CODES = [
     'timeout',
     'abandoned',
     'handler_error',
+    'key_unavailable',
 ] as const
 
 export type QueueErrorCode = (typeof QUEUE_ERROR_CODES)[number]

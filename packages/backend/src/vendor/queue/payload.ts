@@ -50,9 +50,10 @@ export function sealPayload<P>(
 }
 
 /**
- * The payload of a claimed row, opened and checked against the job's schema. Every problem
- * (no keys, an unknown key, another job's ciphertext, a payload the schema refuses) throws
- * `QueueJobError('invalid_payload')`, without the payload in its message.
+ * The payload of a claimed row, opened and checked against the job's schema. A key id this process
+ * does not hold throws `QueueJobError('key_unavailable')`; a payload that cannot be opened with its
+ * key (another job's ciphertext, a tampered one) or that the schema refuses throws
+ * `QueueJobError('invalid_payload')`. Neither message holds the payload.
  */
 export function openPayload<P>(
     job: QueueJob<P, unknown>,
@@ -61,8 +62,16 @@ export function openPayload<P>(
 ): P {
     let raw: unknown = stored.payload
     if (job.sensitive) {
-        if (box === null || stored.payloadKeyId === null || !isSealedPayload(stored.payload)) {
+        if (stored.payloadKeyId === null || !isSealedPayload(stored.payload)) {
             throw new QueueJobError('invalid_payload', 'the sealed payload cannot be opened')
+        }
+        // A key this process does not hold (no keys, or a rotation not deployed here yet) says
+        // nothing about the payload: another process, or this one later, may open it.
+        if (box === null || !box.hasKey(stored.payloadKeyId)) {
+            throw new QueueJobError(
+                'key_unavailable',
+                `the payload key "${stored.payloadKeyId}" is not configured in this process`,
+            )
         }
         try {
             const plain = box.open(

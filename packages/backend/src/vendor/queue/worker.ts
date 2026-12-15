@@ -81,7 +81,7 @@ export interface QueueWorkerDeps<TExecutor> {
     sleep?: (ms: number, signal: AbortSignal) => Promise<void>
 }
 
-export type QueueAttemptResult = 'done' | 'retried' | 'dead' | 'lost' | 'left'
+export type QueueAttemptResult = 'done' | 'retried' | 'released' | 'dead' | 'lost' | 'left'
 
 export interface QueueRunSummary {
     reaped: number
@@ -278,10 +278,25 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
             return 'done'
         }
 
-        // The invalid payload of this row stays invalid: no retry.
         const code = codeOf(err, deadline.signal)
         const error = errorText(sensitive, code, err)
         const logged = sensitive ? { ...fields, code } : { ...fields, code, err }
+        // The payload key is not held here (a rotation half deployed): the row goes back without
+        // spending the attempt, for a process that holds the key or for this one once it does.
+        if (code === 'key_unavailable') {
+            const delayMs = retryDelayMs(1, job.backoff, random)
+            const released = await store.release(attempt, { delayMs, error: code })
+            if (!released) {
+                lateResult(claimed, 'release')
+                return 'lost'
+            }
+            log.warn(
+                { ...fields, code, keyId: claimed.payloadKeyId, delayMs },
+                'Queue: payload key not configured in this process; job released',
+            )
+            return 'released'
+        }
+        // The invalid payload of this row stays invalid: no retry.
         if (code === 'invalid_payload' || claimed.attempts >= claimed.maxAttempts) {
             const killed = await store.kill(attempt, { error })
             // completeIn committed `done` before the handler failed: the job is done.

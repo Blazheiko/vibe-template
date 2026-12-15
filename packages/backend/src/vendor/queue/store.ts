@@ -1,5 +1,5 @@
 // What the queue engine needs from the storage of the jobs. The engine knows no SQL and no
-// database clock: an adapter (app/queue/pg-queue-store.ts) implements it over the `jobs` table,
+// database clock: an adapter (app/queue/queue-repository.ts) implements it over the `jobs` table,
 // with every time taken from the database clock in the statement itself.
 //
 // Every transition out of `running` names the attempt (`AttemptRef`): it changes the row only while
@@ -41,6 +41,11 @@ export interface QueueStore<TExecutor> {
     complete(attempt: AttemptRef, executor?: TExecutor): Promise<boolean>
     /** Back to `pending`, due after `delayMs`, with the error of this attempt. */
     retry(attempt: AttemptRef, options: { delayMs: number; error: string }): Promise<boolean>
+    /**
+     * Back to `pending`, due after `delayMs`, without counting this attempt (`attempts` − 1): the
+     * process could not start it (a payload key it does not hold), so no attempt was spent.
+     */
+    release(attempt: AttemptRef, options: { delayMs: number; error: string }): Promise<boolean>
     /** `dead` with the error of this attempt. */
     kill(attempt: AttemptRef, options: { error: string }): Promise<boolean>
     /** The lock of the attempt moved to `lockForMs` from now. */

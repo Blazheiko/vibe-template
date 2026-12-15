@@ -52,9 +52,16 @@ describe('payload sealing', () => {
         const after = createSecretBox([key('k2', 2), key('k1', 1)])
         expect(openPayload(sensitive, old, after)).toEqual(value)
         expect(sealPayload(sensitive, value, after).payloadKeyId).toBe('k2')
-        // A key that was dropped no longer reads.
+        // A key this process does not hold: key_unavailable (retryable), not invalid_payload.
         expect(() => openPayload(sensitive, old, createSecretBox([key('k2', 2)]))).toThrow(
-            /cannot be opened/,
+            expect.objectContaining({ code: 'key_unavailable' }),
+        )
+        expect(() => openPayload(sensitive, old, null)).toThrow(
+            expect.objectContaining({ code: 'key_unavailable' }),
+        )
+        // The same key id holding another key: the tag fails, invalid_payload.
+        expect(() => openPayload(sensitive, old, createSecretBox([key('k1', 9)]))).toThrow(
+            expect.objectContaining({ code: 'invalid_payload' }),
         )
     })
 

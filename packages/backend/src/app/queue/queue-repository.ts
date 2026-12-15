@@ -123,6 +123,16 @@ export const pgQueueStore: QueueStore<QueueExecutor> = {
         )
     },
 
+    release(attempt, { delayMs, error }): Promise<boolean> {
+        return changedOne(
+            db,
+            sql`UPDATE ${jobs} SET status = 'pending', last_error = ${error},
+                    attempts = GREATEST(attempts - 1, 0),
+                    run_at = ${after(sql`${delayMs}`)}, claim_token = NULL, locked_until = NULL
+                WHERE ${isAttemptOf(attempt)} RETURNING id`,
+        )
+    },
+
     kill(attempt, { error }): Promise<boolean> {
         return changedOne(
             db,

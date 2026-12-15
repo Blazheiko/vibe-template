@@ -32,6 +32,8 @@ export interface SecretBox {
     seal(plaintext: Buffer, associatedData: string): SealedSecret
     /** Throws SecretBoxError for an unknown key, a wrong owner or a tampered ciphertext. */
     open(sealed: SealedSecret, associatedData: string): Buffer
+    /** Whether a key of this id is in the list (it may open what that key sealed). */
+    hasKey(keyId: string): boolean
 }
 
 export function createSecretBox(keys: readonly SecretKey[]): SecretBox {
@@ -40,6 +42,9 @@ export function createSecretBox(keys: readonly SecretKey[]): SecretBox {
     const byId = new Map(keys.map((entry) => [entry.id, entry.key]))
 
     return {
+        hasKey(keyId): boolean {
+            return byId.has(keyId)
+        },
         seal(plaintext, associatedData): SealedSecret {
             const iv = randomBytes(IV_BYTES)
             const cipher = createCipheriv('aes-256-gcm', writer.key, iv, {

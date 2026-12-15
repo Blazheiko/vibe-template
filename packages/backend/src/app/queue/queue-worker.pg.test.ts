@@ -258,6 +258,42 @@ describeIf(hasPg)('queue worker on PostgreSQL', async () => {
         })
     })
 
+    it('a payload key not held by this process: released with its payload and attempts, opened later', async () => {
+        const handle = vi.fn(() => Promise.resolve(undefined))
+        const secret = defineAppQueueJob({
+            name: 'test.secret-k1',
+            payload,
+            handle,
+            sensitive: true,
+        })
+        const id = idOf(await enqueue(secret, { to: 'a@example.com' }))
+        expect((await status(id))?.payload_key_id).toBe('k1')
+        const { createSecretBox } = await import('#vendor/utils/crypto/secret-box.js')
+        const onlyK2 = createSecretBox([{ id: 'k2', key: Buffer.alloc(32, 2) }])
+        const without = createQueueWorker({
+            store: pgQueueStore,
+            jobs: [secret],
+            concurrency: 4,
+            pollMs: 50,
+            secretBox: onlyK2,
+            logger: quiet(),
+            reporter: { captureException: vi.fn() },
+        })
+        expect((await without.runOnce()).results).toEqual(['released'])
+        expect(await status(id)).toMatchObject({
+            status: 'pending',
+            attempts: 0,
+            last_error: 'key_unavailable',
+            payload_key_id: 'k1',
+            payload: { v: 1, ct: expect.any(String) },
+        })
+        expect(handle).not.toHaveBeenCalled()
+        await makeDue(id)
+        expect((await workerFor([secret]).runOnce()).results).toEqual(['done'])
+        expect(handle).toHaveBeenCalledTimes(1)
+        expect(await status(id)).toMatchObject({ status: 'done', attempts: 1 })
+    })
+
     it('rotation: a dedupe key still matches after QUEUE_PAYLOAD_KEYS rotates; old and new payloads open', async () => {
         const seen: string[] = []
         const define = (factory: typeof defineAppQueueJob) =>
