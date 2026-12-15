@@ -277,6 +277,28 @@ describeIf(hasPg && hasRedis)('re-check budget and reset links (feat-109)', asyn
         expect(await linkUsedAt(link.id)).not.toBeNull()
     })
 
+    it('change-password succeeds with the mail off: no job, no throw (feat-449)', async () => {
+        const { emailService } = await import('#app/shared/notifications/email-service.js')
+        vi.spyOn(emailService, 'isConfigured').mockReturnValue(false)
+        vi.spyOn(emailService, 'configurationError').mockReturnValue('Email service is disabled')
+        const user = await insertUser()
+        const jobsBefore = await pool.query('SELECT count(*)::int AS n FROM jobs')
+
+        const change = await authService.changePassword(
+            user.id,
+            { newPassword: 'another-password-789' },
+            user.sessionToken,
+            sessionStillStored,
+            undefined,
+            testUserActor(),
+            freshPassword(),
+        )
+
+        expect(change.isOk()).toBe(true)
+        const jobsAfter = await pool.query('SELECT count(*)::int AS n FROM jobs')
+        expect(jobsAfter.rows[0]).toEqual(jobsBefore.rows[0])
+    })
+
     it('a failure retiring the links rolls the password change back', async () => {
         const user = await insertUser()
         const link = await insertResetLink(user.id)

@@ -39,6 +39,11 @@ vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: () => Promise.resolve({ allowed: true, count: 1 }),
     resetAuthThrottle: () => Promise.resolve(undefined),
 }))
+// The sessions live in Redis: none here (a reset ends nothing, a sign-in has no familiar device).
+vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
+    destroyAllSessions: () => Promise.resolve({ deleted: 0, complete: true }),
+    listSessions: () => Promise.resolve({ sessions: [], next: null }),
+}))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: vi.fn(), supportReply: vi.fn() },
 }))
@@ -378,6 +383,47 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
         mailOff()
         const user = await factories.makeUser(db, { emailVerifiedAt: new Date() })
         await expect(announceMfaChange(user.id, 'enabled')).resolves.toBeUndefined()
+        expect(await jobs()).toEqual([])
+    })
+
+    it('mail off: a password reset by link succeeds, with no notice job and no throw', async () => {
+        const user = await factories.makeUser(db)
+        await issueReset(user)
+        await drain()
+        const token = tokenOf(sent[0]!)
+        await pool.query('DELETE FROM jobs')
+        mailOff()
+
+        const { testProofHolder } = await import('../../../test-support/audit-actor.js')
+        const result = await passwordResetService.resetPassword(
+            token,
+            'new-password-123',
+            'new-password-123',
+            { ipAddress: '1.1.1.1' },
+            testProofHolder('email_link'),
+        )
+        expect(Result.isOk(result)).toBe(true)
+        expect(await jobs()).toEqual([])
+    })
+
+    it('mail off: the new sign-in notice of a login resolves, with no job and no throw', async () => {
+        mailOff()
+        const user = await factories.makeUser(db, { emailVerifiedAt: new Date() })
+        const { notifyNewSignIn } = await import('#app/shared/auth/new-sign-in-notice.js')
+        await expect(
+            notifyNewSignIn(
+                user.id,
+                {
+                    publicId: 'p'.repeat(22),
+                    ip: '203.0.113.7',
+                    userAgent:
+                        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+                    method: 'password',
+                    signedInAt: new Date().toISOString(),
+                },
+                { mail: true },
+            ),
+        ).resolves.toBeUndefined()
         expect(await jobs()).toEqual([])
     })
 
