@@ -7,6 +7,11 @@
 export interface MiddlewareDocResponse {
     readonly status: number
     readonly description: string
+    /**
+     * A boolean setting of the route (`allowInRecovery`) that exempts it from this answer: a route
+     * with the setting `true` does not get it.
+     */
+    readonly unlessRoute?: string
 }
 
 /**

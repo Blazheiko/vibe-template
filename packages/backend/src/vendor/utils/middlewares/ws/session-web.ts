@@ -4,6 +4,7 @@ import { sessionHandler } from '#vendor/utils/session/session-handler.js'
 import sessionConfig from '#config/session.js'
 import { isActiveRecovery, MFA_REASONS } from 'shared/mfa'
 import { getSessionCsrfToken } from '#vendor/utils/session/csrf-token.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
 
 /**
  * The CSRF token is not embedded in the cacheable HTML shell, so a guard that
@@ -77,4 +78,16 @@ const sessionWeb: Middleware = async (
     attachCsrfToken(context)
 }
 
-export default sessionWeb
+// For the routes doc: the cookie is optional (an anonymous session is made), so no security
+// scheme; a recovery session is refused outside the routes that allow it, and a session store
+// that does not answer is a 503 (RedisUnavailableError).
+export default describeMiddleware(sessionWeb, {
+    responses: [
+        {
+            status: 403,
+            description: 'Recovery session not allowed here',
+            unlessRoute: 'allowInRecovery',
+        },
+        { status: 503, description: 'Session store unavailable' },
+    ],
+})

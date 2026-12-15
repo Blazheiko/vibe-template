@@ -6,11 +6,7 @@ import {
 } from '#vendor/utils/tooling/serialize-ark-schema.js'
 import { resolveMaxBodySize, type BodyKind } from '#vendor/utils/network/http-request-handlers.js'
 import { isBodyMethod } from '#vendor/routing/body-methods.js'
-import {
-    middlewareDocOf,
-    type MiddlewareDocResponse,
-    type SecuritySchemeId,
-} from '#vendor/routing/middleware-doc.js'
+import { middlewareDocOf, type SecuritySchemeId } from '#vendor/routing/middleware-doc.js'
 import type { Method } from '#vendor/types/types.js'
 
 function isArkType(value: unknown): value is Type {
@@ -113,7 +109,10 @@ export interface RouteDocBodyLimit {
 }
 
 /** An HTTP status a route may answer with, and when. */
-export type RouteDocResponse = MiddlewareDocResponse
+export interface RouteDocResponse {
+    status: number
+    description: string
+}
 
 /** A route of the doc. Only these fields are sent; the route's other properties stay inside. */
 export interface RouteDocRoute {
@@ -303,7 +302,11 @@ function accessOf(
         const doc = middlewareDocOf(context.middlewareMap[name])
         if (doc === undefined) continue
         if (doc.methods !== undefined && !doc.methods.includes(route.method)) continue
-        doc.responses?.forEach(add)
+        doc.responses
+            ?.filter(({ unlessRoute }) => unlessRoute === undefined || obj[unlessRoute] !== true)
+            .forEach(({ status, description }) => {
+                add({ status, description })
+            })
         doc.security?.forEach((scheme) => security.add(scheme))
     }
     // The global per-IP budget covers every API request, whatever the route declares.

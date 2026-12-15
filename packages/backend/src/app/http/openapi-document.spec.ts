@@ -7,7 +7,12 @@ import { openApiProblems } from '../../test-support/openapi-validate.js'
 
 // The real route lists import every controller; keep the data layer offline.
 vi.mock('#database/db.js', () => ({ db: {}, pool: {} }))
-vi.mock('#database/redis.js', () => ({ default: {}, redisHealth: {}, withRedis: vi.fn() }))
+vi.mock('#database/redis.js', () => ({
+    default: {},
+    redisHealth: {},
+    withRedis: vi.fn(),
+    connectMainRedis: vi.fn(),
+}))
 // Config modules validate secrets at import time.
 vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
@@ -74,7 +79,12 @@ describe('the OpenAPI document of the application', () => {
 
     it('every success answer has a schema', () => {
         const without = operations.filter(({ operation }) => {
-            const schema = operation.responses['200']?.content?.['application/json']?.schema
+            const success = Object.keys(operation.responses).find((status) =>
+                /^2\d\d$/.test(status),
+            )
+            // A redirect (302) has no 2xx answer and no body to describe.
+            if (success === undefined) return false
+            const schema = operation.responses[success]?.content?.['application/json']?.schema
             return (
                 schema === undefined ||
                 (typeof schema === 'object' && Object.keys(schema).length === 0)

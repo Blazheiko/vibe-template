@@ -384,7 +384,7 @@ describe('serializeRoutes statuses, path parameters and security', () => {
         await next()
     }
     const middlewareMap = {
-        session_web: passThrough,
+        session_web: describeMiddleware(passThrough, {}),
         auth_guard: describeMiddleware(async () => {}, {
             responses: [{ status: 401, description: 'No signed-in session' }],
             security: ['sessionCookie'],
@@ -511,7 +511,9 @@ describe('serializeRoutes statuses, path parameters and security', () => {
         expect(statuses(route)).toEqual([200, 429])
     })
 
-    it('a middleware without a description, or missing from the map, adds nothing', () => {
+    // The kernel describes every middleware it has (kernel-middleware-docs.spec.ts); the core
+    // only reads what it is given.
+    it('an empty description, or a name missing from the map, adds nothing', () => {
         const route = firstRoute(
             serializeRoutes(
                 [
@@ -526,6 +528,30 @@ describe('serializeRoutes statuses, path parameters and security', () => {
             ),
         )
         expect(statuses(route)).toEqual([200, 429])
+    })
+
+    it('an answer a route setting exempts it from is left out for that route', () => {
+        const recovery = describeMiddleware(async () => {}, {
+            responses: [{ status: 403, description: 'Recovery', unlessRoute: 'allowInRecovery' }],
+        })
+        const routes = serializeRoutes(
+            [
+                defineRawRoute({ url: 'a', method: 'get', middlewares: ['recovery'], handler }),
+                defineRawRoute({
+                    url: 'b',
+                    method: 'get',
+                    middlewares: ['recovery'],
+                    allowInRecovery: true,
+                    handler,
+                }),
+            ],
+            { recovery },
+        )
+        expect(routes.map((route) => statuses(route))).toEqual([
+            [200, 403, 429],
+            [200, 429],
+        ])
+        expect(JSON.stringify(routes)).not.toContain('unlessRoute')
     })
 
     it('signedInBeforeBody needs the session cookie and answers 401', () => {
