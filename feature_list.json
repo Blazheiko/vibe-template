@@ -26,6 +26,16 @@
             "evidence": ""
         },
         {
+            "id": "feat-449",
+            "name": "Emails through the queue",
+            "description": "The 8 emailService.send calls move to the PG job queue (feat-448): token links are issued and enqueued in one transaction (issueTokenLocked with afterIssue, withTransactionResult), forgotPassword enqueues auth.password-reset-request the same way for any address, the four security notices go through email.notice, the OAuth link mail is a job of the oauth module. Spec: docs/plan/template-simplification-f5-tasks.md, section feat-449.",
+            "owner": "claude",
+            "branch": "feat/feat-449-email-queue",
+            "dependencies": ["feat-448"],
+            "status": "in_progress",
+            "evidence": ""
+        },
+        {
             "id": "feat-453",
             "name": "Beginner setup and architecture guides",
             "description": "Separate Make and pnpm instructions, document application and frontend architecture in both locales, and record the architecture reviews.",
