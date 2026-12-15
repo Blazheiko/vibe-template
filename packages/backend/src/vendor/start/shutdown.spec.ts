@@ -60,10 +60,7 @@ describe('createShutdown', () => {
         const shutdown = createShutdown(steps)
         await Promise.all([shutdown.stopGracefully('SIGTERM'), shutdown.stopGracefully('SIGINT')])
         expect(steps.stopHandler).toHaveBeenCalledTimes(1)
-        expect(warn).toHaveBeenCalledWith(
-            { type: 'SIGINT' },
-            'Shutdown already in progress',
-        )
+        expect(warn).toHaveBeenCalledWith({ type: 'SIGINT' }, 'Shutdown already in progress')
     })
 
     it('an uncaught exception: no HTTP drain, the queue aborted, exit 1, without waiting the drain', async () => {

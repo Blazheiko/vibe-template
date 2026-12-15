@@ -15,6 +15,8 @@ const { PAYLOAD_K1, DEDUPE } = vi.hoisted(() => {
         PAYLOAD_K1: `k1:${Buffer.alloc(32, 1).toString('base64')}`,
         DEDUPE: Buffer.alloc(32, 9).toString('base64'),
     }
+    // No worker in this process: enqueue writes the table all the same.
+    process.env['QUEUE_ENABLED'] = 'false'
     process.env['QUEUE_PAYLOAD_KEYS'] = keys.PAYLOAD_K1
     process.env['QUEUE_DEDUPE_KEY'] = keys.DEDUPE
     return keys
@@ -123,6 +125,13 @@ describeIf(hasPg)('queue store on PostgreSQL', async () => {
                 await pgQueueStore.claim({ names: ['test.plain'], limit: 5, marginMs: 0 }),
             ).toEqual([])
         })
+        expect(await count()).toBe(1)
+    })
+
+    it('QUEUE_ENABLED=false: enqueue still writes the row', async () => {
+        const { default: queueConfig } = await import('#config/queue.js')
+        expect(queueConfig.enabled).toBe(false)
+        await enqueue(plain, { to: 'a' })
         expect(await count()).toBe(1)
     })
 
