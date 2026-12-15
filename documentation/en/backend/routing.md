@@ -70,7 +70,7 @@ callApi(mainContracts.ping)
 
 ### Multipart and navigation routes
 
-- `multipartContract<Fields, 'file-name', Response>()('post', path)` is a body of text fields and files. The route's `body` schema describes the **fields**; the files are read from `httpData.files`. `defineRoute` sets `allowedContentTypes: ['multipart']` itself, and `maxBodySize` stays a setting of the route. On the frontend, `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` builds a `FormData` and sends it through `baseApi.upload` with the same CSRF token and session gate. An example from [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
+- `multipartContract<Fields, 'file-name', Response>()('post', path, ['file-name'])` is a body of text fields and files. The file field names are repeated as a list: TypeScript checks it against the type, and `/doc/routes` and OpenAPI show these fields (`files`). The route's `body` schema describes the **fields**; the files are read from `httpData.files`. `defineRoute` sets `allowedContentTypes: ['multipart']` itself, and `maxBodySize` stays a setting of the route. On the frontend, `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` builds a `FormData` and sends it through `baseApi.upload` with the same CSRF token and session gate. An example from [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
 
 ```ts
 defineAuthenticatedRoute({
@@ -336,13 +336,26 @@ interface RouteDocRoute {
     querySchema?: Schema // query string: queryValidator.describe()
     outputSchema?: Schema // ResponseSchema
     bodyLimits?: { kind: string; maxBytes: number }[] // json, multipart…; routes with a body only
+    // HTTP routes only:
+    pathParams?: string[] // the `:name` segments of the full path, group prefixes included
+    files?: string[] // a multipart contract: the field names of its files
+    responses?: { status: number; description: string }[] // ascending; see below
+    security?: ('sessionCookie' | 'csrfToken')[] // every scheme the request needs; absent: none
 }
 interface Schema {
     expression: string
     fields: { name: string; type: string; required: boolean }[] // top-level fields
-    jsonSchema?: unknown
+    jsonSchema?: unknown // JSON Schema 2020-12; a morph is shown by its input, an `undefined` branch as `{ not: {} }`
 }
 ```
+
+**Statuses and security** of an HTTP route are derived, never declared:
+
+- `200` is the success. The core adds what it checks before the handler: `400` for a route with path parameters (an invalid value) and for a route that reads a body (malformed), `413` and `415` for a body, `422` for a body or query schema, `401` for `signedInBeforeBody`, and `429` for every route (the global per-IP budget).
+- A middleware adds what it describes about itself through `describeMiddleware` ([`middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts)): `auth_guard` gives `401` and `sessionCookie`, `csrf_guard` gives `403` and `sessionCookie` + `csrfToken` on unsafe methods only, `can:<permission>` gives `403`. Every middleware the route runs counts, the ones of its groups included, so a route inside an `authenticatedGroup` lists them even when its own `middlewares` is empty.
+- An error the handler answers itself (`404`, `409`…) is not listed: the OpenAPI document covers it with `default`.
+
+`/doc/routes` and the [OpenAPI document](/en/backend/openapi) read the same fields.
 
 **The full path of a route** is built by the client as follows:
 
@@ -386,6 +399,4 @@ The reference answer is [`__fixtures__/routes-doc.v1.json`](https://github.com/B
 `make env` never rewrites an existing `packages/backend/.env`, and the old template had `DOC_PAGE=true`. Set `DOC_PAGE=false` there (or remove the line), or a plain `make dev` serves the route map too; the start log warns about it.
 :::
 
-::: warning Plan
-**OpenAPI:** none is generated today; the API is described by `/doc/routes` together with the API playground. Under the [simplification plan](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/template-simplification-plan.md) (Ф5) the core gets a separate output, `pnpm openapi` (`openapi.json` and a UI in dev), from the same route serializer. It does not replace `/doc/routes`: OpenAPI does not describe WS routes.
-:::
+**OpenAPI.** `make openapi` (`pnpm --filter backend openapi`) writes an OpenAPI 3.1 document built from the same routes doc: see [OpenAPI](/en/backend/openapi). It does not replace `/doc/routes`: OpenAPI does not describe WS routes.

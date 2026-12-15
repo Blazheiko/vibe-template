@@ -98,3 +98,5 @@ export default myGuard
 ```
 
 Далі: імпортуйте його в `kernel.ts`, додайте ключ у `httpMiddlewares` (наприклад `my_guard: myGuard`; WS-middleware — у `wsMiddlewares`, з типом `Middleware<WsContext>`, як `ws-permission-guard.ts`) і вкажіть ім'я в `middlewares` маршруту чи групи. Порядок має значення: `auth_guard`/`can:<дозвіл>` повинні стояти після `session_web`. Повний приклад фічі — у [Додаванні фічі](/backend/adding-a-feature).
+
+Щоб `/doc/routes` і [OpenAPI-документ](/backend/openapi) показували, що він відповідає, експортуйте його через `describeMiddleware(myGuard, { responses: [{ status: 403, description: 'Forbidden' }] })` (і `security` / `methods`, коли він перевіряє сесійну cookie чи CSRF-токен). Без опису його маршрути перелічують лише статуси ядра.
