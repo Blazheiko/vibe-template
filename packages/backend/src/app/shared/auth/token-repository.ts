@@ -46,6 +46,12 @@ export interface ITokenRepository<TRow, TInsert> {
     markUsed(id: OneTimeTokenRowId, executor?: DbExecutor): Promise<TRow | undefined>
     /** Marks an expired token used, so it is gone for good. No expiry condition. */
     burn(id: OneTimeTokenRowId): Promise<void>
+    /**
+     * Whether the token can still be used at this instant: not used, not expired by the
+     * statement's clock. The mail job asks it before sending, so a link retired or expired since
+     * it was enqueued is not mailed.
+     */
+    isPendingById(id: OneTimeTokenRowId, executor?: DbExecutor): Promise<boolean>
 }
 
 /**
@@ -103,6 +109,15 @@ export function createTokenRepository<T extends TokenTable>(
                 .where(and(eq(t.id, id), isNull(t.usedAt), gt(t.expiresAt, statementTime)))
                 .returning()
                 .then((rows) => rows.at(0) as Row | undefined)
+        },
+
+        async isPendingById(id, executor = db): Promise<boolean> {
+            const rows = await executor
+                .select({ id: t.id })
+                .from(t)
+                .where(and(eq(t.id, id), isNull(t.usedAt), gt(t.expiresAt, statementTime)))
+                .limit(1)
+            return rows.length > 0
         },
 
         async burn(id): Promise<void> {

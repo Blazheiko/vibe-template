@@ -20,6 +20,7 @@ const passwordResetRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
 const smsAuthChallengeRepositoryMock = {
     create: vi.fn(),
@@ -37,8 +38,11 @@ const smsAuthChallengeRepositoryMock = {
     markIssued: vi.fn(),
 }
 
+const { inlineQueueRuns, resetInlineQueue } = await import('../../../test-support/inline-queue.js')
 const emailServiceMock = {
     send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
 }
 
 const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complete: true }))
@@ -118,6 +122,10 @@ vi.mock('#database/transaction.js', () => ({
 vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: emailServiceMock,
 }))
+// Every mail is enqueued; the inline queue runs its job at once, so the mail reaches the mock.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule(),
+)
 
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
@@ -134,7 +142,9 @@ vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     },
 }))
 
-vi.mock('metautil', () => ({
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
     hashPassword: hashPasswordMock,
 }))
 
@@ -195,13 +205,14 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    resetInlineQueue()
     vi.resetModules()
     vi.clearAllMocks()
     restoreEnv()
 })
 
 describe('passwordResetService', () => {
-    it('returns generic success for unknown email', async () => {
+    it('returns generic success for unknown email: one request job, no lookup in the request', async () => {
         userRepositoryMock.findByEmail.mockResolvedValue(undefined)
 
         const { passwordResetService } = await loadPasswordResetService()
@@ -215,29 +226,30 @@ describe('passwordResetService', () => {
                 message: 'If an account with that email exists, a reset link will be sent shortly.',
             })
         }
-        expect(userRepositoryMock.findByEmail).toHaveBeenCalledWith('missing@example.com')
+        expect(inlineQueueRuns[0]).toMatchObject({
+            name: 'auth.password-reset-request',
+            payload: { email: 'missing@example.com' },
+            outcome: { outcome: 'done', note: 'no_account' },
+        })
     })
 
-    it('queues background reset email for known email', async () => {
-        userRepositoryMock.findByEmail.mockResolvedValue({
-            id: 7n,
-        })
+    it('enqueues the request with the normalised address for a known email', async () => {
+        userRepositoryMock.findByEmail.mockResolvedValue(undefined)
 
         const { passwordResetService } = await loadPasswordResetService()
-        const backgroundSpy = vi
-            .spyOn(passwordResetService, 'sendPasswordResetEmailInBackground')
-            .mockResolvedValue()
-
         const result = await passwordResetService.requestPasswordReset('User@example.com', {
             ipAddress: '127.0.0.1',
         })
 
         expect(Result.isOk(result)).toBe(true)
-        expect(userRepositoryMock.findByEmail).toHaveBeenCalledWith('user@example.com')
-        expect(backgroundSpy).toHaveBeenCalledWith(7n, 'manual request')
+        expect(inlineQueueRuns[0]).toMatchObject({
+            name: 'auth.password-reset-request',
+            payload: { email: 'user@example.com' },
+            options: { dedupeKey: 'user@example.com' },
+        })
     })
 
-    it('keeps forgot password generic when loading the user fails', async () => {
+    it('keeps forgot password generic when the worker cannot load the user', async () => {
         userRepositoryMock.findByEmail.mockRejectedValue(new Error('db down'))
 
         const { passwordResetService } = await loadPasswordResetService()
@@ -251,6 +263,8 @@ describe('passwordResetService', () => {
                 message: 'If an account with that email exists, a reset link will be sent shortly.',
             })
         }
+        // A throw of the handler: retried by the queue, invisible to the request.
+        expect(inlineQueueRuns[0]?.outcome).toMatchObject({ outcome: 'threw' })
     })
 
     it('creates a token and sends email', async () => {
@@ -1342,9 +1356,10 @@ describe('auth throttle fail-closed (phone reset)', () => {
 describe('forgot password and reset password throttles', () => {
     const GENERIC = { message: expect.any(String) as unknown }
 
-    it('throttles by IP and email before looking up the address', async () => {
+    it('throttles by IP and email before enqueueing the request', async () => {
         userRepositoryMock.findByEmail.mockResolvedValue(undefined)
         const { passwordResetService } = await loadPasswordResetService()
+        const { enqueue } = await import('#app/queue/queue-service.js')
         await passwordResetService.requestPasswordReset('User@Example.com', {
             ipAddress: '10.0.0.1',
         })
@@ -1354,7 +1369,7 @@ describe('forgot password and reset password throttles', () => {
         expect(scopes).toEqual(['forgot_password_ip', 'forgot_password_email'])
         expect(consumeAuthThrottleMock.mock.calls[1]?.[1]).toBe('user@example.com')
         expect(consumeAuthThrottleMock.mock.invocationCallOrder[1]).toBeLessThan(
-            userRepositoryMock.findByEmail.mock.invocationCallOrder[0] ?? 0,
+            vi.mocked(enqueue).mock.invocationCallOrder[0] ?? 0,
         )
     })
 
@@ -1365,14 +1380,16 @@ describe('forgot password and reset password throttles', () => {
             ipAddress: '10.0.0.2',
         })
         userRepositoryMock.findByEmail.mockResolvedValue({ id: 1n, email: 'b@example.com' })
-        const spy = vi
-            .spyOn(passwordResetService, 'sendPasswordResetEmailInBackground')
-            .mockResolvedValue(undefined)
+        userRepositoryMock.lockById.mockResolvedValue(undefined)
         const known = await passwordResetService.requestPasswordReset('b@example.com', {
             ipAddress: '10.0.0.2',
         })
         expect(known).toEqual(unknown)
-        spy.mockRestore()
+        // The same path for both: one request job each, no lookup before the answer.
+        expect(inlineQueueRuns.map((run) => run.name)).toEqual([
+            'auth.password-reset-request',
+            'auth.password-reset-request',
+        ])
     })
 
     it.each([
@@ -1381,22 +1398,17 @@ describe('forgot password and reset password throttles', () => {
             () => consumeAuthThrottleMock.mockResolvedValue({ allowed: false, count: 11 }),
         ],
         ['Redis fails', () => consumeAuthThrottleMock.mockRejectedValue(new Error('redis down'))],
-    ])(
-        'forgot password: no lookup and no email when %s, same generic answer',
-        async (_n, arrange) => {
-            arrange()
-            const { passwordResetService } = await loadPasswordResetService()
-            const spy = vi.spyOn(passwordResetService, 'sendPasswordResetEmailInBackground')
-            const result = await passwordResetService.requestPasswordReset('user@example.com', {
-                ipAddress: '10.0.0.3',
-            })
-            expect(Result.isOk(result) && result.value).toEqual(GENERIC)
-            expect(userRepositoryMock.findByEmail).not.toHaveBeenCalled()
-            expect(spy).not.toHaveBeenCalled()
-            expect(emailServiceMock.send).not.toHaveBeenCalled()
-            spy.mockRestore()
-        },
-    )
+    ])('forgot password: nothing enqueued when %s, same generic answer', async (_n, arrange) => {
+        arrange()
+        const { passwordResetService } = await loadPasswordResetService()
+        const result = await passwordResetService.requestPasswordReset('user@example.com', {
+            ipAddress: '10.0.0.3',
+        })
+        expect(Result.isOk(result) && result.value).toEqual(GENERIC)
+        expect(userRepositoryMock.findByEmail).not.toHaveBeenCalled()
+        expect(inlineQueueRuns).toEqual([])
+        expect(emailServiceMock.send).not.toHaveBeenCalled()
+    })
 
     it.each([
         [

@@ -125,7 +125,7 @@ export const passkeySignIn = {
             method: 'passkey',
         })
         if (loggedIn === null) return Result.err(internalMessage('Failed to log in user'))
-        notifyNewSignIn(user.id, loggedIn, { mail: true })
+        await notifyNewSignIn(user.id, loggedIn, { mail: true })
         return Result.ok(await authSuccessPayload(user, context.session))
     },
 }

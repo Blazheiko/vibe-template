@@ -1,4 +1,3 @@
-import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -21,7 +20,8 @@ const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
-vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
+// The mail is enqueued (email.notice); the job itself is covered by queued-email-service.spec.ts.
+vi.mock('#app/shared/notifications/queued-email-service.js', () => ({ enqueueEmailNotice: send }))
 vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: { findById },
 }))
@@ -71,13 +71,16 @@ beforeEach(() => {
     findPreferences.mockResolvedValue({ timeZone: 'Europe/Kyiv' })
     consume.mockResolvedValue({ allowed: true, count: 1 })
     listSessions.mockResolvedValue({ sessions: [], next: null })
-    send.mockResolvedValue(Result.ok(undefined))
+    send.mockResolvedValue('enqueued')
 })
 
 describe('the mail rules (Р11)', () => {
     it('a confirmed address and a new device: mailed', async () => {
-        expect(await mailNewSignIn(uid(7), device())).toBe('sent')
-        expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: 'jane@example.com' }))
+        expect(await mailNewSignIn(uid(7), device())).toBe('enqueued')
+        expect(send).toHaveBeenCalledWith(
+            expect.objectContaining({ to: 'jane@example.com' }),
+            expect.anything(),
+        )
         expect(listSessions).toHaveBeenCalledWith('userToken', {
             after: null,
             excludePublicId: 'n'.repeat(22),
@@ -129,7 +132,7 @@ describe('the mail rules (Р11)', () => {
                 next: { createdAtMs: 5, publicId: 'p'.repeat(22) },
             })
             .mockResolvedValueOnce({ sessions: [], next: null })
-        expect(await mailNewSignIn(uid(7), device())).toBe('sent')
+        expect(await mailNewSignIn(uid(7), device())).toBe('enqueued')
         expect(listSessions).toHaveBeenCalledTimes(2)
     })
 
@@ -138,7 +141,7 @@ describe('the mail rules (Р11)', () => {
         ['another browser', { userAgent: FIREFOX_LINUX }],
     ])('not familiar with %s: mailed', async (_, over) => {
         listSessions.mockResolvedValue({ sessions: [otherSession(over)], next: null })
-        expect(await mailNewSignIn(uid(7), device())).toBe('sent')
+        expect(await mailNewSignIn(uid(7), device())).toBe('enqueued')
     })
 
     it('an unknown User-Agent is never familiar, even on the same IP', async () => {
@@ -146,7 +149,7 @@ describe('the mail rules (Р11)', () => {
             sessions: [otherSession({ userAgent: 'curl/8' })],
             next: null,
         })
-        expect(await mailNewSignIn(uid(7), device({ userAgent: 'curl/8' }))).toBe('sent')
+        expect(await mailNewSignIn(uid(7), device({ userAgent: 'curl/8' }))).toBe('enqueued')
         expect(listSessions).not.toHaveBeenCalled()
     })
 
@@ -156,41 +159,43 @@ describe('the mail rules (Р11)', () => {
         expect(send).not.toHaveBeenCalled()
     })
 
-    it('a mail service error is an outcome, not an exception', async () => {
-        send.mockResolvedValue(Result.err({ _tag: 'EmailSendFailed' }))
-        expect(await mailNewSignIn(uid(7), device())).toBe('failed')
+    it('one open notice per session: the dedupe key names the user and the session', async () => {
+        send.mockResolvedValue('duplicate')
+        expect(await mailNewSignIn(uid(7), device())).toBe('duplicate')
+        expect(send).toHaveBeenCalledWith(expect.objectContaining({ to: 'jane@example.com' }), {
+            userId: 7n,
+            dedupeKey: `new-sign-in:7:${'n'.repeat(22)}`,
+        })
+    })
+
+    it('mail off: an outcome, nothing enqueued by the helper', async () => {
+        send.mockResolvedValue('mail_off')
+        expect(await mailNewSignIn(uid(7), device())).toBe('mail_off')
     })
 })
 
 describe('notifyNewSignIn', () => {
     it('pushes the device and links the session list; the mail follows its rules', async () => {
-        notifyNewSignIn(uid(7), device(), { mail: true })
+        await notifyNewSignIn(uid(7), device(), { mail: true })
         expect(security).toHaveBeenCalledWith(7n, 'new_sign_in', { device: 'Chrome on macOS' })
-        await vi.waitFor(() => {
-            expect(send).toHaveBeenCalledOnce()
-        })
+        expect(send).toHaveBeenCalledOnce()
     })
 
     it('without mail only the push goes (a claim)', async () => {
-        notifyNewSignIn(uid(7), device(), { mail: false })
+        await notifyNewSignIn(uid(7), device(), { mail: false })
         expect(security).toHaveBeenCalledOnce()
-        await new Promise((resolve) => setTimeout(resolve, 10))
         expect(findById).not.toHaveBeenCalled()
         expect(send).not.toHaveBeenCalled()
     })
 
     it('a failure of the mail part is logged and never thrown', async () => {
         findById.mockRejectedValue(new Error('db down'))
-        expect(() => {
-            notifyNewSignIn(uid(7), device(), { mail: true })
-        }).not.toThrow()
-        await vi.waitFor(() => {
-            expect(log.warn).toHaveBeenCalledOnce()
-        })
+        await expect(notifyNewSignIn(uid(7), device(), { mail: true })).resolves.toBeUndefined()
+        expect(log.warn).toHaveBeenCalledOnce()
     })
 
     it('an unknown device is named neutrally', () => {
-        notifyNewSignIn(uid(7), device({ userAgent: '' }), { mail: false })
+        void notifyNewSignIn(uid(7), device({ userAgent: '' }), { mail: false })
         expect(security).toHaveBeenCalledWith(7n, 'new_sign_in', { device: 'an unknown device' })
     })
 })

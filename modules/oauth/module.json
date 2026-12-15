@@ -40,6 +40,16 @@
             "lines": ["    oauthModulePorts,"]
         },
         {
+            "file": "packages/backend/src/app/queue/jobs/index.ts",
+            "slot": "imports",
+            "lines": ["import { oauthModuleQueueJobs } from '#app/modules/oauth/queue-jobs.js'"]
+        },
+        {
+            "file": "packages/backend/src/app/queue/jobs/index.ts",
+            "slot": "queue-jobs",
+            "lines": ["    ...oauthModuleQueueJobs,"]
+        },
+        {
             "file": "packages/frontend/src/router/index.ts",
             "slot": "imports",
             "lines": ["import { oauthModuleRoutes } from '@/modules/oauth'"],

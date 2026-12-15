@@ -3,6 +3,7 @@ import { addMs, nowUnixMs, type Milliseconds } from 'shared/brand'
 import { userRepository } from '#app/shared/user/user-repository.js'
 import type { ITokenRepository } from '#app/shared/auth/token-repository.js'
 import { withTransaction, type DbTransaction } from '#database/transaction.js'
+import { withTransactionResult } from '#app/shared/db/transaction-result.js'
 import type { UserRow } from '#app/shared/user/user-repository.js'
 import { notFound, type AppError, type AppResult } from '#app/shared/errors/errors.js'
 import type { UserId, OneTimeTokenRowId } from '#app/shared/domain/ids.js'
@@ -46,14 +47,48 @@ export interface TokenIssueSkip {
 /** `TSkip` itself, or `never` when its `kind` could be `issued` (a wide `string` included). */
 type SkipSignal<TSkip extends TokenIssueSkip> = 'issued' extends TSkip['kind'] ? never : TSkip
 
+/** What `afterIssue` gets: the stored row, the raw secret and the locked user. */
+export interface IssuedTokenRow<TRow> {
+    token: TRow
+    rawToken: RawToken
+    user: UserRow
+}
+
+/** The options of `issueTokenLocked`. */
+export interface IssueTokenOptions<TRow, TInsert, TSkip extends TokenIssueSkip> {
+    userId: UserId
+    ttlMs: Milliseconds
+    /** Extra columns; a function gets the locked row (e.g. the address the mail goes to). */
+    extra?:
+        | Omit<TInsert, 'userId' | 'tokenHash' | 'expiresAt'>
+        | ((user: UserRow) => Omit<TInsert, 'userId' | 'tokenHash' | 'expiresAt'>)
+    /**
+     * Checked on the locked row before `check`: a value means no token is wanted (the account
+     * has no address, it is verified already). That value is returned, nothing is retired or
+     * issued, and it never reaches a client as an error.
+     */
+    skip?: (user: UserRow) => SkipSignal<TSkip> | undefined
+    /** Whether a token may be issued for the user as locked; an error is the answer. */
+    check?: (user: UserRow) => AppResult<void>
+    /** Which earlier tokens to retire; by default every pending one of the user. */
+    invalidatePending?: (tx: DbTransaction) => Promise<number>
+    /**
+     * Runs in the same transaction after the insert (the mail job is enqueued here). A
+     * Result.err or a throw rolls everything back: the earlier token stays usable, and neither
+     * the new token nor anything `afterIssue` wrote is left.
+     */
+    afterIssue?: (tx: DbTransaction, issued: IssuedTokenRow<TRow>) => Promise<AppResult<void>>
+}
+
 /**
  * Makes a new token for the user and retires the earlier ones, in ONE transaction under the
- * user's row lock: lock → `check` against the current row → retire → insert. Two
+ * user's row lock: lock → `check` against the current row → retire → insert → `afterIssue`. Two
  * concurrent requests therefore leave exactly one usable token, and a request that waited
- * for a claim or a revocation sees the row as it is after it. The mail is sent by the caller
- * after this returns (after commit): if sending fails, the earlier link is already retired
- * and the user asks again. `extra` are the columns the table has beyond the common ones (the
- * address of an e-mail link).
+ * for a claim or a revocation sees the row as it is after it. The transaction commits on
+ * Result.ok only: a Result.err of `check` or `afterIssue`, or a throw anywhere, rolls back the
+ * retirement and the insert with it. The mail goes through `afterIssue` (a queue job enqueued in
+ * this transaction), so a committed token always has its job. `extra` are the columns the table
+ * has beyond the common ones (the address of an e-mail link).
  */
 export async function issueTokenLocked<
     TRow,
@@ -61,26 +96,9 @@ export async function issueTokenLocked<
     TSkip extends TokenIssueSkip = never,
 >(
     repository: ITokenRepository<TRow, TInsert>,
-    options: {
-        userId: UserId
-        ttlMs: Milliseconds
-        /** Extra columns; a function gets the locked row (e.g. the address the mail goes to). */
-        extra?:
-            | Omit<TInsert, 'userId' | 'tokenHash' | 'expiresAt'>
-            | ((user: UserRow) => Omit<TInsert, 'userId' | 'tokenHash' | 'expiresAt'>)
-        /**
-         * Checked on the locked row before `check`: a value means no token is wanted (the account
-         * has no address, it is verified already). That value is returned, nothing is retired or
-         * issued, and it never reaches a client as an error.
-         */
-        skip?: (user: UserRow) => SkipSignal<TSkip> | undefined
-        /** Whether a token may be issued for the user as locked; an error is the answer. */
-        check?: (user: UserRow) => AppResult<void>
-        /** Which earlier tokens to retire; by default every pending one of the user. */
-        invalidatePending?: (tx: DbTransaction) => Promise<number>
-    },
+    options: IssueTokenOptions<TRow, TInsert, TSkip>,
 ): Promise<AppResult<IssuedToken | TSkip>> {
-    return await withTransaction(async (tx): Promise<AppResult<IssuedToken | TSkip>> => {
+    return await withTransactionResult(async (tx): Promise<AppResult<IssuedToken | TSkip>> => {
         const user = await userRepository.lockById(options.userId, tx)
         if (user === undefined) {
             return Result.err(notFound('User', 'User not found'))
@@ -102,7 +120,7 @@ export async function issueTokenLocked<
 
         const extra = typeof options.extra === 'function' ? options.extra(user) : options.extra
         const rawToken = createToken()
-        await repository.create(
+        const token = await repository.create(
             // eslint-disable-next-line local/no-brand-cast -- TInsert holds these columns
             {
                 ...extra,
@@ -112,6 +130,11 @@ export async function issueTokenLocked<
             } as unknown as TInsert,
             tx,
         )
+
+        if (options.afterIssue !== undefined) {
+            const after = await options.afterIssue(tx, { token, rawToken, user })
+            if (Result.isError(after)) return Result.err(after.error)
+        }
 
         return Result.ok({ kind: 'issued' as const, rawToken, user })
     })

@@ -3,3 +3,4 @@
 // routes reach http-routes.ts through app/modules/oauth/routes.ts (layering.spec.ts).
 
 export { oauthPorts } from './oauth-ports-service.js'
+export { oauthVerifyLinkEmailJob } from './oauth-link-mail-service.js'

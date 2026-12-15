@@ -1,4 +1,3 @@
-import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as SharedNotifications from 'shared/notifications'
@@ -52,7 +51,8 @@ vi.mock('#app/ports/index.js', async () =>
 vi.mock('#app/realtime/user-event-bus.js', () => ({
     userEventBus: { publishToUser },
 }))
-vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
+// The mail is enqueued (email.notice); the job itself is covered by queued-email-service.spec.ts.
+vi.mock('#app/shared/notifications/queued-email-service.js', () => ({ enqueueEmailNotice: send }))
 vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: vi.fn(() => Promise.resolve({ allowed: true, count: 1 })),
 }))
@@ -87,7 +87,7 @@ const arrange = (failure: Failure): void => {
 
 beforeEach(() => {
     vi.clearAllMocks()
-    send.mockResolvedValue(Result.ok(undefined))
+    send.mockResolvedValue('enqueued')
     publishToUser.mockResolvedValue(undefined)
     findUser.mockResolvedValue({
         id: 7n,
@@ -103,7 +103,7 @@ const FAILURES: Failure[] = ['checks', 'insert', 'push']
 describe.each(FAILURES)('notify fails at %s', (failure) => {
     it('the new sign-in mail still goes', async () => {
         arrange(failure)
-        notifyNewSignIn(
+        await notifyNewSignIn(
             uid(7),
             {
                 publicId: 'n'.repeat(22),
@@ -123,7 +123,7 @@ describe.each(FAILURES)('notify fails at %s', (failure) => {
 
     it('the sign-in method mail still goes', async () => {
         arrange(failure)
-        notifySignInMethodAdded({
+        await notifySignInMethodAdded({
             userId: uid(7),
             email: 'jane@example.com',
             name: 'Jane',

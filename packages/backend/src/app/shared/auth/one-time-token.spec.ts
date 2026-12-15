@@ -6,6 +6,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { UserRow } from '#app/shared/user/user-repository.js'
 import { badRequest, conflict } from '#app/shared/errors/errors.js'
 import type { OneTimeTokenRowId, UserId } from '#app/shared/domain/ids.js'
+import type { IssueTokenOptions } from './one-time-token.js'
 
 // feat-073 (H4): the part the three token flows share. What each flow does with a token is in
 // their own specs and, against a real PostgreSQL, in one-time-token-race.pg.test.ts.
@@ -27,6 +28,7 @@ const repository = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(),
 }
 
 // The locked row of the token's user, as `userRepository.lockById` returns it.
@@ -223,6 +225,54 @@ describe('issueTokenLocked', () => {
         )
         expect(repository.invalidatePendingByUserId).not.toHaveBeenCalled()
         expect(repository.create).not.toHaveBeenCalled()
+    })
+})
+
+describe('issueTokenLocked · afterIssue (feat-449)', () => {
+    // The mocked transaction mirrors withTransaction: a throw inside rejects. Whether that is a
+    // rollback is the database's part (one-time-token-queue.pg.test.ts); here the order and the
+    // answers.
+    const issueWith = async (
+        afterIssue: NonNullable<IssueTokenOptions<unknown, never, never>['afterIssue']>,
+    ) => {
+        lockById.mockResolvedValue(lockedUser())
+        repository.invalidatePendingByUserId.mockResolvedValue(1)
+        repository.create.mockResolvedValue({ id: 31n })
+        const { issueTokenLocked } = await load()
+        return issueTokenLocked(repository, { userId: uid(7), ttlMs: ms(60_000), afterIssue })
+    }
+
+    it('runs after the insert, in the same transaction, with the stored row and the raw secret', async () => {
+        const afterIssue = vi.fn(() => Promise.resolve(Result.ok(undefined)))
+        const result = await issueWith(afterIssue)
+        expect(Result.isOk(result)).toBe(true)
+        expect(afterIssue).toHaveBeenCalledWith(
+            TX,
+            expect.objectContaining({
+                token: { id: 31n },
+                user: expect.objectContaining({ id: 7n }),
+            }),
+        )
+        expect(repository.create.mock.invocationCallOrder[0]).toBeLessThan(
+            afterIssue.mock.invocationCallOrder[0]!,
+        )
+        const raw = (afterIssue.mock.calls[0] as unknown as [unknown, { rawToken: string }])[1]
+            .rawToken
+        expect(Result.isOk(result) && result.value.rawToken).toBe(raw)
+    })
+
+    it('a Result.err of afterIssue is the answer, thrown inside the transaction (a rollback)', async () => {
+        const result = await issueWith(() => Promise.resolve(Result.err(conflict('claim_lost'))))
+        expect(Result.isError(result) && result.error).toMatchObject({
+            _tag: 'Conflict',
+            message: 'claim_lost',
+        })
+    })
+
+    it('a throw of afterIssue rejects the whole call', async () => {
+        await expect(issueWith(() => Promise.reject(new Error('enqueue failed')))).rejects.toThrow(
+            'enqueue failed',
+        )
     })
 })
 

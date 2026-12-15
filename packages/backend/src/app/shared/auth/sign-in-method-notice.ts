@@ -1,8 +1,7 @@
-import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
 
 import appConfig from '#config/app.js'
-import { emailService } from '#app/shared/notifications/email-service.js'
+import { enqueueEmailNotice } from '#app/shared/notifications/queued-email-service.js'
 import {
     mailSafeDisplayName,
     renderBrandedEmail,
@@ -57,41 +56,39 @@ export function renderSignInMethodAddedEmail(notice: {
     })
 }
 
-const sendMail = async (notice: SignInMethodAdded, to: string): Promise<void> => {
+const enqueueMail = async (notice: SignInMethodAdded, to: string): Promise<void> => {
     const content = renderSignInMethodAddedEmail({
         name: notice.name,
         providerTitle: providerTitle(notice.provider),
         providerName: notice.providerName,
     })
-    const sent = await emailService.send({
-        to,
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-    })
-    if (Result.isError(sent)) {
-        logger.warn(
-            { error: sent.error._tag, userId: String(notice.userId) },
-            'Sign-in method added: the notice was not mailed',
-        )
-    }
+    // The same provider is linked once: a second open notice for it is a duplicate.
+    await enqueueEmailNotice(
+        { to, subject: content.subject, text: content.text, html: content.html },
+        {
+            userId: notice.userId,
+            dedupeKey: `sign-in-method-added:${String(notice.userId)}:${notice.provider}`,
+        },
+    )
 }
 
 /**
- * Fire-and-forget, like every security notice: the link is committed already, and a mail or
- * push service that fails or is slow must not change or delay the sign-in that follows.
+ * The push and the mail (enqueued before the promise settles) of a committed link. Never
+ * rejects: a failure is logged, the sign-in that follows goes on.
  */
-export function notifySignInMethodAdded(notice: SignInMethodAdded): void {
+export async function notifySignInMethodAdded(notice: SignInMethodAdded): Promise<void> {
     const provider = asNotificationProvider(notice.provider)
     if (provider !== null) {
         userNotificationService.security(notice.userId, 'sign_in_method_added', { provider })
     }
     const { email } = notice
     if (email === null || email === '') return
-    sendMail(notice, email).catch((err: unknown) => {
+    try {
+        await enqueueMail(notice, email)
+    } catch (err: unknown) {
         logger.warn(
             { err, userId: String(notice.userId) },
-            'Sign-in method added: the notice was not mailed',
+            'Sign-in method added: the notice was not enqueued',
         )
-    })
+    }
 }

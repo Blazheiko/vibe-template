@@ -12,7 +12,14 @@ import {
     destroySessionsQuietly,
     invalidatePendingPhoneChallenges,
 } from './account-claim-service.js'
+import { type } from '@arktype/type'
 import { emailService } from '#app/shared/notifications/email-service.js'
+import {
+    defineTokenLinkEmailJob,
+    issueTokenWithEmail,
+} from '#app/shared/notifications/queued-email-service.js'
+import { completeJobIn, defineAppQueueJob } from '#app/queue/define-queue-job.js'
+import { enqueue } from '#app/queue/queue-service.js'
 import { consumeAuthThrottle, resetAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import {
@@ -28,11 +35,8 @@ import {
 import { type ProofHolderAuditActor } from '#app/shared/audit/audit-actor.js'
 import { auditService } from '#app/shared/audit/audit-service.js'
 import { withTransactionResult } from '#app/shared/db/transaction-result.js'
-import {
-    findUsableToken,
-    issueTokenLocked,
-    runTokenTransaction,
-} from '#app/shared/auth/one-time-token.js'
+import type { DbTransaction } from '#database/transaction.js'
+import { findUsableToken, runTokenTransaction } from '#app/shared/auth/one-time-token.js'
 import {
     mailAddresseeName,
     renderBrandedEmail,
@@ -107,6 +111,69 @@ function buildResetEmailContent(name: string, resetUrl: string): RenderedEmail {
     })
 }
 
+/** The reset mail: sent while its token is pending (`skipped_stale` otherwise). */
+export const passwordResetEmailJob = defineTokenLinkEmailJob({
+    name: 'email.password-reset',
+    repository: passwordResetRepository,
+    data: type({ name: 'string' }),
+    render: (rawToken, data) => buildResetEmailContent(data.name, buildResetUrl(rawToken)),
+})
+
+/**
+ * Issues a reset token for the user and enqueues its mail, in one transaction under the user's
+ * lock; `inTransaction` joins the same transaction (the request job's `done`). An account without
+ * an address gets no token (`no_email`).
+ */
+async function issuePasswordReset(
+    userId: UserId,
+    inTransaction?: (tx: DbTransaction) => Promise<AppResult<void>>,
+): Promise<AppResult<{ kind: 'issued' } | { kind: 'no_email' }>> {
+    const issued = await issueTokenWithEmail(passwordResetRepository, passwordResetEmailJob, {
+        userId,
+        ttlMs: PASSWORD_RESET_TTL_MS,
+        // The reset proves this address; it claims the account only while the
+        // account still has it.
+        extra: (user) => ({ targetEmail: user.email }),
+        skip: (user) => (user.email === null ? { kind: 'no_email' as const } : undefined),
+        // The name only of an account whose address was confirmed.
+        mail: (user) => ({ to: user.email ?? '', data: { name: mailAddresseeName(user) } }),
+        ...(inTransaction === undefined ? {} : { inTransaction }),
+    })
+    if (Result.isError(issued)) return Result.err(issued.error)
+    return Result.ok({ kind: issued.value.kind === 'no_email' ? 'no_email' : 'issued' })
+}
+
+/**
+ * A public "forgot password" request, enqueued by the request for any address. The worker finds
+ * the account; none, or one without an address → `done` with `no_account` and no mail. Otherwise
+ * the token, its mail job and the `done` of this job commit in ONE transaction, checked against
+ * the claim token: a crash after the commit leaves the job done (no second token), an attempt
+ * taken over before it leaves nothing. One open request per address (HMAC dedupe key).
+ */
+export const passwordResetRequestJob = defineAppQueueJob({
+    name: 'auth.password-reset-request',
+    payload: type({ email: 'string' }),
+    sensitive: true,
+    dedupeHmac: true,
+    timeout: '1m',
+    async handle({ email }, ctx) {
+        if (!emailService.isConfigured()) {
+            return { outcome: 'fail', retry: false, code: 'mail_not_configured' }
+        }
+        const user = await userRepository.findByEmail(normalizeEmail(email))
+        if (user === undefined) return { outcome: 'done', note: 'no_account' }
+        const issued = await issuePasswordReset(user.id, (tx) => completeJobIn(ctx, tx))
+        if (Result.isError(issued)) {
+            // Deleted between the lookup and the lock: nobody to mail.
+            if (issued.error._tag === 'NotFound') return { outcome: 'done', note: 'no_account' }
+            // claim_lost (the engine sees it and discards the attempt) or another refusal.
+            throw new Error(appErrorMessage(issued.error))
+        }
+        if (issued.value.kind === 'no_email') return { outcome: 'done', note: 'no_account' }
+        return undefined
+    },
+})
+
 export const passwordResetService = {
     async requestPasswordReset(
         email: string,
@@ -114,10 +181,10 @@ export const passwordResetService = {
     ): Promise<AppResult<{ message: string }>> {
         const normalizedEmail = normalizeEmail(email)
 
-        // Before the lookup, and the same generic answer either way: the response
-        // never tells whether the address exists or whether the budget is spent.
-        // Every failure below is caught on purpose (ADR 0004, point 4): an error status would
-        // tell an address that gets this far apart from one that does not.
+        // The same generic answer for every outcome below: the response never tells whether
+        // the address exists or whether the budget is spent. Every failure is caught on purpose
+        // (ADR 0004, point 4): an error status would tell an address that gets this far apart
+        // from one that does not.
         try {
             const byIp = await consumeAuthThrottle(
                 throttlePolicies.forgotPasswordIp,
@@ -137,61 +204,44 @@ export const passwordResetService = {
             logger.warn({ err }, 'Forgot password throttle unavailable')
             return Result.ok({ message: GENERIC_RESET_MESSAGE })
         }
-        let user: Awaited<ReturnType<typeof userRepository.findByEmail>> | undefined
-        if (normalizedEmail !== '') {
-            try {
-                user = await userRepository.findByEmail(normalizedEmail)
-            } catch (err: unknown) {
-                logger.warn(
-                    { err, emailMasked: maskEmailForLogs(normalizedEmail) },
-                    'Failed to load user by email for password reset',
-                )
-                return Result.ok({ message: GENERIC_RESET_MESSAGE })
-            }
+        // A decision by the configuration, never by the account: with the mail off nothing is
+        // enqueued for any address.
+        if (normalizedEmail === '' || !emailService.isConfigured()) {
+            return Result.ok({ message: GENERIC_RESET_MESSAGE })
         }
 
-        if (user !== undefined) {
-            void passwordResetService.sendPasswordResetEmailInBackground(user.id, 'manual request')
+        // The request neither looks the account up nor locks anything: an existing and a missing
+        // address take the same path, one insert into `jobs` (OWASP Forgot Password). The worker
+        // finds the account and issues the token (passwordResetRequestJob).
+        try {
+            await enqueue(
+                passwordResetRequestJob,
+                { email: normalizedEmail },
+                { dedupeKey: normalizedEmail },
+            )
+        } catch (err: unknown) {
+            logger.warn(
+                { err, emailMasked: maskEmailForLogs(normalizedEmail) },
+                'Password reset request not enqueued',
+            )
         }
 
         return Result.ok({ message: GENERIC_RESET_MESSAGE })
     },
 
+    /**
+     * Issues a reset token for a known user and enqueues its mail (the request job does this in
+     * the worker). With the mail off: the configuration error, nothing issued.
+     */
     async sendPasswordResetEmail(userId: UserId): Promise<AppResult<{ message: string }>> {
-        // Issued under the user lock; an account without an address gets no token.
-        const issued = await issueTokenLocked(passwordResetRepository, {
-            userId,
-            ttlMs: PASSWORD_RESET_TTL_MS,
-            // The reset proves this address; it claims the account only while the
-            // account still has it.
-            extra: (user) => ({ targetEmail: user.email }),
-            skip: (user) => (user.email === null ? { kind: 'no_email' as const } : undefined),
-        })
+        const issued = await issuePasswordReset(userId)
         if (Result.isError(issued)) return Result.err(issued.error)
-        if (issued.value.kind === 'no_email') {
-            return Result.ok({ message: GENERIC_RESET_MESSAGE })
-        }
-
-        const { rawToken, user } = issued.value
-        if (user.email === null) {
-            return Result.ok({ message: GENERIC_RESET_MESSAGE })
-        }
-
-        const resetUrl = buildResetUrl(rawToken)
-        // The name only of an account whose address was confirmed.
-        const emailContent = buildResetEmailContent(mailAddresseeName(user), resetUrl)
-        const sendResult = await emailService.send({
-            to: user.email,
-            subject: emailContent.subject,
-            text: emailContent.text,
-            html: emailContent.html,
+        return Result.ok({
+            message:
+                issued.value.kind === 'issued'
+                    ? 'Password reset email will be sent shortly'
+                    : GENERIC_RESET_MESSAGE,
         })
-
-        if (Result.isError(sendResult)) {
-            return Result.err(sendResult.error)
-        }
-
-        return Result.ok({ message: 'Password reset email sent' })
     },
 
     async startPhonePasswordReset(
@@ -598,29 +648,5 @@ export const passwordResetService = {
             name: updatedUser.name,
         })
         return Result.ok({ status: 'success', signInMethods })
-    },
-
-    async sendPasswordResetEmailInBackground(
-        userId: UserId,
-        reason: 'manual request',
-    ): Promise<void> {
-        try {
-            const result = await this.sendPasswordResetEmail(userId)
-            if (Result.isError(result)) {
-                logger.warn(
-                    {
-                        userId: String(userId),
-                        reason: appErrorMessage(result.error),
-                        trigger: reason,
-                    },
-                    'Failed to send password reset email in background',
-                )
-            }
-        } catch (err) {
-            logger.error(
-                { err, userId: String(userId), trigger: reason },
-                'Unexpected error while sending password reset email in background',
-            )
-        }
     },
 }

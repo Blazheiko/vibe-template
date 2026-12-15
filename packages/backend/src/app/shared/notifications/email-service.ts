@@ -160,6 +160,11 @@ export const emailService = {
         return getConfigurationError() === null
     },
 
+    /** Why `send` would refuse at once (`Email service is disabled`, …), or null when configured. */
+    configurationError(): string | null {
+        return getConfigurationError()
+    },
+
     async send(input: SendEmailInput): Promise<AppResult<SendEmailOutput>> {
         const configurationError = getConfigurationError()
         if (configurationError !== null) {

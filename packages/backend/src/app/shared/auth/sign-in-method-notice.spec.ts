@@ -1,4 +1,3 @@
-import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const send = vi.hoisted(() => vi.fn())
 const security = vi.hoisted(() => vi.fn())
 const logger = vi.hoisted(() => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }))
-vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
+// The mail is enqueued (email.notice); the job itself is covered by queued-email-service.spec.ts.
+vi.mock('#app/shared/notifications/queued-email-service.js', () => ({ enqueueEmailNotice: send }))
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security },
 }))
@@ -38,12 +38,12 @@ const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolv
 
 beforeEach(() => {
     vi.clearAllMocks()
-    send.mockResolvedValue(Result.ok(undefined))
+    send.mockResolvedValue('enqueued')
 })
 
 describe('notifySignInMethodAdded', () => {
     it('sends the push and mails the account address', async () => {
-        notifySignInMethodAdded(notice())
+        await notifySignInMethodAdded(notice())
         await settle()
 
         expect(security).toHaveBeenCalledWith(5n, 'sign_in_method_added', { provider: 'github' })
@@ -54,11 +54,12 @@ describe('notifySignInMethodAdded', () => {
                 subject: 'A new sign-in method was added to your account',
                 text: expect.stringContaining('The GitHub account "Jane Doe" was linked to your'),
             }),
+            { userId: 5n, dedupeKey: 'sign-in-method-added:5:github' },
         )
     })
 
     it('a provider outside the catalog gets no notification, the mail still goes', async () => {
-        notifySignInMethodAdded(notice({ provider: 'myspace' }))
+        await notifySignInMethodAdded(notice({ provider: 'myspace' }))
         await settle()
 
         expect(security).not.toHaveBeenCalled()
@@ -70,36 +71,21 @@ describe('notifySignInMethodAdded', () => {
     })
 
     it.each([null, ''])('mails nothing to an account without an address (%j)', async (email) => {
-        notifySignInMethodAdded(notice({ email }))
+        await notifySignInMethodAdded(notice({ email }))
         await settle()
 
         expect(security).toHaveBeenCalledWith(5n, 'sign_in_method_added', { provider: 'github' })
         expect(send).not.toHaveBeenCalled()
     })
 
-    it('does not throw or reject when the mail fails; it is logged', async () => {
-        send.mockRejectedValue(new Error('smtp down'))
+    it('does not reject when the notice cannot be enqueued; it is logged', async () => {
+        send.mockRejectedValue(new Error('db down'))
 
-        expect(() => {
-            notifySignInMethodAdded(notice())
-        }).not.toThrow()
-        await settle()
+        await expect(notifySignInMethodAdded(notice())).resolves.toBeUndefined()
 
         expect(logger.warn).toHaveBeenCalledWith(
             expect.objectContaining({ userId: '5' }),
-            'Sign-in method added: the notice was not mailed',
-        )
-    })
-
-    it('logs a mail the service refused', async () => {
-        send.mockResolvedValue(Result.err({ _tag: 'Internal', publicMessage: 'x' }))
-
-        notifySignInMethodAdded(notice())
-        await settle()
-
-        expect(logger.warn).toHaveBeenCalledWith(
-            { error: 'Internal', userId: '5' },
-            'Sign-in method added: the notice was not mailed',
+            'Sign-in method added: the notice was not enqueued',
         )
     })
 })

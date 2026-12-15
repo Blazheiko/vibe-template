@@ -26,6 +26,7 @@ const passwordResetRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(),
 }
 const emailVerificationRepositoryMock = {
     create: vi.fn(),
@@ -33,6 +34,7 @@ const emailVerificationRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(),
 }
 const emailLinkVerificationRepositoryMock = {
     create: vi.fn(),
@@ -40,8 +42,13 @@ const emailLinkVerificationRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(),
 }
-const emailServiceMock = { send: vi.fn() }
+const emailServiceMock = {
+    send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
+}
 
 vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
@@ -68,6 +75,11 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+// The mail is enqueued with its token and rendered by the job: the inline queue runs the job at
+// once, so the bytes the worker would send reach the mocked emailService.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule(),
+)
 vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: vi.fn(),
     resetAuthThrottle: vi.fn(),
@@ -78,7 +90,11 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
 vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: vi.fn() },
 }))
-vi.mock('metautil', () => ({ hashPassword: vi.fn() }))
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
+    hashPassword: vi.fn(),
+}))
 vi.mock('#logger', () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 const originalEnv = { ...process.env }
@@ -150,7 +166,10 @@ function arrange(name: string, over: Record<string, unknown> = {}): void {
     ]) {
         repo.invalidatePendingByUserId.mockResolvedValue(undefined)
         repo.create.mockResolvedValue({ id: 1n })
+        repo.isPendingById.mockResolvedValue(true)
     }
+    emailServiceMock.isConfigured.mockReturnValue(true)
+    emailServiceMock.configurationError.mockReturnValue(null)
     emailServiceMock.send.mockResolvedValue(Result.ok(undefined))
 }
 

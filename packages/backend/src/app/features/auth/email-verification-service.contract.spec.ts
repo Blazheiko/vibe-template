@@ -34,6 +34,7 @@ const verificationRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
 const linkRepositoryMock = {
     create: vi.fn(),
@@ -41,8 +42,14 @@ const linkRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
-const emailServiceMock = { send: vi.fn() }
+const { inlineQueueRuns, resetInlineQueue } = await import('../../../test-support/inline-queue.js')
+const emailServiceMock = {
+    send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
+}
 const consumeAuthThrottleMock = vi.fn()
 const loggerMock = { warn: vi.fn(), error: vi.fn(), info: vi.fn() }
 const TX = vi.hoisted(() => ({ transaction: true }))
@@ -69,6 +76,10 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: (work: (tx: unknown) => Promise<unknown>) => withTransactionMock(work),
 }))
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+// Every mail is enqueued; the inline queue runs its job at once, so the mail reaches the mock.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule(),
+)
 vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: consumeAuthThrottleMock,
 }))
@@ -89,6 +100,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    resetInlineQueue()
     vi.resetModules()
     vi.resetAllMocks()
     for (const key of Object.keys(process.env)) {
@@ -225,14 +237,34 @@ const ROWS: readonly Row[] = [
         },
     },
     {
-        name: 'sendVerificationEmail · the transport fails',
+        name: 'sendVerificationEmail · the transport fails: the answer stands, the queue retries',
         arrange: () => {
             userRepositoryMock.lockById.mockResolvedValue(user())
             verificationRepositoryMock.create.mockResolvedValue({ id: 1n })
             emailServiceMock.send.mockRejectedValue(new Error('smtp'))
         },
         call: (s) => s.sendVerificationEmail(uid(7)),
-        throws: true,
+        ok: { message: 'Verification email will be sent shortly' },
+        after: () => {
+            expect(inlineQueueRuns.map((run) => run.name)).toEqual(['email.verify-registration'])
+            expect(inlineQueueRuns[0]!.options).toEqual({ tx: TX })
+            const outcome = inlineQueueRuns[0]!.outcome as { outcome: string; error: unknown }
+            expect(outcome.outcome).toBe('threw')
+            expect((outcome.error as { code: string }).code).toBe('transport_error')
+        },
+    },
+    {
+        name: 'sendVerificationEmail · mail not configured: the configuration error, nothing locked',
+        arrange: () => {
+            emailServiceMock.configurationError.mockReturnValue('Email service is disabled')
+        },
+        call: (s) => s.sendVerificationEmail(uid(7)),
+        error: err(500, 'internal_error', 'Email service is disabled'),
+        after: () => {
+            expect(userRepositoryMock.lockById).not.toHaveBeenCalled()
+            expect(verificationRepositoryMock.create).not.toHaveBeenCalled()
+            expect(inlineQueueRuns).toEqual([])
+        },
     },
     {
         name: 'sendVerificationEmail · sent: only the hash of the token is stored, for 24 hours',
@@ -242,7 +274,7 @@ const ROWS: readonly Row[] = [
             emailServiceMock.send.mockResolvedValue(Result.ok(undefined))
         },
         call: (s) => s.sendVerificationEmail(uid(7)),
-        ok: { message: 'Verification email sent' },
+        ok: { message: 'Verification email will be sent shortly' },
         after: () => {
             const created = verificationRepositoryMock.create.mock.calls[0]![0] as {
                 userId: UserId
@@ -344,7 +376,7 @@ const ROWS: readonly Row[] = [
         throws: true,
     },
     {
-        name: 'sendLinkVerificationEmail · the transport fails',
+        name: 'sendLinkVerificationEmail · the transport fails: success, the queue retries the mail',
         arrange: () => {
             userRepositoryMock.lockById.mockResolvedValue(user({ email: null }))
             linkRepositoryMock.create.mockResolvedValue({ id: 1n })
@@ -352,7 +384,11 @@ const ROWS: readonly Row[] = [
         },
         call: (s) =>
             s.sendLinkVerificationEmail(uid(7), 'new@example.com' as NormalizedEmail, SESSION),
-        throws: true,
+        ok: { message: 'Verification email will be sent shortly' },
+        after: () => {
+            expect(inlineQueueRuns.map((run) => run.name)).toEqual(['email.verify-link'])
+            expect(inlineQueueRuns[0]!.options).toEqual({ tx: TX })
+        },
     },
     {
         name: 'sendLinkVerificationEmail · the mail goes to the NEW address, the token remembers it',
@@ -737,7 +773,7 @@ describe('emailVerificationService · the background senders', () => {
         ).resolves.toBeUndefined()
         expect(loggerMock.warn).toHaveBeenCalledWith(
             { userId: '7', reason: 'User not found', trigger: 'manual resend' },
-            'Failed to send verification email in background',
+            'Verification email not enqueued',
         )
     })
 
@@ -750,7 +786,7 @@ describe('emailVerificationService · the background senders', () => {
         ).resolves.toBeUndefined()
         expect(loggerMock.error).toHaveBeenCalledWith(
             { err: boom, userId: '7', trigger: 'unverified login' },
-            'Unexpected error while sending verification email in background',
+            'Unexpected error while enqueueing the verification email',
         )
     })
 
@@ -760,7 +796,7 @@ describe('emailVerificationService · the background senders', () => {
         await service.sendVerificationEmailAfterRegistration(uid(7))
         expect(loggerMock.warn).toHaveBeenCalledWith(
             expect.objectContaining({ trigger: 'registration' }),
-            'Failed to send verification email in background',
+            'Verification email not enqueued',
         )
     })
 })

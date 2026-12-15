@@ -359,7 +359,7 @@ export const totpService = {
         const outcome = result.value
         auditService.logCommitted(actor.logger, outcome.events)
         if (outcome.events.length > 0) {
-            announceMfaChange(userId, outcome.replaced ? 'replaced' : 'enabled')
+            await announceMfaChange(userId, outcome.replaced ? 'replaced' : 'enabled')
         }
 
         const finished = await finishInSession(session, outcome.factor, now)
@@ -457,7 +457,7 @@ export const totpService = {
         })
         if (Result.isError(result)) return Result.err(result.error)
         auditService.logCommitted(actor.logger, result.value.events)
-        announceMfaChange(userId, 'disabled')
+        await announceMfaChange(userId, 'disabled')
         return Result.ok({ mfaDisabled: result.value.mfaDisabled })
     },
 
@@ -503,7 +503,7 @@ export const totpService = {
         })
         if (Result.isError(result)) return Result.err(result.error)
         auditService.logCommitted(actor.logger, result.value.events)
-        announceMfaChange(userId, 'recovery_codes_regenerated')
+        await announceMfaChange(userId, 'recovery_codes_regenerated')
         return Result.ok({ recoveryCodes: result.value.codes })
     },
 }

@@ -14,7 +14,11 @@ import {
     type AuditRequest,
 } from '#app/shared/audit/audit-actor.js'
 import { auditService, type RecordedAuditEvent } from '#app/shared/audit/audit-service.js'
-import { emailService } from '#app/shared/notifications/email-service.js'
+import { type } from '@arktype/type'
+import {
+    defineTokenLinkEmailJob,
+    issueTokenWithEmail,
+} from '#app/shared/notifications/queued-email-service.js'
 import { PRODUCT } from 'shared/product'
 import { Result } from 'better-result'
 import { validatePassword } from 'metautil'
@@ -34,7 +38,6 @@ import { enforceThrottle } from '#app/shared/auth/enforce-throttle.js'
 import { normalizeEmail } from '#app/shared/auth/auth-normalize.js'
 import {
     findUsableToken,
-    issueTokenLocked,
     runTokenTransaction,
     type TokenTransactionOutcome,
 } from '#app/shared/auth/one-time-token.js'
@@ -145,44 +148,53 @@ function tokenOutcomeError(
     }
 }
 
+/** The registration mail (after registering, the resend button, a sign-in of an unverified account). */
+export const verifyRegistrationEmailJob = defineTokenLinkEmailJob({
+    name: 'email.verify-registration',
+    repository: emailVerificationRepository,
+    data: type({}),
+    render: (rawToken) => buildEmailContent(buildVerificationUrl(rawToken)),
+})
+
+/** The mail that confirms an address linked to an account without one. */
+export const verifyLinkEmailJob = defineTokenLinkEmailJob({
+    name: 'email.verify-link',
+    repository: emailLinkVerificationRepository,
+    data: type({}),
+    render: (rawToken) => buildLinkEmailContent(buildVerificationUrl(rawToken)),
+})
+
 export const emailVerificationService = {
+    /**
+     * Issues the registration token and enqueues its mail in one transaction. Mail not
+     * configured: the configuration error, nothing locked or issued.
+     */
     async sendVerificationEmail(userId: UserId): Promise<AppResult<{ message: string }>> {
-        const issued = await issueTokenLocked(emailVerificationRepository, {
-            userId,
-            ttlMs: EMAIL_VERIFICATION_TTL_MS,
-            // Checked on the locked row: a verification or a change of address that
-            // committed meanwhile is seen here, not after a token was issued for it.
-            skip: (user) =>
-                user.emailVerifiedAt !== null ? { kind: 'already_verified' as const } : undefined,
-            check: (user) =>
-                user.email === null
-                    ? Result.err(badRequest('Email verification requires an email address'))
-                    : Result.ok(undefined),
-        })
+        const issued = await issueTokenWithEmail(
+            emailVerificationRepository,
+            verifyRegistrationEmailJob,
+            {
+                userId,
+                ttlMs: EMAIL_VERIFICATION_TTL_MS,
+                // Checked on the locked row: a verification or a change of address that
+                // committed meanwhile is seen here, not after a token was issued for it.
+                skip: (user) =>
+                    user.emailVerifiedAt !== null
+                        ? { kind: 'already_verified' as const }
+                        : undefined,
+                check: (user) =>
+                    user.email === null
+                        ? Result.err(badRequest('Email verification requires an email address'))
+                        : Result.ok(undefined),
+                mail: (user) => ({ to: user.email ?? '', data: {} }),
+            },
+        )
         if (Result.isError(issued)) return Result.err(issued.error)
         if (issued.value.kind === 'already_verified') {
             return Result.ok({ message: 'Email is already verified' })
         }
 
-        const { rawToken, user } = issued.value
-        if (user.email === null) {
-            return Result.err(badRequest('Email verification requires an email address'))
-        }
-
-        const verificationUrl = buildVerificationUrl(rawToken)
-        const emailContent = buildEmailContent(verificationUrl)
-        const sendResult = await emailService.send({
-            to: user.email,
-            subject: emailContent.subject,
-            text: emailContent.text,
-            html: emailContent.html,
-        })
-
-        if (Result.isError(sendResult)) {
-            return Result.err(sendResult.error)
-        }
-
-        return Result.ok({ message: 'Verification email sent' })
+        return Result.ok({ message: 'Verification email will be sent shortly' })
     },
 
     /**
@@ -412,10 +424,16 @@ export const emailVerificationService = {
             return Result.err(sessionRevoked())
         }
 
-        void this.sendVerificationEmailInBackground(userId, 'manual resend')
+        // Issued and enqueued before the answer; a failure is logged and the answer stays the
+        // same (the user may ask again within the budget).
+        await this.sendVerificationEmailInBackground(userId, 'manual resend')
         return Result.ok({ message: 'Verification email will be sent shortly' })
     },
 
+    /**
+     * `sendVerificationEmail` for a flow whose answer does not depend on the mail: a failure to
+     * issue or enqueue is logged, never thrown. The mail itself is sent by the queue.
+     */
     async sendVerificationEmailInBackground(
         userId: UserId,
         reason: 'registration' | 'manual resend' | 'unverified login',
@@ -429,13 +447,13 @@ export const emailVerificationService = {
                         reason: appErrorMessage(result.error),
                         trigger: reason,
                     },
-                    'Failed to send verification email in background',
+                    'Verification email not enqueued',
                 )
             }
         } catch (err) {
             logger.error(
                 { err, userId: String(userId), trigger: reason },
-                'Unexpected error while sending verification email in background',
+                'Unexpected error while enqueueing the verification email',
             )
         }
     },
@@ -453,39 +471,31 @@ export const emailVerificationService = {
         targetEmail: NormalizedEmail,
         presentedSessionToken: SessionToken | undefined,
     ): Promise<AppResult<{ message: string }>> {
-        const issued = await issueTokenLocked(emailLinkVerificationRepository, {
-            userId,
-            ttlMs: EMAIL_VERIFICATION_TTL_MS,
-            extra: { targetEmail },
-            check: (user) => {
-                if (
-                    presentedSessionToken === undefined ||
-                    !safeEqual(user.sessionToken, presentedSessionToken)
-                ) {
-                    return Result.err(sessionRevoked())
-                }
-                if (user.email !== null && user.email !== '') {
-                    return Result.err(badRequest('Email is already linked to this account'))
-                }
-                return Result.ok(undefined)
+        const issued = await issueTokenWithEmail(
+            emailLinkVerificationRepository,
+            verifyLinkEmailJob,
+            {
+                userId,
+                ttlMs: EMAIL_VERIFICATION_TTL_MS,
+                extra: { targetEmail },
+                check: (user) => {
+                    if (
+                        presentedSessionToken === undefined ||
+                        !safeEqual(user.sessionToken, presentedSessionToken)
+                    ) {
+                        return Result.err(sessionRevoked())
+                    }
+                    if (user.email !== null && user.email !== '') {
+                        return Result.err(badRequest('Email is already linked to this account'))
+                    }
+                    return Result.ok(undefined)
+                },
+                // The mail goes to the new address, which the token remembers.
+                mail: () => ({ to: targetEmail, data: {} }),
             },
-        })
+        )
         if (Result.isError(issued)) {
             return Result.err(issued.error)
-        }
-        const { rawToken } = issued.value
-
-        const verificationUrl = buildVerificationUrl(rawToken)
-        const emailContent = buildLinkEmailContent(verificationUrl)
-        const sendResult = await emailService.send({
-            to: targetEmail,
-            subject: emailContent.subject,
-            text: emailContent.text,
-            html: emailContent.html,
-        })
-
-        if (Result.isError(sendResult)) {
-            return Result.err(sendResult.error)
         }
 
         return Result.ok({

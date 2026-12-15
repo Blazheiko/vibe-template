@@ -174,7 +174,7 @@ export const mfaResetService = {
                 'Sessions not deleted after MFA reset',
             )
         }
-        announceMfaChange(targetUserId, 'reset')
+        await announceMfaChange(targetUserId, 'reset')
         return Result.ok(result.value.outcome)
     },
 }
