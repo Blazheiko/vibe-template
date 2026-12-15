@@ -1,10 +1,9 @@
-import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
 
 import appConfig from '#config/app.js'
 import { signInMethodSources } from '#app/ports/index.js'
 import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
-import { emailService } from '#app/shared/notifications/email-service.js'
+import { enqueueEmailNotice } from '#app/shared/notifications/queued-email-service.js'
 import { renderBrandedEmail } from '#app/shared/notifications/email-templates.js'
 import logger from '#vendor/utils/logger.js'
 import type { UserId } from '#app/shared/domain/ids.js'
@@ -38,31 +37,23 @@ export function renderPasswordResetNoticeEmail(notice: {
     })
 }
 
-const sendMail = async (
+const enqueueMail = async (
     userId: UserId,
     to: string,
     name: string,
     providers: readonly string[],
 ): Promise<void> => {
     const content = renderPasswordResetNoticeEmail({ name, providers })
-    const sent = await emailService.send({
-        to,
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-    })
-    if (Result.isError(sent)) {
-        logger.warn(
-            { error: sent.error._tag, userId: String(userId) },
-            'Password reset: the notice was not mailed',
-        )
-    }
+    await enqueueEmailNotice(
+        { to, subject: content.subject, text: content.text, html: content.html },
+        { userId },
+    )
 }
 
 /**
  * The providers still linked after a committed reset, and the mail about it to the account's
- * address (none for an account without one). Never fails the reset: a read that fails answers
- * an empty list, a mail that fails is logged.
+ * address (none for an account without one), enqueued before this returns. Never fails the reset:
+ * a read that fails answers an empty list, an enqueue that fails is logged.
  */
 export async function announcePasswordReset(account: {
     userId: UserId
@@ -84,12 +75,14 @@ export async function announcePasswordReset(account: {
     }
     const { email } = account
     if (email !== null && email !== '') {
-        sendMail(account.userId, email, account.name, providers).catch((err: unknown) => {
+        try {
+            await enqueueMail(account.userId, email, account.name, providers)
+        } catch (err: unknown) {
             logger.warn(
                 { err, userId: String(account.userId) },
-                'Password reset: the notice was not mailed',
+                'Password reset: the notice was not enqueued',
             )
-        })
+        }
     }
     return providers
 }

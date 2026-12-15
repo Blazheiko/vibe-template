@@ -107,7 +107,9 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: vi.fn(() => Promise.resolve({ deleted: 0, complete: true })),
 }))
 
-vi.mock('metautil', () => ({
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
     hashPassword: hashPasswordMock,
     validatePassword: validatePasswordMock,
 }))

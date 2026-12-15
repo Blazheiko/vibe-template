@@ -51,6 +51,8 @@ vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return {
         emailService: {
+            isConfigured: () => true,
+            configurationError: () => null,
             send: (message: { to: string; text: string; html: string }) => {
                 mail.sent.push({ to: message.to, text: message.text, html: message.html })
                 return Promise.resolve(R.ok({ id: 'mail' }))
@@ -58,6 +60,11 @@ vi.mock('#app/shared/notifications/email-service.js', async () => {
         },
     }
 })
+// The mails are queue jobs, run by drainInlineQueue() once the service committed.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule({ defer: true }),
+)
+const { drainInlineQueue, resetInlineQueue } = await import('../../../test-support/inline-queue.js')
 vi.mock('#config/oauth.js', () => ({
     default: {
         google: { clientId: 'g', clientSecret: 'g', redirectUri: 'https://app.test/g' },
@@ -224,7 +231,9 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             testRequest(),
         )
 
-    const mailedToken = (to: string): string => {
+    const mailedToken = async (to: string): Promise<string> => {
+        // The mail is a queue job: run what the services enqueued, after their commit.
+        await drainInlineQueue()
         const message = [...mail.sent].reverse().find((m) => m.to === to)
         const match = message?.text.match(/token=([\w-]+)/)
         if (match?.[1] === undefined) throw new Error(`no link mailed to ${to}`)
@@ -233,6 +242,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
 
     beforeEach(() => {
         mail.sent.length = 0
+        resetInlineQueue()
         destroyed.tokens.length = 0
     })
 
@@ -318,6 +328,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             expect(state.login).toBeUndefined()
             expect(await linksOf(attacker.id)).toHaveLength(0)
             expect((await userRow(attacker.id))?.password).toBe(attacker.password)
+            await drainInlineQueue()
             expect(mail.sent.map((m) => m.to)).toEqual([email])
         })
     })
@@ -336,6 +347,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             expect((await userRow(userId))?.email).toBeNull()
             const [link] = await linksOf(userId)
             expect(link?.providerEmail).toBe(email)
+            await drainInlineQueue()
             expect(mail.sent.map((m) => m.to)).toEqual([email])
         })
 
@@ -346,7 +358,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             provider({ id: facebookId, email })
             const started = await callback('facebook', fakeAuth().auth, 'owner-browser')
             expect(Result.isOk(started)).toBe(true)
-            const token = mailedToken(email)
+            const token = await mailedToken(email)
 
             // Another browser (the attacker's, or a click in a mail app) does nothing.
             const elsewhere = await oauthService.confirmLink(
@@ -387,7 +399,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             const owner = await insertUser({ email, verified: true })
             provider({ id: `fb-changed-${String(now)}`, email })
             await callback('facebook', fakeAuth().auth, 'owner-browser')
-            const token = mailedToken(email)
+            const token = await mailedToken(email)
             await db
                 .update(users)
                 .set({ email: address('moved') })
@@ -507,9 +519,12 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
                 providerUserId: `fb-reset-${String(now)}`,
                 providerEmail: email,
             })
-            const sent = await passwordResetService.sendPasswordResetEmail(attacker.id)
+            // "Forgot password": the request job issues the token, its mail job sends the link.
+            const sent = await passwordResetService.requestPasswordReset(email, {
+                ipAddress: '127.0.0.1',
+            })
             expect(Result.isOk(sent)).toBe(true)
-            const token = mailedToken(email)
+            const token = await mailedToken(email)
 
             const result = await passwordResetService.resetPassword(
                 token,
@@ -661,6 +676,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
             const result = await callback('google', auth)
 
             expect(Result.isOk(result) && result.value.redirectUrl).toBe('/?oauth=link_pending')
+            await drainInlineQueue()
             const sent = mail.sent.find((m) => m.to === email)
             expect(sent?.html).not.toContain('<a href="https://evil.example">')
             // A profile name that carries a link is not quoted at all, escaped or
@@ -693,6 +709,7 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
 
             await callback('google', auth)
 
+            await drainInlineQueue()
             const sent = mail.sent.find((m) => m.to === email)
             expect(sent?.html).not.toContain('<b>"Jane"')
             expect(sent?.html).toContain('&lt;b&gt;&quot;Jane&quot; &amp; Co')

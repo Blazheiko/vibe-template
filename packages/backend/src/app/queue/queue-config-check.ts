@@ -3,6 +3,17 @@ import type { QueueConfig } from '#config/queue.js'
 // When the queue keys are required. A process without a worker still seals payloads and hashes
 // dedupe keys in enqueue, so the rule does not depend on QUEUE_ENABLED.
 
+/** What a registered job type needs of the keys. */
+export interface QueueJobKeyNeeds {
+    name: string
+    sensitive: boolean
+    dedupeHmac: boolean
+}
+
+/** How to get the keys, appended to every refusal. */
+export const QUEUE_KEYS_FIX =
+    'generate them with `make queue-keys ARGS=--write` (pnpm --filter backend queue:keys --write)'
+
 /**
  * QUEUE_PAYLOAD_KEYS (at least one key) and QUEUE_DEDUPE_KEY: always in a production-like
  * environment, elsewhere as soon as a registered job type is sensitive or hashes its dedupe key.
@@ -10,7 +21,7 @@ import type { QueueConfig } from '#config/queue.js'
  */
 export function getQueueKeysError(
     config: Pick<QueueConfig, 'payloadKeys' | 'dedupeKey'>,
-    jobs: readonly { name: string; sensitive: boolean; dedupeHmac: boolean }[],
+    jobs: readonly QueueJobKeyNeeds[],
     isProductionLike: boolean,
 ): string | null {
     const sensitive = jobs.find((job) => job.sensitive)
@@ -34,5 +45,5 @@ export function getQueueKeysError(
             )
         }
     }
-    return problems.length > 0 ? problems.join('; ') : null
+    return problems.length > 0 ? `${problems.join('; ')}; ${QUEUE_KEYS_FIX}` : null
 }

@@ -1,9 +1,8 @@
-import { Result } from 'better-result'
 import { PRODUCT } from 'shared/product'
 
 import appConfig from '#config/app.js'
 import { userRepository } from '#app/shared/user/user-repository.js'
-import { emailService } from '#app/shared/notifications/email-service.js'
+import { enqueueEmailNotice } from '#app/shared/notifications/queued-email-service.js'
 import { renderBrandedEmail } from '#app/shared/notifications/email-templates.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import logger from '#vendor/utils/logger.js'
@@ -11,8 +10,8 @@ import type { UserId } from '#app/shared/domain/ids.js'
 
 // A change of the second factors is a change of
 // who can get into the account, so it is told by the notification center and by mail to the
-// account's address (security mails are sent by their call sites). Fire-and-forget:
-// the change is committed already; a failed mail is logged, never undone.
+// account's address (security mails are sent by their call sites), through the job queue. The
+// change is committed already; a failed enqueue is logged, never undone.
 
 export type MfaNoticeKind =
     | 'enabled'
@@ -103,24 +102,21 @@ async function mail(userId: UserId, kind: MfaNoticeKind): Promise<void> {
     const user = await userRepository.findById(userId)
     if (user?.email === null || user?.email === undefined || user.email === '') return
     const content = renderMfaNoticeEmail(kind, user.name)
-    const sent = await emailService.send({
-        to: user.email,
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-    })
-    if (Result.isError(sent)) {
-        logger.warn(
-            { error: sent.error._tag, userId: String(userId), kind },
-            'MFA notice not mailed',
-        )
-    }
+    await enqueueEmailNotice(
+        { to: user.email, subject: content.subject, text: content.text, html: content.html },
+        { userId },
+    )
 }
 
-/** The notification and the mail of a committed change of the second factors. */
-export function announceMfaChange(userId: UserId, kind: MfaNoticeKind): void {
+/**
+ * The notification and the mail of a committed change of the second factors. The mail is
+ * enqueued before the promise settles; it never rejects (a failure is logged).
+ */
+export async function announceMfaChange(userId: UserId, kind: MfaNoticeKind): Promise<void> {
     userNotificationService.security(userId, NOTIFICATION[kind])
-    mail(userId, kind).catch((err: unknown) => {
-        logger.warn({ err, userId: String(userId), kind }, 'MFA notice not mailed')
-    })
+    try {
+        await mail(userId, kind)
+    } catch (err: unknown) {
+        logger.warn({ err, userId: String(userId), kind }, 'MFA notice not enqueued')
+    }
 }

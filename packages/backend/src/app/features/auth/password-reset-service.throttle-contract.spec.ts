@@ -28,6 +28,7 @@ const passwordResetRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
 const smsAuthChallengeRepositoryMock = {
     create: vi.fn(),
@@ -44,7 +45,11 @@ const smsAuthChallengeRepositoryMock = {
     markInvalidated: vi.fn(),
     markIssued: vi.fn(),
 }
-const emailServiceMock = { send: vi.fn() }
+const emailServiceMock = {
+    send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
+}
 const consumeAuthThrottleMock = vi.fn()
 const issueVerificationCodeMock = vi.fn()
 const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complete: true }))
@@ -97,6 +102,10 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+// Every mail is enqueued; the inline queue runs its job at once, so the mail reaches the mock.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule(),
+)
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))
@@ -107,7 +116,11 @@ vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
 vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: issueVerificationCodeMock },
 }))
-vi.mock('metautil', () => ({ hashPassword: hashPasswordMock }))
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
+    hashPassword: hashPasswordMock,
+}))
 vi.mock('#logger', () => ({ default: loggerMock }))
 
 const originalEnv = { ...process.env }

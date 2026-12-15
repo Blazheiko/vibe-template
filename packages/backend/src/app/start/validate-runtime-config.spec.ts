@@ -833,11 +833,7 @@ describe('queue keys (feat-448)', () => {
     const sensitiveJob = { name: 'test.sensitive', sensitive: true, dedupeHmac: false }
     const hashingJob = { name: 'test.hashing', sensitive: false, dedupeHmac: true }
 
-    const withRegistry = (registry: readonly object[]): void => {
-        vi.doMock('#app/queue/jobs/index.js', () => ({ queueJobs: registry }))
-    }
-
-    it('stops a production-like start without QUEUE_PAYLOAD_KEYS or QUEUE_DEDUPE_KEY', async () => {
+    it('stops a production-like start without QUEUE_PAYLOAD_KEYS or QUEUE_DEDUPE_KEY, and says how to get them', async () => {
         process.env['APP_IS_PRODUCTION'] = 'true'
         process.env['APP_URL'] = 'https://app.example.com'
         delete process.env['QUEUE_PAYLOAD_KEYS']
@@ -846,17 +842,18 @@ describe('queue keys (feat-448)', () => {
         expect(() => {
             validateRuntimeConfig()
         }).toThrow(
-            /Invalid queue configuration: QUEUE_PAYLOAD_KEYS is required in a production-like environment; QUEUE_DEDUPE_KEY is required/,
+            /Invalid queue configuration: QUEUE_PAYLOAD_KEYS is required in a production-like environment; QUEUE_DEDUPE_KEY is required.*make queue-keys ARGS=--write/,
         )
     })
 
     it('starts locally without the keys while no registered job needs them', async () => {
         delete process.env['QUEUE_PAYLOAD_KEYS']
         delete process.env['QUEUE_DEDUPE_KEY']
-        withRegistry([{ name: 'test.plain', sensitive: false, dedupeHmac: false }])
         const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
         expect(() => {
-            validateRuntimeConfig()
+            validateRuntimeConfig({
+                queueJobs: [{ name: 'test.plain', sensitive: false, dedupeHmac: false }],
+            })
         }).not.toThrow()
     })
 
@@ -868,12 +865,11 @@ describe('queue keys (feat-448)', () => {
         async (enabled) => {
             process.env['QUEUE_ENABLED'] = enabled
             delete process.env['QUEUE_PAYLOAD_KEYS']
-            withRegistry([sensitiveJob])
             const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
             expect(() => {
-                validateRuntimeConfig()
+                validateRuntimeConfig({ queueJobs: [sensitiveJob] })
             }).toThrow(
-                /QUEUE_PAYLOAD_KEYS is required: the queue job "test.sensitive" is sensitive/,
+                /QUEUE_PAYLOAD_KEYS is required: the queue job "test.sensitive" is sensitive; generate them with `make queue-keys ARGS=--write`/,
             )
         },
     )
@@ -881,10 +877,9 @@ describe('queue keys (feat-448)', () => {
     it('refuses a job hashing its dedupe key without QUEUE_DEDUPE_KEY', async () => {
         process.env['QUEUE_ENABLED'] = 'false'
         delete process.env['QUEUE_DEDUPE_KEY']
-        withRegistry([hashingJob])
         const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
         expect(() => {
-            validateRuntimeConfig()
+            validateRuntimeConfig({ queueJobs: [hashingJob] })
         }).toThrow(/QUEUE_DEDUPE_KEY is required: the queue job "test.hashing" hashes/)
     })
 

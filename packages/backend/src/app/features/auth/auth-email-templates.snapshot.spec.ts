@@ -26,6 +26,7 @@ const passwordResetRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(),
 }
 const emailVerificationRepositoryMock = {
     create: vi.fn(),
@@ -33,6 +34,7 @@ const emailVerificationRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(),
 }
 const emailLinkVerificationRepositoryMock = {
     create: vi.fn(),
@@ -40,8 +42,13 @@ const emailLinkVerificationRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(),
 }
-const emailServiceMock = { send: vi.fn() }
+const emailServiceMock = {
+    send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
+}
 
 vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
@@ -68,6 +75,11 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: <T>(work: (tx: unknown) => Promise<T>): Promise<T> => work({}),
 }))
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+// The mail is enqueued with its token and rendered by the job: the inline queue runs the job at
+// once, so the bytes the worker would send reach the mocked emailService.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule(),
+)
 vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
     consumeAuthThrottle: vi.fn(),
     resetAuthThrottle: vi.fn(),
@@ -78,7 +90,11 @@ vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
 vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: vi.fn() },
 }))
-vi.mock('metautil', () => ({ hashPassword: vi.fn() }))
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
+    hashPassword: vi.fn(),
+}))
 vi.mock('#logger', () => ({ default: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 
 const originalEnv = { ...process.env }
@@ -91,6 +107,28 @@ afterEach(() => {
     }
     Object.assign(process.env, originalEnv)
 })
+
+/**
+ * The reset mail as the worker makes it: passwordResetRequestJob for the address of user 7 (the
+ * lookup answers the row `arrange` locks), its mail job run by the inline queue.
+ */
+async function runResetRequest(): Promise<ReturnType<typeof Result.ok>> {
+    userRepositoryMock.findByEmail.mockImplementation(() => userRepositoryMock.lockById())
+    const { passwordResetRequestJob } = await import('./password-reset-service.js')
+    await passwordResetRequestJob.handle(
+        { email: 'jane@example.com' },
+        {
+            id: '1',
+            attempt: 1,
+            maxAttempts: 5,
+            signal: new AbortController().signal,
+            logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+            completeIn: () => Promise.resolve({ ok: true }),
+            extend: () => Promise.resolve(true),
+        },
+    )
+    return Result.ok(undefined)
+}
 
 const USERS = [
     { slug: 'plain', name: 'Jane Doe' },
@@ -150,7 +188,10 @@ function arrange(name: string, over: Record<string, unknown> = {}): void {
     ]) {
         repo.invalidatePendingByUserId.mockResolvedValue(undefined)
         repo.create.mockResolvedValue({ id: 1n })
+        repo.isPendingById.mockResolvedValue(true)
     }
+    emailServiceMock.isConfigured.mockReturnValue(true)
+    emailServiceMock.configurationError.mockReturnValue(null)
     emailServiceMock.send.mockResolvedValue(Result.ok(undefined))
 }
 
@@ -159,8 +200,7 @@ describe.each(USERS)('auth mails for a user named $slug', ({ slug, name }) => {
         // The reset mail greets by name only an account whose address is confirmed.
         arrange(name, { emailVerifiedAt: new Date('2026-01-01T00:00:00Z') })
         configure()
-        const { passwordResetService } = await import('./password-reset-service.js')
-        const result = await passwordResetService.sendPasswordResetEmail(uid(7))
+        const result = await runResetRequest()
         expect(Result.isOk(result)).toBe(true)
         await expect(render(sentMail())).toMatchFileSnapshot(
             `./__snapshots__/password-reset.${slug}.txt`,
@@ -235,9 +275,8 @@ describe('a name is not mailed to an address that is not confirmed', () => {
     it('password reset of an account whose address is not confirmed', async () => {
         arrange(HOSTILE)
         configure()
-        const { passwordResetService } = await import('./password-reset-service.js')
 
-        await passwordResetService.sendPasswordResetEmail(uid(7))
+        await runResetRequest()
 
         expectNoName()
     })
@@ -245,9 +284,8 @@ describe('a name is not mailed to an address that is not confirmed', () => {
     it('password reset of a confirmed account still greets its owner', async () => {
         arrange('Jane Doe', { emailVerifiedAt: new Date('2026-01-01T00:00:00Z') })
         configure()
-        const { passwordResetService } = await import('./password-reset-service.js')
 
-        await passwordResetService.sendPasswordResetEmail(uid(7))
+        await runResetRequest()
 
         expect(sentMail().text.startsWith('Hello, Jane Doe.')).toBe(true)
     })
@@ -259,8 +297,7 @@ describe('auth mails with another product name', () => {
     const NAME = `Acme <Notes> & Co`
     const send = {
         'password reset': async () => {
-            const { passwordResetService } = await import('./password-reset-service.js')
-            return passwordResetService.sendPasswordResetEmail(uid(7))
+            return runResetRequest()
         },
         'email verification': async () => {
             const { emailVerificationService } = await import('./email-verification-service.js')

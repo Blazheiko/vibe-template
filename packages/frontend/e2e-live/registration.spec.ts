@@ -31,6 +31,12 @@ test('register by e-mail, confirm the link, sign in', async ({ browser, sink }) 
     // Strict registration: the answer is the "check your inbox" text, nobody is signed in yet.
     await expect(modal.locator('.form-error')).toContainText('verification instructions')
 
+    const mailsTo = (): number =>
+        sink.mails.filter((mail) => mail.to.some((to) => to.toLowerCase() === account.email)).length
+    // The mail goes through the job queue: wait for it, or the early login below would retire its
+    // token before the worker sends it, and the queue would skip it as stale (feat-449).
+    await expect.poll(mailsTo).toBe(1)
+
     // Before the address is confirmed the right password is answered like a wrong one.
     const stranger = await newBrowser(browser)
     const early = await session(stranger.context.request).post('/api/auth/login', {
@@ -41,8 +47,6 @@ test('register by e-mail, confirm the link, sign in', async ({ browser, sink }) 
 
     // That early login sent a second verification mail in the background (at most one per five
     // minutes, feat-066) and with it a new link: the first link stopped working.
-    const mailsTo = (): number =>
-        sink.mails.filter((mail) => mail.to.some((to) => to.toLowerCase() === account.email)).length
     await expect.poll(mailsTo).toBe(2)
     const [first = '', second = ''] = sink.mails
         .filter((mail) => mail.to.some((to) => to.toLowerCase() === account.email))

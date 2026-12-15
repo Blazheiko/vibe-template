@@ -1,4 +1,3 @@
-import { Result } from 'better-result'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import { PRODUCT } from 'shared/product'
 import { UTC_TIME_ZONE, describeDevice, isAllowedTimeZone, parseUserAgent } from 'shared/utils'
@@ -9,7 +8,7 @@ import { userPreferencesRepository } from '#app/shared/user/user-preferences-rep
 import { userRepository } from '#app/shared/user/user-repository.js'
 import { consumeAuthThrottle } from '#app/shared/auth/auth-throttle-service.js'
 import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
-import { emailService } from '#app/shared/notifications/email-service.js'
+import { enqueueEmailNotice } from '#app/shared/notifications/queued-email-service.js'
 import { mailAddresseeName, renderBrandedEmail } from '#app/shared/notifications/email-templates.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import type { SessionDevice } from '#vendor/types/types.js'
@@ -127,9 +126,9 @@ export const isFamiliarDevice = async (
     }
 }
 
-/** The mail part: whether it went out, and if not, why (for tests and logs). */
+/** The mail part: whether it was enqueued, and if not, why (for tests and logs). */
 export type NewSignInMailOutcome =
-    'sent' | 'no_address' | 'unverified' | 'familiar' | 'throttled' | 'failed'
+    'enqueued' | 'duplicate' | 'mail_off' | 'no_address' | 'unverified' | 'familiar' | 'throttled'
 
 export const mailNewSignIn = async (
     userId: UserId,
@@ -148,43 +147,33 @@ export const mailNewSignIn = async (
         device,
         timeZone: preferences?.timeZone ?? null,
     })
-    const sent = await emailService.send({
-        to: user.email,
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-    })
-    if (Result.isError(sent)) {
-        logger.warn(
-            { error: sent.error._tag, userId: String(userId) },
-            'New sign-in: the notice was not mailed',
-        )
-        return 'failed'
-    }
-    return 'sent'
+    // One open notice per session: the same sign-in announced twice is a duplicate.
+    return await enqueueEmailNotice(
+        { to: user.email, subject: content.subject, text: content.text, html: content.html },
+        { userId, dedupeKey: `new-sign-in:${String(userId)}:${device.publicId}` },
+    )
 }
 
 /**
  * Announces a new sign-in: the push with the device, and with `mail` the mail under the
- * rules above. Fire-and-forget like every security notice: the sign-in is done, and a mail or
- * push service that fails or is slow must not change or delay its answer.
+ * rules above, enqueued before the promise settles. It never rejects: a mail or push service that
+ * fails must not change the answer of the sign-in.
  */
-export function notifyNewSignIn(
+export async function notifyNewSignIn(
     userId: UserId,
     device: SessionDevice,
     options: { mail: boolean },
-): void {
+): Promise<void> {
     userNotificationService.security(userId, 'new_sign_in', {
         device: deviceLabel(device.userAgent),
     })
     if (!options.mail) return
-    mailNewSignIn(userId, device)
-        .then((outcome) => {
-            if (outcome !== 'sent') {
-                logger.info({ userId: String(userId), outcome }, 'New sign-in: no mail')
-            }
-        })
-        .catch((err: unknown) => {
-            logger.warn({ err, userId: String(userId) }, 'New sign-in: the notice was not mailed')
-        })
+    try {
+        const outcome = await mailNewSignIn(userId, device)
+        if (outcome !== 'enqueued') {
+            logger.info({ userId: String(userId), outcome }, 'New sign-in: no mail')
+        }
+    } catch (err: unknown) {
+        logger.warn({ err, userId: String(userId) }, 'New sign-in: the notice was not enqueued')
+    }
 }

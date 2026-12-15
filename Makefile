@@ -56,7 +56,7 @@ doctor: ## Check Node, pnpm, Docker and .env
 install: ## Install workspace dependencies
 	$(PNPM) install $(ARGS)
 
-env: ## Create packages/backend/.env from .env.example with new secrets and demo accounts, if it is missing
+env: ## Create packages/backend/.env from .env.example with new secrets and demo accounts if missing; add missing queue keys to an existing one
 	@node scripts/env-init.mjs
 
 build-shared: ## Build the shared package (builds, bundle graph and Docker read its dist)

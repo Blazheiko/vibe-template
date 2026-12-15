@@ -8,8 +8,10 @@ sidebar:
 
 The queue runs work "once, but reliably": a job is put in the `jobs` table (in the same transaction as the data when needed), and a worker in the `app` process takes it, runs it and retries it with a growing delay until its attempts run out. A job survives a restart: it lives in PostgreSQL, not in memory. Decision and alternatives: [ADR 0009](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0009-job-queue-on-postgres.md). The engine is [`vendor/queue`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/vendor/queue); the PostgreSQL adapter, `enqueue` and the registry are [`app/queue`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/queue).
 
-::: warning Plan
-The registry is empty for now: no call of the application uses the queue yet. Emails with tokens and notices move there first (feat-449).
+The registered types are the mails of the application: `auth.password-reset-request`, `email.password-reset`, `email.verify-registration`, `email.verify-link`, `email.notice` in the base and `oauth.verify-link` of the `oauth` module (the `queue-jobs` slot). What each does and what its duplicate or `dead` means for the user: [Mail → Mails through the queue](/en/backend/mail#mails-through-the-queue).
+
+::: warning Before the first start
+Every mail job is `sensitive` and the password reset request hashes its dedupe key, so `QUEUE_PAYLOAD_KEYS` and `QUEUE_DEDUPE_KEY` are now required in development too: an existing `packages/backend/.env` without them does not start (the startup error names the command); `make env` or `make queue-keys ARGS=--write` adds them (see [Keys](#keys)).
 :::
 
 ## Queue or schedule
@@ -128,7 +130,7 @@ pnpm --filter backend queue:keys --rotate --write  # a new QUEUE_PAYLOAD_KEYS ke
 pnpm --filter backend queue:keys --check    # validate both
 ```
 
-`make env` and `make new-project` generate both keys for a new `.env`; they do not change an existing `.env`: run `queue:keys --write`.
+`make env` and `make new-project` generate both keys for a new `.env`; in an existing `.env` `make env` adds only the queue keys that are missing or empty and changes nothing else (or run `queue:keys --write`).
 
 ## The `jobs` table
 

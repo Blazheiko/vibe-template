@@ -36,6 +36,7 @@ import { createAppScheduler } from '#app/scheduler/app-scheduler.js'
 import type { Scheduler } from '#vendor/scheduler/scheduler.js'
 import shutdownConfig from '#config/shutdown.js'
 import { createAppQueueWorker, startAppQueueWorker } from '#app/queue/app-queue-worker.js'
+import { queueJobs } from '#app/queue/jobs/index.js'
 import type { QueueWorker } from '#vendor/queue/worker.js'
 // @module-imports
 import { aiModuleStartup } from '#app/modules/ai/startup.js'
@@ -49,7 +50,7 @@ let queueWorker: QueueWorker | null = null
 
 const start = async (): Promise<void> => {
     try {
-        validateRuntimeConfig()
+        validateRuntimeConfig({ queueJobs })
 
         process.title = configApp.appName
         logger.info(`Starting application on port ${String(configApp.port)}`)

@@ -50,6 +50,8 @@ vi.mock('#app/shared/notifications/email-service.js', async () => {
     const { Result: R } = await import('better-result')
     return {
         emailService: {
+            isConfigured: () => true,
+            configurationError: () => null,
             send: (message: { to: string; text: string }) => {
                 mail.sent.push({ to: message.to, text: message.text })
                 return Promise.resolve(R.ok({ id: 'mail' }))
@@ -57,6 +59,11 @@ vi.mock('#app/shared/notifications/email-service.js', async () => {
         },
     }
 })
+// The mails are queue jobs, run by drainInlineQueue() once the service committed.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule({ defer: true }),
+)
+const { drainInlineQueue, resetInlineQueue } = await import('../../../test-support/inline-queue.js')
 vi.mock('#config/oauth.js', () => ({
     default: {
         google: { clientId: 'g', clientSecret: 'g', redirectUri: 'https://app.test/g' },
@@ -224,7 +231,9 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
         prepareLogin: () => Promise.resolve('conflict' as const),
         activateLogin: () => Promise.resolve('gone' as const),
     })
-    const mailedToken = (to: string): string => {
+    const mailedToken = async (to: string): Promise<string> => {
+        // The mail is a queue job: run what the services enqueued, after their commit.
+        await drainInlineQueue()
         const message = [...mail.sent].reverse().find((m) => m.to === to)
         const match = message?.text.match(/token=([\w-]+)/)
         if (match?.[1] === undefined) throw new Error(`no link mailed to ${to}`)
@@ -233,6 +242,7 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
 
     beforeEach(() => {
         mail.sent.length = 0
+        resetInlineQueue()
         authConfig.phonePasswordLogin = true
         authConfig.phoneSms = true
         authConfig.otpHmacKey = 'sign-in-audit-otp-key-0123456789abcdef'
@@ -399,7 +409,7 @@ describeIf(hasPg)('OAuth sign-in methods in the audit log', async () => {
                 testRequest(),
             )
             expect(Result.isOk(started)).toBe(true)
-            return mailedToken(email)
+            return await mailedToken(email)
         }
 
         it('writes auth.oauth.linked by the link holder, and the claim of an unverified account', async () => {
