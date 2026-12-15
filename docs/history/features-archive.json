@@ -2769,6 +2769,13 @@
             "status": "done",
             "prs": [1281],
             "evidence": "PR #1281. backend-feature answers questions without generating, base-profile models only, WS/architecture in references/; scheduled-job cleaned; scripts/verify-skills.mjs in make check and check-fast. make check exit 0 (backend 4417, frontend 2063, landing 103, scripts 256); docs:build && docs:verify passed; base-profile project: old skills 11 problems, new skills ok."
+        },
+        {
+            "id": "feat-447",
+            "name": "Спільна курсорна пагінація",
+            "status": "done",
+            "prs": [1283],
+            "evidence": "PR #1283. One keyset cursor (list-tagged, v1.) for six lists (audit, admin users, online history, notifications, sessions, support history): items + nextCursor, bad/foreign cursor 400 invalid_cursor; frontend, gen:resource, docs; DateStyle=ISO on app pools. make check exit 0 (backend 4431, frontend 2071); test-pg 750, test-redis 259 (0 skipped); e2e 278; docs passed; golden path by hand in Chrome: all six lists paged to the end without duplicates, foreign cursor 400."
         }
     ]
 }

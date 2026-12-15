@@ -34,16 +34,6 @@
             "dependencies": [],
             "status": "in_progress",
             "evidence": ""
-        },
-        {
-            "id": "feat-447",
-            "name": "Спільна курсорна пагінація",
-            "description": "One cursor contract for the six list routes (audit, admin users, online history, notifications, sessions, support chat): opaque base64url v1 cursor, { items, nextCursor } + list extensions, invalid_cursor reason. Plan: docs/plan/template-simplification-f5-tasks.md, section feat-447.",
-            "owner": "claude",
-            "branch": "feat/feat-447-cursor-pagination",
-            "dependencies": ["feat-446"],
-            "status": "review",
-            "evidence": ""
         }
     ]
 }
