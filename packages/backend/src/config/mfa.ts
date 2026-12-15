@@ -6,18 +6,15 @@ import type { StaffFactorMode } from 'shared/mfa'
 
 import appConfig from '#config/app.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { KEY_BYTES, parseKeyList } from '#vendor/utils/crypto/key-list.js'
+import type { SecretKey } from '#vendor/utils/crypto/secret-box.js'
 
 // The windows of the MFA flows and
 // the keys that encrypt the TOTP secrets at rest.
 
-export interface MfaEncryptionKey {
-    /** Stored next to every ciphertext, so a rotated key still reads what it wrote. */
-    id: string
-    key: Buffer
-}
+/** A key of MFA_ENCRYPTION_KEYS: the id stored next to every ciphertext, and the key. */
+export type MfaEncryptionKey = SecretKey
 
-const KEY_ID_PATTERN = /^[A-Za-z0-9_-]{1,16}$/
-const KEY_BYTES = 32
 /** The id of the key derived from APP_KEY outside production (no MFA_ENCRYPTION_KEYS). */
 export const DEV_KEY_ID = 'dev'
 
@@ -67,36 +64,8 @@ export function parseMfaEncryptionKeys(
         }
     }
 
-    const keys: MfaEncryptionKey[] = []
-    for (const entry of value.split(',')) {
-        const separator = entry.indexOf(':')
-        const id = separator === -1 ? '' : entry.slice(0, separator).trim()
-        const encoded = separator === -1 ? '' : entry.slice(separator + 1).trim()
-        if (!KEY_ID_PATTERN.test(id)) {
-            return {
-                keys: [],
-                derived: false,
-                error: 'MFA_ENCRYPTION_KEYS: every entry is <keyId>:<base64>, keyId of [A-Za-z0-9_-], at most 16 characters',
-            }
-        }
-        const key = Buffer.from(encoded, 'base64')
-        if (key.length !== KEY_BYTES || key.toString('base64') !== encoded) {
-            return {
-                keys: [],
-                derived: false,
-                error: `MFA_ENCRYPTION_KEYS: the key "${id}" must be ${String(KEY_BYTES)} bytes in base64`,
-            }
-        }
-        if (keys.some((existing) => existing.id === id)) {
-            return {
-                keys: [],
-                derived: false,
-                error: `MFA_ENCRYPTION_KEYS: the key id "${id}" is repeated`,
-            }
-        }
-        keys.push({ id, key })
-    }
-    return { keys, derived: false, error: null }
+    const parsed = parseKeyList('MFA_ENCRYPTION_KEYS', value)
+    return { keys: parsed.keys, derived: false, error: parsed.error }
 }
 
 /**

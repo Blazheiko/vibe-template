@@ -403,7 +403,7 @@ export const auditEvents = pgTable(
 // The TOTP factor of a user. One per user; a
 // replacement is a new row (a new `id`, the version the second step and the recovery session
 // name), written in the same transaction that deletes the previous one. `enrollment_id` makes the
-// confirmation idempotent. The secret is sealed by app/shared/auth/mfa/secret-box.ts with the user
+// confirmation idempotent. The secret is sealed by vendor/utils/crypto/secret-box.ts with the user
 // id as associated data.
 export const totpFactors = pgTable(
     'totp_factors',

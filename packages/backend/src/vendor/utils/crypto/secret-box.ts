@@ -1,14 +1,19 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 
-import type { MfaEncryptionKey } from '#config/mfa.js'
-
-// AES-256-GCM for secrets at rest (the TOTP
-// secrets). The associated data binds a ciphertext to its owner, so a row copied to another user
-// does not decrypt there. The first key writes; every key of the list reads, by the id stored with
+// AES-256-GCM for secrets at rest (the TOTP secrets, the payloads of sensitive queue jobs). The
+// associated data binds a ciphertext to its owner, so a row copied to another owner does not
+// decrypt there. The first key writes; every key of the list reads, by the id stored with
 // the ciphertext, which lets the keys rotate without re-encrypting everything at once.
 
 const IV_BYTES = 12
 const TAG_BYTES = 16
+
+/** One key of a key list (`<id>:<base64 of 32 bytes>`, see key-list.ts). */
+export interface SecretKey {
+    /** Stored next to every ciphertext, so a rotated key still reads what it wrote. */
+    id: string
+    key: Buffer
+}
 
 export interface SealedSecret {
     /** iv (12) | tag (16) | ciphertext */
@@ -29,7 +34,7 @@ export interface SecretBox {
     open(sealed: SealedSecret, associatedData: string): Buffer
 }
 
-export function createSecretBox(keys: readonly MfaEncryptionKey[]): SecretBox {
+export function createSecretBox(keys: readonly SecretKey[]): SecretBox {
     const writer = keys[0]
     if (writer === undefined) throw new SecretBoxError('secret box: no key')
     const byId = new Map(keys.map((entry) => [entry.id, entry.key]))

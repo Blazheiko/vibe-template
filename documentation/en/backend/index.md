@@ -68,7 +68,7 @@ packages/backend/src/
 │   │   └── support/          #   config.ts, pgvector.sql, routes.ts, ws-routes.ts, seed.ts, seed-prompts.ts
 │   ├── shared/               # code several features share (layers by file suffix)
 │   │   ├── audit/            #   audit log, actor, retention
-│   │   ├── auth/             #   sessions, throttle, one-time tokens, SMS providers, mfa/ (TOTP, secret-box, policies)
+│   │   ├── auth/             #   sessions, throttle, one-time tokens, SMS providers, mfa/ (TOTP, policies)
 │   │   ├── communication/    #   user-online-repository.ts
 │   │   ├── db/               #   transaction-result.ts
 │   │   ├── domain/           #   email.ts, ids.ts, secrets.ts, wire.ts
@@ -96,7 +96,7 @@ packages/backend/src/
 │   ├── validation/           #   adapters/ (ArkType), checkers/ (cookie, header, parameter), errors/,
 │   │                         #   validate-route-payload, validate-response, ws-message-validator
 │   ├── scheduler/            #   scheduler engine: scheduler.ts, job.ts, schedule.ts, job-lease.ts, scheduler-state.ts
-│   ├── utils/                #   context, db, env, errors, helpers, middlewares, network, observability,
+│   ├── utils/                #   context, crypto (secret-box, key-list), db, env, errors, helpers, middlewares, network, observability,
 │   │                         #   rate-limit, redis, session, storage (S3), tooling, logger.ts
 │   ├── contracts/            #   validator.ts — Validator<T> interface
 │   ├── constants/            #   shared constants, mime-types
