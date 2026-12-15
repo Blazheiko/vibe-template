@@ -167,9 +167,10 @@ export const notificationRoutes = authenticatedGroup({
 
 ### Документація
 
-| Поле          | Тип      | Що робить                                     |
-| ------------- | -------- | --------------------------------------------- |
-| `description` | `string` | Короткий опис для `/doc/routes` і playground. |
+| Поле            | Тип                 | Що робить                                                                                                                                                                                                                                                                                                                                                             |
+| --------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`   | `string`            | Короткий опис для `/doc/routes` і playground.                                                                                                                                                                                                                                                                                                                         |
+| `successStatus` | `201 \| 202 \| 302` | Статус успіху, коли хендлер ставить не 200 (`responseData.status`); `/doc/routes` і OpenAPI показують його замість 200, `302` — із заголовком `Location`. [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) знаходить хендлер, що ставить такий статус без оголошення в маршруті. |
 
 ### Службові поля
 
@@ -339,6 +340,7 @@ interface RouteDocRoute {
     // лише HTTP-маршрути:
     pathParams?: string[] // сегменти `:name` повного шляху, з префіксами груп
     files?: { name: string; required: boolean }[] // multipart-контракт: поля його файлів
+    successStatus?: number // 201, 202 чи 302, коли оголошено; немає — 200
     responses?: { status: number; description: string }[] // за зростанням; див. нижче
     security?: ('sessionCookie' | 'csrfToken')[] // усі схеми, потрібні запиту; немає — жодна
 }
@@ -351,8 +353,8 @@ interface Schema {
 
 **Статуси й безпеку** HTTP-маршруту виведено, а не оголошено:
 
-- `200` — успіх. Ядро додає те, що перевіряє до хендлера: `400` для маршруту з path-параметрами (недопустиме значення) і для маршруту, що читає тіло (зламане тіло), `413` і `415` для тіла, `422` для схеми тіла або query, `401` для `signedInBeforeBody` і `429` для кожного маршруту (глобальний бюджет на IP).
-- Middleware додає те, що описує про себе через `describeMiddleware` ([`middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts)): `auth_guard` — `401` і `sessionCookie`, `csrf_guard` — `403` і `sessionCookie` + `csrfToken` лише для небезпечних методів, `can:<permission>` — `403`. Рахуються всі middleware, які виконує маршрут, разом із middleware його груп, тож маршрут в `authenticatedGroup` має їх і з порожнім власним `middlewares`.
+- Успіх — `200` або оголошений маршрутом `successStatus` (`201`, `202` чи `302` для редіректу) замість нього. Ядро додає те, що перевіряє до хендлера: `400` для маршруту з path-параметрами (недопустиме значення) і для маршруту, що читає тіло (зламане тіло), `413` і `415` для тіла, `422` для схеми тіла або query, `401` для `signedInBeforeBody` і `429` для кожного маршруту (глобальний бюджет на IP).
+- Middleware додає те, що описує про себе через `describeMiddleware` ([`middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts)): `auth_guard` — `401` і `sessionCookie`, `csrf_guard` — `403` і `sessionCookie` + `csrfToken` лише для небезпечних методів, `can:<permission>` — `403`, `session_web` — `403` для сесії відновлення (крім маршрутів з `allowInRecovery`) і `503`, коли сховище сесій не відповідає. Кожен middleware ядра має опис (інакше падає `kernel-middleware-docs.spec.ts`; той, що нічого не відповідає, має порожній). Рахуються всі middleware, які виконує маршрут, разом із middleware його груп, тож маршрут в `authenticatedGroup` має їх і з порожнім власним `middlewares`.
 - Помилку, яку відповідає сам хендлер (`404`, `409`…), не перелічено: в OpenAPI-документі її покриває `default`.
 
 `/doc/routes` і [OpenAPI-документ](/backend/openapi) читають ті самі поля.

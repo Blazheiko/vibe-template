@@ -167,9 +167,10 @@ These fields exist in `RouteConfig`, but you **do not write them** in `defineRou
 
 ### Documentation
 
-| Field         | Type     | What it does                                            |
-| ------------- | -------- | ------------------------------------------------------- |
-| `description` | `string` | Short description for `/doc/routes` and the playground. |
+| Field           | Type                | What it does                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`   | `string`            | Short description for `/doc/routes` and the playground.                                                                                                                                                                                                                                                                                                                         |
+| `successStatus` | `201 \| 202 \| 302` | The success status when the handler sets one other than 200 (`responseData.status`); `/doc/routes` and OpenAPI list it in place of 200, a `302` with its `Location` header. [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) finds a handler that sets one without its route declaring it. |
 
 ### Internal fields
 
@@ -339,6 +340,7 @@ interface RouteDocRoute {
     // HTTP routes only:
     pathParams?: string[] // the `:name` segments of the full path, group prefixes included
     files?: { name: string; required: boolean }[] // a multipart contract: its file fields
+    successStatus?: number // 201, 202 or 302 when declared; absent means 200
     responses?: { status: number; description: string }[] // ascending; see below
     security?: ('sessionCookie' | 'csrfToken')[] // every scheme the request needs; absent: none
 }
@@ -351,8 +353,8 @@ interface Schema {
 
 **Statuses and security** of an HTTP route are derived, never declared:
 
-- `200` is the success. The core adds what it checks before the handler: `400` for a route with path parameters (an invalid value) and for a route that reads a body (malformed), `413` and `415` for a body, `422` for a body or query schema, `401` for `signedInBeforeBody`, and `429` for every route (the global per-IP budget).
-- A middleware adds what it describes about itself through `describeMiddleware` ([`middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts)): `auth_guard` gives `401` and `sessionCookie`, `csrf_guard` gives `403` and `sessionCookie` + `csrfToken` on unsafe methods only, `can:<permission>` gives `403`. Every middleware the route runs counts, the ones of its groups included, so a route inside an `authenticatedGroup` lists them even when its own `middlewares` is empty.
+- The success is `200`, or the `successStatus` the route declares (`201`, `202`, or `302` for a redirect) in its place. The core adds what it checks before the handler: `400` for a route with path parameters (an invalid value) and for a route that reads a body (malformed), `413` and `415` for a body, `422` for a body or query schema, `401` for `signedInBeforeBody`, and `429` for every route (the global per-IP budget).
+- A middleware adds what it describes about itself through `describeMiddleware` ([`middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts)): `auth_guard` gives `401` and `sessionCookie`, `csrf_guard` gives `403` and `sessionCookie` + `csrfToken` on unsafe methods only, `can:<permission>` gives `403`, `session_web` gives `403` for a recovery session (not on a route with `allowInRecovery`) and `503` when the session store does not answer. Every middleware of the kernel has a description (`kernel-middleware-docs.spec.ts` fails otherwise; one that answers nothing carries an empty one). Every middleware the route runs counts, the ones of its groups included, so a route inside an `authenticatedGroup` lists them even when its own `middlewares` is empty.
 - An error the handler answers itself (`404`, `409`…) is not listed: the OpenAPI document covers it with `default`.
 
 `/doc/routes` and the [OpenAPI document](/en/backend/openapi) read the same fields.
