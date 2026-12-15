@@ -83,6 +83,8 @@ const RESERVED = new Set([
         ' ',
     ),
     ...'interface package private protected public await'.split(' '),
+    ...'sql keysetAfter asCursor decodeCursor encodeCursor onePart takePage page'.split(' '),
+    ...'CursorPage cursorPageSchema cursorPageQueryFields'.split(' '),
 ])
 
 /** Every identifier the generated code declares, by where it is declared. */
@@ -100,6 +102,11 @@ export function identifiersOf(n) {
         `Create${n.One}InputSchema`,
         `Update${n.One}Input`,
         `Update${n.One}InputSchema`,
+        `List${n.Many}Query`,
+        `List${n.Many}QueryInput`,
+        `List${n.Many}QuerySchema`,
+        `${constName(n)}_PAGE_DEFAULT`,
+        `${constName(n)}_PAGE_MAX`,
         n.contracts,
     ]
     const backend = [
@@ -110,7 +117,7 @@ export function identifiersOf(n) {
         `${n.One}Update`,
         `I${n.One}Repository`,
         `${n.one}NotFound`,
-        `${constName(n)}_LIST_LIMIT`,
+        `${constName(n)}_CURSOR_VERSION`,
         n.routes,
         n.repository,
         n.transformer,
@@ -310,16 +317,14 @@ function withMarker(path, content, n) {
     return `${content.slice(0, end)}\n<!-- ${n.marker} (${UNSEALED}) -->\n${content.slice(end)}`
 }
 
-const repositoryTs = (n) => `import { and, desc, eq } from 'drizzle-orm'
+const repositoryTs = (n) => `import { and, desc, eq, sql } from 'drizzle-orm'
 import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { ${n.tableConst} } from '#database/schema.js'
 import type { DbExecutor } from '#database/transaction.js'
 import type { ${n.idBrand}, UserId } from '#app/shared/domain/ids.js'
-
-/** The most rows one list returns. */
-export const ${constName(n)}_LIST_LIMIT = 100
+import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 
 export type ${n.One}Row = InferSelectModel<typeof ${n.tableConst}>
 export type ${n.One}Insert = InferInsertModel<typeof ${n.tableConst}>
@@ -329,8 +334,14 @@ export type ${n.One}Update = Partial<Pick<${n.One}Insert, 'title' | 'body'>>
 export interface I${n.One}Repository {
     create(data: ${n.One}Insert, executor?: DbExecutor): Promise<${n.One}Row>
     findForUser(userId: UserId, id: ${n.idBrand}): Promise<${n.One}Row | undefined>
-    /** The newest ${constName(n)}_LIST_LIMIT rows of the user, newest first. */
-    listForUser(userId: UserId): Promise<${n.One}Row[]>
+    /**
+     * Rows of the user newest first, after the id \`after\` when given: \`limit + 1\` of them, so
+     * the caller cuts the page and knows whether more follow.
+     */
+    listForUser(
+        userId: UserId,
+        page: { after: ${n.idBrand} | null; limit: number },
+    ): Promise<${n.One}Row[]>
     update(
         userId: UserId,
         id: ${n.idBrand},
@@ -356,13 +367,18 @@ export const ${n.repository}: I${n.One}Repository = {
         return row
     },
 
-    async listForUser(userId) {
+    async listForUser(userId, page) {
+        const owner = eq(${n.tableConst}.userId, userId)
         return await db
             .select()
             .from(${n.tableConst})
-            .where(eq(${n.tableConst}.userId, userId))
+            .where(
+                page.after === null
+                    ? owner
+                    : and(owner, keysetAfter([${n.tableConst}.id], [sql\`\${page.after}::bigint\`])),
+            )
             .orderBy(desc(${n.tableConst}.id))
-            .limit(${constName(n)}_LIST_LIMIT)
+            .limit(page.limit + 1)
     },
 
     async update(userId, id, data, executor = db) {
@@ -427,10 +443,18 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
         const first = await ${n.repository}.create({ userId: owner, title: 'First', body: null })
         const second = await ${n.repository}.create({ userId: owner, title: 'Second', body: 'Text' })
 
-        expect((await ${n.repository}.listForUser(owner)).map((row) => row.id)).toEqual([
+        const firstPage = { after: null, limit: 10 }
+        expect((await ${n.repository}.listForUser(owner, firstPage)).map((row) => row.id)).toEqual([
             second.id,
             first.id,
         ])
+        // After a row: the older ones only; limit + 1 rows tell that more follow.
+        expect(
+            (await ${n.repository}.listForUser(owner, { after: second.id, limit: 10 })).map(
+                (row) => row.id,
+            ),
+        ).toEqual([first.id])
+        expect(await ${n.repository}.listForUser(owner, { after: null, limit: 1 })).toHaveLength(2)
 
         const updated = await ${n.repository}.update(owner, first.id, { title: 'Renamed' })
         expect(updated?.title).toBe('Renamed')
@@ -446,7 +470,7 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
         const stranger = await newUser()
         const row = await ${n.repository}.create({ userId: owner, title: 'Mine', body: null })
 
-        expect(await ${n.repository}.listForUser(stranger)).toEqual([])
+        expect(await ${n.repository}.listForUser(stranger, { after: null, limit: 10 })).toEqual([])
         expect(await ${n.repository}.findForUser(stranger, row.id)).toBeUndefined()
         expect(await ${n.repository}.update(stranger, row.id, { title: 'Theirs' })).toBeUndefined()
         expect(await ${n.repository}.delete(stranger, row.id)).toBe(false)
@@ -519,13 +543,16 @@ describe('${n.transformer}', () => {
 
 const serviceTs = (n) => `import { Result } from 'better-result'
 import type { EntityId } from 'shared/brand'
+import type { CursorPage } from 'shared/responses'
 import type {
     Create${n.One}Input,
     ${n.One},
     Update${n.One}Input,
 } from 'shared/features/${n.plural}/schemas'
 
-import { toEntityId, type ${n.idBrand}, type UserId } from '#app/shared/domain/ids.js'
+import { decodeCursor, encodeCursor, onePart, takePage } from '#vendor/utils/db/keyset.js'
+import { toEntityId, ${n.idBrand}, type UserId } from '#app/shared/domain/ids.js'
+import { asCursor } from '#app/shared/domain/wire.js'
 import { badRequest, notFound, type AppError, type AppResult } from '#app/shared/errors/errors.js'
 import { ${n.repository}, type ${n.One}Update } from './${n.singular}-repository.js'
 import { ${n.transformer} } from './${n.singular}-transformer.js'
@@ -533,12 +560,34 @@ import { ${n.transformer} } from './${n.singular}-transformer.js'
 /** The answer for an id that names no ${n.oneWords} of the user, theirs or nobody's alike. */
 export const ${n.one}NotFound = (): AppError => notFound('${n.One}', '${capitalized(n.oneWords)} not found')
 
+/** The format of the parts of a list cursor: the id of the last row of the page. */
+const ${constName(n)}_CURSOR_VERSION = 'v1'
+
 // The ${n.manyWords} of the signed-in user. Expected outcomes are results; a database failure
 // throws and the route answers 500 (ADR 0004).
 export const ${n.service} = {
-    async list(userId: UserId): Promise<AppResult<{ items: ${n.One}[] }>> {
-        const rows = await ${n.repository}.listForUser(userId)
-        return Result.ok({ items: ${n.transformer}.serializeArray(rows) })
+    /**
+     * A cursor page of the user's rows, newest first. A cursor this list did not make is a 400
+     * with reason \`invalid_cursor\`.
+     */
+    async list(
+        userId: UserId,
+        page: { cursor?: string | undefined; limit: number },
+    ): Promise<AppResult<CursorPage<${n.One}>>> {
+        let after: ${n.idBrand} | null = null
+        if (page.cursor !== undefined) {
+            after = decodeCursor(page.cursor, ${constName(n)}_CURSOR_VERSION, onePart(${n.idBrand}.parse))
+            if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
+        }
+        const rows = await ${n.repository}.listForUser(userId, { after, limit: page.limit })
+        const cut = takePage(rows, page.limit, (row) => row.id)
+        return Result.ok({
+            items: ${n.transformer}.serializeArray(cut.items),
+            nextCursor:
+                cut.next === null
+                    ? null
+                    : asCursor(encodeCursor(${constName(n)}_CURSOR_VERSION, [String(cut.next)])),
+        })
     },
 
     async get(userId: UserId, id: ${n.idBrand}): Promise<AppResult<{ item: ${n.One} }>> {
@@ -566,7 +615,7 @@ export const ${n.service} = {
         if (input.title !== undefined) data.title = input.title
         if (input.body !== undefined) data.body = input.body
         if (Object.keys(data).length === 0) {
-            return Result.err(badRequest('Nothing to update', 'nothing_to_update'))
+            return Result.err(badRequest('Nothing to update'))
         }
         const row = await ${n.repository}.update(userId, id, data)
         if (row === undefined) return Result.err(${n.one}NotFound())
@@ -615,14 +664,41 @@ afterEach(() => {
 })
 
 describe('${n.service}', () => {
-    it('lists the rows of the user as the wire form', async () => {
+    it('lists the rows of the user as the wire form, with no cursor on the last page', async () => {
         repository.listForUser.mockResolvedValue([row])
-        const result = await (await load()).list(USER)
+        const result = await (await load()).list(USER, { limit: 20 })
 
-        expect(repository.listForUser).toHaveBeenCalledWith(USER)
-        expect(Result.isOk(result) ? result.value.items.map((item) => item.id) : result).toEqual([
-            '5',
+        expect(repository.listForUser).toHaveBeenCalledWith(USER, { after: null, limit: 20 })
+        expect(Result.isOk(result) ? result.value : result).toMatchObject({
+            items: [{ id: '5' }],
+            nextCursor: null,
+        })
+    })
+
+    it('cuts the extra row off and continues after the last row kept', async () => {
+        repository.listForUser.mockResolvedValue([{ ...row, id: 9n }, { ...row, id: 8n }, row])
+        const service = await load()
+        const first = await service.list(USER, { limit: 2 })
+        const cursor = Result.isOk(first) ? first.value.nextCursor : null
+
+        expect(Result.isOk(first) ? first.value.items.map((item) => item.id) : first).toEqual([
+            '9',
+            '8',
         ])
+        expect(cursor).toEqual(expect.any(String))
+        repository.listForUser.mockResolvedValue([row])
+        await service.list(USER, { cursor: cursor ?? '', limit: 2 })
+        expect(repository.listForUser).toHaveBeenLastCalledWith(USER, { after: 8n, limit: 2 })
+    })
+
+    it('answers a cursor it did not make with 400 invalid_cursor, without a query', async () => {
+        const result = await (await load()).list(USER, { cursor: '8', limit: 2 })
+
+        expect(Result.isError(result) ? result.error : result).toMatchObject({
+            _tag: 'BadRequest',
+            reason: 'invalid_cursor',
+        })
+        expect(repository.listForUser).not.toHaveBeenCalled()
     })
 
     it('creates a row of the user, an absent body stored as null', async () => {
@@ -672,7 +748,7 @@ describe('${n.service}', () => {
 
     it('lets a database failure reject instead of answering a result', async () => {
         repository.listForUser.mockRejectedValue(new Error('connection lost'))
-        await expect((await load()).list(USER)).rejects.toThrow('connection lost')
+        await expect((await load()).list(USER, { limit: 20 })).rejects.toThrow('connection lost')
     })
 })
 `
@@ -683,6 +759,7 @@ import type {
     Create${n.One}Input,
     Delete${n.One}Response,
     Get${n.Many}Response,
+    List${n.Many}Query,
     ${n.One}Response,
     Update${n.One}Input,
 } from 'shared/features/${n.plural}/schemas'
@@ -703,8 +780,13 @@ type Answer<TResponse> = Promise<AppResult<SuccessValue<TResponse>>>
 type Contracts = typeof ${n.contracts}
 
 export default {
-    list: (_context: HttpContext, userId: UserId): Answer<Get${n.Many}Response> =>
-        ${n.service}.list(userId),
+    list: (
+        context: HttpContext<unknown, List${n.Many}Query>,
+        userId: UserId,
+    ): Answer<Get${n.Many}Response> => {
+        const { cursor, limit } = context.httpData.query
+        return ${n.service}.list(userId, { cursor, limit })
+    },
 
     get: async (
         context: HttpContext<unknown, null, ParamsOf<Contracts['get']>>,
@@ -747,6 +829,7 @@ import {
     Create${n.One}InputSchema,
     Delete${n.One}ResponseSchema,
     Get${n.Many}ResponseSchema,
+    List${n.Many}QuerySchema,
     ${n.One}ResponseSchema,
     Update${n.One}InputSchema,
 } from 'shared/features/${n.plural}/schemas'
@@ -764,9 +847,9 @@ export const ${n.routes} = authenticatedGroup({
     group: [
         defineAuthenticatedRoute({
             contract: contracts.list,
-            schemas: { response: Get${n.Many}ResponseSchema },
+            schemas: { query: List${n.Many}QuerySchema, response: Get${n.Many}ResponseSchema },
             handler: fromResult(${n.controller}.list),
-            description: 'The ${n.manyWords} of the current user, newest first',
+            description: 'A cursor page of the ${n.manyWords} of the current user, newest first',
         }),
         defineAuthenticatedRoute({
             contract: contracts.create,
@@ -812,6 +895,7 @@ import type {
     Create${n.One}InputSchema,
     Delete${n.One}Response,
     Get${n.Many}Response,
+    List${n.Many}QueryInput,
     ${n.One}Response,
     Update${n.One}InputSchema,
 } from './schemas.js'
@@ -819,7 +903,10 @@ import type {
 // The client descriptor of the routes: the browser imports it, so the schemas are imported as
 // types only (check-bundle-graph keeps ArkType out of the bundle).
 export const ${n.contracts} = {
-    list: contract<undefined, undefined, Get${n.Many}Response>()('get', '/${n.plural}'),
+    list: contract<undefined, List${n.Many}QueryInput, Get${n.Many}Response>()(
+        'get',
+        '/${n.plural}',
+    ),
     create: contract<typeof Create${n.One}InputSchema.inferIn, undefined, ${n.One}Response>()(
         'post',
         '/${n.plural}',
@@ -840,10 +927,13 @@ const schemasTs = (n) => `import { type } from '@arktype/type'
 
 import { EntityIdSchema } from '../../brands/ids.js'
 import { IsoDateTimeSchema } from '../../brands/wire.js'
+import { cursorPageSchema } from '../../responses/cursor-page.js'
 import {
     CanonicalErrorResponseSchema,
     type WithCanonicalError,
 } from '../../responses/error-response.js'
+import { cursorPageQueryFields } from '../../schemas/query/common.js'
+import type { QueryInputOf } from '../../schemas/query/types.js'
 
 // The request and response schemas of the feature: the server validates with them (routes.ts),
 // the browser imports only their types (contract.ts).
@@ -874,11 +964,23 @@ export const ${n.One}Schema = type({
 })
 export type ${n.One} = typeof ${n.One}Schema.infer
 
-/** The newest ${n.manyWords} of the user, newest first. */
-export const Get${n.Many}ResponseSchema = type.or(
-    { status: "'success'", items: ${n.One}Schema.array() },
-    CanonicalErrorResponseSchema,
-)
+/** The page of the list when the query names no \`limit\`, and the largest one. */
+export const ${constName(n)}_PAGE_DEFAULT = 20
+export const ${constName(n)}_PAGE_MAX = 100
+
+// GET: a cursor page; \`cursor\` is the \`nextCursor\` of the previous page.
+export const List${n.Many}QuerySchema = type({
+    ...cursorPageQueryFields({
+        defaultLimit: ${constName(n)}_PAGE_DEFAULT,
+        maxLimit: ${constName(n)}_PAGE_MAX,
+    }),
+    '+': 'reject',
+})
+export type List${n.Many}Query = typeof List${n.Many}QuerySchema.infer
+export type List${n.Many}QueryInput = QueryInputOf<typeof List${n.Many}QuerySchema>
+
+/** A cursor page of the ${n.manyWords} of the user, newest first. */
+export const Get${n.Many}ResponseSchema = cursorPageSchema(${n.One}Schema)
 export type Get${n.Many}Response = WithCanonicalError<typeof Get${n.Many}ResponseSchema.infer>
 
 /** One ${n.oneWords}: the answer of GET, POST and PATCH. */
@@ -919,7 +1021,7 @@ sidebar:
 
 Записи \`${n.plural}\` належать користувачеві, який увійшов: кожен запит бачить і змінює лише його рядки, а рядок іншого користувача відповідає \`404\`, як і неіснуючий. Маршрути — у групі з \`session_web\`, \`csrf_guard\` і \`auth_guard\`. Створення поки не має обмеження частоти й ліміту записів на користувача.
 
-${routeTable({ ...n, lines: ['Найновіші 100 записів, від нових до старих', 'Створює запис: `title` (1–200 символів), `body` (до 5000)', 'Один запис', 'Змінює поля, названі в тілі; `body: null` очищує текст', 'Видаляє запис'] }, ['Метод', 'Шлях', 'Що робить'])}
+${routeTable({ ...n, lines: ['Курсорна сторінка записів, від нових до старих: `cursor`, `limit` 1–100 (20 за замовчуванням); відповідь `{ items, nextCursor }`', 'Створює запис: `title` (1–200 символів), `body` (до 5000)', 'Один запис', 'Змінює поля, названі в тілі; `body: null` очищує текст', 'Видаляє запис'] }, ['Метод', 'Шлях', 'Що робить'])}
 Таблиця \`${n.table}\` (міграція \`*_${n.migration}\`): \`id\`, \`user_id\` (видаляється разом із користувачем), \`title\`, \`body\`, \`created_at\`, \`updated_at\`.
 
 Код: фіча \`packages/backend/src/app/features/${n.plural}/\`, контракт і схеми — \`packages/shared/src/features/${n.plural}/\` (\`contract.ts\`, \`schemas.ts\`).
@@ -939,7 +1041,7 @@ This page was written by \`pnpm gen:resource ${n.plural}\` (the [resource genera
 
 The \`${n.plural}\` rows belong to the signed-in user: each request sees and changes only that user's rows, and a row of another user answers \`404\`, like one that does not exist. The routes are in a group with \`session_web\`, \`csrf_guard\` and \`auth_guard\`. Create has no rate limit and no cap on the rows of a user yet.
 
-${routeTable({ ...n, lines: ['The newest 100 rows, newest first', 'Creates a row: `title` (1–200 characters), `body` (up to 5000)', 'One row', 'Changes the fields the body names; `body: null` clears the text', 'Deletes the row'] }, ['Method', 'Path', 'What it does'])}
+${routeTable({ ...n, lines: ['A cursor page of rows, newest first: `cursor`, `limit` 1–100 (20 by default); the answer is `{ items, nextCursor }`', 'Creates a row: `title` (1–200 characters), `body` (up to 5000)', 'One row', 'Changes the fields the body names; `body: null` clears the text', 'Deletes the row'] }, ['Method', 'Path', 'What it does'])}
 Table \`${n.table}\` (migration \`*_${n.migration}\`): \`id\`, \`user_id\` (deleted with the user), \`title\`, \`body\`, \`created_at\`, \`updated_at\`.
 
 Code: the feature \`packages/backend/src/app/features/${n.plural}/\`, the contract and the schemas \`packages/shared/src/features/${n.plural}/\` (\`contract.ts\`, \`schemas.ts\`).
