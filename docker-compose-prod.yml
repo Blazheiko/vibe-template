@@ -107,6 +107,9 @@ services:
         build: *app-build
         image: vibe-template-app:prod
         restart: unless-stopped
+        # The graceful stop waits for HTTP requests (5 s), queue jobs (5 s), WebSocket disconnect
+        # writes (3 s) and the error reporter (2 s); Docker's default 10 s would cut it with SIGKILL.
+        stop_grace_period: 25s
         env_file:
             - path: .env
               required: false

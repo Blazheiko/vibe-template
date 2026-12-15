@@ -177,6 +177,9 @@ services:
         image: ${APP_IMAGE:-vibe-template:local}
         pull_policy: never
         restart: unless-stopped
+        # Room for the graceful stop (HTTP drain, queue jobs, WS writes, error flush): see
+        # docker-compose-prod.yml.
+        stop_grace_period: 25s
         env_file: packages/backend/.env
         environment: *app-environment
         ports:
