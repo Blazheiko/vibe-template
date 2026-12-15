@@ -6,6 +6,9 @@ const recordingSteps = (
     order: string[],
     overrides: Partial<ShutdownSteps> = {},
 ): ShutdownSteps => ({
+    pauseQueue: vi.fn(() => {
+        order.push('pauseQueue')
+    }),
     stopHandler: vi.fn((type: string) => {
         order.push(`stopHandler:${type}`)
         return Promise.resolve()
@@ -40,10 +43,11 @@ const recordingSteps = (
 })
 
 describe('createShutdown', () => {
-    it('a graceful stop: server, HTTP drain, queue, then the connections, exit 0', async () => {
+    it('a graceful stop: queue paused, server, HTTP drain, queue stopped, then the connections, exit 0', async () => {
         const order: string[] = []
         await createShutdown(recordingSteps(order)).stopGracefully('SIGTERM')
         expect(order).toEqual([
+            'pauseQueue',
             'stopHandler:SIGTERM',
             'drainHttp:5000',
             'stopQueue:drain',
@@ -75,6 +79,7 @@ describe('createShutdown', () => {
         expect(performance.now() - started).toBeLessThan(1_000)
         expect(steps.drainHttp).not.toHaveBeenCalled()
         expect(order).toEqual([
+            'pauseQueue',
             'stopHandler:uncaughtException',
             'stopQueue:abort',
             'flushErrors',

@@ -148,6 +148,9 @@ const SHUTDOWN_DRAIN_MS = 3000
 // The order of the stop is vendor/start/shutdown.ts: the server, the HTTP drain (not on an
 // uncaught exception), the queue worker, then the pools.
 const shutdown = createShutdown({
+    pauseQueue: () => {
+        queueWorker?.pause()
+    },
     stopHandler,
     drainHttp,
     httpDrainMs: shutdownConfig.httpDrainMs,

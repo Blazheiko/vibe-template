@@ -180,6 +180,10 @@ describeIf(hasPg)('graceful stop with the queue on PostgreSQL', async () => {
         let jobStateAtClose: string[] = []
         let fromRequestAtClose = 0
         const shutdown = createShutdown({
+            pauseQueue: () => {
+                order.push('queue paused')
+                worker.pause()
+            },
             stopHandler: async (type) => {
                 order.push('server stopped')
                 await server.stopServer(type)
@@ -223,6 +227,7 @@ describeIf(hasPg)('graceful stop with the queue on PostgreSQL', async () => {
 
         expect(await answer).toEqual({ status: 200, body: '{"enqueued":true}' })
         expect(order).toEqual([
+            'queue paused',
             'server stopped',
             'request enqueued',
             'http drained: false',

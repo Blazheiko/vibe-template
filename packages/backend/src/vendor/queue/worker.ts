@@ -92,6 +92,8 @@ export interface QueueRunSummary {
 export interface QueueWorker {
     /** Starts the loop; logs the pending jobs of names this process does not know. */
     start(): void
+    /** No new claims from now on; the jobs in flight go on (the first step of a shutdown). */
+    pause(): void
     /** No new claims, the jobs in flight finish within the drain; `abort` does not wait for them. */
     stop(options?: { abort?: boolean }): Promise<void>
     /** One pass (reap, claim up to `concurrency`, run them) awaited to its end: tests and tools. */
@@ -151,6 +153,9 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
     // The attempts in flight: what stop() waits for, and the signals an abort reaches.
     const active = new Map<Promise<QueueAttemptResult>, AbortController>()
     let started = false
+    let paused = false
+    /** Paused or stopping: no claim, and a claim that lands now does not start its handler. */
+    const closed = (): boolean => paused || stopController.signal.aborted
     let loop: Promise<void> | null = null
     let stopping: Promise<void> | null = null
 
@@ -258,6 +263,8 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
         if (!failed) {
             if (outcome?.outcome === 'fail') {
                 const killed = await store.kill(attempt, { error: outcome.code })
+                // completeIn committed `done` before the handler answered: the job is done.
+                if (!killed && attemptState.completedIn) return 'done'
                 if (!killed) {
                     lateResult(claimed, 'dead')
                     return 'lost'
@@ -323,10 +330,20 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
         return 'retried'
     }
 
+    /** A claim that landed after pause() or stop(): back to pending, the attempt not counted. */
+    const giveBack = async (claimed: ClaimedJob): Promise<QueueAttemptResult> => {
+        const released = await store.release(
+            { id: claimed.id, claimToken: claimed.claimToken },
+            { delayMs: 0, error: 'abandoned' },
+        )
+        return released ? 'released' : 'lost'
+    }
+
     /** Starts the attempt and tracks it; the promise never rejects. */
     const launch = (claimed: ClaimedJob): Promise<QueueAttemptResult> => {
         const deadline = new AbortController()
-        const run = runAttempt(claimed, deadline).catch((error: unknown): QueueAttemptResult => {
+        const work = closed() ? giveBack(claimed) : runAttempt(claimed, deadline)
+        const run = work.catch((error: unknown): QueueAttemptResult => {
             // A store write failed: the row stays `running` and returns through the reap.
             log.error(
                 { jobId: claimed.id, job: claimed.name, err: error },
@@ -342,9 +359,15 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
     const pass = async (
         limit: number,
     ): Promise<{ reaped: number; runs: Promise<QueueAttemptResult>[] }> => {
-        const reaped = await store.reap({ limit: reapBatch, reapDelayMs })
-        if (reaped > 0) log.warn({ reaped }, 'Queue: attempts past their lock returned')
-        if (limit <= 0 || names.length === 0 || stopController.signal.aborted) {
+        let reaped = 0
+        try {
+            reaped = await store.reap({ limit: reapBatch, reapDelayMs })
+            if (reaped > 0) log.warn({ reaped }, 'Queue: attempts past their lock returned')
+        } catch (err: unknown) {
+            // The claim goes on: a reap that failed returns those rows on a later pass.
+            log.error({ err }, 'Queue: the reap failed')
+        }
+        if (limit <= 0 || names.length === 0 || closed()) {
             return { reaped, runs: [] }
         }
         const claimed = await store.claim({ names, limit, marginMs })
@@ -401,6 +424,12 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
             )
             void logUnknownNames()
             loop = runLoop()
+        },
+
+        pause(): void {
+            if (paused) return
+            paused = true
+            if (started) log.info({ running: active.size }, 'Queue: worker paused (no new claims)')
         },
 
         stop(options = {}): Promise<void> {

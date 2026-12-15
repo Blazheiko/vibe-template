@@ -145,12 +145,13 @@ pending ──claim──▶ running ──done──▶ done
 
 `SIGTERM`/`SIGINT`/`SIGHUP` ([`vendor/start/shutdown.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/shutdown.ts)):
 
-1. `stopServer()` closes the listening socket and the WebSockets. A new request on an already open keep-alive connection gets `503` and the connection closed.
-2. `drainHttp(SHUTDOWN_HTTP_DRAIN_MS)` waits for the requests already running (up to 5 s by default): they still enqueue and answer, and the connection closes with the answer. Those unfinished at the bound: one `warn` with the count.
-3. `queueWorker.stop()`: no new claims, the active jobs get up to 5 s to finish and write their state; the unfinished stay `running` and the reap returns them once `locked_until` passes.
-4. The PostgreSQL and Redis pools close.
+1. `queueWorker.pause()`: the worker claims no more jobs (the running ones go on); a job whose claim lands after the pause goes back to `pending` without counting the attempt.
+2. `stopServer()` closes the listening socket and the WebSockets. A new request on an already open keep-alive connection gets `503` and the connection closed.
+3. `drainHttp(SHUTDOWN_HTTP_DRAIN_MS)` waits for the requests already running (up to 5 s by default): they still enqueue and answer, and the connection closes with the answer. Those unfinished at the bound: one `warn` with the count.
+4. `queueWorker.stop()`: the active jobs get up to 5 s to finish and write their state; the unfinished stay `running` and the reap returns them once `locked_until` passes.
+5. The PostgreSQL and Redis pools close.
 
-An uncaught exception: no HTTP drain, the worker stops at once and aborts the active jobs (the reap returns them), the process exits with 1.
+An uncaught exception: the pause, no HTTP drain, the worker stops at once and aborts the active jobs (the reap returns them), the process exits with 1.
 
 ## Manual retry and retention
 

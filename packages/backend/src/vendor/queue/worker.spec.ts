@@ -384,6 +384,98 @@ describe('createQueueWorker', () => {
         expect(memory.store.completedVia).toEqual([])
     })
 
+    it('fail after a committed completeIn is done, not a late result', async () => {
+        const memory = createMemoryStore()
+        const transactional = job(async (_payload, ctx) => {
+            await ctx.completeIn('tx-1')
+            return { outcome: 'fail', retry: false, code: 'invalid_message' }
+        })
+        const row = memory.add(transactional, { to: 'x' })
+        const logger = quiet()
+        expect((await worker(memory.store, [transactional], { logger }).runOnce()).results).toEqual(
+            ['done'],
+        )
+        expect(row.status).toBe('done')
+        expect(logger.warn).not.toHaveBeenCalled()
+    })
+
+    it('a claim that lands after stop({ abort: true }) starts no handler and gives the row back', async () => {
+        const memory = createMemoryStore()
+        const handle = vi.fn(() => Promise.resolve(undefined))
+        const row = memory.add(job(handle), { to: 'x' })
+        let land: () => void = () => undefined
+        const landed = new Promise<void>((resolve) => {
+            land = resolve
+        })
+        let claiming: () => void = () => undefined
+        const inClaim = new Promise<void>((resolve) => {
+            claiming = resolve
+        })
+        const realClaim = memory.store.claim.bind(memory.store)
+        vi.spyOn(memory.store, 'claim').mockImplementation(async (options) => {
+            claiming()
+            await landed
+            return realClaim(options)
+        })
+        const release = vi.spyOn(memory.store, 'release')
+        const w = worker(memory.store, [job(handle)])
+        w.start()
+        await inClaim
+        await w.stop({ abort: true })
+        land()
+        await vi.waitFor(() => {
+            expect(release).toHaveBeenCalled()
+        })
+        expect(handle).not.toHaveBeenCalled()
+        expect(row).toMatchObject({ status: 'pending', attempts: 0 })
+    })
+
+    it('pause() takes no new job and lets the running one finish', async () => {
+        const memory = createMemoryStore()
+        let finish: () => void = () => undefined
+        const gate = new Promise<void>((resolve) => {
+            finish = resolve
+        })
+        const held = job(async () => {
+            await gate
+            return undefined
+        })
+        const first = memory.add(held, { to: 'a' })
+        const w = worker(memory.store, [held], { concurrency: 1 })
+        w.start()
+        await vi.waitFor(() => {
+            expect(first.status).toBe('running')
+        })
+        w.pause()
+        const second = memory.add(held, { to: 'b' })
+        finish()
+        await vi.waitFor(() => {
+            expect(first.status).toBe('done')
+        })
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        expect(second).toMatchObject({ status: 'pending', attempts: 0 })
+        await w.stop()
+    })
+
+    it('a failing reap does not stop the claim of that pass', async () => {
+        const memory = createMemoryStore()
+        vi.spyOn(memory.store, 'reap').mockRejectedValue(new Error('reap down'))
+        const logger = quiet()
+        const row = memory.add(
+            job(() => Promise.resolve(undefined)),
+            { to: 'x' },
+        )
+        const summary = await worker(memory.store, [job(() => Promise.resolve(undefined))], {
+            logger,
+        }).runOnce()
+        expect(summary.results).toEqual(['done'])
+        expect(row.status).toBe('done')
+        expect(logger.error).toHaveBeenCalledWith(
+            expect.objectContaining({ err: expect.any(Error) }),
+            'Queue: the reap failed',
+        )
+    })
+
     it('extend moves the lock of the attempt', async () => {
         const memory = createMemoryStore()
         const extending = job(

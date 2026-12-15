@@ -5,7 +5,12 @@ import { startAppQueueWorker } from './app-queue-worker.js'
 
 const fakeWorker = () => {
     const start = vi.fn()
-    const worker: QueueWorker = { start, stop: vi.fn(() => Promise.resolve()), runOnce: vi.fn() }
+    const worker: QueueWorker = {
+        start,
+        pause: vi.fn(),
+        stop: vi.fn(() => Promise.resolve()),
+        runOnce: vi.fn(),
+    }
     return { worker, start }
 }
 

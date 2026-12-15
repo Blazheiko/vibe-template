@@ -1,8 +1,9 @@
 // The order in which the server process stops (src/index.ts supplies the steps).
 //
-// A graceful stop (a signal): stop the listening socket and the background work, let the HTTP
-// requests in flight finish (bounded) so they still enqueue and answer, then let the queue worker
-// write the state of its jobs, then close the connections. An uncaught exception may have left the
+// A graceful stop (a signal): pause the queue worker (no new claims while the requests drain),
+// stop the listening socket and the background work, let the HTTP requests in flight finish
+// (bounded) so they still enqueue and answer, then let the queue worker write the state of its
+// jobs, then close the connections. An uncaught exception may have left the
 // process in a broken state: no HTTP drain, the queue worker is stopped without waiting (the reap
 // returns its jobs), and the process exits with 1.
 
@@ -11,6 +12,8 @@ export interface ShutdownLogger {
 }
 
 export interface ShutdownSteps {
+    /** The queue worker takes no new job from now on (its running jobs go on). */
+    pauseQueue: () => void
     /** The background work and the server: the syncs, the scheduler, the listening socket, the WS. */
     stopHandler: (type: string) => Promise<void>
     /** Waits for the HTTP requests in flight, at most `timeoutMs`. */
@@ -46,6 +49,7 @@ export function createShutdown(steps: ShutdownSteps): Shutdown {
             }
             stopping = true
             try {
+                steps.pauseQueue()
                 await steps.stopHandler(type)
                 await steps.drainHttp(steps.httpDrainMs)
                 await steps.stopQueue({ abort: false })
@@ -60,6 +64,7 @@ export function createShutdown(steps: ShutdownSteps): Shutdown {
 
         async stopOnUncaughtException(): Promise<void> {
             try {
+                steps.pauseQueue()
                 await steps.stopHandler('uncaughtException')
                 await steps.stopQueue({ abort: true })
                 await steps.flushErrors()
