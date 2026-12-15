@@ -34,6 +34,16 @@
             "dependencies": [],
             "status": "in_progress",
             "evidence": ""
+        },
+        {
+            "id": "feat-455",
+            "name": "Ф5 documentation fixes",
+            "description": "Fix the public docs of Ф5 features feat-445…450 after an audit: stale text, deploy/onboarding gaps, recipes; derive success-status spec from routes",
+            "owner": "claude",
+            "branch": "feat/feat-455-f5-docs",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
