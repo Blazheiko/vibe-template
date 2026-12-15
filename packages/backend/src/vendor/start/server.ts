@@ -364,15 +364,18 @@ const sendResponse = (
         setHeaders(res, responseData.headers, noBody ? NO_BODY_SKIPPED_HEADERS : undefined)
     if (responseData.cookies.size > 0) setCookies(res, responseData.cookies)
     if (corsConfig.enabled) setCorsHeader(res, requestOrigin)
+    // While the server stops, the keep-alive connection closes with this answer (uWS adds
+    // `Connection: close`), so it brings no further request.
+    const close = stopping
     if (sentStatus === 204 || sentStatus === 304) {
         // res.end() would add Content-Length: 0, which 204 must not carry
         // (RFC 9110 §8.6) and which would misstate the representation in a 304.
-        res.endWithoutBody()
+        res.endWithoutBody(undefined, close)
     } else if (noBody) {
-        res.end()
+        res.end(undefined, close)
     } else if (emptyPayload) {
-        res.end(makeJson(buildStatusErrorBody(status)))
-    } else res.end(makeJson(payload))
+        res.end(makeJson(buildStatusErrorBody(status)), close)
+    } else res.end(makeJson(payload), close)
 }
 
 interface CanonicalErrorBody {
@@ -426,8 +429,7 @@ const sendErrorResponse = (
         if (corsConfig.enabled) setCorsHeader(res, extras.origin)
         res.writeHeader('content-type', 'application/json')
         // uWS adds `Connection: close` itself and closes the socket once the answer is out.
-        if (extras.closeConnection === true) res.end(makeJson(sent), true)
-        else res.end(makeJson(sent))
+        res.end(makeJson(sent), extras.closeConnection === true || stopping)
     })
 }
 
@@ -502,18 +504,86 @@ const docRoutesHandler = (res: HttpResponse, req: HttpRequest, routes: ServerRou
     }
 }
 
+// The graceful stop. stopServer() sets `stopping`: a request that arrives afterwards (on a
+// keep-alive connection the closed listening socket does not end) is answered 503 and its
+// connection closed; a request already running finishes and closes its connection with its answer.
+// drainHttp() waits for the requests in flight, bounded in time.
+let stopping = false
+let requestsInFlight = 0
+const idleWaiters = new Set<() => void>()
+
+const requestEnded = (): void => {
+    requestsInFlight -= 1
+    if (requestsInFlight > 0) return
+    for (const resolve of idleWaiters) resolve()
+    idleWaiters.clear()
+}
+
+/** The HTTP requests whose handlers are running. */
+const httpRequestsInFlight = (): number => requestsInFlight
+
+/**
+ * Waits until no HTTP request is in flight, at most `timeoutMs`. True when they all finished;
+ * false (one warning with the count) when some were still running at the bound.
+ */
+const drainHttp = async (timeoutMs: number): Promise<boolean> => {
+    if (requestsInFlight === 0) return true
+    let timer: NodeJS.Timeout | undefined
+    let onIdle: (() => void) | undefined
+    const idle = await Promise.race([
+        new Promise<true>((resolve) => {
+            onIdle = (): void => {
+                resolve(true)
+            }
+            idleWaiters.add(onIdle)
+        }),
+        new Promise<false>((resolve) => {
+            timer = setTimeout(() => {
+                resolve(false)
+            }, timeoutMs)
+        }),
+    ])
+    clearTimeout(timer)
+    if (onIdle !== undefined) idleWaiters.delete(onIdle)
+    if (!idle) {
+        logger.warn(
+            { requestsInFlight, drainMs: timeoutMs },
+            'Shutdown: HTTP requests still running after the drain',
+        )
+    }
+    return idle
+}
+
 const setHttpHandler = async (
     res: HttpResponse,
     req: HttpRequest,
     route: NormalizedRouteItem,
     httpMiddlewares: HttpMiddlewareMap,
 ): Promise<void> => {
-    if (state['listenSocket'] === undefined) {
-        logger.warn('We just refuse if already shutting down')
-        res.close()
+    if (stopping || state['listenSocket'] === undefined) {
+        sendErrorResponse(
+            res,
+            503,
+            { status: 'error', code: 'service_unavailable', message: 'The server is stopping' },
+            {},
+            { origin: req.getHeader('origin'), closeConnection: true, route: route.url },
+        )
         return
     }
+    requestsInFlight += 1
+    try {
+        await handleHttpRequest(res, req, route, httpMiddlewares)
+    } finally {
+        requestEnded()
+    }
+}
 
+const handleHttpRequest = async (
+    res: HttpResponse,
+    req: HttpRequest,
+    route: NormalizedRouteItem,
+    httpMiddlewares: HttpMiddlewareMap,
+): Promise<void> => {
     // Single onAborted registration — uWS res.onAborted() is a single slot,
     // re-registering replaces the previous handler. We wire readData via
     // RequestAbortSignal instead of calling res.onAborted() a second time.
@@ -861,6 +931,7 @@ const initServer = async (routes: ServerRoutes): Promise<void> => {
 
 const stopServer = async (type = 'handle'): Promise<void> => {
     logger.info(`server stop type: ${type}`)
+    stopping = true
     try {
         // Stop accepting first, so no connection arrives while the open ones close.
         if (state['listenSocket'] !== undefined) {
@@ -873,4 +944,4 @@ const stopServer = async (type = 'handle'): Promise<void> => {
     }
 }
 
-export { initServer, stopServer, broadcastToChannel }
+export { initServer, stopServer, drainHttp, httpRequestsInFlight, broadcastToChannel }
