@@ -5,7 +5,8 @@ import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import { CanonicalErrorResponseSchema } from 'shared/responses'
 import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
 import appConfig from '#config/app.js'
-import { serializeRoutes } from './serialize-routes.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
+import { serializeRoutes, type RouteDocNode, type RouteDocRoute } from './serialize-routes.js'
 
 // The doc nodes as plain records, so a test can look for fields the contract must not have.
 const serialize = (routes: unknown[]): Record<string, unknown>[] =>
@@ -374,5 +375,221 @@ describe('serializeRoutes bodyLimits', () => {
         ]) as { group: { group: Record<string, unknown>[] }[] }[]
 
         expect(group?.group[0]?.group[0]?.['bodyLimits']).toEqual([json])
+    })
+})
+
+describe('serializeRoutes statuses, path parameters and security', () => {
+    const handler = (): Record<string, never> => ({})
+    const passThrough = async (_context: unknown, next: () => Promise<void>): Promise<void> => {
+        await next()
+    }
+    const middlewareMap = {
+        session_web: passThrough,
+        auth_guard: describeMiddleware(async () => {}, {
+            responses: [{ status: 401, description: 'No signed-in session' }],
+            security: ['sessionCookie'],
+        }),
+        csrf_guard: describeMiddleware(async () => {}, {
+            responses: [{ status: 403, description: 'CSRF check failed' }],
+            security: ['sessionCookie', 'csrfToken'],
+            methods: ['post', 'put', 'patch', 'del', 'delete'],
+        }),
+        'can:users.read': describeMiddleware(async () => {}, {
+            responses: [{ status: 403, description: 'Permission denied' }],
+        }),
+    }
+    const statuses = (route: RouteDocNode | undefined): number[] =>
+        route !== undefined && !('group' in route)
+            ? (route.responses ?? []).map(({ status }) => status)
+            : []
+    const firstRoute = (nodes: RouteDocNode[]): RouteDocRoute => {
+        const node = nodes[0]
+        if (node === undefined) throw new Error('no node')
+        return 'group' in node ? firstRoute(node.group) : node
+    }
+
+    it('lists the path parameters of the full path, group prefixes included', () => {
+        const route = firstRoute(
+            serializeRoutes([
+                {
+                    prefix: 'teams/:teamId',
+                    group: [defineRawRoute({ url: 'members/:memberId', method: 'get', handler })],
+                },
+            ]),
+        )
+        expect(route.pathParams).toEqual(['teamId', 'memberId'])
+        expect(statuses(route)).toEqual([200, 400, 429])
+    })
+
+    it('reads the path parameters of a contract route from its whole path', () => {
+        const route = firstRoute(
+            serializeRoutes([
+                {
+                    prefix: 'push-subscriptions',
+                    group: [
+                        defineRawRoute({
+                            url: '/push-subscriptions/:subscriptionId',
+                            contractPath: '/push-subscriptions/:subscriptionId',
+                            method: 'del',
+                            handler,
+                        }),
+                    ],
+                },
+            ]),
+        )
+        expect(route.pathParams).toEqual(['subscriptionId'])
+    })
+
+    it('a route without parameters has no pathParams', () => {
+        const route = firstRoute(
+            serializeRoutes([defineRawRoute({ url: 'ping', method: 'get', handler })]),
+        )
+        expect(route).not.toHaveProperty('pathParams')
+        expect(route).not.toHaveProperty('security')
+        expect(route.responses).toEqual([
+            { status: 200, description: 'Success' },
+            { status: 429, description: 'Rate limit exceeded' },
+        ])
+    })
+
+    it('takes the statuses and security of the middlewares inherited from the groups', () => {
+        const route = firstRoute(
+            serializeRoutes(
+                [
+                    {
+                        prefix: 'admin',
+                        middlewares: ['session_web', 'csrf_guard'],
+                        group: [
+                            {
+                                prefix: 'users',
+                                middlewares: ['auth_guard'],
+                                group: [
+                                    defineRawRoute({
+                                        url: 'ban',
+                                        method: 'post',
+                                        middlewares: ['can:users.read'],
+                                        validator: type({ id: 'string' }),
+                                        handler,
+                                    }),
+                                ],
+                            },
+                        ],
+                    },
+                ],
+                middlewareMap,
+            ),
+        )
+        // The route itself names only its permission.
+        expect(route.middlewares).toEqual(['can:users.read'])
+        expect(route.security).toEqual(['sessionCookie', 'csrfToken'])
+        expect(route.responses).toEqual([
+            { status: 200, description: 'Success' },
+            { status: 400, description: 'Malformed body' },
+            { status: 401, description: 'No signed-in session' },
+            { status: 403, description: 'CSRF check failed; Permission denied' },
+            { status: 413, description: 'Body too large' },
+            { status: 415, description: 'Content type not allowed' },
+            { status: 422, description: 'Validation failed' },
+            { status: 429, description: 'Rate limit exceeded' },
+        ])
+    })
+
+    it('leaves out a middleware that does not act on the route method', () => {
+        const route = firstRoute(
+            serializeRoutes(
+                [
+                    {
+                        prefix: 'items',
+                        middlewares: ['session_web', 'csrf_guard'],
+                        group: [defineRawRoute({ url: 'list', method: 'get', handler })],
+                    },
+                ],
+                middlewareMap,
+            ),
+        )
+        expect(route).not.toHaveProperty('security')
+        expect(statuses(route)).toEqual([200, 429])
+    })
+
+    it('a middleware without a description, or missing from the map, adds nothing', () => {
+        const route = firstRoute(
+            serializeRoutes(
+                [
+                    defineRawRoute({
+                        url: 'x',
+                        method: 'get',
+                        middlewares: ['session_web', 'unknown'],
+                        handler,
+                    }),
+                ],
+                middlewareMap,
+            ),
+        )
+        expect(statuses(route)).toEqual([200, 429])
+    })
+
+    it('signedInBeforeBody needs the session cookie and answers 401', () => {
+        const route = firstRoute(
+            serializeRoutes([
+                defineRawRoute({
+                    url: 'upload',
+                    method: 'post',
+                    allowedContentTypes: ['multipart'],
+                    multipartFiles: ['picture'],
+                    signedInBeforeBody: true,
+                    handler,
+                }),
+            ]),
+        )
+        expect(route.security).toEqual(['sessionCookie'])
+        expect(route.files).toEqual(['picture'])
+        expect(statuses(route)).toEqual([200, 400, 401, 413, 415, 429])
+    })
+
+    it('a WS route gets no statuses, path parameters or security', () => {
+        const route = firstRoute(
+            serializeRoutes(
+                [
+                    {
+                        prefix: '',
+                        middlewares: ['auth_guard'],
+                        group: [
+                            defineRawWsRoute({
+                                url: 'chat/:room',
+                                validator: undefined,
+                                handler: () => ({}),
+                            }),
+                        ],
+                    },
+                ],
+                middlewareMap,
+            ),
+        )
+        expect(route).not.toHaveProperty('responses')
+        expect(route).not.toHaveProperty('pathParams')
+        expect(route).not.toHaveProperty('security')
+    })
+
+    it('describes a morph by its input and drops an undefined branch', () => {
+        const route = firstRoute(
+            serializeRoutes([
+                defineRawRoute({
+                    url: 'list',
+                    method: 'get',
+                    queryValidator: type({
+                        page: 'string.integer.parse',
+                        'limit?': 'number | undefined',
+                    }),
+                    handler,
+                }),
+            ]),
+        )
+        expect(route.querySchema?.jsonSchema).toMatchObject({
+            properties: {
+                page: { type: 'string' },
+                limit: { anyOf: [{ type: 'number' }, { not: {} }] },
+            },
+            required: ['page'],
+        })
     })
 })

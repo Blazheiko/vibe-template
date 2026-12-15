@@ -1,4 +1,5 @@
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
 
 const authGuard: Middleware = async (
     context: HttpContext,
@@ -18,4 +19,8 @@ const authGuard: Middleware = async (
     await next()
 }
 
-export default authGuard
+// For the routes doc: no signed-in session cookie, a 401 before the route.
+export default describeMiddleware(authGuard, {
+    responses: [{ status: 401, description: 'No signed-in session' }],
+    security: ['sessionCookie'],
+})

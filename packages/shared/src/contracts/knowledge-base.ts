@@ -44,7 +44,7 @@ export const knowledgeBaseContracts = {
         EmptyBody,
         'screenshot',
         SupportKnowledgeBaseItemResponse
-    >()('post', '/admin/knowledge-base/:id/screenshot'),
+    >()('post', '/admin/knowledge-base/:id/screenshot', ['screenshot']),
     removeScreenshot: contract<undefined, undefined, SupportKnowledgeBaseItemResponse>()(
         'delete',
         '/admin/knowledge-base/:id/screenshot',

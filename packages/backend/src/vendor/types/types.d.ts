@@ -502,6 +502,11 @@ export interface RouteConfig<
     parametersKey?: string[]
     requestBody?: RequestSchema
     ResponseSchema?: BaseType | undefined
+    /**
+     * Set from a multipart contract: the field names its files travel under. Read by the routes
+     * doc only; the handler reads the files from `httpData.files`.
+     */
+    multipartFiles?: readonly string[] | undefined
     /** Allowed request body Content-Type kinds. Defaults to ['json'] for POST/PUT routes. */
     allowedContentTypes?: BodyKind[] | undefined
     /**

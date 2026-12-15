@@ -29,7 +29,22 @@
                                 "type": "string",
                                 "required": false
                             }
-                        ]
+                        ],
+                        "jsonSchema": {
+                            "$schema": "https://json-schema.org/draft/2020-12/schema",
+                            "type": "object",
+                            "properties": {
+                                "page": {
+                                    "type": "string",
+                                    "pattern": "^(?:(?!^-0$)-?(?:(?:0|[1-9]\\d*)))$"
+                                },
+                                "q": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": ["page"],
+                            "additionalProperties": false
+                        }
                     },
                     "outputSchema": {
                         "expression": "{ items: string[], status: \"ok\" }",
@@ -61,7 +76,66 @@
                             },
                             "required": ["items", "status"]
                         }
-                    }
+                    },
+                    "responses": [
+                        {
+                            "status": 200,
+                            "description": "Success"
+                        },
+                        {
+                            "status": 422,
+                            "description": "Validation failed"
+                        },
+                        {
+                            "status": 429,
+                            "description": "Rate limit exceeded"
+                        }
+                    ]
+                },
+                {
+                    "url": ":itemId",
+                    "method": "get",
+                    "middlewares": ["csrf_guard"],
+                    "pathParams": ["itemId"],
+                    "responses": [
+                        {
+                            "status": 200,
+                            "description": "Success"
+                        },
+                        {
+                            "status": 400,
+                            "description": "Invalid path parameter"
+                        },
+                        {
+                            "status": 429,
+                            "description": "Rate limit exceeded"
+                        }
+                    ]
+                },
+                {
+                    "url": ":itemId",
+                    "method": "del",
+                    "middlewares": ["csrf_guard"],
+                    "pathParams": ["itemId"],
+                    "responses": [
+                        {
+                            "status": 200,
+                            "description": "Success"
+                        },
+                        {
+                            "status": 400,
+                            "description": "Invalid path parameter"
+                        },
+                        {
+                            "status": 403,
+                            "description": "CSRF check failed"
+                        },
+                        {
+                            "status": 429,
+                            "description": "Rate limit exceeded"
+                        }
+                    ],
+                    "security": ["sessionCookie", "csrfToken"]
                 },
                 {
                     "url": "create",
@@ -104,7 +178,38 @@
                             "kind": "json",
                             "maxBytes": 102400
                         }
-                    ]
+                    ],
+                    "responses": [
+                        {
+                            "status": 200,
+                            "description": "Success"
+                        },
+                        {
+                            "status": 400,
+                            "description": "Malformed body"
+                        },
+                        {
+                            "status": 401,
+                            "description": "No signed-in session"
+                        },
+                        {
+                            "status": 413,
+                            "description": "Body too large"
+                        },
+                        {
+                            "status": 415,
+                            "description": "Content type not allowed"
+                        },
+                        {
+                            "status": 422,
+                            "description": "Validation failed"
+                        },
+                        {
+                            "status": 429,
+                            "description": "Rate limit exceeded"
+                        }
+                    ],
+                    "security": ["sessionCookie"]
                 },
                 {
                     "prefix": "files",
@@ -118,6 +223,29 @@
                                 {
                                     "kind": "multipart",
                                     "maxBytes": 1048576
+                                }
+                            ],
+                            "files": ["file"],
+                            "responses": [
+                                {
+                                    "status": 200,
+                                    "description": "Success"
+                                },
+                                {
+                                    "status": 400,
+                                    "description": "Malformed body"
+                                },
+                                {
+                                    "status": 413,
+                                    "description": "Body too large"
+                                },
+                                {
+                                    "status": 415,
+                                    "description": "Content type not allowed"
+                                },
+                                {
+                                    "status": 429,
+                                    "description": "Rate limit exceeded"
                                 }
                             ]
                         }
@@ -137,14 +265,34 @@
                     "groupRateLimit": {
                         "windowMs": 1000,
                         "maxRequests": 5
-                    }
+                    },
+                    "responses": [
+                        {
+                            "status": 200,
+                            "description": "Success"
+                        },
+                        {
+                            "status": 429,
+                            "description": "Rate limit exceeded"
+                        }
+                    ]
                 }
             ]
         },
         {
             "url": "ping",
             "method": "get",
-            "middlewares": []
+            "middlewares": [],
+            "responses": [
+                {
+                    "status": 200,
+                    "description": "Success"
+                },
+                {
+                    "status": 429,
+                    "description": "Rate limit exceeded"
+                }
+            ]
         }
     ],
     "wsRoutes": [

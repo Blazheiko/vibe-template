@@ -6,6 +6,11 @@ import {
 } from '#vendor/utils/tooling/serialize-ark-schema.js'
 import { resolveMaxBodySize, type BodyKind } from '#vendor/utils/network/http-request-handlers.js'
 import { isBodyMethod } from '#vendor/routing/body-methods.js'
+import {
+    middlewareDocOf,
+    type MiddlewareDocResponse,
+    type SecuritySchemeId,
+} from '#vendor/routing/middleware-doc.js'
 import type { Method } from '#vendor/types/types.js'
 
 function isArkType(value: unknown): value is Type {
@@ -107,6 +112,9 @@ export interface RouteDocBodyLimit {
     maxBytes: number
 }
 
+/** An HTTP status a route may answer with, and when. */
+export type RouteDocResponse = MiddlewareDocResponse
+
 /** A route of the doc. Only these fields are sent; the route's other properties stay inside. */
 export interface RouteDocRoute {
     /**
@@ -136,6 +144,22 @@ export interface RouteDocRoute {
      * `allowedContentTypes: []`: no body type is allowed.
      */
     bodyLimits?: RouteDocBodyLimit[]
+    /** HTTP only: the names of the `:name` segments of the full path, in order. */
+    pathParams?: string[]
+    /** HTTP only, multipart contract: the field names its files travel under. */
+    files?: string[]
+    /**
+     * HTTP only: the statuses the route may answer with, ascending. 200 is the success; the
+     * others come from what the core does before the handler (path parameters, body, validation,
+     * the global rate limit) and from the descriptions of the middlewares the route runs, its
+     * groups' included (middleware-doc.ts). An error the handler itself answers is not listed.
+     */
+    responses?: RouteDocResponse[]
+    /**
+     * HTTP only: the security schemes a request needs, all of them, from the middlewares the
+     * route runs (its groups' included). Absent when it needs none.
+     */
+    security?: SecuritySchemeId[]
 }
 
 /** A group of the doc: its routes and nested groups, in declaration order. */
@@ -175,15 +199,37 @@ function optionalString(value: unknown): string | undefined {
     return typeof value === 'string' ? value : undefined
 }
 
-function serializeGroup(obj: Record<string, unknown>, group: unknown[]): RouteDocGroup {
+/** The middlewares a route may name, by name: what the doc reads their descriptions from. */
+export type DocMiddlewareMap = Readonly<Record<string, unknown>>
+
+/** What a route inherits from the groups around it. */
+interface GroupContext {
+    readonly prefixes: readonly string[]
+    readonly middlewares: readonly string[]
+    readonly middlewareMap: DocMiddlewareMap
+}
+
+const ROOT_CONTEXT: GroupContext = { prefixes: [], middlewares: [], middlewareMap: {} }
+
+function serializeGroup(
+    obj: Record<string, unknown>,
+    group: unknown[],
+    context: GroupContext,
+): RouteDocGroup {
     const description = optionalString(obj['description'])
     const rateLimit = rateLimitOf(obj['rateLimit'])
+    const prefix = optionalString(obj['prefix']) ?? ''
+    const middlewares = stringList(obj['middlewares'])
     return {
-        prefix: optionalString(obj['prefix']) ?? '',
+        prefix,
         ...(description !== undefined ? { description } : {}),
-        middlewares: stringList(obj['middlewares']),
+        middlewares,
         ...(rateLimit !== undefined ? { rateLimit } : {}),
-        group: serializeRoutes(group),
+        group: serializeNodes(group, {
+            prefixes: [...context.prefixes, prefix],
+            middlewares: [...context.middlewares, ...middlewares],
+            middlewareMap: context.middlewareMap,
+        }),
     }
 }
 
@@ -194,7 +240,63 @@ function bodyLimitsOf(obj: Record<string, unknown>): RouteDocBodyLimit[] {
     return allowed.map((kind) => ({ kind, maxBytes: resolveMaxBodySize(kind, routeLimit) }))
 }
 
-function serializeRoute(obj: Record<string, unknown>): RouteDocRoute {
+/** The `:name` segments of a path, as the router reads them (router.ts). */
+function pathParamsOf(path: string): string[] {
+    return path
+        .split('/')
+        .filter((segment) => segment.startsWith(':'))
+        .map((segment) => segment.slice(1))
+}
+
+const SECURITY_ORDER: readonly SecuritySchemeId[] = ['sessionCookie', 'csrfToken']
+
+/** Statuses and security of an HTTP route, from the core's own steps and its middlewares. */
+function accessOf(
+    route: RouteDocRoute,
+    obj: Record<string, unknown>,
+    context: GroupContext,
+): Pick<RouteDocRoute, 'responses' | 'security'> {
+    const byStatus = new Map<number, string[]>()
+    const add = ({ status, description }: RouteDocResponse): void => {
+        const descriptions = byStatus.get(status) ?? []
+        if (!descriptions.includes(description)) descriptions.push(description)
+        byStatus.set(status, descriptions)
+    }
+    const security = new Set<SecuritySchemeId>()
+
+    add({ status: 200, description: 'Success' })
+    // The core checks every `:name` value before the route runs (parameter-checker.ts).
+    if (route.pathParams !== undefined) add({ status: 400, description: 'Invalid path parameter' })
+    if (route.bodyLimits !== undefined) {
+        add({ status: 400, description: 'Malformed body' })
+        add({ status: 413, description: 'Body too large' })
+        add({ status: 415, description: 'Content type not allowed' })
+    }
+    if (route.inputSchema !== undefined || route.querySchema !== undefined) {
+        add({ status: 422, description: 'Validation failed' })
+    }
+    if (obj['signedInBeforeBody'] === true) {
+        add({ status: 401, description: 'No signed-in session' })
+        security.add('sessionCookie')
+    }
+    for (const name of [...context.middlewares, ...route.middlewares]) {
+        const doc = middlewareDocOf(context.middlewareMap[name])
+        if (doc === undefined) continue
+        if (doc.methods !== undefined && !doc.methods.includes(route.method)) continue
+        doc.responses?.forEach(add)
+        doc.security?.forEach((scheme) => security.add(scheme))
+    }
+    // The global per-IP budget covers every API request, whatever the route declares.
+    add({ status: 429, description: 'Rate limit exceeded' })
+
+    const responses = [...byStatus.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([status, descriptions]) => ({ status, description: descriptions.join('; ') }))
+    const schemes = SECURITY_ORDER.filter((scheme) => security.has(scheme))
+    return { responses, ...(schemes.length > 0 ? { security: schemes } : {}) }
+}
+
+function serializeRoute(obj: Record<string, unknown>, context: GroupContext): RouteDocRoute {
     const { url, method } = obj
     // The router has checked every route at start; this only guards the contract.
     if (typeof url !== 'string' || typeof method !== 'string') {
@@ -211,7 +313,7 @@ function serializeRoute(obj: Record<string, unknown>): RouteDocRoute {
         ? serializeArkSchema(obj['ResponseSchema'])
         : undefined
 
-    return {
+    const route: RouteDocRoute = {
         url,
         method,
         ...(description !== undefined ? { description } : {}),
@@ -224,19 +326,46 @@ function serializeRoute(obj: Record<string, unknown>): RouteDocRoute {
         ...(outputSchema !== undefined ? { outputSchema } : {}),
         ...(isBodyMethod(method as Method) ? { bodyLimits: bodyLimitsOf(obj) } : {}),
     }
+    if (method === 'ws') return route
+
+    // A contract route names its whole path; another one is relative to its groups.
+    const pathParams = pathParamsOf(contractPath ?? [...context.prefixes, url].join('/'))
+    if (pathParams.length > 0) route.pathParams = pathParams
+    const files = stringList(obj['multipartFiles'])
+    if (files.length > 0) route.files = files
+    return { ...route, ...accessOf(route, obj, context) }
+}
+
+function serializeNodes(routes: readonly unknown[], context: GroupContext): RouteDocNode[] {
+    return routes.flatMap((item: unknown): RouteDocNode[] => {
+        if (!isRecord(item)) return []
+        const group = item['group']
+        return [
+            Array.isArray(group)
+                ? serializeGroup(item, group, context)
+                : serializeRoute(item, context),
+        ]
+    })
 }
 
 /**
  * Serializes a route table for the doc: each group and route is built from the fields of
  * RouteDocGroup / RouteDocRoute, so no other property of a route (its handler, its validators)
  * reaches the JSON. Groups nest without limit; an item that is not an object is skipped.
+ * `middlewareMap` gives the middlewares the routes name, for the statuses and the security of
+ * each route; without it only the core's own statuses are listed.
  */
-export function serializeRoutes(routes: readonly unknown[]): RouteDocNode[] {
-    return routes.flatMap((item: unknown): RouteDocNode[] => {
-        if (!isRecord(item)) return []
-        const group = item['group']
-        return [Array.isArray(group) ? serializeGroup(item, group) : serializeRoute(item)]
-    })
+export function serializeRoutes(
+    routes: readonly unknown[],
+    middlewareMap: DocMiddlewareMap = {},
+): RouteDocNode[] {
+    return serializeNodes(routes, { ...ROOT_CONTEXT, middlewareMap })
+}
+
+/** The middlewares of both transports, as `initServer` receives them. */
+export interface DocMiddlewareMaps {
+    readonly http?: DocMiddlewareMap
+    readonly ws?: DocMiddlewareMap
 }
 
 /** The whole body of `GET /<prefix>/doc/routes`. */
@@ -244,11 +373,12 @@ export function serializeRoutesDoc(
     httpRoutes: readonly unknown[],
     wsRoutes: readonly unknown[],
     pathPrefix: string,
+    middlewares: DocMiddlewareMaps = {},
 ): RoutesDoc {
     return {
         version: ROUTES_DOC_VERSION,
         pathPrefix,
-        httpRoutes: serializeRoutes(httpRoutes),
-        wsRoutes: serializeRoutes(wsRoutes),
+        httpRoutes: serializeRoutes(httpRoutes, middlewares.http),
+        wsRoutes: serializeRoutes(wsRoutes, middlewares.ws),
     }
 }

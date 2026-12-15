@@ -8,6 +8,6 @@ export const avatarContracts = {
         typeof EmptyFormInputSchema.inferIn,
         'avatar',
         UploadAvatarResponse
-    >()('post', '/avatar/upload'),
+    >()('post', '/avatar/upload', ['avatar']),
     remove: contract<undefined, undefined, DeleteAvatarResponse>()('delete', '/avatar'),
 } as const

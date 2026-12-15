@@ -53,6 +53,8 @@ export interface RouteContract<
     readonly method: TMethod
     /** The path under the API prefix, with `:name` segments: `/push-subscriptions/:subscriptionId`. */
     readonly path: TPath
+    /** Multipart only: the field names its files travel under (for the docs; the type has them too). */
+    readonly files?: readonly string[]
     /** Never set: it carries the three types. */
     readonly [contractTypes]?: { body: TBody; query: TQuery; response: TResponse }
 }
@@ -107,15 +109,19 @@ export const contract =
     ): RouteContract<TMethod, TPath, TBody, TQuery, TResponse> => ({ method, path })
 
 /**
- * Declares a multipart contract: text fields of type `TFields`, files under the names `TFile`.
+ * Declares a multipart contract: text fields of type `TFields`, files under the names `TFile`,
+ * which are also listed at run time (the routes doc and OpenAPI describe them):
  *
- *     multipartContract<EmptyBody, 'avatar', UploadAvatarResponse>()('post', '/avatar/upload')
+ *     multipartContract<EmptyBody, 'avatar', UploadAvatarResponse>()('post', '/avatar/upload', [
+ *         'avatar',
+ *     ])
  */
 export const multipartContract =
     <TFields, TFile extends string, TResponse = unknown>() =>
     <const TMethod extends 'post' | 'put' | 'patch', const TPath extends string>(
         method: TMethod,
         path: TPath,
+        files: readonly [TFile, ...TFile[]],
     ): RouteContract<
         TMethod,
         TPath,
@@ -123,7 +129,7 @@ export const multipartContract =
         undefined,
         TResponse,
         'multipart'
-    > => ({ kind: 'multipart', method, path })
+    > => ({ kind: 'multipart', method, path, files })
 
 /**
  * Declares a WebSocket request (ADR 0006): its payload and its reply. The path is the event

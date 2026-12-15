@@ -98,6 +98,7 @@ describe('multipart and navigation contracts', () => {
         upload: multipartContract<typeof EmptyFieldsSchema.inferIn, 'picture', NoteResponse>()(
             'post',
             '/notes/:noteId/picture',
+            ['picture'],
         ),
         picture: navigationContract<undefined, NoteResponse>()('/notes/:noteId/picture'),
     }
