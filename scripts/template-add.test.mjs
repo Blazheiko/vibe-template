@@ -151,9 +151,21 @@ test(
         const want = treeOf(full)
         const migration = (path) =>
             path.startsWith(`${MIGRATIONS}/`) && /_(ai|support|oauth|push)_module\//.test(path)
+        // A base migration after the module migrations (the jobs table) links, in the project made
+        // from base, to the migration before it in that chain: its snapshot differs in prevIds only.
+        const withoutPrevIds = (dir, path) => {
+            const { prevIds: _prevIds, ...rest } = JSON.parse(readFileSync(join(dir, path), 'utf8'))
+            return JSON.stringify(rest)
+        }
+        const relinked = (path) =>
+            path.startsWith(`${MIGRATIONS}/`) &&
+            path.endsWith('/snapshot.json') &&
+            got[path] !== undefined &&
+            want[path] !== undefined &&
+            withoutPrevIds(root, path) === withoutPrevIds(full, path)
         const differs = [...new Set([...Object.keys(got), ...Object.keys(want)])]
             .filter((path) => got[path] !== want[path])
-            .filter((path) => !migration(path))
+            .filter((path) => !migration(path) && !relinked(path))
             .sort()
         assert.deepEqual(differs, [
             '.template.json',
