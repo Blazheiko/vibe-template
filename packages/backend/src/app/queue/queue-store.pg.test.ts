@@ -5,7 +5,9 @@ import { afterAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { hasPg } from '../../test-support/pg-test-db.js'
 import { describeIf } from '../../test-support/describe-if.js'
+import { waitForLockWaiters } from '../../test-support/race-barrier.js'
 import type { DbExecutor } from '#database/transaction.js'
+import type { ClaimedJob } from '#vendor/queue/store.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -161,13 +163,30 @@ describeIf(hasPg)('queue store on PostgreSQL', async () => {
 
     it('two workers claiming at once never take one row', async () => {
         for (let i = 0; i < 20; i += 1) await enqueue(plain, { to: String(i) })
-        const [a, b] = await Promise.all([
+        // The barrier: a table lock both claims queue behind, released only once both wait, so
+        // they run against the same pending rows at once. Without FOR UPDATE SKIP LOCKED the second
+        // UPDATE would wait for the first one's row locks and then update the same rows again.
+        const barrier = new pg.Client(connectionOptions)
+        await barrier.connect()
+        await barrier.query('BEGIN')
+        await barrier.query('LOCK TABLE jobs IN SHARE ROW EXCLUSIVE MODE')
+        const claims: Promise<ClaimedJob[][]> = Promise.all([
             pgQueueStore.claim({ names: ['test.plain'], limit: 15, marginMs: 0 }),
             pgQueueStore.claim({ names: ['test.plain'], limit: 15, marginMs: 0 }),
         ])
-        const ids = [...a, ...b].map((job) => job.id)
+        try {
+            await waitForLockWaiters((query) => pool.query(query), 2)
+        } finally {
+            await barrier.query('COMMIT')
+            await barrier.end()
+        }
+        const ids = (await claims).flat().map((job) => job.id)
         expect(new Set(ids).size).toBe(ids.length)
         expect(ids).toHaveLength(20)
+        const { rows } = await pool.query<{ attempts: number; n: number }>(
+            'SELECT attempts, count(*)::int AS n FROM jobs GROUP BY attempts',
+        )
+        expect(rows).toEqual([{ attempts: 1, n: 20 }])
     })
 
     it('a claim skips a row another worker has locked instead of waiting for it', async () => {
