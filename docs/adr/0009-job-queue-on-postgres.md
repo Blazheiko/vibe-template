@@ -67,11 +67,13 @@ AND status IN ('pending', 'running')`; `enqueue` — `ON CONFLICT … DO NOTHING
 9. **Worker у процесі сервера.** `QUEUE_ENABLED` керує лише запуском worker'а; `enqueue` пише
    завжди. Ключі обов'язкові в production-like і щойно зареєстровано `sensitive`-задачу чи задачу з
    HMAC-дедуплікацією, незалежно від `QUEUE_ENABLED`. Окремий процес worker'а — коли знадобиться.
-10. **Зупинка.** `stopServer()` → `drainHttp(SHUTDOWN_HTTP_DRAIN_MS)` (за замовчуванням 5 с, у межах
+10. **Зупинка.** `queueWorker.pause()` (нових claim немає, поки запити дренуються) →
+    `stopServer()` → `drainHttp(SHUTDOWN_HTTP_DRAIN_MS)` (за замовчуванням 5 с, у межах
     типового `stop_grace_period`; запити, що вже виконуються, встигають зробити `enqueue` і
     відповісти; нові на keep-alive з'єднаннях — `503` із закриттям) → `queueWorker.stop()` (активні
     задачі фіксують стан до межі drain, решту повертає reap) → `pool.end()`. Неперехоплений виняток:
-    без drain, worker зупиняється з перериванням.
+    `pause()`, без drain, worker зупиняється з перериванням. Порядок кроків —
+    [`vendor/start/shutdown.ts`](../../packages/backend/src/vendor/start/shutdown.ts).
 
 ## Розглянуті альтернативи
 

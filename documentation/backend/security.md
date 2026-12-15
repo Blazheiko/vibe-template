@@ -297,6 +297,7 @@ IP правильний лише з коректним `TRUST_PROXY` ([Trust pro
 Чекліст складено за кодом конфігурації (див. також [Конфігурація](/backend/configuration)):
 
 - `APP_KEY`: випадковий рядок довжиною щонайменше 32 символи, наприклад `APP_KEY=<openssl rand -hex 32>`. Без нього сервер не стартує.
+- `QUEUE_PAYLOAD_KEYS` (`<keyId>:<base64 32 байти>[,…]`) і `QUEUE_DEDUPE_KEY` (base64 32 байти): без них сервер не стартує, бо задачі листів шифровані, а заявка на скидання пароля хешує ключ дедуплікації. Генерує `pnpm --filter backend queue:keys` (в образі — `node dist/scripts/queue-keys.js`) або рядки `openssl` з `.env.prod.example`. Втрата `QUEUE_PAYLOAD_KEYS` робить нечитабельними шифровані задачі, що ще чекають; ротація — за [ключами черги](/backend/queue#ключі).
 - `APP_ENV` не має дорівнювати `local`, бо інакше cookie втрачають `Secure`, а в тексті 500-помилок з'являються деталі.
 - `APP_URL=https://...`. Не задавайте `SESSION_COOKIE_HOST_PREFIX`: при `APP_ENV=production`/`prod` або `APP_IS_PRODUCTION=true` префікс `__Host-` увімкнено, а значення `false` зупиняє старт.
 - `CSRF_ALLOWED_ORIGINS=https://app.example.com` — обов'язково, інакше сервер не стартує. `CSRF_ENFORCE` і `CSRF_STRICT_ORIGIN` залиште за замовчуванням (`true`).

@@ -167,10 +167,17 @@ These fields exist in `RouteConfig`, but you **do not write them** in `defineRou
 
 ### Documentation
 
-| Field           | Type                | What it does                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `description`   | `string`            | Short description for `/doc/routes` and the playground.                                                                                                                                                                                                                                                                                                                         |
-| `successStatus` | `201 \| 202 \| 302` | The success status when the handler sets one other than 200 (`responseData.status`); `/doc/routes` and OpenAPI list it in place of 200, a `302` with its `Location` header. [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) finds a handler that sets one without its route declaring it. |
+| Field           | Type                | What it does                                                                                                                                                                                               |
+| --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`   | `string`            | Short description for `/doc/routes` and the playground.                                                                                                                                                    |
+| `successStatus` | `201 \| 202 \| 302` | The success status when the handler sets one other than 200 (`responseData.status`); `/doc/routes` and OpenAPI list it in place of 200, a `302` with its `Location` header. The recipe is below the table. |
+
+**A success status other than 200** (`201` created, `202` accepted, `302` redirect) takes two steps:
+
+1. the handler sets it itself: `context.responseData.status = 201` (for a `302`, also `context.responseData.setHeader('Location', url)`);
+2. the route declares the same `successStatus: 201`, and `/doc/routes` and OpenAPI list it in place of 200.
+
+There is no table to keep: [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) records every route of the table with its handler and fails when a handler sets a status its route does not declare, when a declared status is not set by its handler, or when the OpenAPI operation does not list it in place of 200. The spec sees only a status the handler assigns as a literal in its own body (`responseData.status = 201`): one set through a helper (like `redirectToError` of the OAuth controller), a variable or a constant is not checked, so set it in the handler. A handler that returns `null` answers `204 No Content` ([Response without data](/en/backend/request-lifecycle#response-without-data)); there is no `successStatus` for it, and OpenAPI describes such a route with `200`.
 
 ### Internal fields
 
@@ -398,7 +405,7 @@ The reference answer is [`__fixtures__/routes-doc.v1.json`](https://github.com/B
 2. Start the [API Playground](/en/playground/) from its repository ([Blazheiko/api-playground](https://github.com/Blazheiko/api-playground)): it proxies `/<prefix>` to the backend through its Vite dev server, loads `/<prefix>/doc/routes` and lets you call HTTP and WS routes by hand. For `POST` requests from the playground add its origin `http://localhost:5174` to `CSRF_ALLOWED_ORIGINS` (the command is on the [API Playground](/en/playground/#running-the-core-for-the-playground) page).
 
 ::: tip Updating an existing checkout
-`make env` never rewrites an existing `packages/backend/.env`, and the old template had `DOC_PAGE=true`. Set `DOC_PAGE=false` there (or remove the line), or a plain `make dev` serves the route map too; the start log warns about it.
+`make env` never changes the existing values of `packages/backend/.env` (it only adds missing queue keys), and the old template had `DOC_PAGE=true`. Set `DOC_PAGE=false` there (or remove the line), or a plain `make dev` serves the route map too; the start log warns about it.
 :::
 
 **OpenAPI.** `make openapi` (`pnpm --filter backend openapi`) writes an OpenAPI 3.1 document built from the same routes doc: see [OpenAPI](/en/backend/openapi). It does not replace `/doc/routes`: OpenAPI does not describe WS routes.

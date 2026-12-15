@@ -22,16 +22,16 @@ The migration of this feature drops a column the previous version of the server 
 
 `notifications` (migration [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)):
 
-| Column       | Type                            | Meaning                                       |
-| ------------ | ------------------------------- | --------------------------------------------- |
-| `id`         | `bigserial`                     | a string in the API; also the page cursor     |
-| `user_id`    | `bigint`, FK `users`, `cascade` | deleting the account deletes its history      |
-| `category`   | `varchar(32)`, `CHECK IN (…)`   | `security`, `support`                         |
-| `kind`       | `varchar(64)`, `CHECK IN (…)`   | a key of the catalog                          |
-| `params`     | `jsonb`                         | only the keys of the kind, at most 1024 bytes |
-| `link`       | `varchar(512)`, starts with `/` | the page it opens, or `NULL`                  |
-| `created_at` | `timestamp`                     |                                               |
-| `read_at`    | `timestamp`                     | `NULL`: unread                                |
+| Column       | Type                            | Meaning                                                                                                                 |
+| ------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `id`         | `bigserial`                     | a string in the API; the page key, carried inside the opaque cursor ([Pagination](/en/backend/repositories#pagination)) |
+| `user_id`    | `bigint`, FK `users`, `cascade` | deleting the account deletes its history                                                                                |
+| `category`   | `varchar(32)`, `CHECK IN (…)`   | `security`, `support`                                                                                                   |
+| `kind`       | `varchar(64)`, `CHECK IN (…)`   | a key of the catalog                                                                                                    |
+| `params`     | `jsonb`                         | only the keys of the kind, at most 1024 bytes                                                                           |
+| `link`       | `varchar(512)`, starts with `/` | the page it opens, or `NULL`                                                                                            |
+| `created_at` | `timestamp`                     |                                                                                                                         |
+| `read_at`    | `timestamp`                     | `NULL`: unread                                                                                                          |
 
 Indexes: `(user_id, id DESC)` for pages, a partial one with `WHERE read_at IS NULL` for the count and the unread filter, `(created_at)` for retention.
 

@@ -80,6 +80,7 @@ flowchart LR
     - `APP_DOMAIN` і `LANDING_DOMAIN` — лише хости, без `https://`.
     - `APP_KEY`: `openssl rand -base64 48`.
     - `MFA_ENCRYPTION_KEYS`: `pnpm --filter backend mfa:keys` на своїй машині або `echo "k1:$(openssl rand -base64 32)"`. Втрата ключа робить непридатними всі TOTP-фактори.
+    - `QUEUE_PAYLOAD_KEYS` і `QUEUE_DEDUPE_KEY` — ключі [черги задач](/backend/queue#ключі); без них сервер не стартує (усі задачі листів шифровані). Згенеруйте обидва `pnpm --filter backend queue:keys` на своїй машині, `node dist/scripts/queue-keys.js` у контейнері образу або рядками `openssl` з `.env.prod.example` (`echo "k1:$(openssl rand -base64 32)"` і `openssl rand -base64 32`). Втрата `QUEUE_PAYLOAD_KEYS` робить нечитабельними шифровані задачі, що ще чекають: їхні листи не підуть.
     - `PGSQL_*` і `REDIS_*` — з Internal Credentials.
     - `TRUSTED_PROXY_CIDRS` — підмережа `dokploy-network`. Подивіться її на сервері: `docker network inspect dokploy-network` (поле `IPAM.Config[0].Subnet`).
     - `S3_*`, `CDN_URL` і `SMTP_*` — від Hetzner Object Storage і поштового провайдера.

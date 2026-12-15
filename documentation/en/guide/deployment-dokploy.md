@@ -80,6 +80,7 @@ Create them before the application: the compose service refers to their addresse
     - `APP_DOMAIN` and `LANDING_DOMAIN` are hosts only, without `https://`.
     - `APP_KEY`: `openssl rand -base64 48`.
     - `MFA_ENCRYPTION_KEYS`: `pnpm --filter backend mfa:keys` on your machine, or `echo "k1:$(openssl rand -base64 32)"`. Losing the key makes every TOTP factor unusable.
+    - `QUEUE_PAYLOAD_KEYS` and `QUEUE_DEDUPE_KEY`: the keys of the [job queue](/en/backend/queue#keys); without them the server does not start (every mail job is encrypted). Generate both with `pnpm --filter backend queue:keys` on your machine, `node dist/scripts/queue-keys.js` in a container of the image, or the `openssl` lines of `.env.prod.example` (`echo "k1:$(openssl rand -base64 32)"` and `openssl rand -base64 32`). Losing `QUEUE_PAYLOAD_KEYS` makes the encrypted jobs still pending unreadable: their mails are never sent.
     - `PGSQL_*` and `REDIS_*` come from Internal Credentials.
     - `TRUSTED_PROXY_CIDRS` is the subnet of `dokploy-network`. Look it up on the server: `docker network inspect dokploy-network` (the `IPAM.Config[0].Subnet` field).
     - `S3_*`, `CDN_URL` and `SMTP_*` come from Hetzner Object Storage and the mail provider.

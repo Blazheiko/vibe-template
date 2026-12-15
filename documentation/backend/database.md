@@ -117,24 +117,24 @@ async findById(id) {
 
 Таблиця [черги задач](/backend/queue) (`jobs` у [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts), міграція `…_queue_jobs`). Час — `timestamp(6)` без поясу в UTC, як у решті схеми; SQL черги пише його з `(clock_timestamp() AT TIME ZONE 'UTC')`.
 
-| Колонка          | Тип                      | Що зберігає                                                                                         |
-| ---------------- | ------------------------ | --------------------------------------------------------------------------------------------------- |
-| `id`             | `bigserial`              | id задачі (`QueueJobRowId`)                                                                         |
-| `name`           | `varchar(100)`           | тип задачі (`email.password-reset`)                                                                 |
-| `payload`        | `jsonb`, nullable        | payload; для `sensitive` — `{ "v": 1, "ct": "<base64>" }`; `NULL` у `sensitive` після `done`/`dead` |
-| `sensitive`      | `boolean`                | payload зашифровано й очищається після завершення                                                   |
-| `payload_key_id` | `varchar(16)`, nullable  | id ключа `QUEUE_PAYLOAD_KEYS`, яким зашифровано payload                                             |
-| `status`         | `varchar(16)`            | `pending`, `running`, `done`, `dead` (CHECK)                                                        |
-| `claim_token`    | `uuid`, nullable         | власник поточної спроби; є лише в `running` (CHECK разом з `locked_until`)                          |
-| `attempts`       | `integer`                | розпочаті спроби, `0 ≤ attempts ≤ max_attempts` (CHECK)                                             |
-| `max_attempts`   | `integer`                | усього спроб, з `defineQueueJob`                                                                    |
-| `timeout_ms`     | `integer`                | таймаут спроби, з `defineQueueJob`: один claim бере задачі з різними таймаутами                     |
-| `run_at`         | `timestamp(6)`           | не раніше цього моменту                                                                             |
-| `locked_until`   | `timestamp(6)`, nullable | кінець спроби (`timeout_ms` + запас); після нього reap повертає рядок                               |
-| `last_error`     | `varchar(1000)`          | код (і для звичайних типів — повідомлення через `scrub-error`) останньої невдачі                    |
-| `dedupe_key`     | `varchar(200)`, nullable | ключ дедуплікації (HMAC для персональних даних); `NULL` після `done`/`dead`                         |
-| `created_at`     | `timestamp(6)`           | момент постановки                                                                                   |
-| `finished_at`    | `timestamp(6)`, nullable | момент `done`/`dead`                                                                                |
+| Колонка          | Тип                       | Що зберігає                                                                                         |
+| ---------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `id`             | `bigserial`               | id задачі (`QueueJobRowId`)                                                                         |
+| `name`           | `varchar(100)`            | тип задачі (`email.password-reset`)                                                                 |
+| `payload`        | `jsonb`, nullable         | payload; для `sensitive` — `{ "v": 1, "ct": "<base64>" }`; `NULL` у `sensitive` після `done`/`dead` |
+| `sensitive`      | `boolean`                 | payload зашифровано й очищається після завершення                                                   |
+| `payload_key_id` | `varchar(16)`, nullable   | id ключа `QUEUE_PAYLOAD_KEYS`, яким зашифровано payload                                             |
+| `status`         | `varchar(16)`             | `pending`, `running`, `done`, `dead` (CHECK)                                                        |
+| `claim_token`    | `uuid`, nullable          | власник поточної спроби; є лише в `running` (CHECK разом з `locked_until`)                          |
+| `attempts`       | `integer`                 | розпочаті спроби, `0 ≤ attempts ≤ max_attempts` (CHECK)                                             |
+| `max_attempts`   | `integer`                 | усього спроб, з `defineQueueJob`                                                                    |
+| `timeout_ms`     | `integer`                 | таймаут спроби, з `defineQueueJob`: один claim бере задачі з різними таймаутами                     |
+| `run_at`         | `timestamp(6)`            | не раніше цього моменту                                                                             |
+| `locked_until`   | `timestamp(6)`, nullable  | кінець спроби (`timeout_ms` + запас); після нього reap повертає рядок                               |
+| `last_error`     | `varchar(1000)`, nullable | код (і для звичайних типів — повідомлення через `scrub-error`) останньої невдачі                    |
+| `dedupe_key`     | `varchar(200)`, nullable  | ключ дедуплікації (HMAC для персональних даних); `NULL` після `done`/`dead`                         |
+| `created_at`     | `timestamp(6)`            | момент постановки                                                                                   |
+| `finished_at`    | `timestamp(6)`, nullable  | момент `done`/`dead`                                                                                |
 
 Індекси часткові: `jobs_pending_run_at_idx` (`run_at` для `pending`, claim), `jobs_running_locked_until_idx` (`locked_until` для `running`, reap), `jobs_finished_at_idx` (`finished_at` для `done`/`dead`, [`queue-jobs-retention`](/backend/scheduler#задачі)) і унікальний `jobs_name_dedupe_key_open_idx` (`(name, dedupe_key)` для відкритих задач з ключем).
 
@@ -208,11 +208,12 @@ Id рядків — брендовані типи ([ADR 0007](https://github.com
 
 Міграції лежать у [`src/drizzle/migrations`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations) у форматі Drizzle 1.0 «тека на міграцію»: кожна тека `<timestamp>_<name>` містить `migration.sql` і `snapshot.json`. З `1.0.0-rc.5` snapshot інкрементальні (версія `9`): перша міграція зберігає повну схему (`ddl`), наступні — лише різницю (`deltas`). Snapshot старішого формату drizzle-kit не приймає і просить виконати `drizzle-kit up`; SQL міграцій ця конвертація не змінює:
 
-| Міграція                                                                                                                                                | Що робить                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql) | уся базова схема (без таблиць модулів), згенерована drizzle-kit з `database/schema.ts`, плюс написаний вручну тригер `audit_events_no_update`. 13 базових міграцій 2026-10-17…2026-11-22 одноразово стиснуто в неї ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md), доповнення feat-412); їхня історія — у Git. |
+| Міграція                                                                                                                                                            | Що робить                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)             | уся базова схема (без таблиць модулів), згенерована drizzle-kit з `database/schema.ts`, плюс написаний вручну тригер `audit_events_no_update`. 13 базових міграцій 2026-10-17…2026-11-22 одноразово стиснуто в неї ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md), доповнення feat-412); їхня історія — у Git. |
+| [`20261215100042_queue_jobs`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261215100042_queue_jobs/migration.sql) | таблиця `jobs` [черги задач](/backend/queue) з шістьма `CHECK` (статус, спроби, максимум спроб, таймаут, claim, ключ payload) і чотирма частковими індексами ([Черга задач](#черга-задач-jobs), feat-448). Базова міграція: вона йде після міграцій модулів, бо створена пізніше.                                                                                          |
 
-Таблиці модулів створюють міграції модулів у кінці ланцюжка, по одній на модуль, з кінцевої схеми ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md), feat-399):
+Таблиці модулів створюють міграції модулів, по одній на модуль, з кінцевої схеми; у ланцюжку вони стоять за датою створення, тож базова міграція, створена пізніше (`…_queue_jobs`), іде після них ([ADR 0008](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0008-module-migrations-split.md), feat-399):
 
 - [`20261209155931_ai_module`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261209155931_ai_module/migration.sql) — модуль `ai`: enum `llm_prompt_type`, `llm_text_feature`, `llm_text_usage_status`, таблиці `llm_system_prompts`, `llm_text_usage` з індексами (зокрема частковий `llm_text_usage_prompt_text_created_at_idx` для `llm-prompt-retention`) і зовнішніми ключами (`llm_text_usage.user_id` — `ON DELETE SET NULL`: журнал usage переживає видалення акаунта);
 - [`20261209155933_support_module`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261209155933_support_module/migration.sql) — модуль `support`: власний SQL з pgvector ([pgvector](#pgvector)), enum `chat_role`, таблиці `support_chat_history` (унікальний індекс `(user_id, client_message_id)` проти дубля при повторній відправці) і `support_knowledge_base` (`embedding vector(1536)`, `content_version`);

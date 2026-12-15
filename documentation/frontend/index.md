@@ -212,6 +212,7 @@ build, щоб їх підхопили pnpm -r typecheck і pnpm -r test.
 - Для `POST`/`PUT`/`PATCH`/`DELETE` клієнт додає заголовок `X-CSRF-Token`.
 - Коли сервер повертає `403 csrf_invalid` з `reason: token_mismatch`, клієнт мовчки (без подій і редиректу) запитує `main/init` і повторює запит **один раз** з новим токеном — лише якщо сесія належить тому самому користувачу. `origin_mismatch` і `fetch_site_*` не повторюються. Якщо сесія тепер чужа, сторінка перезавантажується (`clientCode: 'account_changed'`). Подробиці — у [`packages/frontend/README.md`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/README.md#csrf-and-the-session). Неавторизовану відповідь клієнт перетворює на подію `unauthorized` в event bus.
 - Помилки не кидаються: метод повертає `{ data, error }`, де `error` має нормалізовані `code` і `transportCode`. Нормалізація живе в `utils/response-normalizer.ts`.
+- Текст помилки для користувача дає [`utils/error-text.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/error-text.ts): `errorText(t, answer, error?.code)` (як у `LoginForm.vue`) бере ключ i18n за ланцюжком `errors.reason.<reason>` (коли `reason` є в каталозі `shared/errors`) → `errors.code.<ErrorCode>` → `errors.generic`; невідомий новішому бекенду `reason` чи код падає на наступну ланку, не кидаючи. Новий `reason` отримує свій текст у локалях фронтенду — див. [Помилки → Як додати код](/backend/errors#як-додати-код).
 
 Серверна сторона цього механізму описана в [Безпека → CSRF](/backend/security#csrf).
 
