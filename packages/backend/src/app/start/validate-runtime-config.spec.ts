@@ -3,6 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { itWithModule, moduleInstalled } from '../../test-support/modules.js'
 import { applyDocRoutesEnv, DOC_ROUTES_CASES } from '../../test-support/doc-routes-cases.js'
 
+// The registry as validateRuntimeConfig reads it: names and the two flags. The real one loads the
+// whole auth feature (its mail jobs), which every test of this file imports anew; its flags are
+// pinned by app/queue/jobs/index.spec.ts. The queue keys tests below set their own.
+vi.mock('#app/queue/jobs/index.js', () => ({
+    queueJobs: [{ name: 'auth.password-reset-request', sensitive: true, dedupeHmac: true }],
+}))
+
 const ORIGINAL_ENV = { ...process.env }
 
 function restoreEnv(): void {

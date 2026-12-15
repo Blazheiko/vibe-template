@@ -36,6 +36,13 @@ describe('queue job registry', () => {
         })
     })
 
+    it('so the queue keys are required in every environment, not only production-like', async () => {
+        const { getQueueKeysError } = await import('../queue-config-check.js')
+        const error = getQueueKeysError({ payloadKeys: [], dedupeKey: null }, queueJobs, false)
+        expect(error).toMatch(/QUEUE_PAYLOAD_KEYS is required: the queue job ".+" is sensitive/)
+        expect(error).toMatch(/QUEUE_DEDUPE_KEY is required: the queue job ".+" hashes/)
+    })
+
     it('oauth.verify-link is registered exactly when the oauth module is installed', () => {
         expect(names.includes('oauth.verify-link')).toBe(moduleInstalled('oauth'))
     })
