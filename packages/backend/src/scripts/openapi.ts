@@ -11,7 +11,8 @@ import process from 'node:process'
 //
 // Built from the same routes doc as `GET /<prefix>/doc/routes` (documentation/backend/openapi.md).
 // The session cookie name follows SESSION_COOKIE_HOST_PREFIX of the environment it runs in.
-// Importing the route table opens no connection that the script waits for: it exits when done.
+// Importing the route table opens no connection: the main Redis client is lazy (connectMainRedis
+// is never called here), the PG pools connect on their first query, and the script exits when done.
 // The document reads no secret, but the session module refuses to load without APP_KEY: in a
 // checkout without one (CI, a fresh clone) a random key for this process only stands in.
 if ((process.env['APP_KEY'] ?? '').length < 32) {
