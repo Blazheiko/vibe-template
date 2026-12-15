@@ -44,6 +44,7 @@ export interface OpenApiMediaType {
 
 export interface OpenApiResponse {
     description: string
+    headers?: Record<string, { description: string; schema: JsonSchema }>
     content?: Record<string, OpenApiMediaType>
 }
 
@@ -232,6 +233,16 @@ function responsesOf(route: RouteDocRoute): Record<string, OpenApiResponse> {
     for (const { status, description } of route.responses ?? [
         { status: 200, description: 'Success' },
     ]) {
+        if (status >= 300 && status < 400) {
+            // A redirect: the browser follows Location, the body is not part of the contract.
+            responses[String(status)] = {
+                description,
+                headers: {
+                    Location: { description: 'Where the browser goes', schema: { type: 'string' } },
+                },
+            }
+            continue
+        }
         const schema = status < 400 ? successSchemaOf(route.outputSchema) : ERROR_REF
         responses[String(status)] = {
             description,

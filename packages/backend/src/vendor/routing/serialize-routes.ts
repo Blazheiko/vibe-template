@@ -144,6 +144,8 @@ export interface RouteDocRoute {
      * `allowedContentTypes: []`: no body type is allowed.
      */
     bodyLimits?: RouteDocBodyLimit[]
+    /** HTTP only: the success status when the route declares one other than 200 (201, 202, 302). */
+    successStatus?: number
     /** HTTP only: the names of the `:name` segments of the full path, in order. */
     pathParams?: string[]
     /** HTTP only, multipart contract: the field names its files travel under. */
@@ -248,6 +250,21 @@ function pathParamsOf(path: string): string[] {
         .map((segment) => segment.slice(1))
 }
 
+const SUCCESS_DESCRIPTIONS: Readonly<Record<number, string>> = {
+    201: 'Created',
+    202: 'Accepted',
+    302: 'Redirect (Location header)',
+}
+
+function successDescription(status: number | undefined): string {
+    return (status !== undefined ? SUCCESS_DESCRIPTIONS[status] : undefined) ?? 'Success'
+}
+
+/** A declared success status other than 200, or undefined. */
+function successStatusOf(value: unknown): number | undefined {
+    return typeof value === 'number' && value !== 200 ? value : undefined
+}
+
 const SECURITY_ORDER: readonly SecuritySchemeId[] = ['sessionCookie', 'csrfToken']
 
 /** Statuses and security of an HTTP route, from the core's own steps and its middlewares. */
@@ -264,7 +281,10 @@ function accessOf(
     }
     const security = new Set<SecuritySchemeId>()
 
-    add({ status: 200, description: 'Success' })
+    add({
+        status: route.successStatus ?? 200,
+        description: successDescription(route.successStatus),
+    })
     // The core checks every `:name` value before the route runs (parameter-checker.ts).
     if (route.pathParams !== undefined) add({ status: 400, description: 'Invalid path parameter' })
     if (route.bodyLimits !== undefined) {
@@ -331,6 +351,8 @@ function serializeRoute(obj: Record<string, unknown>, context: GroupContext): Ro
     // A contract route names its whole path; another one is relative to its groups.
     const pathParams = pathParamsOf(contractPath ?? [...context.prefixes, url].join('/'))
     if (pathParams.length > 0) route.pathParams = pathParams
+    const successStatus = successStatusOf(obj['successStatus'])
+    if (successStatus !== undefined) route.successStatus = successStatus
     const files = stringList(obj['multipartFiles'])
     if (files.length > 0) route.files = files
     return { ...route, ...accessOf(route, obj, context) }

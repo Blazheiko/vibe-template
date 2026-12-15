@@ -593,3 +593,38 @@ describe('serializeRoutes statuses, path parameters and security', () => {
         })
     })
 })
+
+describe('serializeRoutes successStatus', () => {
+    const handler = (): Record<string, never> => ({})
+    const routeOf = (successStatus: 201 | 202 | 302 | undefined): RouteDocRoute => {
+        const [node] = serializeRoutes(
+            [
+                defineRawRoute({
+                    url: 'x',
+                    method: 'post',
+                    ...(successStatus !== undefined ? { successStatus } : {}),
+                    handler,
+                }),
+            ],
+            {},
+        )
+        if (node === undefined || 'group' in node) throw new Error('no route')
+        return node
+    }
+
+    it('lists a declared success status in place of 200', () => {
+        const created = routeOf(201)
+        expect(created.successStatus).toBe(201)
+        expect(created.responses?.[0]).toEqual({ status: 201, description: 'Created' })
+        expect(created.responses?.map(({ status }) => status)).not.toContain(200)
+        expect(routeOf(302).responses?.find(({ status }) => status === 302)?.description).toBe(
+            'Redirect (Location header)',
+        )
+    })
+
+    it('a route without one keeps 200 and no successStatus field', () => {
+        const plain = routeOf(undefined)
+        expect(plain).not.toHaveProperty('successStatus')
+        expect(plain.responses?.[0]).toEqual({ status: 200, description: 'Success' })
+    })
+})
