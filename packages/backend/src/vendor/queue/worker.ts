@@ -120,7 +120,7 @@ const raceAbort = async <T>(work: Promise<T>, signal: AbortSignal): Promise<T> =
             reject(signal.reason as Error)
         }
         if (signal.aborted) onAbort()
-        else signal.addEventListener('abort', onAbort, { once: true })
+        else signal.addEventListener('abort', onAbort)
     })
     try {
         return await Promise.race([work, aborted])
@@ -171,7 +171,7 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
 
     const runAttempt = async (
         claimed: ClaimedJob,
-        controller: AbortController,
+        deadline: AbortController,
     ): Promise<QueueAttemptResult> => {
         const job = byName.get(claimed.name)
         const attempt: AttemptRef = { id: claimed.id, claimToken: claimed.claimToken }
@@ -180,27 +180,31 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
         if (job === undefined) return 'left'
         const sensitive = job.sensitive
 
-        let deadline = Date.now() + claimed.timeoutMs
+        let dueAt = Date.now() + claimed.timeoutMs
         let timer: NodeJS.Timeout | undefined
         const arm = (): void => {
             clearTimeout(timer)
             timer = setTimeout(
                 () => {
-                    controller.abort(new QueueTimeoutError(claimed.timeoutMs))
+                    deadline.abort(new QueueTimeoutError(claimed.timeoutMs))
                 },
-                Math.max(0, deadline - Date.now()),
+                Math.max(0, dueAt - Date.now()),
             )
             timer.unref()
         }
         arm()
 
+        // The handler's signal: the deadline (timeout, shutdown) or a lost claim. Only the deadline
+        // stops the wait for the handler; after a lost claim it is still awaited, up to the deadline.
+        const claim = new AbortController()
+        const signal = AbortSignal.any([deadline.signal, claim.signal])
         // Written by the context's callbacks while the handler runs.
         const attemptState = { completedIn: false, claimLost: false }
         const ctx: QueueJobContext<TExecutor> = {
             id: claimed.id,
             attempt: claimed.attempts,
             maxAttempts: claimed.maxAttempts,
-            signal: controller.signal,
+            signal,
             logger: log,
             async completeIn(executor): Promise<QueueCompletion> {
                 const changed = await store.complete(attempt, executor)
@@ -209,18 +213,18 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
                     return { ok: true }
                 }
                 attemptState.claimLost = true
-                controller.abort(new QueueClaimLostError())
+                claim.abort(new QueueClaimLostError())
                 return { ok: false, reason: 'claim_lost' }
             },
             async extend(extraMs): Promise<boolean> {
-                if (controller.signal.aborted) return false
-                deadline += Math.max(0, extraMs)
+                if (signal.aborted) return false
+                dueAt += Math.max(0, extraMs)
                 const extended = await store.extend(attempt, {
-                    lockForMs: Math.max(0, deadline - Date.now()) + marginMs,
+                    lockForMs: Math.max(0, dueAt - Date.now()) + marginMs,
                 })
                 if (!extended) {
                     attemptState.claimLost = true
-                    controller.abort(new QueueClaimLostError())
+                    claim.abort(new QueueClaimLostError())
                     return false
                 }
                 arm()
@@ -233,7 +237,7 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
         let err: unknown
         try {
             const payload = openPayload(job, claimed, box)
-            outcome = await raceAbort(job.handle(payload, ctx), controller.signal)
+            outcome = await raceAbort(job.handle(payload, ctx), deadline.signal)
         } catch (error: unknown) {
             failed = true
             err = error
@@ -241,12 +245,12 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
             clearTimeout(timer)
         }
 
-        const reason: unknown = controller.signal.reason
+        const reason: unknown = deadline.signal.reason
         if (reason instanceof QueueStoppedError) {
             log.info(fields, 'Queue: attempt left to the reap by a shutdown')
             return 'left'
         }
-        if (attemptState.claimLost || reason instanceof QueueClaimLostError) {
+        if (attemptState.claimLost) {
             lateResult(claimed, 'any')
             return 'lost'
         }
@@ -275,7 +279,7 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
         }
 
         // The invalid payload of this row stays invalid: no retry.
-        const code = codeOf(err, controller.signal)
+        const code = codeOf(err, deadline.signal)
         const error = errorText(sensitive, code, err)
         const logged = sensitive ? { ...fields, code } : { ...fields, code, err }
         if (code === 'invalid_payload' || claimed.attempts >= claimed.maxAttempts) {
@@ -306,8 +310,8 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
 
     /** Starts the attempt and tracks it; the promise never rejects. */
     const launch = (claimed: ClaimedJob): Promise<QueueAttemptResult> => {
-        const controller = new AbortController()
-        const run = runAttempt(claimed, controller).catch((error: unknown): QueueAttemptResult => {
+        const deadline = new AbortController()
+        const run = runAttempt(claimed, deadline).catch((error: unknown): QueueAttemptResult => {
             // A store write failed: the row stays `running` and returns through the reap.
             log.error(
                 { jobId: claimed.id, job: claimed.name, err: error },
@@ -315,7 +319,7 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
             )
             return 'left'
         })
-        active.set(run, controller)
+        active.set(run, deadline)
         void run.finally(() => active.delete(run))
         return run
     }
