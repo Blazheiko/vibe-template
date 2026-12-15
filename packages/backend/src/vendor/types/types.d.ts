@@ -435,6 +435,12 @@ export interface ResponseData {
     setHeader: (name: string, value: string) => void
 }
 
+/** A file field of a multipart route, for the routes doc. */
+export interface MultipartFileDoc {
+    readonly name: string
+    readonly required: boolean
+}
+
 /** A success status other than the default 200 (RouteConfig.successStatus). */
 export type SuccessStatus = 201 | 202 | 302
 
@@ -515,7 +521,7 @@ export interface RouteConfig<
      * Set from a multipart contract: the field names its files travel under. Read by the routes
      * doc only; the handler reads the files from `httpData.files`.
      */
-    multipartFiles?: readonly string[] | undefined
+    multipartFiles?: readonly MultipartFileDoc[] | undefined
     /** Allowed request body Content-Type kinds. Defaults to ['json'] for POST/PUT routes. */
     allowedContentTypes?: BodyKind[] | undefined
     /**

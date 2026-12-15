@@ -70,7 +70,7 @@ callApi(mainContracts.ping)
 
 ### Multipart і маршрути-переходи
 
-- `multipartContract<Поля, 'імʼя-файлу', Відповідь>()('post', шлях, ['імʼя-файлу'])` — тіло з текстових полів і файлів. Імена полів файлів повторено списком: TypeScript звіряє його з типом, а `/doc/routes` і OpenAPI показують ці поля (`files`). Схема `body` маршруту описує **поля**, файли читаються з `httpData.files`. `defineRoute` сам ставить `allowedContentTypes: ['multipart']`, `maxBodySize` лишається налаштуванням маршруту. На фронтенді `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` збирає `FormData` і надсилає через `baseApi.upload` з тим самим CSRF-токеном і шлюзом сесії. Приклад з [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
+- `multipartContract<Поля, Відповідь>()('post', шлях, ['імʼя-файлу'])` — тіло з текстових полів і файлів. Список полів файлів — єдине джерело: з нього виводиться тип тіла, і його показують `/doc/routes` і OpenAPI (`files`). Файл обов'язковий, якщо його не названо як `{ name: 'імʼя', optional: true }`. Схема `body` маршруту описує **поля**, файли читаються з `httpData.files`. `defineRoute` сам ставить `allowedContentTypes: ['multipart']`, `maxBodySize` лишається налаштуванням маршруту. На фронтенді `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` збирає `FormData` і надсилає через `baseApi.upload` з тим самим CSRF-токеном і шлюзом сесії. Приклад з [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
 
 ```ts
 defineAuthenticatedRoute({
@@ -338,7 +338,7 @@ interface RouteDocRoute {
     bodyLimits?: { kind: string; maxBytes: number }[] // json, multipart…; лише маршрути з тілом
     // лише HTTP-маршрути:
     pathParams?: string[] // сегменти `:name` повного шляху, з префіксами груп
-    files?: string[] // multipart-контракт: імена полів його файлів
+    files?: { name: string; required: boolean }[] // multipart-контракт: поля його файлів
     responses?: { status: number; description: string }[] // за зростанням; див. нижче
     security?: ('sessionCookie' | 'csrfToken')[] // усі схеми, потрібні запиту; немає — жодна
 }

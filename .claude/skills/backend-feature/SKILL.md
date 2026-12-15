@@ -161,7 +161,7 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 - **Account claim must undo the write**: the service runs it in
   `withCurrentSession(userId, presentedSessionToken, (tx) => …)` (`#app/shared/auth/session-guard.js`);
   the controller passes `presentedSessionTokenOf(context.auth.getPresentedUserToken())`.
-- **Uploads**: `multipartContract` (its file field names also as the third argument) + `multipartBodyLimit(...)`, `signedInBeforeBody: true`
+- **Uploads**: `multipartContract` (its file fields as the third argument, the source of the body type) + `multipartBodyLimit(...)`, `signedInBeforeBody: true`
   (see `features/avatar`).
 - **A navigation route** (redirect, file): `navigationContract`.
 - **Periodic work** (a purge, a retention): a scheduler job over a service method — the

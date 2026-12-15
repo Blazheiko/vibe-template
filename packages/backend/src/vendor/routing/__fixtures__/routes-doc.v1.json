@@ -225,7 +225,12 @@
                                     "maxBytes": 1048576
                                 }
                             ],
-                            "files": ["file"],
+                            "files": [
+                                {
+                                    "name": "file",
+                                    "required": true
+                                }
+                            ],
                             "responses": [
                                 {
                                     "status": 200,

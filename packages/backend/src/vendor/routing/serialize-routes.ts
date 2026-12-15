@@ -114,6 +114,12 @@ export interface RouteDocResponse {
     description: string
 }
 
+/** A file field of a multipart route. */
+export interface RouteDocFile {
+    name: string
+    required: boolean
+}
+
 /** A route of the doc. Only these fields are sent; the route's other properties stay inside. */
 export interface RouteDocRoute {
     /**
@@ -147,8 +153,8 @@ export interface RouteDocRoute {
     successStatus?: number
     /** HTTP only: the names of the `:name` segments of the full path, in order. */
     pathParams?: string[]
-    /** HTTP only, multipart contract: the field names its files travel under. */
-    files?: string[]
+    /** HTTP only, multipart contract: the field names its files travel under, and which are required. */
+    files?: RouteDocFile[]
     /**
      * HTTP only: the statuses the route may answer with, ascending. 200 is the success; the
      * others come from what the core does before the handler (path parameters, body, validation,
@@ -239,6 +245,15 @@ function bodyLimitsOf(obj: Record<string, unknown>): RouteDocBodyLimit[] {
     const allowed = (obj['allowedContentTypes'] as BodyKind[] | undefined) ?? ['json']
     const routeLimit = typeof obj['maxBodySize'] === 'number' ? obj['maxBodySize'] : undefined
     return allowed.map((kind) => ({ kind, maxBytes: resolveMaxBodySize(kind, routeLimit) }))
+}
+
+function filesOf(value: unknown): RouteDocFile[] {
+    if (!Array.isArray(value)) return []
+    return value.flatMap((item: unknown): RouteDocFile[] =>
+        isRecord(item) && typeof item['name'] === 'string'
+            ? [{ name: item['name'], required: item['required'] !== false }]
+            : [],
+    )
 }
 
 /** The `:name` segments of a path, as the router reads them (router.ts). */
@@ -356,7 +371,7 @@ function serializeRoute(obj: Record<string, unknown>, context: GroupContext): Ro
     if (pathParams.length > 0) route.pathParams = pathParams
     const successStatus = successStatusOf(obj['successStatus'])
     if (successStatus !== undefined) route.successStatus = successStatus
-    const files = stringList(obj['multipartFiles'])
+    const files = filesOf(obj['multipartFiles'])
     if (files.length > 0) route.files = files
     return { ...route, ...accessOf(route, obj, context) }
 }

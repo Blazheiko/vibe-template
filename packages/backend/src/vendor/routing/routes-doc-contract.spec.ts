@@ -84,7 +84,7 @@ const httpRoutes = [
                         url: 'upload',
                         method: 'put',
                         allowedContentTypes: ['multipart'],
-                        multipartFiles: ['file'],
+                        multipartFiles: [{ name: 'file', required: true }],
                         maxBodySize: 1_048_576,
                         handler,
                     }),

@@ -55,7 +55,10 @@ const httpRoutes = [
                         url: 'picture',
                         method: 'put',
                         allowedContentTypes: ['multipart'],
-                        multipartFiles: ['picture'],
+                        multipartFiles: [
+                            { name: 'picture', required: true },
+                            { name: 'thumbnail', required: false },
+                        ],
                         validator: type({ 'caption?': 'string' }),
                         handler,
                     }),
@@ -183,7 +186,9 @@ describe('buildOpenApiDocument', () => {
             properties: {
                 caption: { type: 'string' },
                 picture: { type: 'string', contentMediaType: 'application/octet-stream' },
+                thumbnail: { type: 'string', contentMediaType: 'application/octet-stream' },
             },
+            // An optional file is described but not required.
             required: ['picture'],
         })
     })

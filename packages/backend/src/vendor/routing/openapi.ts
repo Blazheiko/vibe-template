@@ -215,13 +215,16 @@ function requestBodyOf(route: RouteDocRoute): OpenApiOperation['requestBody'] {
                 properties: {
                     ...properties,
                     ...Object.fromEntries(
-                        files.map((name) => [
+                        files.map(({ name }) => [
                             name,
                             { type: 'string', contentMediaType: 'application/octet-stream' },
                         ]),
                     ),
                 },
-                required: [...required, ...files],
+                required: [
+                    ...required,
+                    ...files.filter((file) => file.required).map(({ name }) => name),
+                ],
             },
         }
     }

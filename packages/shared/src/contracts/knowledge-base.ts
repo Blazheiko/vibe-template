@@ -40,11 +40,11 @@ export const knowledgeBaseContracts = {
         '/admin/knowledge-base/:id',
     ),
     // One file under `screenshot` (KB_SCREENSHOT_MAX_FILE_BYTES).
-    uploadScreenshot: multipartContract<
-        EmptyBody,
-        'screenshot',
-        SupportKnowledgeBaseItemResponse
-    >()('post', '/admin/knowledge-base/:id/screenshot', ['screenshot']),
+    uploadScreenshot: multipartContract<EmptyBody, SupportKnowledgeBaseItemResponse>()(
+        'post',
+        '/admin/knowledge-base/:id/screenshot',
+        ['screenshot'],
+    ),
     removeScreenshot: contract<undefined, undefined, SupportKnowledgeBaseItemResponse>()(
         'delete',
         '/admin/knowledge-base/:id/screenshot',

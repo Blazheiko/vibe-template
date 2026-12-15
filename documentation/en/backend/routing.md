@@ -70,7 +70,7 @@ callApi(mainContracts.ping)
 
 ### Multipart and navigation routes
 
-- `multipartContract<Fields, 'file-name', Response>()('post', path, ['file-name'])` is a body of text fields and files. The file field names are repeated as a list: TypeScript checks it against the type, and `/doc/routes` and OpenAPI show these fields (`files`). The route's `body` schema describes the **fields**; the files are read from `httpData.files`. `defineRoute` sets `allowedContentTypes: ['multipart']` itself, and `maxBodySize` stays a setting of the route. On the frontend, `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` builds a `FormData` and sends it through `baseApi.upload` with the same CSRF token and session gate. An example from [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
+- `multipartContract<Fields, Response>()('post', path, ['file-name'])` is a body of text fields and files. The list of file fields is the single source: the body type is derived from it, and `/doc/routes` and OpenAPI show it (`files`). A file is required unless listed as `{ name: 'name', optional: true }`. The route's `body` schema describes the **fields**; the files are read from `httpData.files`. `defineRoute` sets `allowedContentTypes: ['multipart']` itself, and `maxBodySize` stays a setting of the route. On the frontend, `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` builds a `FormData` and sends it through `baseApi.upload` with the same CSRF token and session gate. An example from [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
 
 ```ts
 defineAuthenticatedRoute({
@@ -338,7 +338,7 @@ interface RouteDocRoute {
     bodyLimits?: { kind: string; maxBytes: number }[] // json, multipart…; routes with a body only
     // HTTP routes only:
     pathParams?: string[] // the `:name` segments of the full path, group prefixes included
-    files?: string[] // a multipart contract: the field names of its files
+    files?: { name: string; required: boolean }[] // a multipart contract: its file fields
     responses?: { status: number; description: string }[] // ascending; see below
     security?: ('sessionCookie' | 'csrfToken')[] // every scheme the request needs; absent: none
 }

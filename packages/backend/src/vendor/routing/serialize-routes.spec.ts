@@ -561,14 +561,14 @@ describe('serializeRoutes statuses, path parameters and security', () => {
                     url: 'upload',
                     method: 'post',
                     allowedContentTypes: ['multipart'],
-                    multipartFiles: ['picture'],
+                    multipartFiles: [{ name: 'picture', required: true }],
                     signedInBeforeBody: true,
                     handler,
                 }),
             ]),
         )
         expect(route.security).toEqual(['sessionCookie'])
-        expect(route.files).toEqual(['picture'])
+        expect(route.files).toEqual([{ name: 'picture', required: true }])
         expect(statuses(route)).toEqual([200, 400, 401, 413, 415, 429])
     })
 
