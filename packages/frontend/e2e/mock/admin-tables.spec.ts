@@ -82,15 +82,12 @@ async function serve(api: Api): Promise<void> {
         items: users,
         total: 40,
         nextCursor: null,
-        hasMore: false,
     })
     await api.answer('admin/history-online?*', 200, {
         status: 'success',
         items: [record(1), record(2), record(3)],
         total: 3,
-        limit: 50,
         nextCursor: null,
-        hasMore: false,
     })
     await api.answer('admin/knowledge-base*', 200, { status: 'ok', data: [ARTICLE], total: 1 })
     await api.answer('admin/knowledge-base/init-status', 200, { status: 'ok' })

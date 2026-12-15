@@ -153,13 +153,13 @@ test('SessionView: a 22-character public id and a known method', () => {
     assert.ok(isError(SessionViewSchema({ ...view, method: 'sms' })))
 })
 
-test('ListSessionsResponse: current may be null, others a list, nextCursor nullable', () => {
+test('ListSessionsResponse: current may be null, items a list, nextCursor nullable', () => {
     assert.ok(
         !isError(
             ListSessionsResponseSchema({
                 status: 'success',
                 current: view,
-                others: [{ ...view, current: false }],
+                items: [{ ...view, current: false }],
                 nextCursor: null,
             }),
         ),
@@ -169,8 +169,18 @@ test('ListSessionsResponse: current may be null, others a list, nextCursor nulla
             ListSessionsResponseSchema({
                 status: 'success',
                 current: null,
-                others: [],
+                items: [],
                 nextCursor: 'MTc2MzUwMDAwMDAwMDp4',
+            }),
+        ),
+    )
+    assert.ok(
+        isError(
+            ListSessionsResponseSchema({
+                status: 'success',
+                current: null,
+                others: [],
+                nextCursor: null,
             }),
         ),
     )
@@ -196,11 +206,13 @@ test('RevokeOtherSessionsResponse: a renewal carries its tokens, a failed one no
     )
 })
 
-test('ListSessionsQuery: an optional base64url cursor', () => {
+test('ListSessionsQuery: an optional cursor of 1 to 512 characters', () => {
     assert.ok(!isError(ListSessionsQuerySchema({})))
     assert.ok(!isError(ListSessionsQuerySchema({ cursor: 'MTc2MzUwMDAwMDAwMDp4' })))
-    assert.ok(isError(ListSessionsQuerySchema({ cursor: 'a b' })))
-    assert.ok(isError(ListSessionsQuerySchema({ cursor: 'x'.repeat(129) })))
+    // Its form is checked by the backend (invalid_cursor), not here.
+    assert.ok(!isError(ListSessionsQuerySchema({ cursor: 'a b' })))
+    assert.ok(isError(ListSessionsQuerySchema({ cursor: '' })))
+    assert.ok(isError(ListSessionsQuerySchema({ cursor: 'x'.repeat(513) })))
 })
 
 test('user_sessions_changed is a broadcast event without data', () => {

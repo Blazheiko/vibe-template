@@ -2,6 +2,7 @@ import { db } from '#database/db.js'
 import { sessionCheckDb } from '#database/session-check-db.js'
 import type { DbExecutor, DbTransaction } from '#database/transaction.js'
 import { users } from '#database/schema.js'
+import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 import type { UserId } from '#app/shared/domain/ids.js'
 import type { SessionToken } from '#app/shared/domain/secrets.js'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
@@ -231,7 +232,7 @@ export const userRepository: IUserRepository = {
         // The total counts every match; the cursor only moves the page.
         const totalWhere = conditions.length > 0 ? and(...conditions) : undefined
         if (filters.cursor !== undefined) {
-            conditions.push(lt(users.id, filters.cursor))
+            conditions.push(keysetAfter([users.id], [sql`${filters.cursor}::bigint`]))
         }
         const whereClause = conditions.length > 0 ? and(...conditions) : undefined
         const limit = Math.min(Math.max(filters.limit ?? 100, 1), MAX_PAGE_LIMIT + 1)

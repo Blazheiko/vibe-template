@@ -89,8 +89,8 @@ test.describe('mobile layout regression', () => {
                 status: 200,
                 contentType: 'application/json',
                 body: JSON.stringify({
-                    status: 'ok',
-                    data: [
+                    status: 'success',
+                    items: [
                         {
                             id: '1',
                             role: 'assistant',
@@ -99,6 +99,7 @@ test.describe('mobile layout regression', () => {
                             createdAt: '2026-05-20T00:00:00.000Z',
                         },
                     ],
+                    nextCursor: null,
                 }),
             })
         })

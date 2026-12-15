@@ -6,6 +6,7 @@ const getChatHistory = vi.fn()
 const deleteChatHistory = vi.fn()
 
 vi.mock('@/utils/api', () => ({
+    INVALID_HISTORY_CURSOR: 'invalid_cursor',
     supportApi: { getChatHistory, deleteChatHistory },
 }))
 
@@ -16,7 +17,11 @@ const msg = (id: number, content = `m${String(id)}`) => ({
     screenshots: null,
     createdAt: '2026-11-01T10:00:00.000Z',
 })
-const page = (ids: number[], hasMore: boolean) => ({ messages: ids.map((id) => msg(id)), hasMore })
+// A page with more before it carries a cursor; the store sends it back unread.
+const page = (ids: number[], hasMore: boolean) => ({
+    messages: ids.map((id) => msg(id)),
+    nextCursor: hasMore ? `c${String(ids[0])}` : null,
+})
 
 async function freshStore() {
     setActivePinia(createPinia())
@@ -80,8 +85,8 @@ describe('support store: the optimistic message', () => {
     })
 })
 
-// feat-063, D3: the history arrives a page at a time; "show earlier" fetches the page before
-// the oldest message the server has sent, and the list never holds a message twice.
+// feat-063, D3: the history arrives a page at a time; "show earlier" fetches the page the cursor
+// of the oldest page names (feat-447), and the list never holds a message twice.
 describe('support store: the history in pages', () => {
     it('loads the latest page and remembers whether older messages exist', async () => {
         const store = await freshStore()
@@ -93,7 +98,7 @@ describe('support store: the history in pages', () => {
         expect(store.hasMoreHistory).toBe(true)
     })
 
-    it('shows earlier messages: fetches before the oldest one it has and puts them in front', async () => {
+    it('shows earlier messages: follows the cursor of the oldest page and puts them in front', async () => {
         const store = await freshStore()
         getChatHistory.mockResolvedValueOnce(page([8, 9, 10], true))
         await store.loadHistory()
@@ -101,7 +106,7 @@ describe('support store: the history in pages', () => {
 
         const added = await store.loadEarlier()
 
-        expect(getChatHistory).toHaveBeenLastCalledWith({ before: '8' })
+        expect(getChatHistory).toHaveBeenLastCalledWith({ cursor: 'c8' })
         expect(store.messages.map((m) => m.id)).toEqual(['5', '6', '7', '8', '9', '10'])
         expect(store.hasMoreHistory).toBe(false)
         expect(added).toBe(3)
@@ -119,12 +124,12 @@ describe('support store: the history in pages', () => {
         expect(added).toBe(1)
     })
 
-    it('takes the oldest message of the server, not one added here and not yet stored', async () => {
+    it('follows the cursor of the server, whatever was added here and not yet stored', async () => {
         const store = await freshStore()
         getChatHistory.mockResolvedValueOnce(page([8, 9, 10], true))
         await store.loadHistory()
         // A message of this session, in front of the server's (e.g. a greeting that arrived
-        // before the history did): it has no server id, so it cannot be the cursor.
+        // before the history did): it changes nothing of the cursor.
         store.completeStreaming('Welcome!')
         store.messages = [...store.messages.slice(-1), ...store.messages.slice(0, -1)]
         store.addUserMessage('typed just now')
@@ -132,7 +137,7 @@ describe('support store: the history in pages', () => {
 
         await store.loadEarlier()
 
-        expect(getChatHistory).toHaveBeenLastCalledWith({ before: '8' })
+        expect(getChatHistory).toHaveBeenLastCalledWith({ cursor: 'c8' })
         expect(store.messages.map((m) => m.id)).toEqual([
             '6',
             '7',
@@ -183,6 +188,40 @@ describe('support store: the history in pages', () => {
         expect(store.hasMoreHistory).toBe(true)
         expect(store.error).not.toBeNull()
         expect(store.isLoadingEarlier).toBe(false)
+    })
+
+    it('reads the latest page again when the server no longer reads the cursor', async () => {
+        const store = await freshStore()
+        getChatHistory.mockResolvedValueOnce(page([8, 9, 10], true))
+        await store.loadHistory()
+        getChatHistory.mockResolvedValueOnce('invalid_cursor')
+        getChatHistory.mockResolvedValueOnce(page([9, 10, 11], true))
+
+        expect(await store.loadEarlier()).toBe(0)
+
+        expect(getChatHistory).toHaveBeenNthCalledWith(2, { cursor: 'c8' })
+        expect(getChatHistory).toHaveBeenLastCalledWith({ signal: expect.any(AbortSignal) })
+        expect(store.messages.map((m) => m.id)).toEqual(['9', '10', '11'])
+        expect(store.hasMoreHistory).toBe(true)
+        expect(store.error).toBeNull()
+    })
+
+    it('an invalid cursor answered after the conversation was cleared reads nothing again', async () => {
+        const store = await freshStore()
+        getChatHistory.mockResolvedValueOnce(page([8, 9, 10], true))
+        await store.loadHistory()
+        let answer: (value: unknown) => void = () => undefined
+        getChatHistory.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+        deleteChatHistory.mockResolvedValue(true)
+
+        const earlier = store.loadEarlier()
+        await store.clearHistory()
+        answer('invalid_cursor')
+
+        expect(await earlier).toBe(0)
+        expect(getChatHistory).toHaveBeenCalledTimes(2)
+        expect(store.messages).toEqual([])
+        expect(store.hasMoreHistory).toBe(false)
     })
 
     it('does not wipe the conversation when the latest page cannot be read', async () => {

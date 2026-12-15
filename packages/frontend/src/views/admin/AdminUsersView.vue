@@ -13,6 +13,7 @@ import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
 import { adminUsersApi } from '@/utils/api'
+import { isInvalidCursor } from '@/utils/cursor-page'
 import type { AdminUserListItem } from 'shared/responses'
 import { getResponseMessage } from '@/utils/response-normalizer'
 
@@ -28,7 +29,8 @@ const users = ref<AdminUserListItem[]>([])
 const total = ref(0)
 // The list is paged by the id of the last user shown.
 const nextCursor = ref<string | null>(null)
-const hasMore = ref(false)
+// More pages follow while the server hands out a cursor.
+const hasMore = computed(() => nextCursor.value !== null)
 const loading = ref(false)
 const loadingMore = ref(false)
 const error = ref<string | null>(null)
@@ -120,11 +122,16 @@ async function loadUsers(reset = true, { quiet = false }: { quiet?: boolean } = 
     loading.value = false
     loadingMore.value = false
 
+    // A cursor the server no longer reads (a release in between): the first page again.
+    if (!reset && isInvalidCursor(res)) {
+        void loadUsers(true)
+        return
+    }
+
     if (res.data?.status === 'success') {
         users.value = reset ? res.data.items : [...users.value, ...res.data.items]
         total.value = res.data.total
         nextCursor.value = res.data.nextCursor
-        hasMore.value = res.data.hasMore
         return
     }
 
@@ -133,7 +140,6 @@ async function loadUsers(reset = true, { quiet = false }: { quiet?: boolean } = 
         users.value = []
         total.value = 0
         nextCursor.value = null
-        hasMore.value = false
     }
     error.value = getResponseMessage(res.data, res.error?.message ?? 'Failed to load users')
 }

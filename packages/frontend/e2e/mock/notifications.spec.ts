@@ -46,7 +46,7 @@ test.describe('notification center', () => {
                     link: '/support',
                 }),
             ],
-            next: null,
+            nextCursor: null,
             unreadCount: 2,
         })
         await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 2 })
@@ -162,7 +162,7 @@ test.describe('notification center', () => {
             await api.answer('notifications**', 200, {
                 status: 'success',
                 items: many,
-                next: '81',
+                nextCursor: '81',
                 unreadCount: 20,
             })
 
@@ -201,14 +201,17 @@ test.describe('notification center', () => {
     test('opening the bell keeps the second page of the history', async ({ page }) => {
         await page.route('**/api/notifications?**', async (route) => {
             const url = new URL(route.request().url())
-            const before = url.searchParams.get('before')
+            const cursor = url.searchParams.get('cursor')
             const limit = url.searchParams.get('limit')
             const body =
                 limit === '10'
-                    ? { items: [item('12')], next: null }
-                    : before === '12'
-                      ? { items: [item('3', { params: { device: 'Safari on iOS' } })], next: null }
-                      : { items: [item('12')], next: '12' }
+                    ? { items: [item('12')], nextCursor: null }
+                    : cursor === '12'
+                      ? {
+                            items: [item('3', { params: { device: 'Safari on iOS' } })],
+                            nextCursor: null,
+                        }
+                      : { items: [item('12')], nextCursor: '12' }
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',

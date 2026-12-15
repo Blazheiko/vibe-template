@@ -257,6 +257,7 @@ describeIf(hasPg)('knowledge-base changes in the audit log', async () => {
             targetType: 'kb_article',
             targetId: String(id),
             actions: ['kb.article.updated'],
+            limit: 50,
         })
         expect(history.isOk() ? history.value.items.map((item) => item.changes) : []).toEqual([
             { title: { from: 'From second', to: 'From first' } },

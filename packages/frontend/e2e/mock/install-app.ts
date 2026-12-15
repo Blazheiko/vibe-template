@@ -14,7 +14,7 @@ export async function signedInOnNotifications(page: Page, api: Api): Promise<voi
     await api.answer('notifications**', 200, {
         status: 'success',
         items: [],
-        next: null,
+        nextCursor: null,
         unreadCount: 0,
     })
     await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 0 })

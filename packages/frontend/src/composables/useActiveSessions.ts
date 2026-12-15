@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SessionView } from 'shared'
 import { accountApi } from '@/utils/api'
+import { isInvalidCursor } from '@/utils/cursor-page'
 import { useEventBus } from '@/utils/event-bus'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 
@@ -61,7 +62,7 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
             error.value = null
             current.value = data.current
             others.value = []
-            append(data.others)
+            append(data.items)
             nextCursor.value = data.nextCursor
             loaded.value = true
         } finally {
@@ -69,20 +70,28 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
         }
     }
 
-    /** The next page; an empty page with a cursor keeps "show more". */
+    /**
+     * The next page; an empty page with a cursor keeps "show more". A cursor the server no longer
+     * reads (a release in between) reads the first page again.
+     */
     const loadMore = async (): Promise<void> => {
         const cursor = nextCursor.value
         if (cursor === null || loadingMore.value) return
         const mine = generation
         loadingMore.value = true
         try {
-            const { data, error: failure } = await accountApi.listSessions(cursor)
+            const response = await accountApi.listSessions(cursor)
+            const { data, error: failure } = response
             if (mine !== generation) return
+            if (isInvalidCursor(response)) {
+                void load()
+                return
+            }
             if (failure !== null || data?.status !== 'success') {
                 error.value = failureOf(failure?.transportCode ?? 0)
                 return
             }
-            append(data.others)
+            append(data.items)
             nextCursor.value = data.nextCursor
         } finally {
             loadingMore.value = false

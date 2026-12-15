@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDateFormat } from '@/composables/useDateFormat'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -8,6 +8,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
 import { adminOnlineHistoryApi } from '@/utils/api'
+import { isInvalidCursor } from '@/utils/cursor-page'
 import type { AdminOnlineHistoryListItem } from 'shared/responses'
 import { getResponseMessage } from '@/utils/response-normalizer'
 
@@ -22,7 +23,8 @@ const PAGE_LIMIT = 100
 const records = ref<AdminOnlineHistoryListItem[]>([])
 const total = ref(0)
 const nextCursor = ref<string | null>(null)
-const hasMore = ref(false)
+// More pages follow while the server hands out a cursor.
+const hasMore = computed(() => nextCursor.value !== null)
 const loading = ref(false)
 const loadingMore = ref(false)
 const error = ref<string | null>(null)
@@ -61,11 +63,16 @@ async function loadHistory(reset = false) {
     loading.value = false
     loadingMore.value = false
 
+    // A cursor the server no longer reads (a release in between): the first page again.
+    if (!reset && isInvalidCursor(res)) {
+        void loadHistory(true)
+        return
+    }
+
     if (res.data?.status === 'success') {
         records.value = reset ? res.data.items : [...records.value, ...res.data.items]
         total.value = res.data.total
         nextCursor.value = res.data.nextCursor
-        hasMore.value = res.data.hasMore
         return
     }
 
@@ -73,7 +80,6 @@ async function loadHistory(reset = false) {
         records.value = []
         total.value = 0
         nextCursor.value = null
-        hasMore.value = false
     }
 
     error.value = getResponseMessage(

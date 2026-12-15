@@ -83,6 +83,10 @@ describeIf(hasPg)('session-check pool on PostgreSQL', async () => {
                 `select current_setting('TimeZone') as tz`,
             )
             expect(rows[0]?.tz).toBe('UTC')
+            const style = await target.query<{ style: string }>(
+                `select current_setting('DateStyle') as style`,
+            )
+            expect(style.rows[0]?.style).toMatch(/^ISO,/)
         }
     })
 

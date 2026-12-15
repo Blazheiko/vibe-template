@@ -25,7 +25,11 @@ test.describe('support page', () => {
 
     // The card the module adds to the dashboard (dashboard-cards slot).
     test('the dashboard card leads to the support page', async ({ page, api }) => {
-        await api.answer('support/chat/history**', 200, { status: 'ok', data: [], hasMore: false })
+        await api.answer('support/chat/history**', 200, {
+            status: 'success',
+            items: [],
+            nextCursor: null,
+        })
         await page.goto('/dashboard')
         await page.getByTestId('dashboard-card-support').click()
         await page.waitForURL((url) => url.pathname === '/support')
@@ -33,7 +37,11 @@ test.describe('support page', () => {
     })
 
     test('an empty history invites to start a conversation', async ({ page, api }) => {
-        await api.answer('support/chat/history**', 200, { status: 'ok', data: [], hasMore: false })
+        await api.answer('support/chat/history**', 200, {
+            status: 'success',
+            items: [],
+            nextCursor: null,
+        })
         await page.goto('/support')
         await expect(page.getByRole('heading', { name: 'How can we help?' })).toBeVisible()
         await expect(page.getByRole('button', { name: 'Start support chat' })).toBeVisible()
@@ -44,7 +52,11 @@ test.describe('support page', () => {
         await api.answer(
             'support/chat/history**',
             200,
-            { status: 'ok', data: [message('11', 'assistant', 'Welcome back.')], hasMore: false },
+            {
+                status: 'success',
+                items: [message('11', 'assistant', 'Welcome back.')],
+                nextCursor: null,
+            },
             { delayMs: 1500 },
         )
         await page.goto('/support')
@@ -59,23 +71,23 @@ test.describe('support page', () => {
         api,
     }) => {
         await api.answer('support/chat/history**', 200, {
-            status: 'ok',
-            data: [
+            status: 'success',
+            items: [
                 message('11', 'user', 'How do I reset it?'),
                 message('12', 'assistant', 'Open the sign-in page.'),
             ],
-            hasMore: true,
+            nextCursor: 'cursor-11',
         })
         await page.goto('/support')
         await expect(page.getByText('Open the sign-in page.')).toBeVisible()
 
-        await api.answer('support/chat/history?before=11', 200, {
-            status: 'ok',
-            data: [
+        await api.answer('support/chat/history?cursor=cursor-11', 200, {
+            status: 'success',
+            items: [
                 message('9', 'user', 'Hello'),
                 message('10', 'assistant', 'Hi, how can I help?'),
             ],
-            hasMore: false,
+            nextCursor: null,
         })
         await page.getByRole('button', { name: 'Show earlier messages' }).click()
 
@@ -91,9 +103,9 @@ test.describe('support page', () => {
 
     test('clearing the history empties the page', async ({ page, api }) => {
         await api.answer('support/chat/history**', 200, {
-            status: 'ok',
-            data: [message('11', 'user', 'Old question')],
-            hasMore: false,
+            status: 'success',
+            items: [message('11', 'user', 'Old question')],
+            nextCursor: null,
         })
         await page.goto('/support')
         await expect(page.getByText('Old question')).toBeVisible()

@@ -140,7 +140,6 @@ test.describe('a modal keeps the page behind it still', () => {
             items: Array.from({ length: 40 }, (_, index) => user(index + 1)),
             total: 40,
             nextCursor: null,
-            hasMore: false,
         })
         await api.answer('admin/users-online/*', 200, {
             status: 'success',

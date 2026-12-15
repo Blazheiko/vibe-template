@@ -90,8 +90,9 @@ The scope depends on the role ([`audit-events-query-service.ts`](https://github.
 | `requestId`              | one request                                                                |
 | `from`, `to`             | ISO 8601; `occurred_at >= from`, `occurred_at < to`                        |
 | `cursor`                 | the `nextCursor` of the previous page                                      |
+| `limit`                  | the page size, 1–200 (default 50)                                          |
 
-Pages of 50, newest first by `(occurred_at, id)`; no total is counted. The cursor carries `occurred_at` as PostgreSQL prints it, so microseconds are not lost in a JS `Date`; an invalid cursor answers `400`, as does a cursor with a date that does not exist or an id PostgreSQL's `bigint` cannot hold. A malformed query is `422`, including an `actorUserId` / `targetUserId` that is not a row id (`0`, `007`, past `bigint`; feat-262). `from` and `to` have millisecond precision: `from` includes its whole millisecond, `to` excludes its own. The actor and the account get their names from one read of `users`; a deleted account comes as `deleted: true` with its id. No e-mail is returned.
+A [cursor page](/en/backend/repositories#pagination) `{ items, nextCursor }` of 50 by default, newest first by `(occurred_at, id)`; no total is counted. The cursor carries `occurred_at` as PostgreSQL prints it, so microseconds are not lost in a JS `Date`, and the query compares it as `::timestamp`, the type of the column, so the pages do not depend on the session time zone; an invalid cursor answers `400` `invalid_cursor`, as does a cursor with a date that does not exist or an id PostgreSQL's `bigint` cannot hold. A malformed query is `422`, including an `actorUserId` / `targetUserId` that is not a row id (`0`, `007`, past `bigint`; feat-262). `from` and `to` have millisecond precision: `from` includes its whole millisecond, `to` excludes its own. The actor and the account get their names from one read of `users`; a deleted account comes as `deleted: true` with its id. No e-mail is returned.
 
 ## Retention
 

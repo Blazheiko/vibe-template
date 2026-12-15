@@ -1,5 +1,6 @@
 import type { ApiResponse } from './api-error'
 import type { Role } from 'shared/access'
+import type { Cursor } from 'shared/brand'
 import { callApi } from './api-client'
 import type {
     AuthMethodsResponse,
@@ -100,6 +101,7 @@ import {
     passkeyContracts,
 } from 'shared/contracts'
 import { getResponseMessage, hasResponseError } from './response-normalizer'
+import { isInvalidCursor } from './cursor-page'
 
 const isSuccessfulResponse = <T extends Record<string, unknown>>(
     response: ApiResponse<T>,
@@ -288,11 +290,12 @@ export const accountApi = {
 
 // The notification center.
 export const notificationsApi = {
-    list: (query: { unread?: boolean; before?: string; limit?: number } = {}) =>
+    // `cursor` is the `nextCursor` of the page before; absent for the first page.
+    list: (query: { unread?: boolean; cursor?: string; limit?: number } = {}) =>
         callApi(notificationContracts.list, {
             query: {
                 ...(query.unread === true ? { unread: '1' as const } : {}),
-                ...(query.before !== undefined ? { before: query.before } : {}),
+                ...(query.cursor !== undefined ? { cursor: query.cursor } : {}),
                 ...(query.limit !== undefined ? { limit: query.limit } : {}),
             },
         }),
@@ -359,27 +362,32 @@ export type KnowledgeBaseInitStatus = SupportKnowledgeBaseInitJob
 /** One page of the support chat history, oldest-first. */
 export interface SupportHistoryPage {
     messages: SupportChatMessage[]
-    /** True when there are messages older than the first of `messages`. */
-    hasMore: boolean
+    /** Reads the messages older than the first of `messages`; null when there are none. */
+    nextCursor: Cursor | null
 }
+
+/** The history answered that the cursor it was sent is not one it reads. */
+export const INVALID_HISTORY_CURSOR = 'invalid_cursor'
 
 export const supportApi = {
     /**
-     * The latest page of the history, or the one before `before` (the id of the oldest
-     * message already shown). `null` when it could not be read: an empty page is a real
+     * The latest page of the history, or the older one a `cursor` (the `nextCursor` of the
+     * oldest page shown) names. `null` when it could not be read: an empty page is a real
      * answer (an empty conversation) and must not be confused with a failure.
+     * INVALID_HISTORY_CURSOR when the cursor is no longer one the server reads.
      */
     getChatHistory: async (
-        options: { before?: string; signal?: AbortSignal } = {},
-    ): Promise<SupportHistoryPage | null> => {
-        const { before, ...requestOptions } = options
+        options: { cursor?: string; signal?: AbortSignal } = {},
+    ): Promise<SupportHistoryPage | typeof INVALID_HISTORY_CURSOR | null> => {
+        const { cursor, ...requestOptions } = options
         const response = await callApi(
             supportContracts.history,
-            { query: { before } },
+            cursor === undefined ? {} : { query: { cursor } },
             requestOptions,
         )
+        if (isInvalidCursor(response)) return INVALID_HISTORY_CURSOR
         if (!isSuccessfulResponse(response)) return null
-        return { messages: response.data.data ?? [], hasMore: response.data.hasMore === true }
+        return { messages: response.data.items, nextCursor: response.data.nextCursor }
     },
 
     deleteChatHistory: async (): Promise<boolean> => {

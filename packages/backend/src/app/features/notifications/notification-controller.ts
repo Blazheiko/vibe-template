@@ -23,7 +23,7 @@ import { badRequest, notFound, type AppResult } from '#app/shared/errors/errors.
 // The notification center of the signed-in user. The handlers belong to an authenticated group:
 // each gets the user id, and answers an AppResult the route turns into the body. An id is parsed
 // to a bigint PostgreSQL can hold before any query (NotificationId.parse): a path id outside it is
-// answered like a missing notification, a cursor or bound outside it is a bad request.
+// answered like a missing notification, a bound outside it is a bad request.
 
 type Answer<TResponse> = Promise<AppResult<SuccessValue<TResponse>>>
 
@@ -32,17 +32,8 @@ export default {
         context: HttpContext<unknown, ListNotificationsQuery>,
         userId: UserId,
     ): Answer<ListNotificationsResponse> => {
-        const { unread, before, limit } = context.httpData.query
-        let beforeId: NotificationId | null = null
-        if (before !== undefined) {
-            beforeId = NotificationId.parse(before)
-            if (beforeId === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
-        }
-        return notificationCenterService.list(userId, {
-            unread: unread === '1',
-            before: beforeId,
-            limit,
-        })
+        const { unread, cursor, limit } = context.httpData.query
+        return notificationCenterService.list(userId, { unread: unread === '1', cursor, limit })
     },
 
     unreadCount: (

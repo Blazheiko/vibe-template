@@ -13,7 +13,7 @@ async function signedInOnNotifications(page: Page, api: Api): Promise<void> {
     await api.answer('notifications**', 200, {
         status: 'success',
         items: [],
-        next: null,
+        nextCursor: null,
         unreadCount: 0,
     })
     await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 0 })

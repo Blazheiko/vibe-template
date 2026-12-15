@@ -143,7 +143,7 @@ No re-authentication: both actions only reduce access, and a victim whose sessio
         "lastSeenAt": "2026-11-19T12:00:00.000Z",
         "online": true
     },
-    "others": [],
+    "items": [],
     "nextCursor": null
 }
 ```
@@ -152,9 +152,9 @@ No re-authentication: both actions only reduce access, and a victim whose sessio
 - `browser`, `os` and `deviceType` come from the User-Agent, read when the list is read, by a parser of `shared` that the sign-in mail uses too (no dependency: `ua-parser-js` v2 is AGPL). What it cannot tell is `unknown`; the raw `userAgent` (cut to 512 characters) is next to it. The IP is shown in full: it is the user's own data.
 - `method`: `password` (email or phone), `oauth` with `provider`, `register` (an email or phone registration). A renewed session (password change, "end all other sessions") keeps the method, the sign-in time, the IP and the User-Agent it came from.
 - `lastSeenAt` is accurate to an hour (below). `online` means a WebSocket of this session is open on the instance that answered (below).
-- `current` is filled on the first page only (no `cursor`), `null` on the next ones; it is never among `others`. There is no `total`: it could not be exact without checking every member.
+- A [cursor page](/en/backend/repositories#pagination): `items` are the other sessions, `current` is filled on the first page only (no `cursor`), `null` on the next ones; it is never among `items`. No `limit`: a page is bounded by its size and by the scan limit of the index. There is no `total`: it could not be exact without checking every member.
 
-**Pages.** 50 sessions a page, ordered by `(createdAt desc, publicId desc)`. `nextCursor` is the opaque position (`base64url("<createdAt>:<publicId>")`) of the last member **looked at**, live or dead, or `null` once the list is exhausted. A page reads at most 500 members (a constant, as are 50 and the batch of 64); if it stops there it may be shorter than 50, even empty, and still have a cursor: "Show more" goes on from exactly that place. A dead member (no meta field, no record, older than `SESSION_MAX_AGE_DAYS`) is dropped on the way. An ended session moves no border, a new one appears above what is shown, and a live session keeps its place, so nothing is skipped or repeated. A cursor the server never gave out answers `400`.
+**Pages.** 50 sessions a page, ordered by `(createdAt desc, publicId desc)`. `nextCursor` is the opaque position (a `v1.` keyset cursor of `createdAt` and `publicId`) of the last member **looked at**, live or dead, or `null` once the list is exhausted. A page reads at most 500 members (a constant, as are 50 and the batch of 64); if it stops there it may be shorter than 50, even empty, and still have a cursor: "Show more" goes on from exactly that place. A dead member (no meta field, no record, older than `SESSION_MAX_AGE_DAYS`) is dropped on the way. An ended session moves no border, a new one appears above what is shown, and a live session keeps its place, so nothing is skipped or repeated. A cursor the server never gave out answers `400` `invalid_cursor`.
 
 ### Ending one session
 

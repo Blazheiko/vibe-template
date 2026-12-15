@@ -13,6 +13,7 @@ export const connectionOptions = {
     ssl: toPgSsl(databaseConfig.ssl),
     // The timestamp columns have no time zone. Drizzle writes and reads JS Dates as UTC, so the
     // values the database fills in itself (defaultNow(), now()) must be UTC too, whatever the
-    // server's TimeZone is.
-    options: '-c TimeZone=UTC',
+    // server's TimeZone is. DateStyle=ISO: a timestamp printed as text (`::text`, the audit stamp
+    // and its cursor) is `YYYY-MM-DD HH:MM:SS[.ffffff]`, whatever the server's DateStyle is.
+    options: '-c TimeZone=UTC -c DateStyle=ISO',
 }

@@ -431,4 +431,61 @@ describeIf(hasPg && hasRedis)('PATCH /admin/users/:id/role (feat-241)', async ()
         const [row] = await db.select().from(users).where(eq(users.id, target.id))
         expect(row?.sessionToken).not.toBe(previous)
     })
+
+    // feat-447: the admin lists page by an opaque cursor; the total is on every page.
+    it('pages the admin user list and the connection history by cursor; refuses a foreign one', async () => {
+        const { browser } = await signedIn('admin')
+
+        const first = await browser.users('limit=1')
+        expect(first.status).toBe(200)
+        expect(first.body).not.toHaveProperty('hasMore')
+        const cursor = first.body['nextCursor']
+        expect(cursor).toEqual(expect.any(String))
+        const second = await browser.users(`limit=1&cursor=${String(cursor)}`)
+        expect(second.status).toBe(200)
+        expect(second.body['total']).toBe(first.body['total'])
+        const ids = [first, second].map((reply) => (reply.body['items'] as { id: string }[])[0]?.id)
+        expect(BigInt(ids[1] ?? '0')).toBeLessThan(BigInt(ids[0] ?? '0'))
+
+        const history = await browser.request('GET', '/admin/history-online?limit=1')
+        expect(history.status).toBe(200)
+        expect(history.body).toMatchObject({ status: 'success', total: expect.any(Number) })
+        expect(history.body).not.toHaveProperty('hasMore')
+        expect(history.body).not.toHaveProperty('limit')
+
+        for (const path of ['/admin/users', '/admin/history-online']) {
+            // A bare id: the cursor of the format before the keyset cursor.
+            for (const bad of ['42', '!!!', `v2.${Buffer.from('["1"]').toString('base64url')}`]) {
+                const reply = await browser.request(
+                    'GET',
+                    `${path}?cursor=${encodeURIComponent(bad)}`,
+                )
+                expect(reply.status, `${path} ${bad}`).toBe(400)
+                expect(reply.body).toMatchObject({ code: 'bad_request', reason: 'invalid_cursor' })
+            }
+            const long = await browser.request('GET', `${path}?cursor=${'x'.repeat(513)}`)
+            expect(long.status, path).toBe(422)
+            expect(long.body['code']).toBe('validation_failed')
+        }
+
+        // A cursor of one list is not a cursor of another, though both are keyed by an id.
+        const foreign = await browser.request(
+            'GET',
+            `/admin/history-online?cursor=${String(cursor)}`,
+        )
+        expect(foreign.status).toBe(400)
+        expect(foreign.body).toMatchObject({ code: 'bad_request', reason: 'invalid_cursor' })
+
+        // An id inside the cursor that is not a row id: past bigint, zero, a leading zero.
+        for (const id of ['9223372036854775808', '0', '007']) {
+            const text = `v1.${Buffer.from(JSON.stringify(['online-history', id])).toString('base64url')}`
+            const reply = await browser.request('GET', `/admin/history-online?cursor=${text}`)
+            expect(reply.status, id).toBe(400)
+            expect(reply.body).toMatchObject({ code: 'bad_request', reason: 'invalid_cursor' })
+        }
+        const valid = `v1.${Buffer.from('["online-history","9223372036854775807"]').toString('base64url')}`
+        expect((await browser.request('GET', `/admin/history-online?cursor=${valid}`)).status).toBe(
+            200,
+        )
+    })
 })

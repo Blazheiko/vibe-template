@@ -1,8 +1,9 @@
-import { and, desc, eq, isNull, lt, lte, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, isNull, lte, sql, type SQL } from 'drizzle-orm'
 import type { InferSelectModel } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { notifications } from '#database/schema.js'
+import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 import { NOTIFICATIONS_UNREAD_COUNT_CAP } from 'shared/notifications'
 import type { NotificationCategory, NotificationKind } from 'shared/notifications'
 import type { NotificationId, UserId } from '#app/shared/domain/ids.js'
@@ -15,12 +16,6 @@ export interface NotificationInsert {
     kind: NotificationKind
     params: Record<string, unknown>
     link: string | null
-}
-
-export interface NotificationPage {
-    rows: NotificationRow[]
-    /** The id to pass as `before` for the next page, or null when this one was the last. */
-    next: NotificationId | null
 }
 
 const t = notifications
@@ -47,26 +42,25 @@ export const notificationRepository = {
         return row.id
     },
 
-    /** Newest first, `id < before`. Reads one row more than `limit` to know whether more follow. */
+    /**
+     * Newest first, after the id `after`. Reads one row more than `limit`: the caller cuts the page
+     * and knows from that row whether more follow.
+     */
     async page(
         userId: UserId,
-        options: { unread: boolean; before: NotificationId | null; limit: number },
-    ): Promise<NotificationPage> {
+        options: { unread: boolean; after: NotificationId | null; limit: number },
+    ): Promise<NotificationRow[]> {
         const conditions: SQL[] = [eq(t.userId, userId)]
         if (options.unread) conditions.push(isNull(t.readAt))
-        if (options.before !== null) conditions.push(lt(t.id, options.before))
-        const rows = await db
+        if (options.after !== null) {
+            conditions.push(keysetAfter([t.id], [sql`${options.after}::bigint`]))
+        }
+        return db
             .select()
             .from(t)
             .where(and(...conditions))
             .orderBy(desc(t.id))
             .limit(options.limit + 1)
-        const page = rows.slice(0, options.limit)
-        const last = page.at(-1)
-        return {
-            rows: page,
-            next: rows.length > options.limit && last !== undefined ? last.id : null,
-        }
     },
 
     /**

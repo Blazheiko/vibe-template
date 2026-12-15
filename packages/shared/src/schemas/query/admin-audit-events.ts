@@ -1,10 +1,11 @@
 import { type } from '@arktype/type'
 import { AUDIT_ACTION_NAMES, AUDIT_GROUPS, AUDIT_TARGET_TYPES } from '../../audit/audit-actions.js'
 import { EntityIdStringSchema } from '../../brands/ids.js'
+import { MAX_PAGE_LIMIT, cursorPageQueryFields } from './common.js'
 import type { QueryInputOf } from './types.js'
 
-/** Longest `cursor` the audit-log list accepts; its form is checked by the backend. */
-export const AUDIT_CURSOR_MAX_LENGTH = 128
+/** The page of the audit log when the query names no `limit`. */
+export const AUDIT_EVENTS_PAGE_SIZE = 50
 
 /** Most `action` values one request may filter by: every action of the catalog. */
 export const AUDIT_ACTION_FILTER_MAX = AUDIT_ACTION_NAMES.length
@@ -28,7 +29,7 @@ export const AdminAuditEventsQuerySchema = type({
     'requestId?': 'string.uuid',
     'from?': 'string.date.iso.parse',
     'to?': 'string.date.iso.parse',
-    'cursor?': /^[\w-]{1,128}$/,
+    ...cursorPageQueryFields({ defaultLimit: AUDIT_EVENTS_PAGE_SIZE, maxLimit: MAX_PAGE_LIMIT }),
     '+': 'reject',
 })
 

@@ -11,7 +11,8 @@ import {
 
 // feat-262 (contract table), the rows of the `support` module: every controller input that carries
 // a row id refuses '0', '007', 2^63 and ' 1' before the service, and passes a canonical id as a
-// bigint. The base rows: app/http/entity-id-inputs.spec.ts.
+// bigint. The base rows: app/http/entity-id-inputs.spec.ts. The history cursor is opaque: the
+// service decodes it (support-service.spec.ts).
 
 const mocks = vi.hoisted(() => ({
     kbGetById: vi.fn(),
@@ -40,7 +41,7 @@ afterEach(() => {
 function arrangeServices() {
     mocks.kbGetById.mockResolvedValue(notFoundResult())
     mocks.getScreenshotUrl.mockResolvedValue(notFoundResult())
-    mocks.getChatHistory.mockResolvedValue(Result.ok({ data: [], hasMore: false }))
+    mocks.getChatHistory.mockResolvedValue(Result.ok({ items: [], nextCursor: null }))
 }
 
 describe('feat-262 contract table: support controller inputs', () => {
@@ -62,16 +63,6 @@ describe('feat-262 contract table: support controller inputs', () => {
                     params: { articleId: raw },
                 }),
             got: () => firstArg(mocks.getScreenshotUrl, (a) => a[0]),
-        },
-        {
-            // Read by its brand in the controller, not by a throwing cast in the service.
-            name: 'support ?before',
-            status: 400,
-            run: (raw: string) =>
-                call((c) => SupportController.getChatHistory(c, USER_7), {
-                    query: { before: raw, limit: 20 },
-                }),
-            got: () => firstArg(mocks.getChatHistory, (a) => (a[1] as { before?: unknown }).before),
         },
     ])('$name: id constructor', ({ status, run, got }) => {
         it.each(REFUSED_IDS)('answers %j with %s before the service', async (raw) => {

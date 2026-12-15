@@ -26,7 +26,7 @@ describe('connectionOptions', () => {
         expect((await load()).ssl).toEqual({ rejectUnauthorized: false })
     })
 
-    it('pins the session time zone to UTC', async () => {
-        expect((await load()).options).toBe('-c TimeZone=UTC')
+    it('pins the session time zone to UTC and the date output to ISO', async () => {
+        expect((await load()).options).toBe('-c TimeZone=UTC -c DateStyle=ISO')
     })
 })

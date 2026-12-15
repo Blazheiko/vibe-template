@@ -1,18 +1,16 @@
 import { type } from '@arktype/type'
 import { NOTIFICATIONS_PAGE_DEFAULT, NOTIFICATIONS_PAGE_MAX } from '../../notifications/catalog.js'
-import { EntityIdStringSchema } from '../../brands/ids.js'
+import { cursorPageQueryFields } from './common.js'
 import type { QueryInputOf } from './types.js'
 
-const pageLimit = type('string.integer.parse').pipe(
-    type('number > 0').atMost(NOTIFICATIONS_PAGE_MAX),
-)
-
-// GET /notifications. Keyset by id, newest first: `before` is the `next` of the
-// previous page. `unread=1` lists only the unread ones.
+// GET /notifications. A cursor page, newest first: `cursor` is the `nextCursor` of the previous
+// page. `unread=1` lists only the unread ones.
 export const ListNotificationsQuerySchema = type({
     'unread?': "'1'",
-    'before?': EntityIdStringSchema,
-    limit: pageLimit.default(String(NOTIFICATIONS_PAGE_DEFAULT)),
+    ...cursorPageQueryFields({
+        defaultLimit: NOTIFICATIONS_PAGE_DEFAULT,
+        maxLimit: NOTIFICATIONS_PAGE_MAX,
+    }),
     '+': 'reject',
 })
 

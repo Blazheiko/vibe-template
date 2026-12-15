@@ -1,6 +1,7 @@
 import { type } from '@arktype/type'
 import { EntityIdSchema } from '../brands/ids.js'
-import { CursorSchema, IsoDateTimeSchema } from '../brands/wire.js'
+import { IsoDateTimeSchema } from '../brands/wire.js'
+import { cursorPageSchema } from './cursor-page.js'
 import {
     type AUDIT_ACTIONS,
     AUDIT_ACTION_NAMES,
@@ -11,7 +12,7 @@ import {
     AUDIT_TARGET_TYPES,
 } from '../audit/audit-actions.js'
 import { RoleSchema } from '../access/role-schema.js'
-import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
+import type { WithCanonicalError } from './error-response.js'
 import type { AssertEqual, Expect } from '../schemas/query/types.js'
 
 /**
@@ -104,14 +105,7 @@ export const AuditEventSchema = type({
 export type AuditEvent = typeof AuditEventSchema.infer
 
 /** A page of the log, newest first; `nextCursor` is null on the last page. */
-export const AdminAuditEventsResponseSchema = type.or(
-    {
-        status: "'success'",
-        items: AuditEventSchema.array(),
-        nextCursor: CursorSchema.or('null'),
-    },
-    CanonicalErrorResponseSchema,
-)
+export const AdminAuditEventsResponseSchema = cursorPageSchema(AuditEventSchema)
 export type AdminAuditEventsResponse = WithCanonicalError<
     typeof AdminAuditEventsResponseSchema.infer
 >

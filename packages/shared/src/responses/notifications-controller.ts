@@ -11,6 +11,7 @@ import { NotificationParamsSchemas } from '../schemas/notifications/params.js'
 import type { AssertEqual, Expect, Same } from '../schemas/query/types.js'
 import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
 import { EntityIdSchema } from '../brands/ids.js'
+import { cursorPageSchema } from './cursor-page.js'
 
 const IdSchema = EntityIdSchema
 const UnreadCountSchema = 'number.integer >= 0'
@@ -130,16 +131,10 @@ export type NotificationItemCatalogChecks = [
     Expect<ItemMatchesCatalog[NotificationKind]>,
 ]
 
-/** A page of the history, newest first. `next` is the `before` of the next page. */
-export const ListNotificationsResponseSchema = type.or(
-    {
-        status: "'success'",
-        items: NotificationItemSchema.array(),
-        next: IdSchema.or('null'),
-        unreadCount: UnreadCountSchema,
-    },
-    CanonicalErrorResponseSchema,
-)
+/** A cursor page of the history, newest first, with the unread count. */
+export const ListNotificationsResponseSchema = cursorPageSchema(NotificationItemSchema, {
+    unreadCount: UnreadCountSchema,
+})
 export type ListNotificationsResponse = WithCanonicalError<
     typeof ListNotificationsResponseSchema.infer
 >

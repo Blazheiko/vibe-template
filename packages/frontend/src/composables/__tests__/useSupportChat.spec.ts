@@ -23,7 +23,7 @@ vi.mock('@/composables/useWebSocketConnection', () => ({
     }),
 }))
 const supportApi = vi.hoisted(() => ({ getChatHistory: vi.fn(), deleteChatHistory: vi.fn() }))
-vi.mock('@/utils/api', () => ({ supportApi }))
+vi.mock('@/utils/api', () => ({ INVALID_HISTORY_CURSOR: 'invalid_cursor', supportApi }))
 
 const message = (id: string, role: 'user' | 'assistant', content: string) => ({
     id,
@@ -61,13 +61,13 @@ beforeEach(() => {
     connection.websocketApi.mockResolvedValue({ status: 'ok' })
     supportApi.getChatHistory.mockResolvedValue({
         messages: [message('1', 'assistant', 'Hello')],
-        hasMore: false,
+        nextCursor: null,
     })
 })
 
 describe('useSupportChat', () => {
     it('loads the history on mount; an empty one is the empty state', async () => {
-        supportApi.getChatHistory.mockResolvedValue({ messages: [], hasMore: false })
+        supportApi.getChatHistory.mockResolvedValue({ messages: [], nextCursor: null })
         const { chat } = host()
         await flushPromises()
         expect(supportApi.getChatHistory).toHaveBeenCalledOnce()

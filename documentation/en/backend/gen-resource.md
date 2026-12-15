@@ -51,13 +51,13 @@ The singular drops `-ies` → `-y`, `-sses`/`-xes`/`-ches`/`-shes` and a consona
 
 The routes, all behind `session_web`, `csrf_guard` and `auth_guard`:
 
-| Method   | Path                   | Answer                                           |
-| -------- | ---------------------- | ------------------------------------------------ |
-| `GET`    | `/api/<name>`          | `{ status, items }`, newest 100 first            |
-| `POST`   | `/api/<name>`          | `{ status, item }`                               |
-| `GET`    | `/api/<name>/:<one>Id` | `{ status, item }`, `404` for another user's row |
-| `PATCH`  | `/api/<name>/:<one>Id` | `{ status, item }`; no field → `400`             |
-| `DELETE` | `/api/<name>/:<one>Id` | `{ status, id }`                                 |
+| Method   | Path                   | Answer                                                                                               |
+| -------- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/<name>`          | a cursor page `{ status, items, nextCursor }`, newest first; `cursor`, `limit` 1–100 (20 by default) |
+| `POST`   | `/api/<name>`          | `{ status, item }`                                                                                   |
+| `GET`    | `/api/<name>/:<one>Id` | `{ status, item }`, `404` for another user's row                                                     |
+| `PATCH`  | `/api/<name>/:<one>Id` | `{ status, item }`; no field → `400`                                                                 |
+| `DELETE` | `/api/<name>/:<one>Id` | `{ status, id }`                                                                                     |
 
 The `shared` files need no index: they are imported as `shared/features/<name>/contract` and `shared/features/<name>/schemas` (the `./features/*/contract` and `./features/*/schemas` exports of [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)). `route-contracts.spec.ts` finds every `shared/src/features/*/contract.ts`, and `check-bundle-graph` fails when the frontend bundle holds a `schemas.ts` of a feature folder. So the generator edits three existing files: `schema.ts`, `ids.ts` and `http-routes.ts`. The features written before this layout keep `shared/src/contracts/`, `shared/src/schemas/` and `shared/src/responses/`.
 

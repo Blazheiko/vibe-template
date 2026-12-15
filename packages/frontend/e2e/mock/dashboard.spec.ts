@@ -278,7 +278,7 @@ const sessionView = (id: string, current: boolean) => ({
 const SESSIONS = {
     status: 'success',
     current: sessionView('aaaaaaaaaaaaaaaaaaaaaa', true),
-    others: [sessionView('bbbbbbbbbbbbbbbbbbbbbb', false)],
+    items: [sessionView('bbbbbbbbbbbbbbbbbbbbbb', false)],
     nextCursor: null,
 }
 

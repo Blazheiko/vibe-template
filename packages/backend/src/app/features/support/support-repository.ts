@@ -1,6 +1,7 @@
 import { db } from '#database/db.js'
 import { supportChatHistory } from '#database/modules/support.js'
-import { and, desc, eq, lt } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
+import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 import type { InferSelectModel } from 'drizzle-orm'
 import type { SupportMessageId, UserId } from '#app/shared/domain/ids.js'
 
@@ -51,32 +52,26 @@ export const supportRepository = {
     },
 
     /**
-     * One page of the history for the UI: the `limit` messages just before `before` (the id
-     * of the oldest message the client has; without it, the latest ones), oldest-first.
-     * `hasMore` is true when older messages exist. Ordered by id, not by `created_at`:
-     * rows inserted in the same millisecond share a timestamp, an id is unique and increasing.
+     * The messages for one page of the history, newest first (`id DESC`): the latest ones, or
+     * those older than the id `after`. `limit + 1` rows: the caller cuts the page, and the extra
+     * row tells that older messages exist. Ordered by id, not by `created_at`: rows inserted in
+     * the same millisecond share a timestamp, an id is unique and increasing.
      */
     async findChatHistoryPage(
         userId: UserId,
-        options: { before?: SupportMessageId | undefined; limit: number },
-    ): Promise<{ rows: SupportChatRow[]; hasMore: boolean }> {
+        options: { after: SupportMessageId | null; limit: number },
+    ): Promise<SupportChatRow[]> {
+        const owner = eq(supportChatHistory.userId, userId)
         const where =
-            options.before === undefined
-                ? eq(supportChatHistory.userId, userId)
-                : and(
-                      eq(supportChatHistory.userId, userId),
-                      lt(supportChatHistory.id, options.before),
-                  )
-        // One more than asked for tells whether there is an older page.
-        const rows = await db
+            options.after === null
+                ? owner
+                : and(owner, keysetAfter([supportChatHistory.id], [sql`${options.after}::bigint`]))
+        return db
             .select()
             .from(supportChatHistory)
             .where(where)
             .orderBy(desc(supportChatHistory.id))
             .limit(options.limit + 1)
-
-        const hasMore = rows.length > options.limit
-        return { rows: rows.slice(0, options.limit).reverse(), hasMore }
     },
 
     /** The last `limit` messages, oldest-first: the conversation the model is shown. */

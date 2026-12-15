@@ -103,6 +103,16 @@ Change the layers together; each generated test shows what its layer owns.
   `QueryInputOf<typeof XQuerySchema>` from `../../schemas/query/types.js`. Response schemas —
   `type.or(<success>, CanonicalErrorResponseSchema)`, an allow-list; ids `EntityIdSchema`, dates
   `IsoDateTimeSchema`.
+- **List = a cursor page** (the generated default; contract in `documentation/en/backend/repositories.md`,
+  "Pagination"): query `cursorPageQueryFields({ defaultLimit, maxLimit })` with `'+': 'reject'`,
+  response `cursorPageSchema(<One>Schema, { …extra })` → `{ items, nextCursor }`. The repository
+  reads `limit + 1` rows after ``keysetAfter([...columns], [sql`${v}::<type>`, …])``
+  (`#app/shared/db/keyset-sql.js`); the service decodes the cursor with `decodeCursor` (a bad one →
+  `badRequest('Invalid cursor', 'invalid_cursor')`), cuts with `takePage` and encodes with
+  `encodeCursor` (`#vendor/utils/db/keyset.js`), with a cursor format of its own (`'<name>.v1'`: the
+  tag keeps a cursor of another list out). No list writes its own cursor codec; a list ordered
+  by more than the id puts every key part (and the id last) into the cursor. Offset pages
+  (`OffsetPageFields`) only for a small list read by page number.
 - **Transformer** (`<one>-transformer.ts` + spec): the only place a row becomes the wire form; it
   names every field (no spread of the row, no `pick` by a list), so a new column stays on the server
   until it is added here and to the response schema. Update its spec with the new fields.

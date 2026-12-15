@@ -71,6 +71,10 @@ export {
     LimitIntFromString,
     DateFromString,
     MAX_PAGE_LIMIT,
+    OffsetPageFields,
+    CURSOR_MAX_LENGTH,
+    CursorQuerySchema,
+    cursorPageQueryFields,
 } from './query/common.js'
 export type { DateString, PositiveIntInput, QueryInputOf, QueryWireValue } from './query/types.js'
 export {
@@ -98,7 +102,7 @@ export {
 export {
     AdminAuditEventsQuerySchema,
     AUDIT_ACTION_FILTER_MAX,
-    AUDIT_CURSOR_MAX_LENGTH,
+    AUDIT_EVENTS_PAGE_SIZE,
     AUDIT_EVENTS_QUERY_ARRAYS,
     type AdminAuditEventsQuery,
     type AdminAuditEventsQueryInput,

@@ -6,6 +6,11 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { createFactories } from '../../../test-support/factories/index.js'
 import type { SupportMessageId, UserId } from '#app/shared/domain/ids.js'
 
+// The services load the session layer, which needs an application key.
+vi.hoisted(() => {
+    process.env['APP_KEY'] ??= 'k'.repeat(16) + '3f9a1c7e5b2d4f60'
+})
+
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
@@ -97,6 +102,7 @@ describeIf(hasPg)('supportRepository history reads on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { supportRepository } = await import('./support-repository.js')
+    const { supportService } = await import('./support-service.js')
 
     const created: UserId[] = []
     const newUser = async (): Promise<UserId> => {
@@ -125,69 +131,64 @@ describeIf(hasPg)('supportRepository history reads on PostgreSQL', async () => {
         await pool.end()
     })
 
-    describe('findChatHistoryPage', () => {
-        it('returns the latest page oldest-first, and says there is more before it', async () => {
+    // The page is cut by the service (keyset cursor, takePage) over the repository's rows.
+    const historyPage = async (user: UserId, page: { cursor?: string; limit: number }) => {
+        const result = await supportService.getChatHistory(user, page)
+        if (!result.isOk()) throw new Error('expected a page')
+        return result.value
+    }
+
+    describe('the history page', () => {
+        it('returns the latest page oldest-first, with a cursor to the older ones', async () => {
             const user = await newUser()
             await conversation(user, 7)
 
-            const page = await supportRepository.findChatHistoryPage(user, { limit: 3 })
+            const page = await historyPage(user, { limit: 3 })
 
-            expect(contents(page.rows)).toEqual(['m5', 'm6', 'm7'])
-            expect(page.hasMore).toBe(true)
+            expect(contents(page.items)).toEqual(['m5', 'm6', 'm7'])
+            expect(page.nextCursor).not.toBeNull()
         })
 
-        it('walks back page by page with the id of the oldest message it has', async () => {
+        it('walks back page by page from the oldest message of each, without gaps or repeats', async () => {
             const user = await newUser()
             const ids = await conversation(user, 7)
 
-            const first = await supportRepository.findChatHistoryPage(user, { limit: 3 })
-            const second = await supportRepository.findChatHistoryPage(user, {
-                limit: 3,
-                before: first.rows[0]?.id,
-            })
-            const third = await supportRepository.findChatHistoryPage(user, {
-                limit: 3,
-                before: second.rows[0]?.id,
-            })
+            const first = await historyPage(user, { limit: 3 })
+            const second = await historyPage(user, { limit: 3, cursor: first.nextCursor ?? '' })
+            const third = await historyPage(user, { limit: 3, cursor: second.nextCursor ?? '' })
 
-            expect(contents(second.rows)).toEqual(['m2', 'm3', 'm4'])
-            expect(second.hasMore).toBe(true)
-            expect(contents(third.rows)).toEqual(['m1'])
-            expect(third.hasMore).toBe(false)
-            expect(third.rows[0]?.id).toBe(ids[0])
+            expect(contents(second.items)).toEqual(['m2', 'm3', 'm4'])
+            expect(second.nextCursor).not.toBeNull()
+            expect(contents(third.items)).toEqual(['m1'])
+            expect(third.nextCursor).toBeNull()
+            expect(third.items[0]?.id).toBe(String(ids[0]))
         })
 
-        it('does not say there is more when the page is exactly the rest', async () => {
+        it('has no cursor when the page is exactly the rest', async () => {
             const user = await newUser()
             await conversation(user, 3)
 
-            const page = await supportRepository.findChatHistoryPage(user, { limit: 3 })
+            const page = await historyPage(user, { limit: 3 })
 
-            expect(contents(page.rows)).toEqual(['m1', 'm2', 'm3'])
-            expect(page.hasMore).toBe(false)
+            expect(contents(page.items)).toEqual(['m1', 'm2', 'm3'])
+            expect(page.nextCursor).toBeNull()
         })
 
         it('is empty for a user without messages', async () => {
             const user = await newUser()
 
-            expect(await supportRepository.findChatHistoryPage(user, { limit: 50 })).toEqual({
-                rows: [],
-                hasMore: false,
-            })
+            expect(await historyPage(user, { limit: 50 })).toEqual({ items: [], nextCursor: null })
         })
 
-        it('never returns another user’s messages, even with their cursor', async () => {
+        it('never returns another user’s messages, even with a cursor of their history', async () => {
             const [mine, theirs] = [await newUser(), await newUser()]
             await conversation(mine, 2)
-            const others = await conversation(theirs, 2)
+            await conversation(theirs, 3)
+            const theirFirst = await historyPage(theirs, { limit: 1 })
 
-            const page = await supportRepository.findChatHistoryPage(mine, {
-                limit: 10,
-                before: others[1],
-            })
+            const page = await historyPage(mine, { limit: 10, cursor: theirFirst.nextCursor ?? '' })
 
-            expect(contents(page.rows)).toEqual(['m1', 'm2'])
-            expect(page.rows.every((r) => r.userId === mine)).toBe(true)
+            expect(contents(page.items)).toEqual(['m1', 'm2'])
         })
 
         // Several rows inserted in one millisecond have the same created_at: the id decides.
@@ -201,9 +202,11 @@ describeIf(hasPg)('supportRepository history reads on PostgreSQL', async () => {
                 { userId: user, role: 'user', content: 'c', createdAt: at },
             ])
 
-            const page = await supportRepository.findChatHistoryPage(user, { limit: 2 })
+            const first = await historyPage(user, { limit: 2 })
+            const second = await historyPage(user, { limit: 2, cursor: first.nextCursor ?? '' })
 
-            expect(contents(page.rows)).toEqual(['b', 'c'])
+            expect(contents(first.items)).toEqual(['b', 'c'])
+            expect(contents(second.items)).toEqual(['a'])
         })
     })
 
