@@ -67,7 +67,7 @@ export function openPayload<P>(
         }
         // A key this process does not hold (no keys, or a rotation not deployed here yet) says
         // nothing about the payload: another process, or this one later, may open it.
-        if (box === null || !box.hasKey(stored.payloadKeyId)) {
+        if (box?.hasKey(stored.payloadKeyId) !== true) {
             throw new QueueJobError(
                 'key_unavailable',
                 `the payload key "${stored.payloadKeyId}" is not configured in this process`,
