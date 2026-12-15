@@ -3,11 +3,60 @@ import path from 'node:path'
 
 import { describe, expect, it, vi } from 'vitest'
 
+import type { RouteDocNode, RouteDocRoute } from '#vendor/routing/serialize-routes.js'
+import type * as ContractRouteModule from './contract-route.js'
+
 // A handler that answers a success status other than 200 (201, 202, a 302 redirect) sets it
 // itself (`responseData.status = …`); its route declares the same `successStatus`, which the
-// routes doc and OpenAPI list in place of 200. The sources are scanned for every such
-// assignment, so a new one without its declaration (or a declaration without its handler) fails.
+// routes doc and OpenAPI list in place of 200. Nothing here is kept by hand: the route helpers
+// are wrapped to record each route with its own handler (the one `fromResult` adapts, before
+// `defineAuthenticatedRoute` wraps it), each handler is traced to the module that exports it, and the sources are scanned for the
+// assignments. A status set without its declaration, or a declaration without its handler,
+// fails.
 
+interface RecordedRoute {
+    method: string
+    path: string
+    handler: unknown
+    successStatus: number | undefined
+}
+
+const recorded = vi.hoisted((): RecordedRoute[] => [])
+
+vi.mock('#app/http/contract-route.js', async (importOriginal) => {
+    const actual = await importOriginal<typeof ContractRouteModule>()
+    // The handler a `fromResult` adapter calls, by the adapter.
+    const adapted = new WeakMap<object, unknown>()
+    const fromResult: typeof actual.fromResult = (handler) => {
+        const adapter = actual.fromResult(handler)
+        adapted.set(adapter, handler)
+        return adapter
+    }
+    const record = (config: {
+        contract: { method: string; path: string }
+        handler: unknown
+        successStatus?: number | undefined
+    }): void => {
+        recorded.push({
+            method: config.contract.method,
+            path: config.contract.path,
+            handler:
+                typeof config.handler === 'function'
+                    ? (adapted.get(config.handler) ?? config.handler)
+                    : config.handler,
+            successStatus: config.successStatus,
+        })
+    }
+    const defineRoute: typeof actual.defineRoute = (config) => {
+        record(config)
+        return actual.defineRoute(config)
+    }
+    const defineAuthenticatedRoute: typeof actual.defineAuthenticatedRoute = (config) => {
+        record(config)
+        return actual.defineAuthenticatedRoute(config)
+    }
+    return { ...actual, fromResult, defineRoute, defineAuthenticatedRoute }
+})
 vi.mock('#database/db.js', () => ({ db: {}, pool: {} }))
 vi.mock('#database/redis.js', () => ({
     default: {},
@@ -18,38 +67,14 @@ vi.mock('#database/redis.js', () => ({
 vi.stubEnv('APP_KEY', 'a'.repeat(32))
 
 const { appOpenApiDocument } = await import('./openapi-document.js')
+const { serializeRoutesDoc } = await import('#vendor/routing/serialize-routes.js')
+const { default: httpRoutes } = await import('./http-routes.js')
+const { default: wsRoutes } = await import('./ws-routes.js')
+const { appMiddlewares } = await import('./kernel.js')
+const { default: appConfig } = await import('#config/app.js')
 
 const APP_ROOT = path.resolve(import.meta.dirname, '..')
-
-/**
- * Every assignment of a non-200 success status in the application, by file, and the operations
- * (`METHOD /path` under the API prefix) whose handlers make it.
- */
-const DECLARED: readonly { file: string; status: number; operations: readonly string[] }[] = [
-    {
-        file: 'features/oauth/oauth-controller.ts',
-        status: 302,
-        operations: [
-            'get /api/auth/oauth/{provider}/redirect',
-            'get /api/auth/oauth/{provider}/callback',
-        ],
-    },
-    {
-        file: 'features/support/support-controller.ts',
-        status: 302,
-        operations: ['get /api/support/screenshot/{articleId}'],
-    },
-    {
-        file: 'features/support/admin-knowledge-base-controller.ts',
-        status: 201,
-        operations: ['post /api/admin/knowledge-base'],
-    },
-    {
-        file: 'features/support/admin-knowledge-base-controller.ts',
-        status: 202,
-        operations: ['post /api/admin/knowledge-base/init'],
-    },
-]
+const STATUS_ASSIGNMENT = /\bresponseData\.status\s*=\s*([23]\d\d)\b/g
 
 function sourceFiles(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -59,54 +84,144 @@ function sourceFiles(dir: string): string[] {
     })
 }
 
-/** `file status` for each assignment of a 2xx or 3xx status other than 200. */
-function assignedStatuses(): string[] {
-    const found = new Set<string>()
-    for (const file of sourceFiles(APP_ROOT)) {
-        const text = readFileSync(file, 'utf8')
-        for (const match of text.matchAll(/\bresponseData\.status\s*=\s*([23]\d\d)\b/g)) {
-            if (match[1] === '200') continue
-            found.add(
-                `${path.relative(APP_ROOT, file).split(path.sep).join('/')} ${match[1] ?? ''}`,
-            )
-        }
-    }
-    return [...found].sort()
+/** The 2xx/3xx statuses other than 200 a text assigns to `responseData.status`. */
+function statusesIn(text: string): number[] {
+    const statuses = [...text.matchAll(STATUS_ASSIGNMENT)].map((match) => Number(match[1]))
+    return [...new Set(statuses)].filter((status) => status !== 200).sort()
 }
 
-const document = appOpenApiDocument()
-const operations = Object.entries(document.paths).flatMap(([route, item]) =>
-    Object.entries(item).map(([method, operation]) => ({
-        key: `${method} ${route}`,
-        statuses: Object.keys(operation.responses),
-    })),
+/** Each application source that assigns one, by path under app/, with its statuses. */
+const assigningFiles = sourceFiles(APP_ROOT)
+    .map((file) => ({
+        file,
+        relative: path.relative(APP_ROOT, file).split(path.sep).join('/'),
+        statuses: statusesIn(readFileSync(file, 'utf8')),
+    }))
+    .filter(({ statuses }) => statuses.length > 0)
+
+/** Every function a module exports, directly or as a method of an exported object. */
+function exportedFunctions(module: Record<string, unknown>): unknown[] {
+    return Object.values(module).flatMap((value): unknown[] => {
+        if (typeof value === 'function') return [value]
+        if (typeof value === 'object' && value !== null) {
+            return Object.values(value).filter((member) => typeof member === 'function')
+        }
+        return []
+    })
+}
+
+/** The module (path under app/) that exports a handler, for the modules that assign a status. */
+const handlerFile = new Map<unknown, string>()
+for (const { file, relative } of assigningFiles) {
+    const module = (await import(file)) as Record<string, unknown>
+    for (const fn of exportedFunctions(module)) handlerFile.set(fn, relative)
+}
+
+function flattenRoutes(nodes: readonly RouteDocNode[]): RouteDocRoute[] {
+    return nodes.flatMap((node) => ('group' in node ? flattenRoutes(node.group) : [node]))
+}
+
+const docRoutes = flattenRoutes(
+    serializeRoutesDoc(httpRoutes, wsRoutes, appConfig.pathPrefix, appMiddlewares).httpRoutes,
 )
+const document = appOpenApiDocument()
+
+/** The OpenAPI path of a contract path: under the API prefix, `:name` as `{name}`. */
+function openApiPathOf(contractPath: string): string {
+    const segments = [appConfig.pathPrefix, contractPath]
+        .flatMap((part) => part.split('/'))
+        .filter((segment) => segment !== '')
+        .map((segment) => (segment.startsWith(':') ? `{${segment.slice(1)}}` : segment))
+    return `/${segments.join('/')}`
+}
+
+/** The response statuses of the OpenAPI operation of a contract route. */
+function operationStatuses(method: string, contractPath: string): string[] {
+    const item: Record<string, { responses: object } | undefined> | undefined =
+        document.paths[openApiPathOf(contractPath)]
+    const operation = item?.[method === 'del' ? 'delete' : method]
+    return Object.keys(operation?.responses ?? {})
+}
+
+const declaring = recorded.filter((route) => route.successStatus !== undefined)
+const keyOf = ({ method, path: route }: RecordedRoute): string => `${method} ${route}`
 
 describe('success statuses other than 200', () => {
-    it('every non-200 success status a handler sets is in the table', () => {
-        expect(assignedStatuses()).toEqual(
-            [...new Set(DECLARED.map(({ file, status }) => `${file} ${String(status)}`))].sort(),
-        )
+    it('the recorded routes declare what the route table serializes', () => {
+        const fromHelpers = declaring
+            .map((route) => `${keyOf(route)} ${String(route.successStatus)}`)
+            .sort()
+        const fromDoc = docRoutes
+            .filter((route) => route.successStatus !== undefined)
+            .map(
+                (route) =>
+                    `${route.method} ${route.contractPath ?? route.url} ${String(route.successStatus)}`,
+            )
+            .sort()
+        expect(fromHelpers.length).toBeGreaterThan(0)
+        expect(fromHelpers).toEqual(fromDoc)
     })
 
-    it('each of those routes lists its status in place of 200', () => {
-        for (const { status, operations: keys } of DECLARED) {
-            for (const key of keys) {
-                const operation = operations.find((candidate) => candidate.key === key)
-                expect(operation, key).toBeDefined()
-                expect(operation?.statuses, key).toContain(String(status))
-                expect(operation?.statuses, key).not.toContain('200')
-            }
+    it('every non-200 success status a module sets is declared by a route of its handlers', () => {
+        const missing = assigningFiles.flatMap(({ relative, statuses }) =>
+            statuses
+                .filter(
+                    (status) =>
+                        !declaring.some(
+                            (route) =>
+                                handlerFile.get(route.handler) === relative &&
+                                route.successStatus === status,
+                        ),
+                )
+                .map((status) => `${relative} ${String(status)}`),
+        )
+        expect(missing).toEqual([])
+    })
+
+    it('a handler sets no non-200 success status its route does not declare', () => {
+        const undeclared = recorded.flatMap((route) =>
+            statusesIn(String(route.handler))
+                .filter((status) => status !== route.successStatus)
+                .map((status) => `${keyOf(route)} ${String(status)}`),
+        )
+        expect(undeclared).toEqual([])
+    })
+
+    it('a declared status is set by the handler of its route', () => {
+        const unset = declaring
+            .filter((route) => {
+                const statuses = statusesIn(String(route.handler))
+                return route.successStatus === undefined || !statuses.includes(route.successStatus)
+            })
+            .map(keyOf)
+        expect(unset).toEqual([])
+    })
+
+    it('each declared status replaces 200 in its OpenAPI operation', () => {
+        for (const route of declaring) {
+            const statuses = operationStatuses(route.method, route.path)
+            expect(statuses, keyOf(route)).toContain(String(route.successStatus))
+            expect(statuses, keyOf(route)).not.toContain('200')
         }
     })
 
-    it('no other route declares one', () => {
-        const declared = new Set(DECLARED.flatMap(({ operations: keys }) => keys))
-        const others = operations.filter(
-            ({ key, statuses }) =>
-                !declared.has(key) && ['201', '202', '302'].some((s) => statuses.includes(s)),
+    it('no other OpenAPI operation lists 201, 202 or 302', () => {
+        const declared = new Set(
+            declaring.map(
+                (route) =>
+                    `${route.method === 'del' ? 'delete' : route.method} ${openApiPathOf(route.path)}`,
+            ),
         )
-        expect(others.map(({ key }) => key)).toEqual([])
+        const others = Object.entries(document.paths).flatMap(([route, item]) =>
+            Object.entries(item)
+                .filter(
+                    ([method, operation]) =>
+                        !declared.has(`${method} ${route}`) &&
+                        ['201', '202', '302'].some((status) => status in operation.responses),
+                )
+                .map(([method]) => `${method} ${route}`),
+        )
+        expect(others).toEqual([])
     })
 
     it('a redirect has a Location header and no body schema', () => {
