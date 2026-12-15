@@ -101,7 +101,14 @@ export function openPayload<P>(
     return checked.value
 }
 
-/** HMAC-SHA-256 (hex) of a dedupe key derived from personal data. */
+/** The longest dedupe key stored (`jobs.dedupe_key varchar(200)`); an HMAC is 64 characters. */
+export const MAX_DEDUPE_KEY_LENGTH = 200
+
+/**
+ * HMAC-SHA-256 (hex) of a dedupe key derived from personal data. The caller normalises the value
+ * first (an email trimmed and lowercased, as `normalizeEmail` does): two spellings of one address
+ * would otherwise give two keys and no dedupe.
+ */
 export function hmacDedupeKey(key: Buffer, value: string): string {
     return createHmac('sha256', key).update(value, 'utf8').digest('hex')
 }
@@ -150,6 +157,11 @@ export function prepareJobRow<P>(
             if (options.dedupeHmacKey === null) throw new QueueDedupeKeyMissingError(job.name)
             dedupeKey = hmacDedupeKey(options.dedupeHmacKey, options.dedupeKey)
         } else {
+            if (options.dedupeKey.length > MAX_DEDUPE_KEY_LENGTH) {
+                throw new Error(
+                    `Queue job "${job.name}": the dedupe key has ${String(options.dedupeKey.length)} characters, at most ${String(MAX_DEDUPE_KEY_LENGTH)}`,
+                )
+            }
             dedupeKey = options.dedupeKey
         }
     }

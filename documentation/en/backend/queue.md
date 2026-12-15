@@ -82,7 +82,7 @@ const result = await enqueue(welcomeEmailJob, { userId, to }, { tx, dedupeKey: u
 
 - **`tx`**: the caller's transaction (or any executor of the table): a rollback leaves no job, a commit makes it visible to the workers. Without `tx`, a statement of its own.
 - **`runAt`**: not before this instant (the database clock decides when it is due).
-- **`dedupeKey`**: at most one open (`pending` or `running`) job of this type with this key. A duplicate answers `{ enqueued: false }`: neither a throw nor a `Result.err`, so it does not roll the caller's transaction back. Different types with the same key do not collide. Once `done` or `dead` the key is cleared and can be enqueued again. A key derived from personal data (an address) is marked by the type with `dedupeHmac: true`: the table keeps its HMAC-SHA-256 with `QUEUE_DEDUPE_KEY`, not the address.
+- **`dedupeKey`**: at most one open (`pending` or `running`) job of this type with this key. A key has at most 200 characters (a longer one throws before any SQL) and is compared as given, so pass a normalised value (an address trimmed and lowercased, as `normalizeEmail` does). A duplicate answers `{ enqueued: false }`: neither a throw nor a `Result.err`, so it does not roll the caller's transaction back. Different types with the same key do not collide. Once `done` or `dead` the key is cleared and can be enqueued again. A key derived from personal data (an address) is marked by the type with `dedupeHmac: true`: the table keeps its HMAC-SHA-256 with `QUEUE_DEDUPE_KEY`, not the address.
 - The payload is checked against the type's schema (a mismatch throws: a bug of the caller) and again before every handler call.
 - `enqueue` always writes, whatever `QUEUE_ENABLED` is in this process.
 

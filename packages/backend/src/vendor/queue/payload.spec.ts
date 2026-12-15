@@ -109,6 +109,36 @@ describe('prepareJobRow', () => {
         })
     })
 
+    it('refuses a plain dedupe key over 200 characters before any SQL', () => {
+        expect(() =>
+            prepareJobRow(plain, value, {
+                box: null,
+                dedupeHmacKey: null,
+                dedupeKey: 'k'.repeat(201),
+            }),
+        ).toThrow(/dedupe key has 201 characters, at most 200/)
+        expect(
+            prepareJobRow(plain, value, {
+                box: null,
+                dedupeHmacKey: null,
+                dedupeKey: 'k'.repeat(200),
+            }).dedupeKey,
+        ).toHaveLength(200)
+        const hashing = defineQueueJob({
+            name: 'a.long',
+            payload: schema,
+            handle,
+            dedupeHmac: true,
+        })
+        expect(
+            prepareJobRow(hashing, value, {
+                box: null,
+                dedupeHmacKey: Buffer.alloc(32, 4),
+                dedupeKey: 'x'.repeat(500),
+            }).dedupeKey,
+        ).toHaveLength(64)
+    })
+
     it('stores a plain dedupe key as given, a personal one as its HMAC', () => {
         const hmacKey = Buffer.alloc(32, 4)
         expect(

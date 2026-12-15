@@ -20,8 +20,9 @@ export interface EnqueueOptions {
     /** Not before this instant (the database clock decides when it is due); now when omitted. */
     runAt?: Date
     /**
-     * At most one open (pending or running) job of this type per key. Hashed with QUEUE_DEDUPE_KEY
-     * when the job is `dedupeHmac` (a key derived from personal data).
+     * At most one open (pending or running) job of this type per key, at most 200 characters.
+     * Hashed with QUEUE_DEDUPE_KEY when the job is `dedupeHmac` (a key derived from personal data).
+     * Pass a normalised value (an email trimmed and lowercased): the key is compared as given.
      */
     dedupeKey?: string
 }
