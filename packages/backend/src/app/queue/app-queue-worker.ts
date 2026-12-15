@@ -1,4 +1,5 @@
 import queueConfig, { type QueueConfig } from '#config/queue.js'
+import logger from '#logger'
 import { createQueueWorker, type QueueWorker, type QueueWorkerDeps } from '#vendor/queue/worker.js'
 
 import type { QueueExecutor } from './queue-repository.js'
@@ -21,4 +22,23 @@ export function createAppQueueWorker(
         secretBox: queueSecretBox(),
         ...overrides,
     })
+}
+
+/**
+ * Starts the worker when QUEUE_ENABLED, otherwise says so once: the jobs enqueued here then wait
+ * for a process that runs one.
+ */
+export function startAppQueueWorker(
+    worker: QueueWorker,
+    config: Pick<QueueConfig, 'enabled'> = queueConfig,
+    log: { info(msg: string): void } = logger,
+): boolean {
+    if (!config.enabled) {
+        log.info(
+            'Queue: worker off on this process (QUEUE_ENABLED=false); enqueued jobs wait for a process that runs one',
+        )
+        return false
+    }
+    worker.start()
+    return true
 }
