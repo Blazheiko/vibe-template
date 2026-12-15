@@ -54,6 +54,8 @@ x-app-environment: &app-environment
     TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:?set TRUSTED_PROXY_CIDRS, the subnet of dokploy-network (docker network inspect dokploy-network)}
     APP_KEY: ${APP_KEY:?set APP_KEY (openssl rand -base64 48)}
     MFA_ENCRYPTION_KEYS: ${MFA_ENCRYPTION_KEYS:?set MFA_ENCRYPTION_KEYS (pnpm --filter backend mfa:keys)}
+    QUEUE_PAYLOAD_KEYS: ${QUEUE_PAYLOAD_KEYS:?set QUEUE_PAYLOAD_KEYS (pnpm --filter backend queue:keys)}
+    QUEUE_DEDUPE_KEY: ${QUEUE_DEDUPE_KEY:?set QUEUE_DEDUPE_KEY (pnpm --filter backend queue:keys)}
     # The Database services of Dokploy: Internal Credentials (the host is the service's App Name).
     PGSQL_HOST: ${PGSQL_HOST:?set PGSQL_HOST, the Internal Host of the PostgreSQL service}
     PGSQL_PORT: ${PGSQL_PORT:-5432}
