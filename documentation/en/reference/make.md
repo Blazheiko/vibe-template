@@ -30,7 +30,7 @@ Some targets run a single script. For example, `make dev` runs `pnpm dev`. Other
 | `ARGS`   | extra arguments passed to the script unchanged           | `make db-seed ARGS=--demo`        |
 | `PNPM`   | a different command instead of `pnpm`, if needed         | `make check PNPM="corepack pnpm"` |
 
-`ARGS` is supported by the targets where it makes sense: `install`, `new-project`, `template-add`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `app-build`. For example, `make test-e2e ARGS="--project=chromium"` or `make app-build ARGS=--no-cache`.
+`ARGS` is supported by the targets where it makes sense: `install`, `new-project`, `template-add`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `queue-keys`, `queue-retry`, `app-build`. For example, `make test-e2e ARGS="--project=chromium"` or `make app-build ARGS=--no-cache`.
 
 ## Getting started
 
@@ -109,6 +109,8 @@ After `make env`, `packages/backend/.env` is ready for a local run; what the val
 | `user-role`      | `backend user:set-role`  | gives a user a role: `ARGS="--email <email> --role <role>"` ([Scripts](/en/reference/scripts#backend))                                                         |
 | `user-mfa-reset` | `backend user:mfa-reset` | resets a user's second factors: `ARGS='--email <email> --reason "<why>"'` ([Two-step sign-in](/en/backend/mfa#staff))                                          |
 | `mfa-keys`       | `backend mfa:keys`       | generates, rotates or checks `MFA_ENCRYPTION_KEYS`: `ARGS="--rotate --write"` / `ARGS=--check` ([Encryption keys](/en/backend/mfa#encryption-keys))            |
+| `queue-keys`     | `backend queue:keys`     | generates, rotates or checks the queue keys: `ARGS=--write` / `ARGS="--rotate --write"` / `ARGS=--check` ([Keys](/en/backend/queue#keys))                      |
+| `queue-retry`    | `backend queue:retry`    | puts a `dead` queue job back to `pending`: `ARGS=<id>` ([Job queue](/en/backend/queue#manual-retry-and-retention))                                             |
 | `app-build`      | `app:build`              | builds the `vibe-template:local` and `vibe-template-landing:local` images                                                                                      |
 | `app-up`         | `app:up`                 | services, migrations and the app in compose                                                                                                                    |
 | `app-down`       | `app:down`               | stops and removes only the `app`, `migrate` and `landing` containers, services keep running                                                                    |

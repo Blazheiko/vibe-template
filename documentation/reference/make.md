@@ -30,7 +30,7 @@ sidebar:
 | `ARGS` | додаткові аргументи, які передаються скрипту без змін | `make db-seed ARGS=--demo`        |
 | `PNPM` | інша команда замість `pnpm`, якщо потрібно            | `make check PNPM="corepack pnpm"` |
 
-`ARGS` підтримують цілі, яким це має сенс: `install`, `new-project`, `template-add`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `app-build`. Наприклад, `make test-e2e ARGS="--project=chromium"` або `make app-build ARGS=--no-cache`.
+`ARGS` підтримують цілі, яким це має сенс: `install`, `new-project`, `template-add`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `queue-keys`, `queue-retry`, `app-build`. Наприклад, `make test-e2e ARGS="--project=chromium"` або `make app-build ARGS=--no-cache`.
 
 ## Старт
 
@@ -109,6 +109,8 @@ sidebar:
 | `user-role`      | `backend user:set-role`  | дає користувачу роль: `ARGS="--email <email> --role <role>"` ([Скрипти](/reference/scripts#backend))                                                 |
 | `user-mfa-reset` | `backend user:mfa-reset` | скидає другі фактори користувача: `ARGS='--email <email> --reason "<чому>"'` ([Двоетапний вхід](/backend/mfa#персонал))                              |
 | `mfa-keys`       | `backend mfa:keys`       | генерує, обертає або перевіряє `MFA_ENCRYPTION_KEYS`: `ARGS="--rotate --write"` / `ARGS=--check` ([Ключі шифрування](/backend/mfa#ключі-шифрування)) |
+| `queue-keys`     | `backend queue:keys`     | генерує, обертає або перевіряє ключі черги: `ARGS=--write` / `ARGS="--rotate --write"` / `ARGS=--check` ([Ключі](/backend/queue#ключі))              |
+| `queue-retry`    | `backend queue:retry`    | повертає `dead`-задачу черги в `pending`: `ARGS=<id>` ([Черга задач](/backend/queue#ручнии-повтор-і-retention))                                      |
 | `app-build`      | `app:build`              | збирає образи `vibe-template:local` і `vibe-template-landing:local`                                                                                  |
 | `app-up`         | `app:up`                 | сервіси, міграції й застосунок у compose                                                                                                             |
 | `app-down`       | `app:down`               | зупиняє й видаляє лише контейнери `app`, `migrate` і `landing`, сервіси працюють далі                                                                |
