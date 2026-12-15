@@ -11,7 +11,7 @@ sidebar:
 Зареєстровані типи — листи застосунку: `auth.password-reset-request`, `email.password-reset`, `email.verify-registration`, `email.verify-link`, `email.notice` у базі й `oauth.verify-link` модуля `oauth` (слот `queue-jobs`). Що кожен робить і що означають його дубль чи `dead` для користувача — [Пошта → Листи через чергу](/backend/mail#листи-через-чергу).
 
 ::: warning Перед першим запуском
-Листи з токенами — `sensitive`, а заявка на скидання пароля хешує ключ дедуплікації, тож `QUEUE_PAYLOAD_KEYS` і `QUEUE_DEDUPE_KEY` тепер обов'язкові й у розробці: наявний `packages/backend/.env` без них не стартує, `pnpm --filter backend queue:keys --write` їх додає (див. [Ключі](#ключі)).
+Листи з токенами — `sensitive`, а заявка на скидання пароля хешує ключ дедуплікації, тож `QUEUE_PAYLOAD_KEYS` і `QUEUE_DEDUPE_KEY` тепер обов'язкові й у розробці: наявний `packages/backend/.env` без них не стартує (помилка старту підказує команду); `make env` чи `make queue-keys ARGS=--write` їх додає (див. [Ключі](#ключі)).
 :::
 
 ## Черга чи розклад
@@ -130,7 +130,7 @@ pnpm --filter backend queue:keys --rotate --write  # новий ключ QUEUE_P
 pnpm --filter backend queue:keys --check    # перевірити обидва
 ```
 
-`make env` і `make new-project` генерують обидва ключі для нового `.env`; наявний `.env` вони не змінюють — запустіть `queue:keys --write`.
+`make env` і `make new-project` генерують обидва ключі для нового `.env`; у наявний `.env` `make env` дописує лише відсутні чи порожні ключі черги, нічого іншого не змінюючи (або `queue:keys --write`).
 
 ## Таблиця `jobs`
 
