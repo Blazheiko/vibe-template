@@ -369,12 +369,17 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
         expect(await jobs()).toEqual([])
     })
 
-    it('a notice with the mail on: one email.notice job, sent by the worker', async () => {
+    it('a notice with the mail on: one sealed email.notice job, sent by the worker, then cleared', async () => {
         const user = await factories.makeUser(db, { emailVerifiedAt: new Date() })
         await announceMfaChange(user.id, 'enabled')
-        expect((await jobs()).map((row) => row.name)).toEqual(['email.notice'])
+        const [notice] = await jobs()
+        expect(notice?.name).toBe('email.notice')
+        // Sealed at rest: { v, ct }, no address in the row.
+        expect(notice?.payload).toMatchObject({ v: 1, ct: expect.any(String) as unknown })
+        expect(JSON.stringify(notice)).not.toContain(user.email)
         await drain()
         expect(sent.map((mail) => mail.to)).toEqual([user.email])
+        expect((await jobs())[0]).toMatchObject({ status: 'done', payload: null })
     })
 
     // --- the transport --------------------------------------------------------------------------

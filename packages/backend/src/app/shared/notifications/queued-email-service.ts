@@ -28,7 +28,7 @@ import { emailService, type SendEmailInput } from './email-service.js'
 //   raw token and the address are encrypted at rest) and checks the token is still pending before
 //   it sends, so a link retired or expired meanwhile is not mailed (`skipped_stale`);
 // - a notice without a token (`email.notice`): the rendered mail, enqueued after its change
-//   committed; nothing is enqueued while the mail is off.
+//   committed, sealed like the token mails; nothing is enqueued while the mail is off.
 //
 // Delivery is at least once: a crash after the SMTP server accepted the mail and before `done`
 // sends it again, with the same link. Nothing promises exactly one mail.
@@ -162,12 +162,13 @@ const noticePayload = type({
 
 /**
  * A notice without a token (a password reset done, a second factor changed, a sign-in method
- * added, a new sign-in): the rendered mail. Not sensitive: it holds no secret, and no link that
- * acts on the account.
+ * added, a new sign-in): the rendered mail. Sensitive: it holds the address and, for a new
+ * sign-in, the IP and the browser, so it is sealed at rest and cleared once done or dead.
  */
 export const emailNoticeJob = defineAppQueueJob({
     name: 'email.notice',
     payload: noticePayload,
+    sensitive: true,
     timeout: '1m',
     handle: (mail) => sendQueuedEmail(mail),
 })

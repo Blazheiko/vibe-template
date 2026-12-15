@@ -11,7 +11,7 @@ The queue runs work "once, but reliably": a job is put in the `jobs` table (in t
 The registered types are the mails of the application: `auth.password-reset-request`, `email.password-reset`, `email.verify-registration`, `email.verify-link`, `email.notice` in the base and `oauth.verify-link` of the `oauth` module (the `queue-jobs` slot). What each does and what its duplicate or `dead` means for the user: [Mail → Mails through the queue](/en/backend/mail#mails-through-the-queue).
 
 ::: warning Before the first start
-The token mails are `sensitive` and the password reset request hashes its dedupe key, so `QUEUE_PAYLOAD_KEYS` and `QUEUE_DEDUPE_KEY` are now required in development too: an existing `packages/backend/.env` without them does not start (the startup error names the command); `make env` or `make queue-keys ARGS=--write` adds them (see [Keys](#keys)).
+Every mail job is `sensitive` and the password reset request hashes its dedupe key, so `QUEUE_PAYLOAD_KEYS` and `QUEUE_DEDUPE_KEY` are now required in development too: an existing `packages/backend/.env` without them does not start (the startup error names the command); `make env` or `make queue-keys ARGS=--write` adds them (see [Keys](#keys)).
 :::
 
 ## Queue or schedule

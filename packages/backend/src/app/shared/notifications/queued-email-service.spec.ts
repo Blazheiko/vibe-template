@@ -196,9 +196,9 @@ describe('issueTokenWithEmail', () => {
 })
 
 describe('enqueueEmailNotice', () => {
-    it('is a plain (not sensitive) job type: email.notice', () => {
+    it('is sensitive: the address, the IP and the browser are sealed at rest', () => {
         expect(emailNoticeJob.name).toBe('email.notice')
-        expect(emailNoticeJob.sensitive).toBe(false)
+        expect(emailNoticeJob.sensitive).toBe(true)
     })
 
     it('enqueues the rendered mail with its dedupe key', async () => {

@@ -25,14 +25,14 @@ describe('queue job registry', () => {
         expect(new Set(names).size).toBe(names.length)
     })
 
-    it('the token mails and the reset request are sensitive; the notice is not', () => {
+    it('every mail job and the reset request are sensitive', () => {
         const sensitive = Object.fromEntries(queueJobs.map((job) => [job.name, job.sensitive]))
         expect(sensitive).toMatchObject({
             'auth.password-reset-request': true,
             'email.password-reset': true,
             'email.verify-registration': true,
             'email.verify-link': true,
-            'email.notice': false,
+            'email.notice': true,
         })
     })
 
