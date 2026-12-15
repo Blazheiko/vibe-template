@@ -267,7 +267,7 @@ describe('passwordResetService', () => {
         expect(inlineQueueRuns[0]?.outcome).toMatchObject({ outcome: 'threw' })
     })
 
-    it('creates a token and sends email', async () => {
+    it('the request job creates a token and its mail goes out', async () => {
         userRepositoryMock.lockById.mockResolvedValue({
             id: 7n,
             name: 'Jane',
@@ -291,10 +291,23 @@ describe('passwordResetService', () => {
             }),
         )
 
-        const { passwordResetService } = await loadPasswordResetService()
-        const result = await passwordResetService.sendPasswordResetEmail(uid(7))
+        userRepositoryMock.findByEmail.mockResolvedValue({ id: 7n, email: 'jane@example.com' })
+        await loadPasswordResetService()
+        const { passwordResetRequestJob } = await import('./password-reset-service.js')
+        const outcome = await passwordResetRequestJob.handle(
+            { email: 'jane@example.com' },
+            {
+                id: '1',
+                attempt: 1,
+                maxAttempts: 5,
+                signal: new AbortController().signal,
+                logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+                completeIn: () => Promise.resolve({ ok: true }),
+                extend: () => Promise.resolve(true),
+            },
+        )
 
-        expect(Result.isOk(result)).toBe(true)
+        expect(outcome).toBeUndefined()
         // Issued under the user lock, in one transaction.
         expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
         expect(passwordResetRepositoryMock.invalidatePendingByUserId).toHaveBeenCalledWith(7n, TX)

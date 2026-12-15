@@ -229,21 +229,6 @@ export const passwordResetService = {
         return Result.ok({ message: GENERIC_RESET_MESSAGE })
     },
 
-    /**
-     * Issues a reset token for a known user and enqueues its mail (the request job does this in
-     * the worker). With the mail off: the configuration error, nothing issued.
-     */
-    async sendPasswordResetEmail(userId: UserId): Promise<AppResult<{ message: string }>> {
-        const issued = await issuePasswordReset(userId)
-        if (Result.isError(issued)) return Result.err(issued.error)
-        return Result.ok({
-            message:
-                issued.value.kind === 'issued'
-                    ? 'Password reset email will be sent shortly'
-                    : GENERIC_RESET_MESSAGE,
-        })
-    },
-
     async startPhonePasswordReset(
         phone: string,
         defaultCountry: string | undefined,

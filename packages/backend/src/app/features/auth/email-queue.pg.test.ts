@@ -157,6 +157,19 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
         return decodeURIComponent(match[1])
     }
 
+    /**
+     * "Forgot password" for the user, then one worker pass over the request alone: the token is
+     * issued and its mail job is pending (the next pass sends it).
+     */
+    const issueReset = async (user: { email: string | null }): Promise<void> => {
+        await passwordResetService.requestPasswordReset(user.email ?? '', {
+            ipAddress: '1.1.1.1',
+        })
+        await makeAllDue()
+        const pass = await workerFor().runOnce()
+        expect(pass.results).toEqual(['done'])
+    }
+
     beforeEach(async () => {
         await pool.query('DELETE FROM jobs')
         sent.length = 0
@@ -183,8 +196,7 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
         ['throws', () => Promise.reject(new Error('enqueue failed'))],
     ])('afterIssue %s: the earlier token stays valid, no new token, no job', async (_, fail) => {
         const user = await factories.makeUser(db)
-        const first = await passwordResetService.sendPasswordResetEmail(user.id)
-        expect(Result.isOk(first)).toBe(true)
+        await issueReset(user)
         const before = await pendingResetTokens(user.id)
         expect(before).toHaveLength(1)
         const jobsBefore = await jobs()
@@ -430,7 +442,7 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
         send.mockResolvedValueOnce(
             Result.err({ _tag: 'Internal', publicMessage: 'Email service is disabled' } as never),
         )
-        await passwordResetService.sendPasswordResetEmail(user.id)
+        await issueReset(user)
         await drain()
         expect((await jobs('email.password-reset'))[0]).toMatchObject({
             status: 'dead',
@@ -445,7 +457,7 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
                 message: 'At least one recipient is required',
             } as never),
         )
-        await passwordResetService.sendPasswordResetEmail(user.id)
+        await issueReset(user)
         await drain()
         expect((await jobs('email.password-reset'))[0]).toMatchObject({
             status: 'dead',
@@ -456,7 +468,7 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
 
     it('a crash after the transport accepted the mail and before done: the mail goes again (the documented duplicate)', async () => {
         const user = await factories.makeUser(db)
-        await passwordResetService.sendPasswordResetEmail(user.id)
+        await issueReset(user)
         let failOnce = true
         const flaky: Store = {
             ...pgQueueStore,
@@ -484,7 +496,7 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
     it('a new request after a dead mail issues a new token and a new job', async () => {
         const user = await factories.makeUser(db)
         send.mockResolvedValueOnce(Result.err({ _tag: 'BadRequest', message: 'bad' } as never))
-        await passwordResetService.sendPasswordResetEmail(user.id)
+        await issueReset(user)
         await drain()
         const [dead] = await jobs('email.password-reset')
         expect(await retryDeadJob(QueueJobRowId.of(dead!.id))).toEqual({

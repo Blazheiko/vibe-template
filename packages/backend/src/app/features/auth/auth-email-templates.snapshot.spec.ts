@@ -108,6 +108,28 @@ afterEach(() => {
     Object.assign(process.env, originalEnv)
 })
 
+/**
+ * The reset mail as the worker makes it: passwordResetRequestJob for the address of user 7 (the
+ * lookup answers the row `arrange` locks), its mail job run by the inline queue.
+ */
+async function runResetRequest(): Promise<ReturnType<typeof Result.ok>> {
+    userRepositoryMock.findByEmail.mockImplementation(() => userRepositoryMock.lockById())
+    const { passwordResetRequestJob } = await import('./password-reset-service.js')
+    await passwordResetRequestJob.handle(
+        { email: 'jane@example.com' },
+        {
+            id: '1',
+            attempt: 1,
+            maxAttempts: 5,
+            signal: new AbortController().signal,
+            logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+            completeIn: () => Promise.resolve({ ok: true }),
+            extend: () => Promise.resolve(true),
+        },
+    )
+    return Result.ok(undefined)
+}
+
 const USERS = [
     { slug: 'plain', name: 'Jane Doe' },
     // No closing tag: a name with a slash is not quoted at all, and this one is
@@ -178,8 +200,7 @@ describe.each(USERS)('auth mails for a user named $slug', ({ slug, name }) => {
         // The reset mail greets by name only an account whose address is confirmed.
         arrange(name, { emailVerifiedAt: new Date('2026-01-01T00:00:00Z') })
         configure()
-        const { passwordResetService } = await import('./password-reset-service.js')
-        const result = await passwordResetService.sendPasswordResetEmail(uid(7))
+        const result = await runResetRequest()
         expect(Result.isOk(result)).toBe(true)
         await expect(render(sentMail())).toMatchFileSnapshot(
             `./__snapshots__/password-reset.${slug}.txt`,
@@ -254,9 +275,8 @@ describe('a name is not mailed to an address that is not confirmed', () => {
     it('password reset of an account whose address is not confirmed', async () => {
         arrange(HOSTILE)
         configure()
-        const { passwordResetService } = await import('./password-reset-service.js')
 
-        await passwordResetService.sendPasswordResetEmail(uid(7))
+        await runResetRequest()
 
         expectNoName()
     })
@@ -264,9 +284,8 @@ describe('a name is not mailed to an address that is not confirmed', () => {
     it('password reset of a confirmed account still greets its owner', async () => {
         arrange('Jane Doe', { emailVerifiedAt: new Date('2026-01-01T00:00:00Z') })
         configure()
-        const { passwordResetService } = await import('./password-reset-service.js')
 
-        await passwordResetService.sendPasswordResetEmail(uid(7))
+        await runResetRequest()
 
         expect(sentMail().text.startsWith('Hello, Jane Doe.')).toBe(true)
     })
@@ -278,8 +297,7 @@ describe('auth mails with another product name', () => {
     const NAME = `Acme <Notes> & Co`
     const send = {
         'password reset': async () => {
-            const { passwordResetService } = await import('./password-reset-service.js')
-            return passwordResetService.sendPasswordResetEmail(uid(7))
+            return runResetRequest()
         },
         'email verification': async () => {
             const { emailVerificationService } = await import('./email-verification-service.js')

@@ -519,7 +519,10 @@ describeIf(hasPg)('OAuth pre-hijacking on PostgreSQL', async () => {
                 providerUserId: `fb-reset-${String(now)}`,
                 providerEmail: email,
             })
-            const sent = await passwordResetService.sendPasswordResetEmail(attacker.id)
+            // "Forgot password": the request job issues the token, its mail job sends the link.
+            const sent = await passwordResetService.requestPasswordReset(email, {
+                ipAddress: '127.0.0.1',
+            })
             expect(Result.isOk(sent)).toBe(true)
             const token = await mailedToken(email)
 
