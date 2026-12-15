@@ -419,7 +419,7 @@ export function createQueueWorker<TExecutor>(deps: QueueWorkerDeps<TExecutor>): 
                         leave()
                     }
                 }
-                log.info({}, 'Queue: worker stopped')
+                if (started) log.info({}, 'Queue: worker stopped')
             })()
             return stopping
         },
