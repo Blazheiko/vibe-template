@@ -90,6 +90,10 @@ const document = buildOpenApiDocument(
     options,
 )
 
+// The core's own rule for a path parameter value (parameter-checker.ts), written out here so a
+// change of it shows in this test.
+const PATH_SCHEMA = { type: 'string', maxLength: 256, pattern: '^[a-zA-Z0-9\\-_./]*$' }
+
 describe('buildOpenApiDocument', () => {
     it('is a valid OpenAPI 3.1 document', () => {
         expect(openApiProblems(document)).toEqual([])
@@ -108,10 +112,10 @@ describe('buildOpenApiDocument', () => {
 
     it('declares the path parameters, the group prefix ones included', () => {
         expect(document.paths['/api/items/{itemId}/rename']?.post?.parameters).toEqual([
-            { name: 'itemId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'itemId', in: 'path', required: true, schema: PATH_SCHEMA },
         ])
         expect(document.paths['/api/orders/{orderId}']?.delete?.parameters).toEqual([
-            { name: 'orderId', in: 'path', required: true, schema: { type: 'string' } },
+            { name: 'orderId', in: 'path', required: true, schema: PATH_SCHEMA },
         ])
     })
 
@@ -193,6 +197,33 @@ describe('buildOpenApiDocument', () => {
         })
     })
 
+    it('operation ids keep a parameter apart from a literal segment of the same name', () => {
+        const routes = [
+            defineRawRoute({ url: 'x/:id', method: 'get', handler }),
+            defineRawRoute({ url: 'x/id', method: 'get', handler }),
+        ]
+        const doc = buildOpenApiDocument(serializeRoutesDoc(routes, [], 'api', {}), options)
+        expect(doc.paths['/api/x/{id}']?.get?.operationId).toBe('get_x_ById')
+        expect(doc.paths['/api/x/id']?.get?.operationId).toBe('get_x_id')
+    })
+
+    it('a body that `{}` satisfies is not required; one with required fields is', () => {
+        const routes = [
+            defineRawRoute({ url: 'empty', method: 'post', validator: type({}), handler }),
+            defineRawRoute({
+                url: 'optional',
+                method: 'post',
+                validator: type({ 'a?': 'string' }),
+                handler,
+            }),
+        ]
+        const doc = buildOpenApiDocument(serializeRoutesDoc(routes, [], 'api', {}), options)
+        expect(doc.paths['/api/empty']?.post?.requestBody?.required).toBe(false)
+        expect(doc.paths['/api/optional']?.post?.requestBody?.required).toBe(false)
+        expect(document.paths['/api/items/{itemId}/rename']?.post?.requestBody?.required).toBe(true)
+        expect(document.paths['/api/items/{itemId}/picture']?.put?.requestBody?.required).toBe(true)
+    })
+
     it('a JSON body is the body schema', () => {
         const body = document.paths['/api/items/{itemId}/rename']?.post?.requestBody
         expect(body?.content['application/json']?.schema).toMatchObject({
@@ -205,7 +236,7 @@ describe('buildOpenApiDocument', () => {
     it('without an error schema, the errors get a minimal envelope', () => {
         const { errorSchema: _omitted, ...withoutError } = options
         const minimal = buildOpenApiDocument(
-            serializeRoutesDoc(httpRoutes, [], 'api'),
+            serializeRoutesDoc(httpRoutes, [], 'api', {}),
             withoutError,
         )
         expect(minimal.components.schemas.ErrorResponse).toMatchObject({
@@ -219,9 +250,9 @@ describe('buildOpenApiDocument', () => {
             defineRawRoute({ url: 'a', method: 'get', handler }),
             defineRawRoute({ url: '/a', method: 'get', handler }),
         ]
-        expect(() => buildOpenApiDocument(serializeRoutesDoc(twice, [], 'api'), options)).toThrow(
-            'two routes for GET /api/a',
-        )
+        expect(() =>
+            buildOpenApiDocument(serializeRoutesDoc(twice, [], 'api', {}), options),
+        ).toThrow('two routes for GET /api/a')
     })
 
     it('the validator catches a broken document', () => {

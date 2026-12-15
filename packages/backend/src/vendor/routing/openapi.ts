@@ -1,6 +1,10 @@
 import type { SecuritySchemeId } from '#vendor/routing/middleware-doc.js'
 import type { RouteDocNode, RouteDocRoute, RoutesDoc } from '#vendor/routing/serialize-routes.js'
 import type { SerializedArkSchema } from '#vendor/utils/tooling/serialize-ark-schema.js'
+import {
+    PARAMETER_MAX_LENGTH,
+    PARAMETER_PATTERN,
+} from '#vendor/validation/checkers/parameter-checker.js'
 
 // An OpenAPI 3.1 document built from the routes doc, the same result `GET /<prefix>/doc/routes`
 // serves (serialize-routes.ts): nothing here reads a route object, so the document cannot say
@@ -88,6 +92,13 @@ const MINIMAL_ERROR_SCHEMA: JsonSchema = {
         code: { type: 'string' },
         message: { type: 'string' },
     },
+}
+
+/** What the core accepts in a path parameter before the route runs (parameter-checker.ts). */
+const PATH_PARAMETER_SCHEMA: JsonSchema = {
+    type: 'string',
+    maxLength: PARAMETER_MAX_LENGTH,
+    pattern: PARAMETER_PATTERN.source,
 }
 
 const METHODS: Readonly<Record<string, OpenApiMethod>> = {
@@ -191,6 +202,17 @@ function queryParametersOf(route: RouteDocRoute): OpenApiParameter[] {
     }))
 }
 
+/**
+ * Whether a client must send a body: a required file, or a body schema that `{}` does not
+ * satisfy. A route without a body is read as `{}` (an empty form), so an empty object schema
+ * is not required.
+ */
+function bodyRequired(fields: JsonSchema, files: readonly { required: boolean }[]): boolean {
+    if (files.some((file) => file.required)) return true
+    if (!isRecord(fields) || fields['type'] !== 'object') return Object.keys(fields).length > 0
+    return Array.isArray(fields['required']) && fields['required'].length > 0
+}
+
 function requestBodyOf(route: RouteDocRoute): OpenApiOperation['requestBody'] {
     const files = route.files ?? []
     if (route.inputSchema === undefined && files.length === 0) return undefined
@@ -228,7 +250,7 @@ function requestBodyOf(route: RouteDocRoute): OpenApiOperation['requestBody'] {
             },
         }
     }
-    return { required: true, content }
+    return { required: bodyRequired(fields, files), content }
 }
 
 function responsesOf(route: RouteDocRoute): Record<string, OpenApiResponse> {
@@ -261,9 +283,16 @@ function responsesOf(route: RouteDocRoute): Record<string, OpenApiResponse> {
 }
 
 function operationIdOf(method: OpenApiMethod, path: string, taken: Set<string>): string {
-    const base = [method, ...path.split('/').map((segment) => segment.replace(/[^A-Za-z0-9]/g, ''))]
-        .filter((part) => part !== '')
-        .join('_')
+    // `:id` becomes `ById`, so `/x/:id` and `/x/id` never share an id.
+    const parts = path
+        .split('/')
+        .map((segment) =>
+            segment.startsWith(':')
+                ? `By${segment.charAt(1).toUpperCase()}${segment.slice(2)}`
+                : segment,
+        )
+        .map((segment) => segment.replace(/[^A-Za-z0-9]/g, ''))
+    const base = [method, ...parts].filter((part) => part !== '').join('_')
     let id = base
     for (let n = 2; taken.has(id); n += 1) id = `${base}_${String(n)}`
     taken.add(id)
@@ -304,7 +333,7 @@ export function buildOpenApiDocument(doc: RoutesDoc, options: OpenApiOptions): O
                     name,
                     in: 'path' as const,
                     required: true,
-                    schema: { type: 'string' },
+                    schema: PATH_PARAMETER_SCHEMA,
                 })),
                 ...queryParametersOf(node),
             ]

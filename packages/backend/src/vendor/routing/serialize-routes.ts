@@ -393,11 +393,11 @@ function serializeNodes(routes: readonly unknown[], context: GroupContext): Rout
  * RouteDocGroup / RouteDocRoute, so no other property of a route (its handler, its validators)
  * reaches the JSON. Groups nest without limit; an item that is not an object is skipped.
  * `middlewareMap` gives the middlewares the routes name, for the statuses and the security of
- * each route; without it only the core's own statuses are listed.
+ * each route.
  */
 export function serializeRoutes(
     routes: readonly unknown[],
-    middlewareMap: DocMiddlewareMap = {},
+    middlewareMap: DocMiddlewareMap,
 ): RouteDocNode[] {
     return serializeNodes(routes, { ...ROOT_CONTEXT, middlewareMap })
 }
@@ -413,12 +413,12 @@ export function serializeRoutesDoc(
     httpRoutes: readonly unknown[],
     wsRoutes: readonly unknown[],
     pathPrefix: string,
-    middlewares: DocMiddlewareMaps = {},
+    middlewares: DocMiddlewareMaps,
 ): RoutesDoc {
     return {
         version: ROUTES_DOC_VERSION,
         pathPrefix,
-        httpRoutes: serializeRoutes(httpRoutes, middlewares.http),
-        wsRoutes: serializeRoutes(wsRoutes, middlewares.ws),
+        httpRoutes: serializeRoutes(httpRoutes, middlewares.http ?? {}),
+        wsRoutes: serializeRoutes(wsRoutes, middlewares.ws ?? {}),
     }
 }

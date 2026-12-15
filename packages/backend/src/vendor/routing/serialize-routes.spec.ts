@@ -10,7 +10,7 @@ import { serializeRoutes, type RouteDocNode, type RouteDocRoute } from './serial
 
 // The doc nodes as plain records, so a test can look for fields the contract must not have.
 const serialize = (routes: unknown[]): Record<string, unknown>[] =>
-    serializeRoutes(routes) as unknown as Record<string, unknown>[]
+    serializeRoutes(routes, {}) as unknown as Record<string, unknown>[]
 
 interface JsonSchemaForTest {
     anyOf?: JsonSchemaForTest[]
@@ -410,12 +410,17 @@ describe('serializeRoutes statuses, path parameters and security', () => {
 
     it('lists the path parameters of the full path, group prefixes included', () => {
         const route = firstRoute(
-            serializeRoutes([
-                {
-                    prefix: 'teams/:teamId',
-                    group: [defineRawRoute({ url: 'members/:memberId', method: 'get', handler })],
-                },
-            ]),
+            serializeRoutes(
+                [
+                    {
+                        prefix: 'teams/:teamId',
+                        group: [
+                            defineRawRoute({ url: 'members/:memberId', method: 'get', handler }),
+                        ],
+                    },
+                ],
+                {},
+            ),
         )
         expect(route.pathParams).toEqual(['teamId', 'memberId'])
         expect(statuses(route)).toEqual([200, 400, 429])
@@ -423,26 +428,29 @@ describe('serializeRoutes statuses, path parameters and security', () => {
 
     it('reads the path parameters of a contract route from its whole path', () => {
         const route = firstRoute(
-            serializeRoutes([
-                {
-                    prefix: 'push-subscriptions',
-                    group: [
-                        defineRawRoute({
-                            url: '/push-subscriptions/:subscriptionId',
-                            contractPath: '/push-subscriptions/:subscriptionId',
-                            method: 'del',
-                            handler,
-                        }),
-                    ],
-                },
-            ]),
+            serializeRoutes(
+                [
+                    {
+                        prefix: 'push-subscriptions',
+                        group: [
+                            defineRawRoute({
+                                url: '/push-subscriptions/:subscriptionId',
+                                contractPath: '/push-subscriptions/:subscriptionId',
+                                method: 'del',
+                                handler,
+                            }),
+                        ],
+                    },
+                ],
+                {},
+            ),
         )
         expect(route.pathParams).toEqual(['subscriptionId'])
     })
 
     it('a route without parameters has no pathParams', () => {
         const route = firstRoute(
-            serializeRoutes([defineRawRoute({ url: 'ping', method: 'get', handler })]),
+            serializeRoutes([defineRawRoute({ url: 'ping', method: 'get', handler })], {}),
         )
         expect(route).not.toHaveProperty('pathParams')
         expect(route).not.toHaveProperty('security')
@@ -556,16 +564,19 @@ describe('serializeRoutes statuses, path parameters and security', () => {
 
     it('signedInBeforeBody needs the session cookie and answers 401', () => {
         const route = firstRoute(
-            serializeRoutes([
-                defineRawRoute({
-                    url: 'upload',
-                    method: 'post',
-                    allowedContentTypes: ['multipart'],
-                    multipartFiles: [{ name: 'picture', required: true }],
-                    signedInBeforeBody: true,
-                    handler,
-                }),
-            ]),
+            serializeRoutes(
+                [
+                    defineRawRoute({
+                        url: 'upload',
+                        method: 'post',
+                        allowedContentTypes: ['multipart'],
+                        multipartFiles: [{ name: 'picture', required: true }],
+                        signedInBeforeBody: true,
+                        handler,
+                    }),
+                ],
+                {},
+            ),
         )
         expect(route.security).toEqual(['sessionCookie'])
         expect(route.files).toEqual([{ name: 'picture', required: true }])
@@ -598,17 +609,20 @@ describe('serializeRoutes statuses, path parameters and security', () => {
 
     it('describes a morph by its input and drops an undefined branch', () => {
         const route = firstRoute(
-            serializeRoutes([
-                defineRawRoute({
-                    url: 'list',
-                    method: 'get',
-                    queryValidator: type({
-                        page: 'string.integer.parse',
-                        'limit?': 'number | undefined',
+            serializeRoutes(
+                [
+                    defineRawRoute({
+                        url: 'list',
+                        method: 'get',
+                        queryValidator: type({
+                            page: 'string.integer.parse',
+                            'limit?': 'number | undefined',
+                        }),
+                        handler,
                     }),
-                    handler,
-                }),
-            ]),
+                ],
+                {},
+            ),
         )
         expect(route.querySchema?.jsonSchema).toMatchObject({
             properties: {
