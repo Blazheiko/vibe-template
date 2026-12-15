@@ -101,28 +101,27 @@ test('isNotificationLink: one leading slash, no scheme or host', () => {
     }
 })
 
-// Limit 1–50 with 20 by default; ids are positive decimals of at most 19 digits (the bigint
-// bound itself is checked by the backend before the query).
-test('list query: default limit, bounds, ids', () => {
+// Limit 1–50 with 20 by default; the cursor is opaque (its form is the backend's), and the old
+// `before` is an unknown key.
+test('list query: default limit, bounds, cursor', () => {
     assert.deepEqual(ListNotificationsQuerySchema({}), { limit: 20 })
-    assert.deepEqual(ListNotificationsQuerySchema({ limit: '50', unread: '1', before: '9' }), {
+    assert.deepEqual(ListNotificationsQuerySchema({ limit: '50', unread: '1', cursor: 'v1.x' }), {
         limit: 50,
         unread: '1',
-        before: '9',
+        cursor: 'v1.x',
     })
     for (const query of [
         { limit: '0' },
         { limit: '51' },
-        { before: '0' },
-        { before: '01' },
-        { before: '-1' },
-        { before: '1'.repeat(20) },
+        { cursor: '' },
+        { cursor: 'x'.repeat(513) },
+        { before: '9' },
         { unread: 'true' },
         { other: 'x' },
     ]) {
         assert.ok(isError(ListNotificationsQuerySchema(query)), JSON.stringify(query))
     }
-    assert.ok(!isError(ListNotificationsQuerySchema({ before: '9223372036854775807' })))
+    assert.ok(!isError(ListNotificationsQuerySchema({ cursor: 'x'.repeat(512) })))
 })
 
 test('read-all and preference bodies', () => {

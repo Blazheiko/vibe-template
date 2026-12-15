@@ -1,10 +1,11 @@
 import { type } from '@arktype/type'
+import { CursorQuerySchema } from './common.js'
 import type { QueryInputOf } from './types.js'
 
-// The opaque position of the last session a page looked at. Its form is checked by
-// the backend; here only that it is a short base64url string.
+// The `nextCursor` of the previous page. No `limit`: a page is bounded by the server's page size
+// and by how many members of the session index one request may scan.
 export const ListSessionsQuerySchema = type({
-    'cursor?': /^[\w-]{1,128}$/,
+    'cursor?': CursorQuerySchema,
 })
 
 export type ListSessionsQuery = typeof ListSessionsQuerySchema.infer

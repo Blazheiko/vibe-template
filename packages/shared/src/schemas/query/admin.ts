@@ -1,5 +1,10 @@
 import { type } from '@arktype/type'
-import { DateFromString, LimitIntFromString, PaginationFields } from './common.js'
+import {
+    DateFromString,
+    MAX_PAGE_LIMIT,
+    OffsetPageFields,
+    cursorPageQueryFields,
+} from './common.js'
 import type { QueryInputOf } from './types.js'
 import { RoleSchema } from '../../access/role-schema.js'
 
@@ -9,9 +14,7 @@ export const AdminUserListQuerySchema = type({
     'userId?': 'string',
     /** Only the users with this role. */
     'role?': RoleSchema,
-    /** The `nextCursor` of the previous page. */
-    'cursor?': 'string',
-    limit: LimitIntFromString.default('50'),
+    ...cursorPageQueryFields({ defaultLimit: 50, maxLimit: MAX_PAGE_LIMIT }),
 })
 
 export type AdminUserListQuery = typeof AdminUserListQuerySchema.infer
@@ -21,8 +24,7 @@ export const AdminOnlineHistoryListQuerySchema = type({
     'dateFrom?': DateFromString,
     'dateTo?': DateFromString,
     'userId?': 'string',
-    'cursor?': 'string',
-    limit: LimitIntFromString.default('50'),
+    ...cursorPageQueryFields({ defaultLimit: 50, maxLimit: MAX_PAGE_LIMIT }),
 })
 
 export type AdminOnlineHistoryListQuery = typeof AdminOnlineHistoryListQuerySchema.infer
@@ -31,7 +33,7 @@ export type AdminOnlineHistoryListQueryInput = QueryInputOf<
 >
 
 export const AdminKnowledgeBaseListQuerySchema = type({
-    ...PaginationFields,
+    ...OffsetPageFields,
     'category?': 'string',
 })
 

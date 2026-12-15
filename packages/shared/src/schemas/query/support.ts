@@ -1,19 +1,19 @@
 import { type } from '@arktype/type'
-import { EntityIdStringSchema } from '../../brands/ids.js'
 import {
     SUPPORT_HISTORY_DEFAULT_PAGE_SIZE,
     SUPPORT_HISTORY_MAX_PAGE_SIZE,
 } from '../../limits/index.js'
+import { cursorPageQueryFields } from './common.js'
 import type { QueryInputOf } from './types.js'
 
-const historyLimitFromString = type('string.integer.parse').pipe(
-    type('number > 0').atMost(SUPPORT_HISTORY_MAX_PAGE_SIZE),
-)
-
+// GET /support/chat/history. The latest page without `cursor`; `cursor` (the `nextCursor` of the
+// previous page) reads the messages older than it.
 export const SupportChatHistoryQuerySchema = type({
-    // A row id that fits a bigint column: the service reads it without parsing it again.
-    'before?': EntityIdStringSchema,
-    limit: historyLimitFromString.default(String(SUPPORT_HISTORY_DEFAULT_PAGE_SIZE)),
+    ...cursorPageQueryFields({
+        defaultLimit: SUPPORT_HISTORY_DEFAULT_PAGE_SIZE,
+        maxLimit: SUPPORT_HISTORY_MAX_PAGE_SIZE,
+    }),
+    '+': 'reject',
 })
 
 export type SupportChatHistoryQuery = typeof SupportChatHistoryQuerySchema.infer

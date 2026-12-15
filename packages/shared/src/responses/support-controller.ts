@@ -2,6 +2,7 @@ import { type } from '@arktype/type'
 import { EntityIdSchema } from '../brands/ids.js'
 import { IsoDateTimeSchema } from '../brands/wire.js'
 import { CanonicalErrorResponseSchema } from './error-response.js'
+import { cursorPageSchema } from './cursor-page.js'
 
 export const SupportChatResponseSchema = type.or(
     { status: "'ok'", 'message?': 'string' },
@@ -28,16 +29,11 @@ export const SupportChatHistoryItemSchema = type({
 })
 export type SupportChatHistoryItem = typeof SupportChatHistoryItemSchema.infer
 
-export const SupportGetChatHistoryResponseSchema = type.or(
-    {
-        status: "'ok'",
-        'message?': 'string',
-        'data?': SupportChatHistoryItemSchema.array(),
-        // True when there are messages older than the first of `data`.
-        'hasMore?': 'boolean',
-    },
-    CanonicalErrorResponseSchema,
-)
+/**
+ * A cursor page of the history: `items` oldest-first (the order they are shown in); `nextCursor`
+ * reads the messages older than the first of them.
+ */
+export const SupportGetChatHistoryResponseSchema = cursorPageSchema(SupportChatHistoryItemSchema)
 export type SupportGetChatHistoryResponse = typeof SupportGetChatHistoryResponseSchema.infer
 
 export const SupportDeleteChatHistoryResponseSchema = type.or(

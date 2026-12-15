@@ -1,7 +1,8 @@
 import { type } from '@arktype/type'
 import { EntityIdSchema } from '../brands/ids.js'
-import { CursorSchema, IsoDateTimeSchema } from '../brands/wire.js'
-import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
+import { IsoDateTimeSchema } from '../brands/wire.js'
+import type { WithCanonicalError } from './error-response.js'
+import { cursorPageSchema } from './cursor-page.js'
 
 export const AdminOnlineHistoryListItemSchema = type({
     id: EntityIdSchema,
@@ -20,16 +21,10 @@ export const AdminOnlineHistoryListItemSchema = type({
 })
 export type AdminOnlineHistoryListItem = typeof AdminOnlineHistoryListItemSchema.infer
 
-export const AdminOnlineHistoryListResponseSchema = type.or(
-    {
-        status: "'success'",
-        items: AdminOnlineHistoryListItemSchema.array(),
-        total: 'number',
-        limit: 'number',
-        nextCursor: CursorSchema.or('null'),
-        hasMore: 'boolean',
-    },
-    CanonicalErrorResponseSchema,
+/** A cursor page of connections, newest first; `total` counts every match of the filters. */
+export const AdminOnlineHistoryListResponseSchema = cursorPageSchema(
+    AdminOnlineHistoryListItemSchema,
+    { total: 'number' },
 )
 export type AdminOnlineHistoryListResponse = WithCanonicalError<
     typeof AdminOnlineHistoryListResponseSchema.infer
