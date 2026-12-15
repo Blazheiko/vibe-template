@@ -230,7 +230,7 @@ describe('issueTokenLocked', () => {
 
 describe('issueTokenLocked · afterIssue (feat-449)', () => {
     // The mocked transaction mirrors withTransaction: a throw inside rejects. Whether that is a
-    // rollback is the database's part (one-time-token-queue.pg.test.ts); here the order and the
+    // rollback is the database's part (features/auth/email-queue.pg.test.ts); here the order and the
     // answers.
     const issueWith = async (
         afterIssue: NonNullable<IssueTokenOptions<unknown, never, never>['afterIssue']>,
