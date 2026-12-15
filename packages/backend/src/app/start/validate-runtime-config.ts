@@ -20,6 +20,10 @@ import schedulerConfig from '#config/scheduler.js'
 import authTokenCleanupConfig from '#config/auth-token-cleanup.js'
 import auditEventsRetentionConfig from '#config/audit-events-retention.js'
 import notificationsRetentionConfig from '#config/notifications-retention.js'
+import queueConfig from '#config/queue.js'
+import shutdownConfig from '#config/shutdown.js'
+import { queueJobs } from '#app/queue/jobs/index.js'
+import { getQueueKeysError } from '#app/queue/queue-config-check.js'
 import logger from '#logger'
 import type { StaffFactorMode } from 'shared/mfa'
 import { nonEmpty } from '#vendor/utils/env/non-empty.js'
@@ -104,6 +108,8 @@ export function validateRuntimeConfig(): void {
         ['auth token cleanup', authTokenCleanupConfig.configError],
         ['audit events retention', auditEventsRetentionConfig.configError],
         ['notifications retention', notificationsRetentionConfig.configError],
+        ['queue', queueConfig.configError],
+        ['shutdown', shutdownConfig.configError],
     ]
     for (const [area, problem] of unreadable) {
         if (problem !== null) throw new Error(`Invalid ${area} configuration: ${problem}`)
@@ -243,6 +249,12 @@ export function validateRuntimeConfig(): void {
         logger.warn(
             'MFA_ENCRYPTION_KEYS is not set: the TOTP secrets are encrypted with a key derived from APP_KEY (development only)',
         )
+    }
+
+    // The keys of the queue: needed by enqueue, so whether or not this process runs the worker.
+    const queueKeysError = getQueueKeysError(queueConfig, queueJobs, appConfig.isProductionLike)
+    if (queueKeysError !== null) {
+        throw new Error(`Invalid queue configuration: ${queueKeysError}`)
     }
 
     const staffPasskeyModeError = getStaffPasskeyModeError()

@@ -249,6 +249,7 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
     'app/http/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
     'app/http/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
     'app/scheduler/jobs/index.ts': { slots: ['jobs'], entry: 'jobs.ts' },
+    'app/queue/jobs/index.ts': { slots: ['queue-jobs'], entry: 'queue-jobs.ts' },
     // The early import of a module's instrumentation (`bootstrap`, first), and its startup.
     'index.ts': {
         slots: ['bootstrap', 'startup'],

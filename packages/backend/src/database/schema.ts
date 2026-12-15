@@ -25,6 +25,7 @@ import type {
     NotificationId,
     OneTimeTokenRowId,
     PasskeyId,
+    QueueJobRowId,
     SmsChallengeId,
     TotpFactorId,
     UserId,
@@ -479,5 +480,74 @@ export const webauthnCredentials = pgTable(
         unique('webauthn_credentials_credential_id_unique').on(table.credentialId),
         unique('webauthn_credentials_enrollment_id_unique').on(table.enrollmentId),
         index('webauthn_credentials_user_id_idx').on(table.userId),
+    ],
+)
+
+/** The states of a queue job (vendor/queue, documentation/backend/queue.md). */
+export const QUEUE_JOB_STATUSES = ['pending', 'running', 'done', 'dead'] as const
+export type QueueJobStatus = (typeof QUEUE_JOB_STATUSES)[number]
+
+// The background job queue. Times are `timestamp` in UTC like every table here, written from
+// (clock_timestamp() AT TIME ZONE 'UTC') in the statement, never now() (fixed at the start of the
+// transaction). A worker takes a row with FOR UPDATE SKIP LOCKED and owns its attempt through
+// `claim_token` until `locked_until`; every transition out of `running` names that token. A
+// sensitive job keeps its payload as `{ v, ct }` sealed by the secret box (key id in
+// `payload_key_id`) and loses it, like every job its `dedupe_key`, once it is done or dead.
+export const jobs = pgTable(
+    'jobs',
+    {
+        id: bigserial('id', { mode: 'bigint' }).$type<QueueJobRowId>().primaryKey(),
+        name: varchar('name', { length: 100 }).notNull(),
+        payload: jsonb('payload').$type<unknown>(),
+        sensitive: boolean('sensitive').notNull().default(false),
+        payloadKeyId: varchar('payload_key_id', { length: 16 }),
+        status: varchar('status', { length: 16 }).$type<QueueJobStatus>().notNull(),
+        claimToken: uuid('claim_token'),
+        attempts: integer('attempts').notNull().default(0),
+        maxAttempts: integer('max_attempts').notNull(),
+        timeoutMs: integer('timeout_ms').notNull(),
+        runAt: timestamp('run_at', { precision: 6 }).notNull(),
+        lockedUntil: timestamp('locked_until', { precision: 6 }),
+        lastError: varchar('last_error', { length: 1000 }),
+        dedupeKey: varchar('dedupe_key', { length: 200 }),
+        createdAt: timestamp('created_at', { precision: 6 }).notNull(),
+        finishedAt: timestamp('finished_at', { precision: 6 }),
+    },
+    (table) => [
+        // The claim: due pending rows, oldest first.
+        index('jobs_pending_run_at_idx')
+            .on(table.runAt)
+            .where(sql`${table.status} = 'pending'`),
+        // The reap: running rows past their lock.
+        index('jobs_running_locked_until_idx')
+            .on(table.lockedUntil)
+            .where(sql`${table.status} = 'running'`),
+        // The retention job.
+        index('jobs_finished_at_idx')
+            .on(table.finishedAt)
+            .where(sql`${table.status} IN ('done', 'dead')`),
+        // One open job per (type, key); a finished job no longer holds its key.
+        uniqueIndex('jobs_name_dedupe_key_open_idx')
+            .on(table.name, table.dedupeKey)
+            .where(
+                sql`${table.dedupeKey} IS NOT NULL AND ${table.status} IN ('pending', 'running')`,
+            ),
+        check('jobs_status_check', sql`${table.status} IN (${sqlStringList(QUEUE_JOB_STATUSES)})`),
+        check(
+            'jobs_attempts_check',
+            sql`${table.attempts} >= 0 AND ${table.attempts} <= ${table.maxAttempts}`,
+        ),
+        check('jobs_max_attempts_check', sql`${table.maxAttempts} >= 1`),
+        check('jobs_timeout_ms_check', sql`${table.timeoutMs} > 0`),
+        // A running row has its attempt and its lock; no other row has either.
+        check(
+            'jobs_running_claim_check',
+            sql`(${table.status} = 'running') = (${table.claimToken} IS NOT NULL AND ${table.lockedUntil} IS NOT NULL)`,
+        ),
+        // A sealed payload names its key.
+        check(
+            'jobs_payload_key_check',
+            sql`${table.payloadKeyId} IS NULL OR (${table.sensitive} AND ${table.payload} IS NOT NULL)`,
+        ),
     ],
 )

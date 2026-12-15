@@ -16,10 +16,12 @@ function restoreEnv(): void {
 }
 
 // Production-like cases below need a CSRF allowlist to get past the CSRF check, the MFA
-// encryption keys to get past the MFA check and a passkey RP.
+// encryption keys to get past the MFA check, the queue keys and a passkey RP.
 beforeEach(() => {
     process.env['CSRF_ALLOWED_ORIGINS'] = 'https://app.test'
     process.env['MFA_ENCRYPTION_KEYS'] = `k1:${Buffer.alloc(32, 7).toString('base64')}`
+    process.env['QUEUE_PAYLOAD_KEYS'] = `k1:${Buffer.alloc(32, 8).toString('base64')}`
+    process.env['QUEUE_DEDUPE_KEY'] = Buffer.alloc(32, 9).toString('base64')
     process.env['WEBAUTHN_RP_ID'] = 'app.test'
     process.env['WEBAUTHN_ORIGINS'] = 'https://app.test'
 })
@@ -824,6 +826,80 @@ describe('MFA encryption keys (feat-245 Р9)', () => {
         expect(() => {
             validateRuntimeConfig()
         }).toThrow(/Invalid MFA configuration: MFA_ENCRYPTION_KEYS is required/)
+    })
+})
+
+describe('queue keys (feat-448)', () => {
+    const sensitiveJob = { name: 'test.sensitive', sensitive: true, dedupeHmac: false }
+    const hashingJob = { name: 'test.hashing', sensitive: false, dedupeHmac: true }
+
+    const withRegistry = (registry: readonly object[]): void => {
+        vi.doMock('#app/queue/jobs/index.js', () => ({ queueJobs: registry }))
+    }
+
+    it('stops a production-like start without QUEUE_PAYLOAD_KEYS or QUEUE_DEDUPE_KEY', async () => {
+        process.env['APP_IS_PRODUCTION'] = 'true'
+        process.env['APP_URL'] = 'https://app.example.com'
+        delete process.env['QUEUE_PAYLOAD_KEYS']
+        delete process.env['QUEUE_DEDUPE_KEY']
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).toThrow(
+            /Invalid queue configuration: QUEUE_PAYLOAD_KEYS is required in a production-like environment; QUEUE_DEDUPE_KEY is required/,
+        )
+    })
+
+    it('starts locally without the keys while no registered job needs them', async () => {
+        delete process.env['QUEUE_PAYLOAD_KEYS']
+        delete process.env['QUEUE_DEDUPE_KEY']
+        withRegistry([{ name: 'test.plain', sensitive: false, dedupeHmac: false }])
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).not.toThrow()
+    })
+
+    it.each([
+        ['true', 'with the worker'],
+        ['false', 'without the worker'],
+    ])(
+        'refuses a sensitive job without QUEUE_PAYLOAD_KEYS (QUEUE_ENABLED=%s, %s)',
+        async (enabled) => {
+            process.env['QUEUE_ENABLED'] = enabled
+            delete process.env['QUEUE_PAYLOAD_KEYS']
+            withRegistry([sensitiveJob])
+            const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+            expect(() => {
+                validateRuntimeConfig()
+            }).toThrow(
+                /QUEUE_PAYLOAD_KEYS is required: the queue job "test.sensitive" is sensitive/,
+            )
+        },
+    )
+
+    it('refuses a job hashing its dedupe key without QUEUE_DEDUPE_KEY', async () => {
+        process.env['QUEUE_ENABLED'] = 'false'
+        delete process.env['QUEUE_DEDUPE_KEY']
+        withRegistry([hashingJob])
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).toThrow(/QUEUE_DEDUPE_KEY is required: the queue job "test.hashing" hashes/)
+    })
+
+    it.each([
+        ['QUEUE_PAYLOAD_KEYS', 'k1:short', /QUEUE_PAYLOAD_KEYS: the key "k1" must be 32 bytes/],
+        ['QUEUE_PAYLOAD_KEYS', 'nokeyid', /QUEUE_PAYLOAD_KEYS: every entry is <keyId>:<base64>/],
+        ['QUEUE_DEDUPE_KEY', 'c2hvcnQ=', /QUEUE_DEDUPE_KEY must be 32 bytes in base64/],
+        ['QUEUE_CONCURRENCY', '0', /QUEUE_CONCURRENCY must be an integer from 1 to 64/],
+        ['SHUTDOWN_HTTP_DRAIN_MS', '-1', /SHUTDOWN_HTTP_DRAIN_MS must be an integer/],
+    ])('refuses %s=%s', async (name, value, message) => {
+        process.env[name] = value
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).toThrow(message)
     })
 })
 
