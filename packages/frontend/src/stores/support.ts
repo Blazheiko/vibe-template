@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-import { toIsoDateTime } from 'shared/brand'
-import { reactive, ref } from 'vue'
-import { supportApi } from '@/utils/api'
+import { toIsoDateTime, type Cursor } from 'shared/brand'
+import { computed, reactive, ref } from 'vue'
+import { INVALID_HISTORY_CURSOR, supportApi } from '@/utils/api'
 import type { SupportChatMessage } from '@/utils/api'
 import { createResource, isAbortError } from '@/utils/resource-state'
 
@@ -24,8 +24,9 @@ export const useSupportStore = defineStore('support', () => {
     const isStreaming = ref(false)
     const historyResource = createResource(30_000)
     const error = ref<string | null>(null)
-    // Older messages exist on the server than the ones shown ("show earlier").
-    const hasMoreHistory = ref(false)
+    // The cursor of the messages older than the ones shown ("show earlier"); null: none.
+    const historyCursor = ref<Cursor | null>(null)
+    const hasMoreHistory = computed(() => historyCursor.value !== null)
     const isLoadingEarlier = ref(false)
     // Messages added here before the server has seen them get their own id: a timestamp
     // is not one (two messages within a millisecond), and the id is what takes one back.
@@ -79,10 +80,13 @@ export const useSupportStore = defineStore('support', () => {
                     if (isAborted()) {
                         throw new DOMException('The operation was aborted.', 'AbortError')
                     }
-                    // A failed read is not an empty conversation: keep what is shown.
-                    if (history === null) throw new Error('Failed to load history')
+                    // A failed read is not an empty conversation: keep what is shown. The
+                    // latest page sends no cursor, so an invalid cursor is a failure here too.
+                    if (history === null || history === INVALID_HISTORY_CURSOR) {
+                        throw new Error('Failed to load history')
+                    }
                     messages.value = [...history.messages, ...keptLocal(history.messages)]
-                    hasMoreHistory.value = history.hasMore
+                    historyCursor.value = history.nextCursor
                 },
                 { force },
             )
@@ -156,6 +160,9 @@ export const useSupportStore = defineStore('support', () => {
     async function clearHistory(): Promise<void> {
         const before = new Set(localSends.keys())
         const run = (async () => {
+            // The deletion answers `status: 'ok'` (as the WS answers of the chat do); only the
+            // history read is a cursor page with `status: 'success'`. Both pass the success check
+            // of supportApi, which looks for an error answer, not for one status word.
             const ok = await supportApi.deleteChatHistory()
             if (!ok) return
             // A read in flight may have been answered before the deletion; its late
@@ -163,7 +170,7 @@ export const useSupportStore = defineStore('support', () => {
             historyResource.state.abortController?.abort()
             for (const id of before) forget(id)
             messages.value = messages.value.filter((m) => localSends.has(m.id))
-            hasMoreHistory.value = false
+            historyCursor.value = null
             streamingContent.value = ''
             isStreaming.value = false
             markHistoryLoaded()
@@ -176,31 +183,35 @@ export const useSupportStore = defineStore('support', () => {
         }
     }
 
-    /** The id of the oldest message the server has sent (not one added here, not yet stored). */
-    function oldestServerId(): string | undefined {
-        return messages.value.find((m) => /^\d+$/.test(m.id))?.id
-    }
-
     /**
      * Fetches the page before the oldest message shown and puts it in front. Returns how
      * many messages were added (0: nothing earlier, a page already loading, or a failure,
-     * which is shown as the error and leaves the conversation as it was).
+     * which is shown as the error and leaves the conversation as it was). A cursor the server
+     * no longer reads (a release in between) reads the latest page again instead.
      */
     async function loadEarlier(): Promise<number> {
-        const before = oldestServerId()
-        if (!hasMoreHistory.value || isLoadingEarlier.value || before === undefined) return 0
+        const cursor = historyCursor.value
+        if (cursor === null || isLoadingEarlier.value) return 0
 
         isLoadingEarlier.value = true
         try {
-            const page = await supportApi.getChatHistory({ before })
+            const page = await supportApi.getChatHistory({ cursor })
+            if (page === INVALID_HISTORY_CURSOR) {
+                historyCursor.value = null
+                await runHistoryLoad(true)
+                return 0
+            }
             if (page === null) {
                 error.value = 'Failed to load earlier messages'
                 return 0
             }
+            // The conversation was read again or cleared meanwhile: this page continues an
+            // older list.
+            if (historyCursor.value !== cursor) return 0
             const known = new Set(messages.value.map((m) => m.id))
             const fresh = page.messages.filter((m) => !known.has(m.id))
             messages.value = [...fresh, ...messages.value]
-            hasMoreHistory.value = page.hasMore
+            historyCursor.value = page.nextCursor
             return fresh.length
         } catch (caughtError) {
             error.value =
@@ -329,7 +340,7 @@ export const useSupportStore = defineStore('support', () => {
 
     function reset(): void {
         messages.value = []
-        hasMoreHistory.value = false
+        historyCursor.value = null
         isLoadingEarlier.value = false
         isLoading.value = false
         isLoadingHistory.value = false

@@ -177,9 +177,9 @@ test.describe('page scrolling', () => {
             api.setSession(USER)
             await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
             await api.answer('support/chat/history**', 200, {
-                status: 'ok',
-                data: [],
-                hasMore: false,
+                status: 'success',
+                items: [],
+                nextCursor: null,
             })
             await page.goto('/account')
             await accountLoaded(page)
@@ -214,7 +214,11 @@ test.describe('page scrolling', () => {
                 screenshots: null,
                 createdAt: '2026-11-20T10:00:00.000Z',
             }))
-            await api.answer('support/chat/history**', 200, { status: 'ok', data, hasMore: false })
+            await api.answer('support/chat/history**', 200, {
+                status: 'success',
+                items: data,
+                nextCursor: null,
+            })
             await page.goto('/support')
             await expect(page.getByText('Message number 30')).toBeVisible()
 
@@ -279,17 +283,17 @@ test.describe('page scrolling', () => {
 test.describe('the notification history scrolls with the page', () => {
     test.use({ locale: 'en-GB', viewport: { width: 375, height: 667 } })
 
-    /** The history answers by `before`; `head` is what its first page says now. */
+    /** The history answers by `cursor`; `head` is what its first page says now. */
     const serve = async (page: Page, state: { head: ReturnType<typeof notification>[] }) => {
         await page.route('**/api/notifications?**', async (route) => {
             const url = new URL(route.request().url())
-            const before = url.searchParams.get('before')
+            const cursor = url.searchParams.get('cursor')
             const limit = url.searchParams.get('limit')
             if (limit === '10') {
                 await json(route, {
                     status: 'success',
                     items: state.head.slice(0, 10),
-                    next: null,
+                    nextCursor: null,
                     unreadCount: 3,
                 })
                 return
@@ -298,16 +302,16 @@ test.describe('the notification history scrolls with the page', () => {
                 await json(route, {
                     status: 'success',
                     items: [notification(5)],
-                    next: null,
+                    nextCursor: null,
                     unreadCount: 1,
                 })
                 return
             }
             await json(
                 route,
-                before === '81'
-                    ? { status: 'success', items: range(80, 61), next: null, unreadCount: 3 }
-                    : { status: 'success', items: state.head, next: '81', unreadCount: 3 },
+                cursor === '81'
+                    ? { status: 'success', items: range(80, 61), nextCursor: null, unreadCount: 3 }
+                    : { status: 'success', items: state.head, nextCursor: '81', unreadCount: 3 },
             )
         })
     }
@@ -389,7 +393,7 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, {
                 status: 'success',
                 items: range(100, 81),
-                next: null,
+                nextCursor: null,
                 unreadCount: 3,
             })
         })
@@ -464,19 +468,19 @@ test.describe('the notification history scrolls with the page', () => {
     test('Back below the first page after a full page of new ones: the list and position stay', async ({
         page,
     }) => {
-        // Answers any page of `all` (newest first) by `before`, 20 at a time.
+        // Answers any page of `all` (newest first) by `cursor`, 20 at a time.
         const state = { all: range(100, 41) }
         await page.route('**/api/notifications?**', async (route) => {
             const url = new URL(route.request().url())
-            const before = url.searchParams.get('before')
+            const cursor = url.searchParams.get('cursor')
             const limit = Number(url.searchParams.get('limit') ?? '20')
             const below =
-                before === null
+                cursor === null
                     ? state.all
-                    : state.all.filter((item) => BigInt(item.id) < BigInt(before))
+                    : state.all.filter((item) => BigInt(item.id) < BigInt(cursor))
             const items = below.slice(0, limit)
             const next = below.length > limit ? (items.at(-1)?.id ?? null) : null
-            await json(route, { status: 'success', items, next, unreadCount: 3 })
+            await json(route, { status: 'success', items, nextCursor: next, unreadCount: 3 })
         })
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.
@@ -515,15 +519,15 @@ test.describe('the notification history scrolls with the page', () => {
         const state = { all: range(100, 41) }
         await page.route('**/api/notifications?**', async (route) => {
             const url = new URL(route.request().url())
-            const before = url.searchParams.get('before')
+            const cursor = url.searchParams.get('cursor')
             const limit = Number(url.searchParams.get('limit') ?? '20')
             const below =
-                before === null
+                cursor === null
                     ? state.all
-                    : state.all.filter((item) => BigInt(item.id) < BigInt(before))
+                    : state.all.filter((item) => BigInt(item.id) < BigInt(cursor))
             const items = below.slice(0, limit)
             const next = below.length > limit ? (items.at(-1)?.id ?? null) : null
-            await json(route, { status: 'success', items, next, unreadCount: 3 })
+            await json(route, { status: 'success', items, nextCursor: next, unreadCount: 3 })
         })
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.

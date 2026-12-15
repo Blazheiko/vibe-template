@@ -21,7 +21,6 @@ test.describe('admin MFA reset', () => {
             items: [{ ...USER, emailVerified: true }],
             total: 1,
             nextCursor: null,
-            hasMore: false,
         })
         api.ignoreOtherRequests()
     })

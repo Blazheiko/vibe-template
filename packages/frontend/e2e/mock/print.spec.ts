@@ -27,7 +27,6 @@ async function serveUsers(api: Api): Promise<void> {
         items: Array.from({ length: 40 }, (_, index) => user(index + 1)),
         total: 40,
         nextCursor: null,
-        hasMore: false,
     })
 }
 

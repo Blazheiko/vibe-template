@@ -23,7 +23,7 @@ test('a sign-out the server kept: a status in the menu, then a retry that works'
     await api.answer('notifications**', 200, {
         status: 'success',
         items: [],
-        next: null,
+        nextCursor: null,
         unreadCount: 0,
     })
     await api.answer('auth/logout', 503, KEPT)

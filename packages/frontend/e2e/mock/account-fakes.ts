@@ -87,7 +87,7 @@ export const serveAccount = async (api: Api, options: { delayMs?: number } = {})
         {
             status: 'success',
             current: sessionView('aaaaaaaaaaaaaaaaaaaaaa', true),
-            others: [
+            items: [
                 sessionView('bbbbbbbbbbbbbbbbbbbbbb', false),
                 sessionView('cccccccccccccccccccccc', false),
             ],

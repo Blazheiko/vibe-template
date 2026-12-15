@@ -33,7 +33,6 @@ test('the admin user list loads the next page through the cursor of the first', 
         items: FIRST_PAGE,
         total: 101,
         nextCursor: '2',
-        hasMore: true,
     })
 
     await page.goto('/admin/users')
@@ -50,7 +49,6 @@ test('the admin user list loads the next page through the cursor of the first', 
         items: [user(1)],
         total: 101,
         nextCursor: null,
-        hasMore: false,
     })
     await loadMore.click()
 
@@ -80,7 +78,6 @@ test('a user_admin changes the role of a user from the list', async ({ page, api
         items: [user(7), { ...user(8), emailVerified: false }],
         total: 2,
         nextCursor: null,
-        hasMore: false,
     })
     await api.answer('admin/users/7/role', 200, {
         status: 'success',
@@ -104,7 +101,6 @@ test('a user_admin changes the role of a user from the list', async ({ page, api
         ],
         total: 2,
         nextCursor: null,
-        hasMore: false,
     })
     const reread = page.waitForRequest((request) => request.url().includes('/api/admin/users?'))
     await dialog.getByRole('button', { name: 'Change role' }).click()

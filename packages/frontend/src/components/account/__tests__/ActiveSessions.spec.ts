@@ -49,7 +49,7 @@ const page = (
     nextCursor: string | null = null,
     current: SessionView | null = CURRENT,
 ) => ({
-    data: { status: 'success', current, others, nextCursor },
+    data: { status: 'success', current, items: others, nextCursor },
     error: null,
 })
 
@@ -110,6 +110,28 @@ describe('ActiveSessions', () => {
         await wrapper.get('[data-testid="sessions-more"]').trigger('click')
         await flushPromises()
         expect(api.listSessions).toHaveBeenLastCalledWith('c2')
+        expect(wrapper.findAll('[data-testid="session-other"]')).toHaveLength(2)
+        expect(wrapper.find('[data-testid="sessions-more"]').exists()).toBe(false)
+    })
+
+    it('a cursor the server no longer reads starts the list over from the first page', async () => {
+        api.listSessions
+            .mockResolvedValueOnce(page([view('a')], 'stale'))
+            .mockResolvedValueOnce({
+                data: {
+                    status: 'error',
+                    code: 'bad_request',
+                    message: 'Invalid cursor',
+                    reason: 'invalid_cursor',
+                },
+                error: { code: 'bad_request', transportCode: 400, message: 'Invalid cursor' },
+            })
+            .mockResolvedValueOnce(page([view('a'), view('b')]))
+        const wrapper = await render()
+        await wrapper.get('[data-testid="sessions-more"]').trigger('click')
+        await flushPromises()
+        expect(api.listSessions).toHaveBeenNthCalledWith(2, 'stale')
+        expect(api.listSessions).toHaveBeenLastCalledWith()
         expect(wrapper.findAll('[data-testid="session-other"]')).toHaveLength(2)
         expect(wrapper.find('[data-testid="sessions-more"]').exists()).toBe(false)
     })

@@ -23,7 +23,7 @@ const sessions = (count: number, nextCursor: string | null = null) => ({
     data: {
         status: 'success',
         current: count > 0 ? session('s0', true) : null,
-        others: Array.from({ length: Math.max(count - 1, 0) }, (_, i) => session(`s${i + 1}`)),
+        items: Array.from({ length: Math.max(count - 1, 0) }, (_, i) => session(`s${i + 1}`)),
         nextCursor,
     },
     error: null,

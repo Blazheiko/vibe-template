@@ -30,7 +30,7 @@ const page = (
     total = items.length,
     nextCursor: string | null = null,
 ) => ({
-    data: { status: 'success', items, total, nextCursor, hasMore: nextCursor !== null },
+    data: { status: 'success', items, total, nextCursor },
 })
 const held = () => {
     let answer: (value: unknown) => void = () => undefined
@@ -161,6 +161,28 @@ describe('AdminUsersView', () => {
 
         expect(ids(wrapper)).toEqual(['3', '1'])
         expect(wrapper.text()).toContain('Loaded: 2 / 2')
+    })
+
+    it('a cursor the server no longer reads starts the list over from the first page', async () => {
+        api.list.mockResolvedValueOnce(page([user('3')], 2, 'stale'))
+        const wrapper = await mountView()
+
+        api.list.mockResolvedValueOnce({
+            data: {
+                status: 'error',
+                code: 'bad_request',
+                message: 'Invalid cursor',
+                reason: 'invalid_cursor',
+            },
+            error: { code: 'bad_request', transportCode: 400, message: 'Invalid cursor' },
+        })
+        api.list.mockResolvedValueOnce(page([user('3'), user('2')], 2))
+        await wrapper.find('.load-more-btn').trigger('click')
+        await flushPromises()
+
+        expect(api.list).toHaveBeenLastCalledWith(expect.not.objectContaining({ cursor: 'stale' }))
+        expect(ids(wrapper)).toEqual(['3', '2'])
+        expect(wrapper.find('.load-more-btn').exists()).toBe(false)
     })
 
     it('without a role filter the row shows its new role', async () => {

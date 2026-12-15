@@ -16,6 +16,7 @@ import {
 import type { AdminAuditEventsQueryInput } from 'shared/schemas'
 import type { AuditEvent } from 'shared/responses'
 import { adminAuditEventsApi } from '@/utils/api'
+import { isInvalidCursor } from '@/utils/cursor-page'
 import { getResponseMessage } from '@/utils/response-normalizer'
 import { useUserStore } from '@/stores/user'
 
@@ -167,6 +168,11 @@ export function useAuditLogQuery(onNewList: () => void) {
         if (mine !== generation) return
         loading.value = false
         loadingMore.value = false
+        // A cursor the server no longer reads (a release in between): the first page again.
+        if (!reset && isInvalidCursor(res)) {
+            void load(true)
+            return
+        }
         if (res.data?.status === 'success') {
             items.value = reset ? res.data.items : [...items.value, ...res.data.items]
             nextCursor.value = res.data.nextCursor
