@@ -98,3 +98,5 @@ export default myGuard
 ```
 
 Next: import it in `kernel.ts`, add a key to `httpMiddlewares` (for example `my_guard: myGuard`; a WS middleware goes in `wsMiddlewares`, with the type `Middleware<WsContext>`, like `ws-permission-guard.ts`) and put the name in the `middlewares` of a route or group. Order matters: `auth_guard`/`can:<permission>` must come after `session_web`. A full feature example is in [Adding a feature](/en/backend/adding-a-feature).
+
+To show what it answers in `/doc/routes` and the [OpenAPI document](/en/backend/openapi), export it through `describeMiddleware(myGuard, { responses: [{ status: 403, description: 'Forbidden' }] })` (and `security` / `methods` when it checks the session cookie or the CSRF token). Without a description its routes list only the statuses of the core.

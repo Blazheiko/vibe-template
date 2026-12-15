@@ -3,13 +3,15 @@ import 'dotenv/config'
 import aiConfig from '../config/ai.js'
 import databasePoolConfig from '../config/database-pool.js'
 import { pool } from '../database/db.js'
-import redis, { redisHealth } from '../database/redis.js'
+import redis, { connectMainRedis, redisHealth } from '../database/redis.js'
 import { withJobLease } from '../vendor/scheduler/job-lease.js'
 import { llmPromptRetentionJob } from '../app/scheduler/jobs/llm-prompt-retention.js'
 import { llmUsageService } from '../app/modules/ai/usage/llm-usage-service.js'
 import { planPurge, purgeConfigError } from '../app/modules/ai/usage/prompt-purge-plan.js'
 import { runPromptPurge } from './purge-llm-prompts-cli.js'
 import { waitForRedisReady } from './redis-ready.js'
+
+connectMainRedis()
 
 // Empties the stored prompt text of llm_text_usage and keeps its SHA-256 and length.
 //

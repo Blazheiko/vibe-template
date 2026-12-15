@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 import { defineRawRoute } from '#vendor/routing/define-raw-route.js'
 import { defineRawWsRoute } from '#vendor/routing/define-ws-route.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
 import { serializeRoutesDoc } from './serialize-routes.js'
 
 /**
@@ -19,6 +20,25 @@ import { serializeRoutesDoc } from './serialize-routes.js'
 const FIXTURE = path.join(import.meta.dirname, '__fixtures__', 'routes-doc.v1.json')
 
 const handler = (): Record<string, never> => ({})
+
+// The middlewares the routes name: their descriptions give the statuses and the security.
+const passThrough = async (_context: unknown, next: () => Promise<void>): Promise<void> => {
+    await next()
+}
+const middlewares = {
+    http: {
+        session_web: passThrough,
+        auth_guard: describeMiddleware(async () => {}, {
+            responses: [{ status: 401, description: 'No signed-in session' }],
+            security: ['sessionCookie'],
+        }),
+        csrf_guard: describeMiddleware(async () => {}, {
+            responses: [{ status: 403, description: 'CSRF check failed' }],
+            security: ['sessionCookie', 'csrfToken'],
+            methods: ['post', 'put', 'patch', 'del', 'delete'],
+        }),
+    },
+}
 
 const httpRoutes = [
     {
@@ -34,6 +54,19 @@ const httpRoutes = [
                 queryValidator: type({ page: 'string.integer.parse', 'q?': 'string' }),
                 ResponseSchema: type({ status: "'ok'", items: 'string[]' }),
                 handler: () => ({ status: 'ok' as const, items: [] }),
+            }),
+            // csrf_guard acts on unsafe methods only: the GET needs no scheme, the DELETE both.
+            defineRawRoute({
+                url: ':itemId',
+                method: 'get',
+                middlewares: ['csrf_guard'],
+                handler,
+            }),
+            defineRawRoute({
+                url: ':itemId',
+                method: 'del',
+                middlewares: ['csrf_guard'],
+                handler,
             }),
             defineRawRoute({
                 url: 'create',
@@ -51,6 +84,7 @@ const httpRoutes = [
                         url: 'upload',
                         method: 'put',
                         allowedContentTypes: ['multipart'],
+                        multipartFiles: [{ name: 'file', required: true }],
                         maxBodySize: 1_048_576,
                         handler,
                     }),
@@ -93,7 +127,7 @@ const wsRoutes = [
 
 describe('routes doc v1', () => {
     const doc = JSON.parse(
-        JSON.stringify(serializeRoutesDoc(httpRoutes, wsRoutes, 'api')),
+        JSON.stringify(serializeRoutesDoc(httpRoutes, wsRoutes, 'api', middlewares)),
     ) as unknown
 
     if (process.env['UPDATE_ROUTES_DOC_FIXTURE'] === '1') {
@@ -113,6 +147,8 @@ describe('routes doc v1', () => {
             'ResponseSchema',
             'allowedContentTypes',
             'maxBodySize',
+            'multipartFiles',
+            'signedInBeforeBody',
         ]) {
             expect(text).not.toContain(`"${key}"`)
         }

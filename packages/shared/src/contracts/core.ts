@@ -32,10 +32,23 @@ export interface FileLike {
 export type MultipartFile = FileLike | { readonly blob: FileLike; readonly filename: string }
 
 /** The body of a multipart contract: its text fields and its files by field name. */
-export interface MultipartBody<TFields, TFile extends string> {
+export interface MultipartBody<
+    TFields,
+    TFile extends string,
+    TOptionalFile extends string = never,
+> {
     readonly fields: TFields
-    readonly files: Readonly<Record<TFile, MultipartFile>>
+    readonly files: Readonly<Record<TFile, MultipartFile>> &
+        Readonly<Partial<Record<TOptionalFile, MultipartFile>>>
 }
+
+/** A file field of a multipart contract: its name, or `{ name, optional: true }`. */
+export type MultipartFileField = string | { readonly name: string; readonly optional: true }
+
+/** The required file names among the file fields. */
+export type RequiredFileNames<T> = T extends string ? T : never
+/** The optional file names among the file fields. */
+export type OptionalFileNames<T> = T extends { readonly name: infer N extends string } ? N : never
 
 /** A property that exists only for the type checker. */
 declare const contractTypes: unique symbol
@@ -53,6 +66,8 @@ export interface RouteContract<
     readonly method: TMethod
     /** The path under the API prefix, with `:name` segments: `/push-subscriptions/:subscriptionId`. */
     readonly path: TPath
+    /** Multipart only: its file fields, the source of the body type and of the docs. */
+    readonly files?: readonly MultipartFileField[]
     /** Never set: it carries the three types. */
     readonly [contractTypes]?: { body: TBody; query: TQuery; response: TResponse }
 }
@@ -107,23 +122,34 @@ export const contract =
     ): RouteContract<TMethod, TPath, TBody, TQuery, TResponse> => ({ method, path })
 
 /**
- * Declares a multipart contract: text fields of type `TFields`, files under the names `TFile`.
+ * Declares a multipart contract: text fields of type `TFields` and the file fields listed at run
+ * time, which give both the body type and the routes doc / OpenAPI description. A file is
+ * required unless listed as `{ name, optional: true }`:
  *
- *     multipartContract<EmptyBody, 'avatar', UploadAvatarResponse>()('post', '/avatar/upload')
+ *     multipartContract<EmptyBody, UploadAvatarResponse>()('post', '/avatar/upload', ['avatar'])
  */
 export const multipartContract =
-    <TFields, TFile extends string, TResponse = unknown>() =>
-    <const TMethod extends 'post' | 'put' | 'patch', const TPath extends string>(
+    <TFields, TResponse = unknown>() =>
+    <
+        const TMethod extends 'post' | 'put' | 'patch',
+        const TPath extends string,
+        const TFiles extends readonly [MultipartFileField, ...MultipartFileField[]],
+    >(
         method: TMethod,
         path: TPath,
+        files: TFiles,
     ): RouteContract<
         TMethod,
         TPath,
-        MultipartBody<TFields, TFile>,
+        MultipartBody<
+            TFields,
+            RequiredFileNames<TFiles[number]>,
+            OptionalFileNames<TFiles[number]>
+        >,
         undefined,
         TResponse,
         'multipart'
-    > => ({ kind: 'multipart', method, path })
+    > => ({ kind: 'multipart', method, path, files })
 
 /**
  * Declares a WebSocket request (ADR 0006): its payload and its reply. The path is the event

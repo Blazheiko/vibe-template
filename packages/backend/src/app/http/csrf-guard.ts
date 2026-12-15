@@ -2,6 +2,7 @@ import { CsrfRejectReason } from 'shared/errors'
 
 import csrfConfig, { isExactOrigin } from '#config/csrf.js'
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
 import { isValidCsrfToken } from '#vendor/utils/session/csrf-token.js'
 import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
 
@@ -123,4 +124,10 @@ const csrfGuard: Middleware = async (
     await next()
 }
 
-export default csrfGuard
+// For the routes doc: an unsafe method needs the token header, compared with the token of the
+// session the cookie names; a safe one passes untouched.
+export default describeMiddleware(csrfGuard, {
+    responses: [{ status: 403, description: 'CSRF check failed' }],
+    security: ['sessionCookie', 'csrfToken'],
+    methods: [...UNSAFE_METHODS],
+})

@@ -28,7 +28,7 @@ ENV_FILE := packages/backend/.env
 	services-up services-down \
 	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys queue-keys queue-retry \
 	app-build app-up app-down app-seed app-logs \
-	docs-dev docs-build docs-preview docs-verify \
+	docs-dev docs-build docs-preview docs-verify openapi \
 	build build-landing preview-landing pwa-images clean
 
 ##@ Start
@@ -235,6 +235,9 @@ docs-preview: ## Preview the built documentation site
 
 docs-verify: ## Check the built site (links, anchors, key pages)
 	$(PNPM) docs:verify
+
+openapi: ## Write the OpenAPI 3.1 document of the HTTP routes to packages/backend/dist/openapi.json
+	$(PNPM) --filter backend openapi
 
 ##@ Build and clean
 

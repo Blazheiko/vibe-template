@@ -47,12 +47,14 @@ export const oauthRoutes: HttpRouteList = [
                 contract: contracts.redirect,
                 schemas: { query: OAuthRedirectQuerySchema, response: OAuthRedirectResponseSchema },
                 handler: OAuthController.redirect,
+                successStatus: 302,
                 description: 'Redirect to OAuth provider',
             }),
             defineRoute({
                 contract: contracts.callback,
                 schemas: { query: OAuthCallbackQuerySchema, response: OAuthCallbackResponseSchema },
                 handler: OAuthController.callback,
+                successStatus: 302,
                 // The provider forms the query: keys beyond the schema are dropped, not refused.
                 queryAllowExtra: true,
                 description: 'OAuth provider callback',

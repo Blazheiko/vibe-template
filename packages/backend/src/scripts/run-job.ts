@@ -2,11 +2,13 @@ import 'dotenv/config'
 
 import schedulerConfig from '../config/scheduler.js'
 import { pool } from '../database/db.js'
-import redis, { redisHealth } from '../database/redis.js'
+import redis, { connectMainRedis, redisHealth } from '../database/redis.js'
 import { createAppScheduler } from '../app/scheduler/app-scheduler.js'
 import { jobs } from '../app/scheduler/jobs/index.js'
 import { exitCodeOf, parseRunJobArgs } from './run-job-args.js'
 import { waitForRedisReady } from './redis-ready.js'
+
+connectMainRedis()
 
 // Runs one scheduled job now:
 //

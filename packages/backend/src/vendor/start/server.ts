@@ -479,6 +479,7 @@ const docRoutesHandler = (res: HttpResponse, req: HttpRequest, routes: ServerRou
                 routes.sourceHttpRoutes,
                 routes.sourceWsRoutes,
                 appConfig.pathPrefix,
+                routes.middlewares,
             )
 
             res.cork(() => {

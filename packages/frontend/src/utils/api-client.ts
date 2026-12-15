@@ -64,7 +64,9 @@ const toFormData = (body: MultipartBody<Record<string, unknown>, string>): FormD
         if (value === undefined || value === null) continue
         form.append(name, typeof value === 'string' ? value : JSON.stringify(value))
     }
-    for (const [name, file] of Object.entries<MultipartFile>(body.files)) {
+    for (const [name, file] of Object.entries<MultipartFile | undefined>(body.files)) {
+        // An optional file field left out.
+        if (file === undefined) continue
         if ('blob' in file) form.append(name, file.blob as Blob, file.filename)
         else form.append(name, file as Blob)
     }

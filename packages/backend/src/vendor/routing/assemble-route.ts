@@ -53,6 +53,15 @@ export const assembleContractRoute = (
         ...settings,
         // A multipart contract accepts nothing else: the body kind follows the contract.
         ...(contract.kind === 'multipart' ? { allowedContentTypes: ['multipart'] } : {}),
+        ...(contract.files !== undefined
+            ? {
+                  multipartFiles: contract.files.map((field) =>
+                      typeof field === 'string'
+                          ? { name: field, required: true }
+                          : { name: field.name, required: false },
+                  ),
+              }
+            : {}),
         url: contract.path,
         method: contract.method,
         contractPath: contract.path,

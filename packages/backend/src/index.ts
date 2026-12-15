@@ -29,7 +29,7 @@ import { announceSessionAuthChanged } from '#app/realtime/session-auth-announcer
 import { websocketCoordinator } from '#app/realtime/ws-coordinator.js'
 import { sessionCheckPool } from '#database/session-check-db.js'
 import readinessProbe from '#database/readiness-probe.js'
-import redis, { redisHealth } from '#database/redis.js'
+import redis, { connectMainRedis, redisHealth } from '#database/redis.js'
 import rateLimitRedis, { connectRateLimitRedis } from '#database/redis-rate-limit.js'
 import schedulerConfig from '#config/scheduler.js'
 import { createAppScheduler } from '#app/scheduler/app-scheduler.js'
@@ -40,6 +40,9 @@ import { queueJobs } from '#app/queue/jobs/index.js'
 import type { QueueWorker } from '#vendor/queue/worker.js'
 // @module-imports
 import { aiModuleStartup } from '#app/modules/ai/startup.js'
+
+// The main Redis client is lazy (database/redis.ts): the server opens it before anything else.
+connectMainRedis()
 
 // Built at startup (a SCHEDULER_DISABLED_JOBS typo stops it before the server listens),
 // started after initServer when SCHEDULER_ENABLED, stopped before the pools and Redis close.

@@ -128,4 +128,5 @@ export type RouteSettings<TMiddleware extends string> = Omit<
     | 'queryAllowExtra'
     | 'queryArrays'
     | 'ResponseSchema'
+    | 'multipartFiles'
 >

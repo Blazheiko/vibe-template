@@ -2,6 +2,7 @@ import { type, type Type } from '@arktype/type'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import {
     type adminWsContracts,
+    type BodyOf,
     contract,
     multipartContract,
     navigationContract,
@@ -95,13 +96,40 @@ describe('defineRoute', () => {
 describe('multipart and navigation contracts', () => {
     const EmptyFieldsSchema = type({ '+': 'reject' })
     const files = {
-        upload: multipartContract<typeof EmptyFieldsSchema.inferIn, 'picture', NoteResponse>()(
+        upload: multipartContract<typeof EmptyFieldsSchema.inferIn, NoteResponse>()(
             'post',
             '/notes/:noteId/picture',
+            ['picture'],
         ),
         picture: navigationContract<undefined, NoteResponse>()('/notes/:noteId/picture'),
     }
     const uploadSchemas = { body: EmptyFieldsSchema, response: NoteResponseSchema }
+
+    it('the file list is the source of the body type: an optional file is an optional key', () => {
+        const gallery = multipartContract<typeof EmptyFieldsSchema.inferIn, NoteResponse>()(
+            'post',
+            '/notes/:noteId/gallery',
+            ['picture', { name: 'thumbnail', optional: true }],
+        )
+        type Files = BodyOf<typeof gallery>['files']
+        const blob = { size: 1, type: 'image/png' }
+        const withoutThumbnail: Files = { picture: blob }
+        // @ts-expect-error the required file is missing
+        const withoutPicture: Files = { thumbnail: blob }
+        // @ts-expect-error a file the list does not name
+        const unknownFile: Files = { picture: blob, other: blob }
+        expect([withoutThumbnail, withoutPicture, unknownFile]).toHaveLength(3)
+
+        const route = defineRoute({
+            contract: gallery,
+            schemas: uploadSchemas,
+            handler: answer,
+        })
+        expect(route.multipartFiles).toEqual([
+            { name: 'picture', required: true },
+            { name: 'thumbnail', required: false },
+        ])
+    })
 
     it('a multipart route accepts multipart only and validates its fields', () => {
         const route = defineRoute({
