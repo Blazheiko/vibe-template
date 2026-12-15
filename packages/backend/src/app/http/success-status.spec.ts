@@ -10,9 +10,15 @@ import type * as ContractRouteModule from './contract-route.js'
 // itself (`responseData.status = …`); its route declares the same `successStatus`, which the
 // routes doc and OpenAPI list in place of 200. Nothing here is kept by hand: the route helpers
 // are wrapped to record each route with its own handler (the one `fromResult` adapts, before
-// `defineAuthenticatedRoute` wraps it), each handler is traced to the module that exports it, and the sources are scanned for the
-// assignments. A status set without its declaration, or a declaration without its handler,
-// fails.
+// `defineAuthenticatedRoute` wraps it), each handler is traced to the module that exports it,
+// and the sources are scanned for the assignments. A status set without its declaration, or a
+// declaration without its handler, fails.
+//
+// The rule it enforces: a handler assigns its non-200 success status as a literal
+// (`responseData.status = 201`) in its own body. Known limits: a status set through a helper
+// (the error redirect `redirectToError` of oauth-controller.ts), a variable or a constant is
+// not seen by the per-handler checks; the per-module check still sees a literal anywhere in a
+// module, but only asks that some route of that module declares it.
 
 interface RecordedRoute {
     method: string

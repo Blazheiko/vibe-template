@@ -177,7 +177,7 @@ export const notificationRoutes = authenticatedGroup({
 1. хендлер ставить його сам: `context.responseData.status = 201` (для `302` ще й `context.responseData.setHeader('Location', url)`);
 2. маршрут оголошує той самий `successStatus: 201`, і `/doc/routes` та OpenAPI показують його замість 200.
 
-Окремої таблиці немає: [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) записує кожен маршрут таблиці разом з його хендлером і падає, коли хендлер ставить статус, якого маршрут не оголосив, коли оголошений статус хендлер не ставить, або коли операція OpenAPI не показує його замість 200. Хендлер, що повертає `null`, відповідає `204 No Content` ([Відповідь без даних](/backend/request-lifecycle#відповідь-без-даних)); `successStatus` для цього немає, і OpenAPI такий маршрут описує з `200`.
+Окремої таблиці немає: [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) записує кожен маршрут таблиці разом з його хендлером і падає, коли хендлер ставить статус, якого маршрут не оголосив, коли оголошений статус хендлер не ставить, або коли операція OpenAPI не показує його замість 200. Спека бачить лише статус, який хендлер присвоює літералом у власному тілі (`responseData.status = 201`): статус, поставлений через helper (як `redirectToError` в OAuth-контролері), змінну чи константу, вона не перевіряє, тож ставте його в хендлері. Хендлер, що повертає `null`, відповідає `204 No Content` ([Відповідь без даних](/backend/request-lifecycle#відповідь-без-даних)); `successStatus` для цього немає, і OpenAPI такий маршрут описує з `200`.
 
 ### Службові поля
 
@@ -405,7 +405,7 @@ interface Schema {
 2. Запустіть [API Playground](/playground/) з його репозиторію ([Blazheiko/api-playground](https://github.com/Blazheiko/api-playground)): він проксіює `/<prefix>` на бекенд через свій Vite dev server, завантажує `/<prefix>/doc/routes` і дозволяє вручну викликати HTTP- та WS-маршрути. Для `POST` з playground додайте його origin `http://localhost:5174` у `CSRF_ALLOWED_ORIGINS` (команда — на сторінці [API Playground](/playground/#запуск-ядра-для-playground)).
 
 ::: tip Оновлення наявної копії
-`make env` не перезаписує наявний `packages/backend/.env`, а старий шаблон містив `DOC_PAGE=true`. Поставте там `DOC_PAGE=false` (або приберіть рядок), інакше звичайний `make dev` теж відкриє карту маршрутів — про це попередить лог на старті.
+`make env` наявних значень у `packages/backend/.env` не змінює (лише додає ключі черги, яких бракує), а старий шаблон містив `DOC_PAGE=true`. Поставте там `DOC_PAGE=false` (або приберіть рядок), інакше звичайний `make dev` теж відкриє карту маршрутів — про це попередить лог на старті.
 :::
 
 **OpenAPI.** `make openapi` (`pnpm --filter backend openapi`) пише документ OpenAPI 3.1, побудований з тієї самої карти маршрутів: див. [OpenAPI](/backend/openapi). Він не замінює `/doc/routes`: OpenAPI не описує WS-маршрути.
