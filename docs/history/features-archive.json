@@ -2776,6 +2776,13 @@
             "status": "done",
             "prs": [1283],
             "evidence": "PR #1283. One keyset cursor (list-tagged, v1.) for six lists (audit, admin users, online history, notifications, sessions, support history): items + nextCursor, bad/foreign cursor 400 invalid_cursor; frontend, gen:resource, docs; DateStyle=ISO on app pools. make check exit 0 (backend 4431, frontend 2071); test-pg 750, test-redis 259 (0 skipped); e2e 278; docs passed; golden path by hand in Chrome: all six lists paged to the end without duplicates, foreign cursor 400."
+        },
+        {
+            "id": "feat-448",
+            "name": "Черга задач на PG: двигун + ADR",
+            "status": "done",
+            "prs": [1284],
+            "evidence": "PR #1284. PG job queue: engine in vendor/queue over QueueStore (claim FOR UPDATE SKIP LOCKED, claim_token + locked_until fencing, reap, backoff, timeouts), jobs table, enqueue(..., { tx: DbExecutor }), sealed payloads + HMAC dedupe (queue:keys, two-step rotation), worker paused at shutdown start after HTTP drain, retention job, queue:retry, ADR 0009, docs uk+en, background-job skill. Review fixes: unknown key id releases instead of killing, DbExecutor tx, pause on stop, stop_grace_period 25s, QUEUE_CONCURRENCY ≤ half pool, deterministic parallel-claim test. make check exit 0 (backend 4516, frontend 2071); test-pg 779, test-redis 259 (0 skipped); docs passed; prod-smoke passed; golden path by hand on real PG: job failing twice done on attempt 3, worker start/stop with server, SIGTERM exit 0."
         }
     ]
 }

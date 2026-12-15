@@ -34,16 +34,6 @@
             "dependencies": [],
             "status": "in_progress",
             "evidence": ""
-        },
-        {
-            "id": "feat-448",
-            "name": "Черга задач на PG: двигун + ADR",
-            "description": "A job queue on PostgreSQL (jobs table, FOR UPDATE SKIP LOCKED, locked_until + claim_token): engine in vendor/queue over a QueueStore, PgQueueStore and enqueue(..., { tx }) in app/queue, worker in the server process, HTTP drain on shutdown, retention job, queue:retry and queue:keys, ADR. Spec: docs/plan/template-simplification-f5-tasks.md, section feat-448. No call moves to the queue yet (feat-449).",
-            "owner": "claude",
-            "branch": "feat/feat-448-pg-queue",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
