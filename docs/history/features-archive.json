@@ -2797,6 +2797,13 @@
             "status": "done",
             "prs": [1286],
             "evidence": "PR #1286 (registered on the owner explicit request). /doc/routes gains pathParams, files {name,required}, responses, security, successStatus (additive, version 1); vendor/routing/openapi.ts builds OpenAPI 3.1 from it (WS out), statuses from core steps + describeMiddleware (auth_guard, csrf_guard, can:*, session_web), cookie + CSRF securitySchemes; pnpm openapi / make openapi writes dist/openapi.json with no connections (main Redis lazyConnect + connectMainRedis). Review fixes: declared 201/202/302 success statuses with a scan spec, session_web described + every kernel middleware must be described, multipart file tuple as single source, path param pattern/maxLength. make check exit 0 (backend 4590, frontend 2071); test-pg 797, test-redis 259 (0 skipped); docs passed; conformance tests on a real uWS server (path param, avatar multipart, group middleware, multi-status); generated doc 86 paths / 99 operations, 0 validator problems."
+        },
+        {
+            "id": "feat-455",
+            "name": "Ф5 documentation fixes",
+            "status": "done",
+            "prs": [1287],
+            "evidence": "PR #1287. Public docs of Ф5 (feat-445…450) fixed after an audit, uk + en: middleware recipe (describeMiddleware required, HttpMiddlewareName, unlessRoute), queue keys in Dokploy/deployment/security checklists, afterIssue and reset-request text, mail-off log lines, testing setupFiles + strict reason mode + lazy Redis, implemented-features, migration counts (base 2 / full 6) and table, notifications cursor, after-pull steps (make env, make db-migrate), non-200 success recipe, queue observability, factories in generator docs, multi-part keyset recipe, errorText and reasons.ts, glossary terms; ADR 0009 stop order with pause(). success-status.spec.ts derives statuses from the route table (no hand table), limits documented. Review fixes: spec limits stated, QUEUE_DEDUPE_KEY always required, make env adds missing queue keys, observability warn line, auth/database wording. make check exit 0 (backend 4593, frontend 2071); docs:build && docs:verify passed; 23 new anchors per locale resolve."
         }
     ]
 }
