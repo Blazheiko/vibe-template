@@ -1,3 +1,4 @@
+import { moduleInstalled, notInstalled } from './modules.js'
 import type { Page } from '@playwright/test'
 import { expect, openLogin, openRegister, test } from './support.js'
 
@@ -51,6 +52,10 @@ for (const mode of ['light', 'dark'] as const) {
             page,
             api,
         }) => {
+            test.skip(
+                !moduleInstalled('oauth'),
+                notInstalled('oauth', 'the social buttons are the oauth module'),
+            )
             api.ignoreOtherRequests()
             await api.answer('auth/oauth/providers', 200, {
                 status: 'success',

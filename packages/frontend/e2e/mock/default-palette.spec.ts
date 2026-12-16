@@ -1,3 +1,4 @@
+import { moduleInstalled, notInstalled } from './modules.js'
 import type { Page } from '@playwright/test'
 import { expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 
@@ -60,6 +61,10 @@ test.describe('the default palette', () => {
         page,
         api,
     }) => {
+        test.skip(
+            !moduleInstalled('themes'),
+            notInstalled('themes', 'the palettes are the themes module'),
+        )
         api.ignoreOtherRequests()
         api.setSession({ ...USER, preferences: { ...NO_PREFERENCES, theme: 'dark' } })
         await api.answer('auth/sign-in-methods', 200, NO_SIGN_IN_METHODS)

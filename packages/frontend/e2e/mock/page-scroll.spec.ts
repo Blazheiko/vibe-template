@@ -1,3 +1,4 @@
+import { moduleInstalled, notInstalled } from './modules.js'
 import { clickWhereItIs, expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
@@ -173,6 +174,10 @@ test.describe('page scrolling', () => {
             page,
             api,
         }) => {
+            test.skip(
+                !moduleInstalled('support'),
+                notInstalled('support', 'the page it leaves for is the support chat'),
+            )
             await page.setViewportSize({ width: 1280, height: 800 })
             api.setSession(USER)
             await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
@@ -205,6 +210,10 @@ test.describe('page scrolling', () => {
             page,
             api,
         }) => {
+            test.skip(
+                !moduleInstalled('support'),
+                notInstalled('support', 'the support chat is the support module'),
+            )
             await page.setViewportSize(viewport)
             api.setSession(USER)
             const data = Array.from({ length: 30 }, (_, index) => ({

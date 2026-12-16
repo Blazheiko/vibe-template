@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { moduleInstalled } from './modules.js'
 import { scrollY } from './scroll-helpers.js'
 import { expect, sessionUser, test, type Api } from './support.js'
 
@@ -10,6 +11,9 @@ interface StyleReader {
 
 // feat-301 (story 62): the admin tables share one density, keep their column headers on screen
 // while the rows scroll, and show roles and statuses as badges.
+
+/** The knowledge base is a page of the `support` module. */
+const KB = moduleInstalled('support')
 
 const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const ROLES = ['user', 'support_operator', 'kb_editor', 'user_admin', 'admin'] as const
@@ -153,12 +157,16 @@ test.describe('admin tables', () => {
         await expect(userRow.locator('.ui-badge', { hasText: 'Support operator' })).toBeVisible()
     })
 
-    test('statuses are badges in the history and the knowledge base', async ({ page, api }) => {
+    test('statuses are badges in the history', async ({ page, api }) => {
         await serve(api)
         await page.goto('/admin/history-online')
         const first = page.getByRole('row', { name: /user-1@example\.test/ })
         await expect(first.locator('.ui-badge', { hasText: 'Yes' })).toBeVisible()
+    })
 
+    test('statuses are badges in the knowledge base', async ({ page, api }) => {
+        test.skip(!KB, 'the knowledge base is a page of the support module')
+        await serve(api)
         await page.goto('/admin/knowledge-base')
         const article = page.getByRole('row', { name: /Resetting a password/ })
         await expect(article.locator('.ui-badge', { hasText: 'Yes' })).toBeVisible()
@@ -171,7 +179,7 @@ test.describe('admin tables', () => {
         for (const path of [
             '/admin/users',
             '/admin/history-online',
-            '/admin/knowledge-base',
+            ...(KB ? ['/admin/knowledge-base'] : []),
             '/admin/audit-log',
         ]) {
             await page.goto(path)
@@ -187,7 +195,7 @@ test.describe('admin tables', () => {
             ['/admin/users', 'Users'],
             ['/admin/history-online', 'History Online'],
             ['/admin/user-online', 'User Online'],
-            ['/admin/knowledge-base', 'Knowledge Base'],
+            ...(KB ? [['/admin/knowledge-base', 'Knowledge Base'] as const] : []),
             ['/admin/audit-log', 'Audit log'],
         ] as const) {
             await page.goto(path)

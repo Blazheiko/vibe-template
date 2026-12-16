@@ -263,6 +263,12 @@ export default defineConfigWithVueTs(
         files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}', 'e2e-*/**/*.{test,spec}.{js,ts,jsx,tsx}'],
     },
     {
+        // `test.skip(!moduleInstalled('x'), reason)` is a condition of the project, not a test left
+        // out: the specs of the base do not assume the modules of `full`.
+        files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}'],
+        rules: { 'playwright/no-skipped-test': ['warn', { allowConditional: true }] },
+    },
+    {
         files: ['vite.*.ts', 'vitest.config.ts'],
         rules: {
             'no-restricted-imports': [
