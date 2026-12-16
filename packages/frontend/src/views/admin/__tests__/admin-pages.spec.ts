@@ -99,8 +99,7 @@ describe('admin routes from ADMIN_PAGES', () => {
                 'AdminAuditLog',
             ]),
         )
-        if (moduleInstalled('support')) expect(names).toContain('AdminKnowledgeBase')
-        else expect(names).not.toContain('AdminKnowledgeBase')
+        expect(names.includes('AdminKnowledgeBase')).toBe(moduleInstalled('support'))
     })
 
     it('registers every page in the router under /admin, and the knowledge base only with its module', () => {
@@ -118,7 +117,7 @@ describe('admin routes from ADMIN_PAGES', () => {
             const [, group, name] = page.labelKey.split('.')
             for (const locale of [en, uk, pl]) {
                 const pages = locale.admin[group as 'pages'] as Record<string, string>
-                expect(pages[name ?? ''], `${page.labelKey}`).toBeTruthy()
+                expect(pages[name ?? '']).toBeTruthy()
             }
         }
     })
