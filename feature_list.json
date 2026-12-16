@@ -26,13 +26,13 @@
             "evidence": ""
         },
         {
-            "id": "feat-460",
-            "name": "Stabilise two flaky backend tests",
-            "description": "Two backend tests fail now and then under load and pass alone: packages/backend/src/vendor/start/upload-limits.transport.spec.ts (\"does not buffer 20 parallel 50 MiB uploads\": one of the 20 sockets gets `400 Bad Request` instead of 413/429, seen in make check, 2026-12-16) and packages/backend/src/app/features/auth/email-queue.pg.test.ts (\"skipped_stale: a second request retires token #1 before its mail goes\", seen in a full make test-pg, twice; the unit `expected length 1 but got 2` of the first run may be the same test). Find the cause of each (a race in the test or in the code under test: the socket close/pipelining, the queue claim order), fix it there, and show the failure gone: each file repeated 50 times under CPU load (for example next to a running make check), plus one clean make check and make test-pg. No retries, no skips, no raised timeouts as the fix. Found while closing feat-457/458.",
+            "id": "feat-461",
+            "name": "Find the 400 in the 20-parallel upload test",
+            "description": "packages/backend/src/vendor/start/upload-limits.transport.spec.ts (\"does not buffer 20 parallel 50 MiB uploads\") failed once in make check on 2026-12-16: one of the 20 sockets got `400 Bad Request` (uWS's own parser answer) instead of 413/429. Not reproduced in feat-460 (15 runs beside 6 busy loops, 2x40 repeats beside 14 busy loops, 3x40 repeats beside a full backend vitest run). Add diagnostics first (port and request line of the 400, getFreePort reuse between workers, chunk framing after `drain` in streamUntilAnswered), reproduce, then fix the race where it is. No retries, no skips, no raised timeouts, no accepting 400.",
             "owner": "",
-            "branch": "fix/feat-460-flaky-tests",
+            "branch": "fix/feat-461-upload-limits-400",
             "dependencies": [],
-            "status": "in_progress",
+            "status": "not-started",
             "evidence": ""
         }
     ]

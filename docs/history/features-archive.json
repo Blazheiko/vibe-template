@@ -2839,6 +2839,13 @@
             "status": "done",
             "prs": ["#1293"],
             "evidence": "Production-like start refuses CSRF_ENFORCE=false / CSRF_STRICT_ORIGIN=false without CSRF_ALLOW_INSECURE=true; route-table specs list routes outside web groups and action-named safe-method routes; session SameSite pinned. make check exit 0 (backend 4632); test-redis 259/0/0; test-pg 797/0/0; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-460",
+            "name": "Stabilise two flaky backend tests",
+            "status": "done",
+            "prs": [],
+            "evidence": "Only the email-queue.pg skipped_stale race fixed (claim order of request #2 vs mail #1; 50 runs under CPU load, 0 failures); the upload-limits 400 not reproduced, moved to feat-461. make check exit 0; test-pg 797/0/0."
         }
     ]
 }
