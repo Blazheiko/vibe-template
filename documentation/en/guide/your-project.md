@@ -112,7 +112,7 @@ The template does not impose a subject area: the "notes" in the tutorial are jus
 
 ## 4. Choose integrations
 
-Each integration is enabled with environment variables. Without them the server starts, and the corresponding feature returns an error. What exactly happens without each service is shown in the table [What is needed now and what can be set up later](/en/guide/getting-started#what-you-need-now-and-what-you-can-configure-later).
+Each integration is enabled with environment variables. Without them the server starts, and the corresponding feature returns an error. What exactly happens without each service is shown in the table [What is needed now and what can be set up later](/en/guide/services#what-you-need-now-and-what-you-can-configure-later).
 
 There are three levels of decision:
 

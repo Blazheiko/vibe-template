@@ -44,6 +44,16 @@ flowchart TD
 | Поділитися станом між сторінками                                   | `stores/` для сховища Pinia                                                                                                                           |
 | Повторно використати логіку Vue, наприклад вибір мови              | `composables/` для функцій на кшталт [useLocale](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useLocale.ts) |
 | Додати виклик HTTP API                                             | Знайдіть [контракт](/shared/) і використайте `callApi` у `utils/api.ts`                                                                               |
+| Додати або змінити текст інтерфейсу                                | `locales/` (`en.ts`, `uk.ts`, `pl.ts`)                                                                                                                |
+| Додати необов’язкову можливість, яку профіль `base` може не мати   | `modules/<name>/`, наприклад `modules/push`                                                                                                           |
+
+## Шар API
+
+Усі HTTP-виклики проходять через два файли в `utils/`. [api-client.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api-client.ts) перетворює спільний контракт на типізований виклик: підставляє параметри шляху, а типи запиту, тіла й відповіді перевіряє TypeScript під час компіляції. Під час виконання контракт — це лише метод і шлях, тому схеми в бандл не потрапляють. [base-api.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/base-api.ts) надсилає запит. Він також обробляє [CSRF-токен](/guide/csrf), поновлення сесії, застарілу відповідь `401`, зміну акаунта та скасування запитів. Компонент ніколи не викликає `fetch` сам. `utils/api.ts` групує виклики за доменами для сховищ і сторінок.
+
+Ці випадки впливають один на одного, тому змінюйте `base-api.ts` обережно й залишайте його публічні функції без змін. Тести лежать у `utils/__tests__/`: [поновлення сесії](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/__tests__/base-api-session-renewal.spec.ts), [CSRF](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/__tests__/base-api-csrf.spec.ts) і [MFA для персоналу](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/__tests__/base-api-staff-mfa.spec.ts). Після змін виконайте `make test PKG=frontend`.
+
+Сьогодні `views/`, `components/` і `stores/` згруповані за типом файлу. Коли в продукті буде багато бізнес-доменів, кладіть сторінки, компоненти й сховище нового домену разом. Наявний код переносити не потрібно.
 
 **Спробуйте самі.** Якщо у вас є сповіщення, відкрийте інструменти розробника, виберіть **Network** і відкрийте сповіщення. Знайдіть запит із закінченням `/read`. Порівняйте поле `unreadCount` у відповіді з лічильником в інтерфейсі. Якщо сповіщень немає, простежте цей самий шлях у коді від `store.markRead(id)`.
 

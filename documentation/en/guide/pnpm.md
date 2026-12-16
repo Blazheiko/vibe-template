@@ -52,4 +52,10 @@ Run `pnpm dev` and leave the terminal open. Visit `http://localhost:5173` in you
 
 Press Ctrl+C to stop the dev servers. Next time, run `pnpm services:up` if the containers have stopped, then `pnpm dev`. You only need to generate the project once.
 
+### When to build `shared`
+
+- **First install:** `pnpm build:shared` in step 2 builds it once.
+- **Daily work:** you do not build it. `pnpm dev` builds it before it starts the servers, and while the servers run they read `packages/shared/src` directly, so saving a file is enough.
+- **Checks and production:** `typecheck` and `lint` build `packages/shared/dist` themselves. Run `pnpm build:shared` yourself only before `vite build` or another command that reads `dist/`. Production builds and Docker use `dist/`. See [Project structure](/en/guide/project-structure).
+
 See the [pnpm scripts reference](/en/reference/scripts) for test and build commands.
