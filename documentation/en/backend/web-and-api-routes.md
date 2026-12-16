@@ -235,6 +235,7 @@ Checklist:
 
 - [ ] The route lives in the group that matches its client, not in the first one at hand.
 - [ ] In a web group `session_web` comes first, `csrf_guard` second.
+- [ ] A route with an unsafe method (`POST`, `PUT`, `PATCH`, `DELETE`) never lacks `csrf_guard`. `GET` does not change state: `csrf_guard` checks unsafe methods only, so a `GET` with an action name (`…/delete`, `…/revoke`) must be a `POST`/`DELETE`. An exception (the OAuth redirect, the provider callback) is written with its reason into `EFFECTFUL_GET` in `web-and-api-routes.spec.ts`; routes without `session_web` go into `OUTSIDE_WEB` there.
 - [ ] An API route does not read the cookie and does not use `context.auth`; credentials are taken from the header.
 - [ ] The API group has `rateLimit`.
 - [ ] For browser API clients CORS is configured without `CREDENTIONALS_CORS`.

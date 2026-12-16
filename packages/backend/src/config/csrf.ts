@@ -61,6 +61,7 @@ export function buildCsrfConfig(
     const reader = createEnvReader(source)
     const enforce = reader.bool('CSRF_ENFORCE', true)
     const strictOrigin = reader.bool('CSRF_STRICT_ORIGIN', true)
+    const allowInsecure = reader.bool('CSRF_ALLOW_INSECURE', false)
     const allowedOrigins = parseOriginsList(source['CSRF_ALLOWED_ORIGINS'])
     const warnings: string[] = []
     let configError: string | null = null
@@ -70,6 +71,17 @@ export function buildCsrfConfig(
         configError = `CSRF_ALLOWED_ORIGINS must list exact http(s) origins without a path or trailing slash, got ${invalid.map((origin) => `"${origin}"`).join(', ')}`
     } else if (context.isProductionLike && allowedOrigins.length === 0) {
         configError = 'CSRF_ALLOWED_ORIGINS must be set in production-like environments'
+    }
+
+    // A production-like start does not run with a check switched off unless the operator says
+    // so a second time: CSRF_ALLOW_INSECURE=true (the warnings below stay).
+    const switchedOff = [
+        ...(enforce ? [] : ['CSRF_ENFORCE=false']),
+        ...(strictOrigin ? [] : ['CSRF_STRICT_ORIGIN=false']),
+    ]
+    if (context.isProductionLike && switchedOff.length > 0 && !allowInsecure) {
+        const message = `${switchedOff.join(' and ')} in a production-like environment: remove it, or set CSRF_ALLOW_INSECURE=true to run without the check on purpose`
+        configError = configError === null ? message : `${configError}; ${message}`
     }
 
     if (reader.error !== null) {
