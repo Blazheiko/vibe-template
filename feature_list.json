@@ -39,10 +39,10 @@
             "id": "feat-462",
             "name": "ADR 0010 + useApiQuery and usePagedList",
             "description": "ADR 0010 (own thin composables, no @tanstack/vue-query), useApiQuery and usePagedList with the behaviour table (abort, stale response, invalid_cursor retry, extras merge, structured error). Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-462-frontend-data-layer",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
