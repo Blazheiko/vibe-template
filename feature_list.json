@@ -36,16 +36,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-463",
-            "name": "i18n:check in make check",
-            "description": "pnpm --filter frontend i18n:check: missing keys, parameter mismatch and missing static keys are errors, unused keys a warning, dynamic keys explicit exceptions; works in base and full. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-463-i18n-check",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-464",
             "name": "Migrate the four lists to usePagedList",
             "description": "AdminUsers, AdminAuditLog, AdminHistoryOnline and useActiveSessions on usePagedList; behaviour assertions kept, mock points may change; notifications and support chat stay specialised. Task list: docs/plan/template-simplification-f6-tasks.md.",
