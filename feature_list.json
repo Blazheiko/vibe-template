@@ -36,16 +36,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-466",
-            "name": "useApiForm",
-            "description": "useApiForm(contract) with busy, formError, fieldErrors (details.issues), submit with an around hook (reauth stays outside); pilot: RoleChangeDialog and MfaResetDialog. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
-            "branch": "feat/feat-466-api-form",
-            "dependencies": ["feat-462"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-465",
             "name": "Retire createResource",
             "description": "Regression tests for createResource guarantees, then stores/push and stores/support off it; resource-state.ts removed or kept as a small utility with two consumers. Task list: docs/plan/template-simplification-f6-tasks.md.",

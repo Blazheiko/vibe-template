@@ -2874,6 +2874,13 @@
             "status": "done",
             "prs": ["#1300"],
             "evidence": "Display-only UiDataTable (columns, cell/row/footer slots, skeleton, empty, load more, clickable rows) used by the users, history and audit lists; 9 specs. make check exit 0 (frontend 2126, backend 4632); test:e2e mock 278 passed. Three views 834 -> 787 lines, component 238."
+        },
+        {
+            "id": "feat-466",
+            "name": "useApiForm",
+            "status": "done",
+            "prs": ["#1301"],
+            "evidence": "useApiForm (busy, formError, fieldErrors from details.issues, submit with an around hook, reset) + getValidationIssues; pilot RoleChangeDialog and MfaResetDialog with reauth regressions; 13 + 9 new specs. make check exit 0 (frontend 2148, backend 4632); test:e2e mock 278 passed on the second run (one app-header Back flake on the first)."
         }
     ]
 }

@@ -1,4 +1,4 @@
-import { ErrorCode, type ErrorCode as AppErrorCode } from 'shared/errors'
+import { ErrorCode, type ErrorCode as AppErrorCode, type ValidationIssue } from 'shared/errors'
 
 export type TransportCode = number
 
@@ -172,5 +172,20 @@ export const isUnauthorizedError = (value: unknown, transportCode?: number): boo
     return (
         hasErrorCode(value, ErrorCode.Unauthorized) ||
         (transportCode ?? getTransportCode(value)) === 401
+    )
+}
+
+/**
+ * The field problems of a validation error (`details.issues`: a dotted `path` and a `message`);
+ * empty for any other answer. A `path` of `''` is the whole payload.
+ */
+export const getValidationIssues = (value: unknown): ValidationIssue[] => {
+    if (!hasResponseError(value) || !isRecord(value)) return []
+    const details = isRecord(value.details) ? value.details : getErrorRecord(value)?.details
+    if (!isRecord(details) || !Array.isArray(details.issues)) return []
+    return details.issues.flatMap((issue: unknown) =>
+        isRecord(issue) && typeof issue.path === 'string' && typeof issue.message === 'string'
+            ? [{ path: issue.path, message: issue.message }]
+            : [],
     )
 }
