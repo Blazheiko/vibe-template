@@ -2909,6 +2909,13 @@
             "status": "done",
             "prs": ["#1305"],
             "evidence": "Mock e2e specs ask which modules are installed (moduleInstalled / notInstalled); two backend route specs made module-aware; profiles.sh e2e + last step in profiles.yml (base and full). Base project e2e 246 passed / 11 skipped / 0 failed (was 40 failed); make check exit 0 (frontend 2161, backend 4632); profiles workflow run by hand: base and full green, add failed on the unrelated logout-all.redis flake."
+        },
+        {
+            "id": "feat-470",
+            "name": "mockContract for mock-e2e",
+            "status": "done",
+            "prs": ["#1306"],
+            "evidence": "mockContract(api, contract, data, options): path and method from the contract, answer typed by ResponseOf (Wire unbrands ids); the fixed answers of admin, notification and page-scroll specs use it; 7 specs of the helper. make check exit 0 (frontend 2168, backend 4632); test:e2e 279 passed; base project e2e 246 passed / 11 skipped. ESLint rule against new hand-written page.route not added (documented)."
         }
     ]
 }
