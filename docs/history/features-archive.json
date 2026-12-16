@@ -2881,6 +2881,13 @@
             "status": "done",
             "prs": ["#1301"],
             "evidence": "useApiForm (busy, formError, fieldErrors from details.issues, submit with an around hook, reset) + getValidationIssues; pilot RoleChangeDialog and MfaResetDialog with reauth regressions; 13 + 9 new specs. make check exit 0 (frontend 2148, backend 4632); test:e2e mock 278 passed on the second run (one app-header Back flake on the first)."
+        },
+        {
+            "id": "feat-465",
+            "name": "Retire createResource",
+            "status": "done",
+            "prs": ["#1302"],
+            "evidence": "createResource stays for the push and support stores (two consumers, allowed by the plan), slimmed 149 -> 115 lines; resource-state.spec.ts (8) pins its guarantees; ADR 0010 decision 7. make check exit 0 (frontend 2156, backend 4632); test:e2e mock 278 passed."
         }
     ]
 }
