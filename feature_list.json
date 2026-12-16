@@ -39,10 +39,10 @@
             "id": "feat-467",
             "name": "UiDataTable",
             "description": "Display-only table component (columns, slots, loading, empty, load more, a11y), used by the three admin lists. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-467-ui-data-table",
             "dependencies": ["feat-464"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
