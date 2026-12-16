@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { useDateFormat } from '@/composables/useDateFormat'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
-import { adminOnlineHistoryApi } from '@/utils/api'
-import { isInvalidCursor } from '@/utils/cursor-page'
-import type { AdminOnlineHistoryListItem } from 'shared/responses'
-import { getResponseMessage } from '@/utils/response-normalizer'
+import { adminContracts } from 'shared/contracts'
+import { usePagedList } from '@/composables/usePagedList'
 
 interface HistoryFilters {
     userId: string
@@ -20,85 +18,46 @@ interface HistoryFilters {
 
 const PAGE_LIMIT = 100
 
-const records = ref<AdminOnlineHistoryListItem[]>([])
-const total = ref(0)
-const nextCursor = ref<string | null>(null)
-// More pages follow while the server hands out a cursor.
-const hasMore = computed(() => nextCursor.value !== null)
-const loading = ref(false)
-const loadingMore = ref(false)
-const error = ref<string | null>(null)
+// The filters of the form, and the ones the list reads: they meet on "Search".
+const filters = ref<HistoryFilters>({ userId: '', dateFrom: '', dateTo: '' })
+const applied = ref<HistoryFilters>({ ...filters.value })
 
-const filters = ref<HistoryFilters>({
-    userId: '',
-    dateFrom: '',
-    dateTo: '',
-})
+// The history is paged by the id of the last record shown; `total` rides on every page.
+const list = usePagedList(
+    adminContracts.onlineHistory,
+    () => ({
+        query: {
+            limit: PAGE_LIMIT,
+            ...(applied.value.userId.trim() !== '' ? { userId: applied.value.userId.trim() } : {}),
+            ...(applied.value.dateFrom !== '' ? { dateFrom: applied.value.dateFrom } : {}),
+            ...(applied.value.dateTo !== '' ? { dateTo: applied.value.dateTo } : {}),
+        },
+    }),
+    { fallbackMessage: 'Failed to load online history' },
+)
+const records = list.items
+const total = computed(() => list.extras.value?.total ?? 0)
+const { hasMore, loading, loadingMore } = list
+const error = computed(() => list.error.value?.message ?? null)
 
 const { isModalOpen, selectedUser, detailLoading, detailError, openUserModal, closeModal } =
     useAdminUserDetailModal()
 
-function getFilterParams(cursor?: string) {
-    return {
-        limit: PAGE_LIMIT,
-        ...(cursor !== undefined && cursor !== '' ? { cursor } : {}),
-        ...(filters.value.userId.trim() !== '' ? { userId: filters.value.userId.trim() } : {}),
-        ...(filters.value.dateFrom !== '' ? { dateFrom: filters.value.dateFrom } : {}),
-        ...(filters.value.dateTo !== '' ? { dateTo: filters.value.dateTo } : {}),
-    }
-}
+const sameFilters = (a: HistoryFilters, b: HistoryFilters): boolean =>
+    a.userId === b.userId && a.dateFrom === b.dateFrom && a.dateTo === b.dateTo
 
-async function loadHistory(reset = false) {
-    if (reset) {
-        loading.value = true
-    } else {
-        loadingMore.value = true
-    }
-    error.value = null
-
-    const res = await adminOnlineHistoryApi.list(
-        getFilterParams(reset ? undefined : (nextCursor.value ?? undefined)),
-    )
-
-    loading.value = false
-    loadingMore.value = false
-
-    // A cursor the server no longer reads (a release in between): the first page again.
-    if (!reset && isInvalidCursor(res)) {
-        void loadHistory(true)
-        return
-    }
-
-    if (res.data?.status === 'success') {
-        records.value = reset ? res.data.items : [...records.value, ...res.data.items]
-        total.value = res.data.total
-        nextCursor.value = res.data.nextCursor
-        return
-    }
-
-    if (reset) {
-        records.value = []
-        total.value = 0
-        nextCursor.value = null
-    }
-
-    error.value = getResponseMessage(
-        res.data,
-        res.error?.message ?? 'Failed to load online history',
-    )
-}
-
+/** Reads the first page for these filters: a change reads by itself, no change reads again. */
 function applyFilters() {
-    void loadHistory(true)
+    if (sameFilters(filters.value, applied.value)) {
+        void list.reload()
+        return
+    }
+    applied.value = { ...filters.value }
 }
 
 function resetFilters() {
-    filters.value = {
-        userId: '',
-        dateFrom: '',
-        dateTo: '',
-    }
-    void loadHistory(true)
+    filters.value = { userId: '', dateFrom: '', dateTo: '' }
+    applyFilters()
 }
 
 // In the time zone of the profile, or of the browser.
@@ -122,10 +81,6 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
     if (appType === null) return '—'
     return appType.toUpperCase()
 }
-
-onMounted(() => {
-    void loadHistory(true)
-})
 </script>
 
 <template>
@@ -215,7 +170,7 @@ onMounted(() => {
             </div>
 
             <div v-if="hasMore" class="load-more-wrap">
-                <UiButton variant="primary" :loading="loadingMore" @click="loadHistory(false)">
+                <UiButton variant="primary" :loading="loadingMore" @click="list.loadMore()">
                     {{ loadingMore ? 'Loading...' : 'Load more' }}
                 </UiButton>
             </div>

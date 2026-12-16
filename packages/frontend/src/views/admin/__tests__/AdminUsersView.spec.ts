@@ -11,7 +11,11 @@ import { asEntityId, asIsoDateTime, testUser } from '../../../__tests__/brands'
 // role change refreshes the selection of the role filter.
 
 const api = vi.hoisted(() => ({ list: vi.fn() }))
-vi.mock('@/utils/api', () => ({ adminUsersApi: api, adminOnlineUsersApi: { getById: vi.fn() } }))
+// The list reads through usePagedList, so `callApi` is the seam: `api.list` receives the query.
+vi.mock('@/utils/api-client', () => ({
+    callApi: (_contract: unknown, input?: { query?: unknown }) => api.list(input?.query),
+}))
+vi.mock('@/utils/api', () => ({ adminOnlineUsersApi: { getById: vi.fn() } }))
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: 'UTC' }) }))
 
 const { default: AdminUsersView } = await import('../AdminUsersView.vue')
@@ -31,6 +35,7 @@ const page = (
     nextCursor: string | null = null,
 ) => ({
     data: { status: 'success', items, total, nextCursor },
+    error: null,
 })
 const held = () => {
     let answer: (value: unknown) => void = () => undefined

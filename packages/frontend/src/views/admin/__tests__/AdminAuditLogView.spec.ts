@@ -14,7 +14,10 @@ import { asEntityId, asIsoDateTime, testUser } from '../../../__tests__/brands'
 // opens its changes, "Load more" appends the next page, a proof holder is shown without a user.
 
 const api = vi.hoisted(() => ({ list: vi.fn() }))
-vi.mock('@/utils/api', () => ({ adminAuditEventsApi: api }))
+// The list reads through usePagedList, so `callApi` is the seam: `api.list` receives the query.
+vi.mock('@/utils/api-client', () => ({
+    callApi: (_contract: unknown, input?: { query?: unknown }) => api.list(input?.query ?? {}),
+}))
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: 'UTC' }) }))
 
 const { default: AdminAuditLogView } = await import('../AdminAuditLogView.vue')
@@ -62,6 +65,7 @@ const INVALID_CURSOR = {
 }
 const page = (items: AuditEvent[], nextCursor: string | null = null) => ({
     data: { status: 'success', items, nextCursor },
+    error: null,
 })
 
 const mountAt = async (url: string) => {
