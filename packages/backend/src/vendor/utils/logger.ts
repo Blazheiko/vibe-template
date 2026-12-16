@@ -69,7 +69,7 @@ function scrubLogArgs(args: unknown[]): unknown[] {
     return [copy, ...safeRest]
 }
 
-const isProduction = appConfig.env === 'prod' || appConfig.env === 'production'
+const isProduction = appConfig.isProductionLike
 const buildPretty = isProduction ? null : (await import('pino-pretty')).build
 
 function buildReportContext(entry: LogEntry): ReportLogContext {

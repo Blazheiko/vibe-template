@@ -35,16 +35,36 @@ function parseSizeOrOff(value: string | undefined, defaultValue: number): number
 }
 
 const normalizedRuntimeEnv = normalizeEnvName(env['APP_ENV'] ?? env['NODE_ENV'])
+const namesProduction = normalizedRuntimeEnv === 'production' || normalizedRuntimeEnv === 'prod'
+
+// The one production-mode switch of the process: APP_IS_PRODUCTION, else the name in APP_ENV
+// (NODE_ENV when APP_ENV is unset). Everything that depends on the mode reads `isProductionLike`,
+// never the raw names.
+const isProductionLike = reader.bool('APP_IS_PRODUCTION', namesProduction)
+
+// A production name with the flag off would run a production deployment with local cookies,
+// debug errors and an open CSRF fallback. A local run of a production build says so with
+// APP_ENV=local (APP_IS_PRODUCTION=false then agrees); the reverse, APP_IS_PRODUCTION=true under
+// another name such as staging, is allowed.
+const productionModeConflict =
+    namesProduction && !isProductionLike
+        ? `APP_IS_PRODUCTION=false contradicts ${env['APP_ENV'] === undefined ? 'NODE_ENV' : 'APP_ENV'}=${normalizedRuntimeEnv}: set APP_ENV=local for a local run of a production build, or drop APP_IS_PRODUCTION`
+        : null
+
+function joinProblems(problems: readonly (string | null)[]): string | null {
+    const found = problems.filter((problem): problem is string => problem !== null)
+    return found.length === 0 ? null : found.join('; ')
+}
 
 const config = Object.freeze({
     appName: env['APP_NAME'] ?? 'uwebsockets-api',
     key: env['APP_KEY'],
     env: env['APP_ENV'],
     runtimeEnvName: normalizedRuntimeEnv,
-    isProductionLike: reader.bool(
-        'APP_IS_PRODUCTION',
-        normalizedRuntimeEnv === 'production' || normalizedRuntimeEnv === 'prod',
-    ),
+    isProductionLike,
+    // Cookies are Secure unless the process is explicitly local and not production-like: the name
+    // of the environment is free text, the flag is the policy. Without APP_ENV they are Secure.
+    secureCookies: isProductionLike || env['APP_ENV'] !== 'local',
     url: normalizeUrl(env['APP_URL']),
     frontendUrl: normalizeUrl(env['FRONTEND_URL'] ?? env['APP_URL']),
     cdnUrl: env['CDN_URL'] ?? '',
@@ -83,6 +103,6 @@ const config = Object.freeze({
         67_108_864,
     ),
     /** Every unreadable flag or number among the variables above, or `null`. */
-    configError: reader.error,
+    configError: joinProblems([reader.error, productionModeConflict]),
 })
 export default config
