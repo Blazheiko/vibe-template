@@ -36,16 +36,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-465",
-            "name": "Retire createResource",
-            "description": "Regression tests for createResource guarantees, then stores/push and stores/support off it; resource-state.ts removed or kept as a small utility with two consumers. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
-            "branch": "feat/feat-465-resource-state-exit",
-            "dependencies": ["feat-462", "feat-464"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-468",
             "name": "Admin routes from ADMIN_PAGES + i18n strings",
             "description": "Admin routes built from ADMIN_PAGES (modules' two slots merged, route names and meta.permission kept), page labels and screen strings in the three locales. Task list: docs/plan/template-simplification-f6-tasks.md.",
