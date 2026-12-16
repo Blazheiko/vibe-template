@@ -1,19 +1,20 @@
 import { reactive } from 'vue'
 
-export interface ResourceState<T = void> {
+// A read a store keeps for a while: the push subscriptions (60 s) and the support history (30 s).
+// One read in flight whatever the callers, the answer kept for a window, a read forced at once
+// (which aborts the one in flight), a read marked stale, and a reset that aborts and forgets.
+// A screen's list or form uses `usePagedList` / `useApiForm` instead (ADR 0010); this is for a
+// store that several screens read through and that must not read twice.
+
+export interface ResourceState {
     isLoaded: boolean
     isLoading: boolean
     loadedAt: number | null
     error: string | null
-    pendingPromise: Promise<T> | null
+    pendingPromise: Promise<void> | null
     abortController: AbortController | null
     ttlMs: number
     isStale: boolean
-}
-
-interface EnsureLoadedOptions<T> {
-    force?: boolean
-    getCachedValue?: () => T
 }
 
 interface LoadContext {
@@ -29,23 +30,13 @@ export const isAbortError = (error: unknown): boolean =>
         ? error.name === 'AbortError'
         : error instanceof Error && error.name === 'AbortError'
 
-export const getErrorMessage = (
-    error: unknown,
-    fallbackMessage = 'Failed to load resource',
-): string => {
-    if (typeof error === 'string' && error.trim().length > 0) {
-        return error
-    }
+const errorMessage = (error: unknown): string =>
+    error instanceof Error && error.message.trim().length > 0
+        ? error.message
+        : 'Failed to load resource'
 
-    if (error instanceof Error && error.message.trim().length > 0) {
-        return error.message
-    }
-
-    return fallbackMessage
-}
-
-export function createResource<T = void>(ttlMs = 30_000) {
-    const getInitialState = (): ResourceState<T> => ({
+export function createResource(ttlMs = 30_000) {
+    const getInitialState = (): ResourceState => ({
         isLoaded: false,
         isLoading: false,
         loadedAt: null,
@@ -56,40 +47,37 @@ export function createResource<T = void>(ttlMs = 30_000) {
         isStale: false,
     })
 
-    const state = reactive<ResourceState<T>>(getInitialState())
+    const state = reactive<ResourceState>(getInitialState())
 
-    const shouldUseCache = (force = false): boolean => {
-        if (force) return false
-        if (!state.isLoaded || state.isStale || state.loadedAt === null) return false
-        return Date.now() - state.loadedAt < state.ttlMs
-    }
+    const isFresh = (): boolean =>
+        state.isLoaded &&
+        !state.isStale &&
+        state.loadedAt !== null &&
+        Date.now() - state.loadedAt < state.ttlMs
 
-    const markStale = () => {
+    const markStale = (): void => {
         state.isStale = true
     }
 
-    const reset = () => {
+    const reset = (): void => {
         state.abortController?.abort()
         Object.assign(state, getInitialState())
     }
 
+    /**
+     * Reads with `loader` unless the answer is still fresh or a read is in flight (callers share
+     * it). `force` reads at once and aborts the read in flight.
+     */
     const ensureLoaded = async (
-        loader: (context: LoadContext) => Promise<T>,
-        options: EnsureLoadedOptions<T> = {},
-    ): Promise<T> => {
-        const force = options.force === true
-
-        if (shouldUseCache(force)) {
-            return options.getCachedValue ? options.getCachedValue() : (undefined as T)
+        loader: (context: LoadContext) => Promise<void>,
+        { force = false }: { force?: boolean } = {},
+    ): Promise<void> => {
+        if (!force && isFresh()) return
+        if (!force && state.pendingPromise !== null) {
+            await state.pendingPromise
+            return
         }
-
-        if (state.pendingPromise !== null && !force) {
-            return await state.pendingPromise
-        }
-
-        if (force && state.pendingPromise !== null) {
-            state.abortController?.abort()
-        }
+        if (force && state.pendingPromise !== null) state.abortController?.abort()
 
         const abortController = new AbortController()
         state.abortController = abortController
@@ -97,26 +85,19 @@ export function createResource<T = void>(ttlMs = 30_000) {
         state.error = null
 
         // Widened: TypeScript would keep it narrowed to null inside the async closure.
-        let request = null as Promise<T> | null
+        let request = null as Promise<void> | null
         request = (async () => {
             try {
-                const result = await loader({
+                await loader({
                     signal: abortController.signal,
                     isAborted: () => abortController.signal.aborted,
                 })
-
-                if (abortController.signal.aborted) {
-                    throw createAbortError()
-                }
-
+                if (abortController.signal.aborted) throw createAbortError()
                 state.isLoaded = true
                 state.isStale = false
                 state.loadedAt = Date.now()
-                return result
             } catch (error) {
-                if (!isAbortError(error)) {
-                    state.error = getErrorMessage(error)
-                }
+                if (!isAbortError(error)) state.error = errorMessage(error)
                 throw error
             } finally {
                 if (request !== null && state.pendingPromise === request) {
@@ -130,20 +111,8 @@ export function createResource<T = void>(ttlMs = 30_000) {
         })()
 
         state.pendingPromise = request
-
-        return await request
+        await request
     }
 
-    const load = async (loader: (context: LoadContext) => Promise<T>): Promise<T> => {
-        return await ensureLoaded(loader, { force: true })
-    }
-
-    return {
-        state,
-        shouldUseCache,
-        ensureLoaded,
-        load,
-        markStale,
-        reset,
-    }
+    return { state, ensureLoaded, markStale, reset }
 }
