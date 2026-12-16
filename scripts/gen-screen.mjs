@@ -226,6 +226,11 @@ async function save(): Promise<void> {
 const pendingDelete = ref<${s.One} | null>(null)
 const removeForm = useApiForm(${s.contracts}.remove)
 
+function askDelete(item: ${s.One}): void {
+    removeForm.reset()
+    pendingDelete.value = item
+}
+
 async function confirmDelete(): Promise<void> {
     const target = pendingDelete.value
     if (target === null) return
@@ -279,11 +284,14 @@ async function confirmDelete(): Promise<void> {
                         size="sm"
                         variant="danger"
                         :data-testid="'${s.plural}-delete-' + row.id"
-                        @click="pendingDelete = row"
+                        @click="askDelete(row)"
                     >
                         {{ t('common.delete') }}
                     </UiButton>
                 </div>
+            </template>
+            <template v-if="loadError !== null" #footer>
+                <p class="screen__error" role="alert">{{ loadError }}</p>
             </template>
         </UiDataTable>
 
@@ -342,6 +350,7 @@ async function confirmDelete(): Promise<void> {
             :confirm-label="t('common.delete')"
             :cancel-label="t('common.cancel')"
             :busy="removeForm.busy.value"
+            :error="removeForm.formError.value"
             @confirm="confirmDelete"
             @cancel="pendingDelete = null"
         />
@@ -474,6 +483,17 @@ describe('${s.view}', () => {
         wrapper.unmount()
     })
 
+    it('shows a failed next-page read below the rows and keeps "Load more"', async () => {
+        api.call.mockResolvedValueOnce(page([row('1', 'First')], 'c1'))
+        const wrapper = await mountView()
+        api.call.mockResolvedValueOnce({ data: null, error: { transportCode: 503, message: 'Unavailable' } })
+        await wrapper.get('[data-testid="${s.plural}-load-more"]').trigger('click')
+        await flushPromises()
+        expect(wrapper.get('[role="alert"]').text()).toContain('Unavailable')
+        expect(wrapper.get('[data-testid="${s.plural}-load-more"]')).toBeTruthy()
+        wrapper.unmount()
+    })
+
     it('says so when there is nothing yet', async () => {
         api.call.mockResolvedValueOnce(page([]))
         const wrapper = await mountView()
@@ -558,6 +578,24 @@ describe('${s.view}', () => {
         expect(api.call).toHaveBeenCalledWith('delete', '/${s.plural}/:${s.idParam}', {
             params: { ${s.idParam}: '1' },
         })
+        expect(wrapper.text()).not.toContain('First')
+        wrapper.unmount()
+    })
+
+    it('shows a failed delete in the confirmation and keeps it open', async () => {
+        api.call.mockResolvedValueOnce(page([row('1', 'First')]))
+        const wrapper = await mountView()
+        await wrapper.get('[data-testid="${s.plural}-delete-1"]').trigger('click')
+        api.call.mockResolvedValueOnce({ data: null, error: { transportCode: 503, message: 'Unavailable' } })
+        body().querySelector<HTMLButtonElement>('[data-testid="confirm-accept"]')!.click()
+        await flushPromises()
+        expect(body().querySelector('[role="alert"]')?.textContent).toContain('Unavailable')
+        expect(body().querySelector('[data-testid="confirm-dialog"]')).not.toBeNull()
+        api.call.mockResolvedValueOnce(done({ status: 'success', id: '1' }))
+        api.call.mockResolvedValueOnce(page([]))
+        body().querySelector<HTMLButtonElement>('[data-testid="confirm-accept"]')!.click()
+        await flushPromises()
+        expect(body().querySelector('[data-testid="confirm-dialog"]')).toBeNull()
         expect(wrapper.text()).not.toContain('First')
         wrapper.unmount()
     })

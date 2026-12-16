@@ -61,4 +61,9 @@ describe('ConfirmDialog', () => {
         expect(accept.classes()).toContain('ui-button--primary')
         expect(accept.classes()).not.toContain('ui-button--danger')
     })
+
+    it('shows an action error while keeping the confirmation open', () => {
+        const wrapper = open({ error: 'Could not delete' })
+        expect(wrapper.get('[role="alert"]').text()).toBe('Could not delete')
+    })
 })

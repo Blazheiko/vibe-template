@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import type { ComputedRef, MaybeRefOrGetter, ShallowRef } from 'vue'
-import type { AnyContract, QueryOf, ResponseOf } from 'shared/contracts'
+import type { AnyContract, QueryOf, ResponseOf, RouteContract } from 'shared/contracts'
 
 import type { CallInput } from '@/utils/api-client'
 import { isInvalidCursor } from '@/utils/cursor-page'
@@ -10,6 +10,7 @@ import {
     isSuccessAnswer,
     toQueryError,
     type QueryError,
+    type ReadArgs,
     type SuccessOf,
 } from './useApiQuery'
 
@@ -26,6 +27,7 @@ import {
  * | `reload({ quiet: true })` fails    | the list stays, the error is set                      |
  * | `loadMore()` fails                 | the list and the cursor stay: it can be tried again   |
  * | `loadMore()` while one is in flight| one request                                           |
+ * | `loadMore()` during a quiet reload    | ignored until the first page settles                  |
  * | `invalid_cursor`                   | the first page once more, no loop                     |
  * | aborted or stale answer            | no state changes, no error                            |
  * | `enabled` turns false              | the request in flight is aborted                      |
@@ -35,14 +37,24 @@ import {
  * | `reset()`                          | in-flight request aborted, nothing shown              |
  */
 
+type ListContract = RouteContract<
+    'get',
+    string,
+    undefined,
+    { cursor?: string },
+    { items: readonly unknown[]; nextCursor: string | null } | { status: 'error' }
+>
+
 type PageOf<C extends AnyContract> = SuccessOf<ResponseOf<C>>
 type ItemOf<C extends AnyContract> = PageOf<C> extends { items: readonly (infer I)[] } ? I : never
 /** What a page carries besides `status`, `items` and `nextCursor` (`total`, `unreadCount`, `current`). */
 export type ExtrasOf<C extends AnyContract> = Omit<PageOf<C>, 'status' | 'items' | 'nextCursor'>
 
 /** The input of a list: its path parameters and its query without `cursor`, which the list owns. */
-export type ListInput<C extends AnyContract> = Omit<CallInput<C>, 'query' | 'body'> & {
-    query?: Omit<NonNullable<QueryOf<C>>, 'cursor'>
+export type ListInput<C extends AnyContract> = {
+    [K in keyof CallInput<C>]: K extends 'query'
+        ? Omit<NonNullable<QueryOf<C>>, 'cursor'> & { cursor?: never }
+        : CallInput<C>[K]
 }
 
 export interface UsePagedListOptions<C extends AnyContract> {
@@ -111,10 +123,9 @@ const extrasOf = (page: Record<string, unknown>): Record<string, unknown> =>
  *
  * `input` carries no `cursor`: the list sends the `nextCursor` of the last page by itself.
  */
-export function usePagedList<C extends AnyContract>(
+export function usePagedList<C extends ListContract>(
     contract: C,
-    input?: MaybeRefOrGetter<ListInput<C> | undefined>,
-    options: UsePagedListOptions<C> = {},
+    ...[input, options = {}]: ReadArgs<C, UsePagedListOptions<C>, ListInput<C>>
 ): UsePagedListReturn<C> {
     const items = shallowRef<readonly ItemOf<C>[]>([])
     const extras = shallowRef<ExtrasOf<C> | null>(null)
@@ -124,6 +135,8 @@ export function usePagedList<C extends AnyContract>(
     const loaded = shallowRef(false)
     const error = shallowRef<QueryError | null>(null)
     const slot = createRequestSlot()
+    // A quiet refresh keeps the rows visible, but their cursor must not supersede it.
+    let readingFirst = false
     const enabled = (): boolean => toValue(options.enabled) ?? true
     const firstPageOnly = new Set<PropertyKey>(options.firstPageExtras ?? [])
 
@@ -144,10 +157,12 @@ export function usePagedList<C extends AnyContract>(
         if (!enabled()) return
         const request = slot.begin()
         loadingMore.value = false
+        readingFirst = true
         loading.value = !quiet
         error.value = null
         const response = await callContract(contract, withCursor(null), request.signal)
         if (!request.isCurrent()) return
+        readingFirst = false
         loading.value = false
         if (isSuccessAnswer(response)) {
             const page = response.data as PageOf<C> & {
@@ -169,7 +184,7 @@ export function usePagedList<C extends AnyContract>(
 
     const loadMore = async (): Promise<void> => {
         const cursor = nextCursor.value
-        if (cursor === null || loading.value || loadingMore.value || !enabled()) return
+        if (cursor === null || readingFirst || loadingMore.value || !enabled()) return
         const request = slot.begin()
         loadingMore.value = true
         error.value = null
@@ -207,6 +222,7 @@ export function usePagedList<C extends AnyContract>(
 
     const stop = (): void => {
         slot.cancel()
+        readingFirst = false
         loading.value = false
         loadingMore.value = false
     }

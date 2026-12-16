@@ -10,6 +10,7 @@ import {
     createRequestSlot,
     isSuccessAnswer,
     toQueryError,
+    type HttpContract,
     type QueryError,
     type SuccessOf,
 } from './useApiQuery'
@@ -67,7 +68,7 @@ export interface UseApiFormReturn<C extends AnyContract> {
     reset: () => void
 }
 
-export function useApiForm<C extends AnyContract>(
+export function useApiForm<C extends HttpContract>(
     contract: C,
     options: UseApiFormOptions = {},
 ): UseApiFormReturn<C> {

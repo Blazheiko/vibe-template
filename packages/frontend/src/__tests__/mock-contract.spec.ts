@@ -2,7 +2,12 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { adminContracts, notificationContracts } from 'shared/contracts'
 import type { AdminUserListResponse } from 'shared/responses'
 
-import { mockContract, mockPathOf, type Wire } from '../../e2e/mock/mock-contract'
+import {
+    matchesContractUrl,
+    mockContract,
+    mockPathOf,
+    type Wire,
+} from '../../e2e/mock/mock-contract'
 import type { Api } from '../../e2e/mock/support'
 
 // feat-470: the fake answer of a route by its contract. The helper imports no Playwright runtime,
@@ -25,11 +30,33 @@ describe('mockPathOf', () => {
         )
     })
 
-    it('asks for any query with `true`, or for the query it names', () => {
-        expect(mockPathOf('/admin/users', {}, true)).toBe('admin/users?*')
-        expect(mockPathOf('/notifications', {}, 'cursor=c1')).toBe('notifications?cursor=c1')
-        expect(mockPathOf('/admin/users', {}, false)).toBe('admin/users')
-        expect(mockPathOf('/admin/audit-events', {}, 'optional')).toBe('admin/audit-events*')
+    it('matches the full path under a custom prefix and checks the query separately', () => {
+        const path = '/v2/backend/admin/users'
+        const matches = (suffix: string, query: boolean | string) =>
+            matchesContractUrl(new URL('https://example.test' + path + suffix), path, query)
+        expect(matches('', 'optional')).toBe(true)
+        expect(matches('?cursor=c1', 'optional')).toBe(true)
+        expect(matches('-online', 'optional')).toBe(false)
+        expect(matches('/7', 'optional')).toBe(false)
+        expect(matches('?cursor=c1', true)).toBe(true)
+        expect(matches('', true)).toBe(false)
+        expect(matches('', false)).toBe(true)
+        expect(matches('?cursor=c1', false)).toBe(false)
+        expect(matches('?cursor=c1', 'cursor=c1')).toBe(true)
+        expect(matches('?cursor=c2', 'cursor=c1')).toBe(false)
+    })
+
+    it('allows a wildcard id to match exactly one non-empty segment', () => {
+        const path = '/api/' + mockPathOf('/notifications/:id/read', { id: '*' })
+        const matches = (id: string) =>
+            matchesContractUrl(
+                new URL(`https://example.test/api/notifications/${id}/read`),
+                path,
+                false,
+            )
+        expect(matches('68')).toBe(true)
+        expect(matches('')).toBe(false)
+        expect(matches('68/extra')).toBe(false)
     })
 
     it('fails for a :param nobody gave', () => {
@@ -38,6 +65,22 @@ describe('mockPathOf', () => {
 })
 
 describe('mockContract', () => {
+    it('keeps optional queries exact to the contract pathname', async () => {
+        const { api, answer } = fakeApi()
+        await mockContract(
+            api,
+            adminContracts.users,
+            { status: 'success', items: [], total: 0, nextCursor: null },
+            { query: 'optional' },
+        )
+        expect(answer).toHaveBeenCalledWith(
+            'admin/users',
+            200,
+            { status: 'success', items: [], total: 0, nextCursor: null },
+            { method: 'GET', queryMatch: 'optional' },
+        )
+    })
+
     it('answers the path and the method of the contract', async () => {
         const { api, answer } = fakeApi()
         await mockContract(
@@ -50,7 +93,7 @@ describe('mockContract', () => {
             'admin/users/7/role',
             200,
             { status: 'success', user: { id: '7', role: 'kb_editor' }, changed: true },
-            { method: 'PATCH' },
+            { method: 'PATCH', queryMatch: false },
         )
     })
 
@@ -63,8 +106,9 @@ describe('mockContract', () => {
             { status: 'error', code: 'forbidden', message: 'No' },
             { status: 403, delayMs: 50, onRequest, query: true },
         )
-        expect(answer).toHaveBeenCalledWith('admin/users?*', 403, expect.anything(), {
+        expect(answer).toHaveBeenCalledWith('admin/users', 403, expect.anything(), {
             method: 'GET',
+            queryMatch: true,
             delayMs: 50,
             onRequest,
         })

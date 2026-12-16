@@ -67,16 +67,14 @@ type QueryOptions<C> = [QueryOf<C>] extends [undefined]
 export type MockContractOptions<C> = BaseOptions & PathOptions<C> & QueryOptions<C>
 
 /**
- * The path under `/api` a contract names for these parameters and query: `/admin/users/:id/role`
- * with `{ id: '7' }` is `admin/users/7/role`; a query asks for the glob `?*` (any query) or for
- * the query itself. A parameter is encoded as the client encodes it.
+ * The path under the configured API prefix a contract names for these parameters and query: `/admin/users/:id/role`
+ * with `{ id: '7' }` is `admin/users/7/role`; a parameter is encoded as the client encodes it.
  */
 export function mockPathOf(
     contractPath: string,
     params: Readonly<Record<string, string>> = {},
-    query: boolean | string = false,
 ): string {
-    const path = contractPath
+    return contractPath
         .replace(/^\//, '')
         .split('/')
         .map((segment) => {
@@ -86,9 +84,22 @@ export function mockPathOf(
             return encodeURIComponent(value)
         })
         .join('/')
-    if (query === false) return path
-    if (query === 'optional') return `${path}*`
-    return query === true ? `${path}?*` : `${path}?${query}`
+}
+
+/** A query may vary, but a sibling route such as users-online must never match users. */
+export function matchesContractUrl(url: URL, path: string, query: boolean | string): boolean {
+    if (url.pathname !== path) {
+        // A spec may answer any id with '*', never a second path segment.
+        if (!path.includes('*')) return false
+        const actual = url.pathname.split('/')
+        const expected = path.split('/')
+        if (actual.length !== expected.length) return false
+        if (!expected.every((part, i) => (part === '*' ? actual[i] !== '' : part === actual[i])))
+            return false
+    }
+    if (query === 'optional') return true
+    if (typeof query === 'boolean') return (url.search !== '') === query
+    return url.search === `?${query}`
 }
 
 /** The options are required when the path has a `:param`, otherwise they may be left out. */
@@ -117,9 +128,10 @@ export function mockContract<C extends AnyContract>(
         params?: Record<string, string>
         query?: boolean | string
     }
-    return api.answer(mockPathOf(contract.path, params, query), status, data, {
+    return api.answer(mockPathOf(contract.path, params), status, data, {
         method: contract.method.toUpperCase(),
         ...(delayMs !== undefined ? { delayMs } : {}),
         ...(onRequest !== undefined ? { onRequest } : {}),
+        queryMatch: query ?? false,
     })
 }

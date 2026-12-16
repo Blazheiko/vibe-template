@@ -16,8 +16,10 @@ withDefaults(
         variant?: 'primary' | 'danger'
         /** The action runs; both buttons, Escape and the backdrop wait for it. */
         busy?: boolean
+        /** A failed action stays open and explains why it did not finish. */
+        error?: string | null
     }>(),
-    { variant: 'danger', busy: false },
+    { variant: 'danger', busy: false, error: null },
 )
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const textId = useId()
@@ -34,6 +36,7 @@ const textId = useId()
         @close="emit('cancel')"
     >
         <p :id="textId" class="confirm-text">{{ text }}</p>
+        <p v-if="error !== null" class="confirm-error" role="alert">{{ error }}</p>
         <template #footer>
             <!-- On UiButton; the confirm button is the one that is loading. -->
             <UiButton
@@ -60,5 +63,10 @@ const textId = useId()
 .confirm-text {
     margin: 0 0 16px;
     color: var(--text-secondary);
+}
+
+.confirm-error {
+    margin: 0 0 16px;
+    color: var(--danger-text);
 }
 </style>
