@@ -2832,6 +2832,13 @@
             "status": "done",
             "prs": ["#1292"],
             "evidence": "Logger, internal error details and cookie Secure read isProductionLike; a production name with APP_IS_PRODUCTION=false stops the start. make check exit 0 (backend 4614); test-redis 259/0/0; test-pg 797/0/0 on rerun (one flaky email-queue.pg failure on the first run, passes alone); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-458",
+            "name": "CSRF policy for cookie sessions",
+            "status": "done",
+            "prs": ["#1293"],
+            "evidence": "Production-like start refuses CSRF_ENFORCE=false / CSRF_STRICT_ORIGIN=false without CSRF_ALLOW_INSECURE=true; route-table specs list routes outside web groups and action-named safe-method routes; session SameSite pinned. make check exit 0 (backend 4632); test-redis 259/0/0; test-pg 797/0/0; docs:build && docs:verify passed."
         }
     ]
 }

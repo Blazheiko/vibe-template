@@ -24,16 +24,6 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-458",
-            "name": "CSRF policy for cookie sessions",
-            "description": "In production-like mode CSRF_ENFORCE=false / CSRF_STRICT_ORIGIN=false fail the start unless CSRF_ALLOW_INSECURE=true; route-table specs: every session_web group has csrf_guard, safe methods do not mutate; pin SameSite; docs. No global middleware wiring. План: docs/plan/review-p1-production-csrf-tests.md.",
-            "owner": "claude",
-            "branch": "fix/feat-458-csrf-policy",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
