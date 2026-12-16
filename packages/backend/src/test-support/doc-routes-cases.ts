@@ -74,11 +74,6 @@ export const DOC_ROUTES_CASES: readonly DocRoutesCase[] = [
     make('APP_ENV=staging', 'refuse', { APP_ENV: 'staging', DOC_PAGE: 'true' }),
     make('APP_ENV=test', 'refuse', { APP_ENV: 'test', DOC_PAGE: 'true' }),
     make('APP_ENV=production', 'refuse', { APP_ENV: 'production', DOC_PAGE: 'true' }),
-    make('APP_ENV=production, APP_IS_PRODUCTION=false', 'refuse', {
-        APP_ENV: 'production',
-        DOC_PAGE: 'true',
-        APP_IS_PRODUCTION: 'false',
-    }),
     make('APP_ENV=dev, APP_IS_PRODUCTION=true', 'refuse', {
         APP_ENV: 'dev',
         DOC_PAGE: 'true',

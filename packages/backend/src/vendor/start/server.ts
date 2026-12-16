@@ -455,7 +455,9 @@ export const handleError = (
 ): void => {
     // The request's own logger: every record carries requestId (and userId when
     // known), including 413/415/422 thrown before the handler context exists.
-    const classified = classifyError(error, { exposeInternalMessage: appConfig.env === 'local' })
+    const classified = classifyError(error, {
+        exposeInternalMessage: appConfig.env === 'local' && !appConfig.isProductionLike,
+    })
     logClassifiedError(logger.child(definedFields(sentryContext ?? {})), classified)
     sendErrorResponse(
         res,

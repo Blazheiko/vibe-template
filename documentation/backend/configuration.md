@@ -29,15 +29,17 @@ sidebar:
 
 ### Production-like режим
 
-`appConfig.isProductionLike` дорівнює `APP_IS_PRODUCTION`, якщо змінну задано. Інакше він дорівнює true, коли `APP_ENV` (або `NODE_ENV`, якщо `APP_ENV` відсутня) після `trim().toLowerCase()` має значення `production` або `prod`. Від цього режиму залежить таке:
+`appConfig.isProductionLike` дорівнює `APP_IS_PRODUCTION`, якщо змінну задано. Інакше він дорівнює true, коли `APP_ENV` (або `NODE_ENV`, якщо `APP_ENV` відсутня) після `trim().toLowerCase()` має значення `production` або `prod`. Це єдине місце, де визначається режим: усі споживачі читають `isProductionLike`, а не сирий `APP_ENV`. Назва production (`production`/`prod`) разом з `APP_IS_PRODUCTION=false` суперечлива: старт завершується помилкою `APP_IS_PRODUCTION=false contradicts APP_ENV=…`. Для локального запуску production-збірки задайте `APP_ENV=local` (як `docker-compose.yml` і `prod-local.sh`: `NODE_ENV=production` лишається, а `APP_ENV` має пріоритет). Зворотне дозволено: `APP_IS_PRODUCTION=true` під іншою назвою (наприклад, `staging`) вмикає production-like режим. Від режиму залежить таке:
 
 - Cookie сесії отримує назву `__Host-uapi` і завжди має `Secure`, навіть коли `APP_ENV=local`. `APP_URL` має починатися з `https://`, а `SESSION_COOKIE_HOST_PREFIX=false` заборонено: в обох випадках на старті буде throw.
 - `AUTH_SMS_PROVIDER=fake` заборонено: на старті буде throw.
+- Формат логів: JSON замість `pino-pretty`.
+- CSP `connect-src` не пропускає `ws:` та `http:`.
+- Деталі внутрішніх помилок не потрапляють у відповідь (вони показуються лише за `APP_ENV=local` без production-like режиму).
 
-Окремо від `isProductionLike`, `APP_ENV` впливає на інші місця напряму:
+Окремо від `isProductionLike`, назва `APP_ENV` впливає ще на таке:
 
-- `secure` у cookie ([`cookies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/cookies.ts), [`session.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/session.ts)) дорівнює `APP_ENV !== 'local'`.
-- CSP `connect-src` у [`csp.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/csp.ts) не пропускає `ws:` та `http:`, коли `APP_ENV` дорівнює `production` або `prod`. Тут порівняння точне, без нормалізації.
+- `secure` у cookie ([`cookies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/cookies.ts), [`session.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/session.ts)) дорівнює `appConfig.secureCookies`: `isProductionLike || APP_ENV !== 'local'`. Без `APP_ENV` cookie теж `Secure`.
 
 ## Застосунок і сервер
 

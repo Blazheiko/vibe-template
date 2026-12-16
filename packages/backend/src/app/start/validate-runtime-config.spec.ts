@@ -161,6 +161,19 @@ describe('validateRuntimeConfig', () => {
         }).not.toThrow()
     })
 
+    it.each([
+        [{ APP_ENV: 'production' }, 'APP_ENV=production'],
+        [{ APP_ENV: 'prod' }, 'APP_ENV=prod'],
+        [{ NODE_ENV: 'production' }, 'NODE_ENV=production'],
+    ])('refuses a production name with APP_IS_PRODUCTION=false: %j', async (names, named) => {
+        delete process.env['APP_ENV']
+        Object.assign(process.env, names, { APP_IS_PRODUCTION: 'false' })
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).toThrow(`Invalid app configuration: APP_IS_PRODUCTION=false contradicts ${named}`)
+    })
+
     it('treats APP_IS_PRODUCTION=true as authoritative', async () => {
         process.env['AUTH_SMS_PROVIDER'] = 'fake'
         process.env['AUTH_SMS_PROVIDER_ALLOW_FAKE'] = 'true'

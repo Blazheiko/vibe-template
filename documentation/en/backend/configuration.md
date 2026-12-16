@@ -29,15 +29,17 @@ This changed behavior compared with the separate parsers that existed before: `A
 
 ### Production-like mode
 
-`appConfig.isProductionLike` equals `APP_IS_PRODUCTION` if that variable is set. Otherwise it is true when `APP_ENV` (or `NODE_ENV` if `APP_ENV` is absent), after `trim().toLowerCase()`, is `production` or `prod`. The following depends on this mode:
+`appConfig.isProductionLike` equals `APP_IS_PRODUCTION` if that variable is set. Otherwise it is true when `APP_ENV` (or `NODE_ENV` if `APP_ENV` is absent), after `trim().toLowerCase()`, is `production` or `prod`. This is the only place where the mode is decided: every consumer reads `isProductionLike`, not the raw `APP_ENV`. A production name (`production`/`prod`) together with `APP_IS_PRODUCTION=false` is contradictory: startup fails with `APP_IS_PRODUCTION=false contradicts APP_ENV=…`. To run a production build locally, set `APP_ENV=local` (as `docker-compose.yml` and `prod-local.sh` do: `NODE_ENV=production` stays, and `APP_ENV` takes precedence). The reverse is allowed: `APP_IS_PRODUCTION=true` under another name (for example `staging`) turns the production-like mode on. The following depends on the mode:
 
 - The session cookie is named `__Host-uapi` and is always `Secure`, even with `APP_ENV=local`. `APP_URL` must start with `https://`, and `SESSION_COOKIE_HOST_PREFIX=false` is forbidden: startup throws in both cases.
 - `AUTH_SMS_PROVIDER=fake` is forbidden: startup throws.
+- Log format: JSON instead of `pino-pretty`.
+- CSP `connect-src` does not allow `ws:` and `http:`.
+- Internal error details are not sent in responses (they are shown only with `APP_ENV=local` outside the production-like mode).
 
-Separately from `isProductionLike`, `APP_ENV` affects other places directly:
+Separately from `isProductionLike`, the name in `APP_ENV` still affects this:
 
-- `secure` in cookies ([`cookies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/cookies.ts), [`session.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/session.ts)) equals `APP_ENV !== 'local'`.
-- CSP `connect-src` in [`csp.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/csp.ts) does not allow `ws:` and `http:` when `APP_ENV` is `production` or `prod`. The comparison here is exact, without normalization.
+- `secure` in cookies ([`cookies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/cookies.ts), [`session.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/session.ts)) equals `appConfig.secureCookies`: `isProductionLike || APP_ENV !== 'local'`. Without `APP_ENV` cookies are `Secure` too.
 
 ## Application and server
 
