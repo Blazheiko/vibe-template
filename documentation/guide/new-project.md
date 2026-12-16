@@ -114,6 +114,8 @@ make db-seed ARGS=--demo   # демо-адмін входить з TOTP із с�
 make dev
 ```
 
+Це кроки, які генератор друкує наприкінці. `make first-run` виконує їх усі, крім `make dev`, за один раз: `make setup`, `make services-up`, `make db-create`, `make db-migrate` і `make db-seed ARGS=--demo`. [Швидкий старт](/guide/getting-started) використовує саме його. Без Make дивіться [Запуск через pnpm](/guide/pnpm).
+
 Модуль, якого немає в профілі, можна додати пізніше: [`pnpm template:add`](/guide/template-add). Далі — [Свій проєкт на шаблоні](/guide/your-project): тексти, іконки, власний домен.
 
 ::: info Примітка: AI у проєкті `base`

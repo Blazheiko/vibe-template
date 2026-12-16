@@ -27,6 +27,8 @@ cd ../acme
 
 ## 2. Підготуйте застосунок
 
+Генератор завершує роботу переліком команд Make. Кроки 2 і 3 — це той самий перелік у вигляді pnpm: `make setup` — це встановлення, `env-init.mjs` і `build:shared` нижче, `make services-up` — `pnpm services:up`, а `make db-create db-migrate` і `make db-seed` — скрипти `db:`.
+
 Тепер ви в окремій папці `acme`. Встановіть залежності самого застосунку. Скрипт [env-init.mjs](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs) створює `packages/backend/.env`, лише якщо його немає. Значення, записані генератором, збережуться.
 
 ```bash

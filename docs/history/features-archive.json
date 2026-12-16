@@ -2811,6 +2811,13 @@
             "status": "done",
             "prs": ["#1288"],
             "evidence": "Docs only, both locales: Make quick start shortened (402 to 284 lines) with the Docker sections on guide/services, when to build shared in the Make and pnpm guides, code placement map, frontend API layer, review status table. make check exit 0 (backend 4593, frontend 2071, landing 103, shared 257); docs:build && docs:verify passed; Make and pnpm setup paths run by hand (ping, login, logout, 401)."
+        },
+        {
+            "id": "feat-456",
+            "name": "Guides follow the generator's next steps",
+            "status": "done",
+            "prs": ["#1289"],
+            "evidence": "Docs only, both locales: new-project, getting-started and pnpm say that make first-run runs the steps make new-project prints, with the pnpm mapping. make check exit 0 (backend 4593, frontend 2071, landing 103, shared 257); docs:build && docs:verify passed."
         }
     ]
 }
