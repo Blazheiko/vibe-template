@@ -24,6 +24,36 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-457",
+            "name": "Single production-mode definition",
+            "description": "Replace the raw appConfig.env reads (logger, doc-routes policy) with isProductionLike, reject contradictory APP_ENV/NODE_ENV/APP_IS_PRODUCTION combinations at start (explicit local exception), add the env matrix test and docs. План: docs/plan/review-p1-production-csrf-tests.md.",
+            "owner": "",
+            "branch": "fix/feat-457-production-mode",
+            "dependencies": ["feat-459"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-458",
+            "name": "CSRF policy for cookie sessions",
+            "description": "In production-like mode CSRF_ENFORCE=false / CSRF_STRICT_ORIGIN=false fail the start unless CSRF_ALLOW_INSECURE=true; route-table specs: every session_web group has csrf_guard, safe methods do not mutate; pin SameSite; docs. No global middleware wiring. План: docs/plan/review-p1-production-csrf-tests.md.",
+            "owner": "",
+            "branch": "fix/feat-458-csrf-policy",
+            "dependencies": ["feat-457"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-459",
+            "name": "Executed and skipped test counts",
+            "description": "scripts/test-summary.mjs prints executed/skipped/failed and the skip reason for test-pg and test-redis; REQUIRE=1 fails on a skipped suite and is set in the release CI jobs; docs/agents/workflow.md and AGENTS.md point at it. План: docs/plan/review-p1-production-csrf-tests.md.",
+            "owner": "",
+            "branch": "chore/feat-459-test-summary",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
