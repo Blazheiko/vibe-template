@@ -36,16 +36,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-468",
-            "name": "Admin routes from ADMIN_PAGES + i18n strings",
-            "description": "Admin routes built from ADMIN_PAGES (modules' two slots merged, route names and meta.permission kept), page labels and screen strings in the three locales. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
-            "branch": "feat/feat-468-admin-pages-i18n",
-            "dependencies": ["feat-463", "feat-467"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-469",
             "name": "Split utils/api.ts",
             "description": "Thin wrappers removed, wrappers with logic moved to their owners, session/CSRF policy kept in domain APIs; module manifests and frontend/shared index pages (both locales) updated. Task list: docs/plan/template-simplification-f6-tasks.md.",

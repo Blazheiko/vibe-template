@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useAdminChannel } from '@/composables/useAdminChannel'
 import { useUserStore } from '@/stores/user'
 import { useEventBus } from '@/utils/event-bus'
 import { adminPagesFor } from '@/views/admin/admin-pages'
 
+const { t } = useI18n()
 const route = useRoute()
 const userStore = useUserStore()
 const eventBus = useEventBus()
@@ -129,7 +131,7 @@ useAdminChannel(() => {
                             stroke-linecap="round"
                         />
                     </svg>
-                    {{ item.label }}
+                    {{ t(item.labelKey) }}
                 </router-link>
             </nav>
 

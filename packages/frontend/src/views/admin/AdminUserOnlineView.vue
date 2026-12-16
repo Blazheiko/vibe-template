@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
@@ -9,6 +10,7 @@ import { useEventBus } from '@/utils/event-bus'
 import { useUserStore } from '@/stores/user'
 import type { AdminOnlineUserListItem } from 'shared/responses'
 
+const { t } = useI18n()
 const eventBus = useEventBus()
 const userStore = useUserStore()
 // The detail (phone, IP of the connections) needs users.sensitive.read.
@@ -50,7 +52,7 @@ async function loadUsers() {
     }
 
     users.value = []
-    error.value = res.error?.message ?? 'Failed to load online users'
+    error.value = res.error?.message ?? t('admin.online.loadError')
 }
 
 function upsertUser(user: AdminOnlineUserListItem) {
@@ -106,26 +108,25 @@ onUnmounted(() => {
 
 <template>
     <div class="admin-page admin-online">
-        <UiPageHeader
-            title="User Online"
-            subtitle="Realtime list of users currently connected to the app"
-        >
+        <UiPageHeader :title="t('admin.online.title')" :subtitle="t('admin.online.subtitle')">
             <template #actions>
-                <span class="admin-page__meta">Online now: {{ users.length }}</span>
+                <span class="admin-page__meta">{{
+                    t('admin.online.onlineNow', { count: users.length })
+                }}</span>
             </template>
         </UiPageHeader>
 
-        <div v-if="loading" class="admin-page__state">Loading online users...</div>
+        <div v-if="loading" class="admin-page__state">{{ t('admin.online.loading') }}</div>
         <div v-else-if="error !== null" class="admin-page__state">{{ error }}</div>
 
         <div v-else class="table-wrap">
             <table class="admin-table">
                 <thead>
                     <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>App Type</th>
+                        <th>{{ t('admin.online.columns.id') }}</th>
+                        <th>{{ t('admin.online.columns.name') }}</th>
+                        <th>{{ t('admin.online.columns.email') }}</th>
+                        <th>{{ t('admin.online.columns.appType') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -144,7 +145,7 @@ onUnmounted(() => {
                         </td>
                     </tr>
                     <tr v-if="users.length === 0">
-                        <td colspan="4" class="empty-row">No users online</td>
+                        <td colspan="4" class="empty-row">{{ t('admin.online.empty') }}</td>
                     </tr>
                 </tbody>
             </table>

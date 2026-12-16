@@ -2888,6 +2888,13 @@
             "status": "done",
             "prs": ["#1302"],
             "evidence": "createResource stays for the push and support stores (two consumers, allowed by the plan), slimmed 149 -> 115 lines; resource-state.spec.ts (8) pins its guarantees; ADR 0010 decision 7. make check exit 0 (frontend 2156, backend 4632); test:e2e mock 278 passed."
+        },
+        {
+            "id": "feat-468",
+            "name": "Admin routes from ADMIN_PAGES + i18n strings",
+            "status": "done",
+            "prs": ["#1303"],
+            "evidence": "ADMIN_PAGES carries name, labelKey and a lazy component; ADMIN_ROUTES builds the /admin children; the support module's admin-routes slot is gone; the admin screens, user detail and role / MFA-reset dialogs moved to admin.* in en/uk/pl (795 keys). make check exit 0 (frontend 2163, backend 4632); test:e2e mock 278 passed; docs:build && docs:verify passed; /login 145.4 of 147.5 KB."
         }
     ]
 }

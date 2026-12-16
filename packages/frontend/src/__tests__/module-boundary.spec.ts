@@ -49,7 +49,7 @@ const HAS_SAMPLE_MODULE = 'support' in MODULE_FILES
 
 // The assembly points and the slots each holds. An explicit list: a new one is a decision.
 const ASSEMBLY_POINTS: Readonly<Record<string, readonly string[]>> = {
-    'router/index.ts': ['router', 'admin-routes'],
+    'router/index.ts': ['router'],
     'components/menu/menu-items.ts': ['menu-navigation', 'menu-legal', 'menu-actions'],
     'views/admin/admin-pages.ts': ['admin-pages'],
     'composables/useSessionLifecycle.ts': ['session-reset', 'session-hooks'],

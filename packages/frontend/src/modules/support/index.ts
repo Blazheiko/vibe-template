@@ -23,19 +23,19 @@ export const supportModuleRoutes: RouteRecordRaw[] = [
     },
 ]
 
-/** The `admin-routes` slot of router/index.ts: the children of `/admin`. */
-export const supportModuleAdminRoutes: RouteRecordRaw[] = [
-    {
-        path: 'knowledge-base',
-        name: 'AdminKnowledgeBase',
-        component: () => import('@/views/admin/AdminKnowledgeBaseView.vue'),
-        meta: { permission: 'kb.read' },
-    },
-]
-
-/** The `admin-pages` slot of views/admin/admin-pages.ts. */
+/**
+ * The `admin-pages` slot of views/admin/admin-pages.ts: the knowledge base. The same entry gives
+ * the menu item, the dashboard link and the route under `/admin`.
+ */
 export const supportModuleAdminPages: readonly AdminPage[] = [
-    { path: '/admin/knowledge-base', label: 'Knowledge Base', icon: 'kb', permission: 'kb.read' },
+    {
+        path: '/admin/knowledge-base',
+        name: 'AdminKnowledgeBase',
+        labelKey: 'admin.pages.knowledgeBase',
+        icon: 'kb',
+        permission: 'kb.read',
+        component: () => import('@/views/admin/AdminKnowledgeBaseView.vue'),
+    },
 ]
 
 /** The `menu-navigation` slot of components/menu/menu-items.ts. */

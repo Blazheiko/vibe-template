@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AdminOnlineHistoryListItem } from 'shared/responses'
 
+import { i18nEn } from '../../../__tests__/i18n'
 import { asEntityId, asIsoDateTime } from '../../../__tests__/brands'
 
 // The online history reads through usePagedList: the first page, "Load more" appends the next
@@ -38,7 +39,7 @@ const page = (items: AdminOnlineHistoryListItem[], total: number, nextCursor: st
 })
 const mountView = async () => {
     const wrapper = mount(AdminHistoryOnlineView, {
-        global: { stubs: { AdminUserDetailModal: true } },
+        global: { plugins: [i18nEn()], stubs: { AdminUserDetailModal: true } },
     })
     await flushPromises()
     return wrapper

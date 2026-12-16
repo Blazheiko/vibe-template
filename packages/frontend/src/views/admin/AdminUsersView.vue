@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useDateFormat } from '@/composables/useDateFormat'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ROLES, type Role } from 'shared/access'
 import RoleChangeDialog from '@/components/admin/RoleChangeDialog.vue'
 import MfaResetDialog from '@/components/admin/MfaResetDialog.vue'
 import { useUserStore } from '@/stores/user'
-import { ROLE_LABELS, ROLE_TONES, canChangeRoleOf } from '@/views/admin/role-options'
+import { ROLE_TONES, canChangeRoleOf, roleLabelKey } from '@/views/admin/role-options'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiDataTable, { type UiDataTableColumn } from '@/components/ui/UiDataTable.vue'
@@ -25,14 +26,20 @@ interface UserFilters {
 
 const PAGE_LIMIT = 100
 
-const COLUMNS: readonly UiDataTableColumn[] = [
-    { key: 'id', label: 'ID', class: 'cell-id' },
-    { key: 'name', label: 'Name' },
-    { key: 'email', label: 'Email', class: 'cell-email' },
-    { key: 'registeredAt', label: 'Registered At', class: 'cell-nowrap' },
-    { key: 'role', label: 'Role', class: 'cell-role' },
-    { key: 'actions', label: 'Actions', hideLabel: true },
-]
+const { t } = useI18n()
+
+const COLUMNS = computed<UiDataTableColumn[]>(() => [
+    { key: 'id', label: t('admin.users.columns.id'), class: 'cell-id' },
+    { key: 'name', label: t('admin.users.columns.name') },
+    { key: 'email', label: t('admin.users.columns.email'), class: 'cell-email' },
+    {
+        key: 'registeredAt',
+        label: t('admin.users.columns.registeredAt'),
+        class: 'cell-nowrap',
+    },
+    { key: 'role', label: t('admin.users.columns.role'), class: 'cell-role' },
+    { key: 'actions', label: t('admin.users.columns.actions'), hideLabel: true },
+])
 
 // The filters of the form, and the ones the list reads: they meet on "Search" (the role select
 // applies at once).
@@ -52,7 +59,7 @@ const list = usePagedList(
             ...(roleFilter.value !== '' ? { role: roleFilter.value } : {}),
         },
     }),
-    { fallbackMessage: 'Failed to load users' },
+    { fallbackMessage: t('admin.users.loadError') },
 )
 const users = list.items
 const total = computed(() => list.extras.value?.total ?? 0)
@@ -139,27 +146,29 @@ const { formatDateTime: formatDate } = useDateFormat()
 
 <template>
     <div class="admin-page admin-users">
-        <UiPageHeader title="Users" subtitle="Latest registrations">
+        <UiPageHeader :title="t('admin.users.title')" :subtitle="t('admin.users.subtitle')">
             <template #actions>
-                <span class="admin-page__meta">Loaded: {{ users.length }} / {{ total }}</span>
+                <span class="admin-page__meta">{{
+                    t('admin.users.loaded', { count: users.length, total })
+                }}</span>
             </template>
         </UiPageHeader>
 
         <AdminFilterBar
             v-model="filters"
-            from-label="Registered from"
-            to-label="Registered to"
+            :from-label="t('admin.users.registeredFrom')"
+            :to-label="t('admin.users.registeredTo')"
             :loading="loading"
             @submit="search"
             @reset="resetFilters"
         />
 
         <label class="admin-users__role-filter">
-            <span>Role</span>
+            <span>{{ t('admin.users.role') }}</span>
             <select v-model="roleFilter" name="role">
-                <option value="">Any role</option>
+                <option value="">{{ t('admin.users.anyRole') }}</option>
                 <option v-for="role in ROLES" :key="role" :value="role">
-                    {{ ROLE_LABELS[role] }}
+                    {{ t(roleLabelKey(role)) }}
                 </option>
             </select>
         </label>
@@ -193,18 +202,20 @@ const { formatDateTime: formatDate } = useDateFormat()
             :rows="users"
             :row-key="(user) => user.id"
             :loading="loading"
-            loading-label="Loading users..."
-            empty-title="No users found"
+            :loading-label="t('admin.users.loading')"
+            :empty-title="t('admin.users.empty')"
             :clickable="canOpenDetail"
             :has-more="hasMore"
             :loading-more="loadingMore"
+            :more-label="t('admin.table.loadMore')"
+            :more-loading-label="t('admin.table.loadingMore')"
             test-id="users"
             @row-click="(user) => openDetail(user.id)"
             @load-more="list.loadMore()"
         >
             <template #cell-registeredAt="{ row }">{{ formatDate(row.registeredAt) }}</template>
             <template #cell-role="{ row }">
-                <UiBadge :tone="ROLE_TONES[row.role]">{{ ROLE_LABELS[row.role] }}</UiBadge>
+                <UiBadge :tone="ROLE_TONES[row.role]">{{ t(roleLabelKey(row.role)) }}</UiBadge>
             </template>
             <template #cell-actions="{ row }">
                 <div class="cell-actions">
@@ -214,7 +225,7 @@ const { formatDateTime: formatDate } = useDateFormat()
                         class="role-btn"
                         @click.stop="roleTarget = row"
                     >
-                        Change role
+                        {{ t('admin.users.changeRole') }}
                     </UiButton>
                     <UiButton
                         v-if="mayResetMfa(row)"
@@ -223,7 +234,7 @@ const { formatDateTime: formatDate } = useDateFormat()
                         data-testid="mfa-reset"
                         @click.stop="mfaTarget = row"
                     >
-                        Reset 2FA
+                        {{ t('admin.users.resetMfa') }}
                     </UiButton>
                     <!-- What was done to this account, in the audit log. -->
                     <router-link
@@ -232,7 +243,7 @@ const { formatDateTime: formatDate } = useDateFormat()
                         :to="{ path: '/admin/audit-log', query: { targetUserId: row.id } }"
                         @click.stop
                     >
-                        Log
+                        {{ t('admin.users.log') }}
                     </router-link>
                 </div>
             </template>
