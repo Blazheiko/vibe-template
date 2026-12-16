@@ -36,16 +36,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-462",
-            "name": "ADR 0010 + useApiQuery and usePagedList",
-            "description": "ADR 0010 (own thin composables, no @tanstack/vue-query), useApiQuery and usePagedList with the behaviour table (abort, stale response, invalid_cursor retry, extras merge, structured error). Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-462-frontend-data-layer",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-463",
             "name": "i18n:check in make check",
             "description": "pnpm --filter frontend i18n:check: missing keys, parameter mismatch and missing static keys are errors, unused keys a warning, dynamic keys explicit exceptions; works in base and full. Task list: docs/plan/template-simplification-f6-tasks.md.",
