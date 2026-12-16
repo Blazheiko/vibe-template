@@ -10,7 +10,7 @@ import en from '@/locales/en'
 import pl from '@/locales/pl'
 import uk from '@/locales/uk'
 import { useNotificationsStore } from '@/stores/notifications'
-import type * as Api from '@/api'
+import type * as Api from '@/endpoints'
 import { useUserStore, type User } from '@/stores/user'
 import { adminPagesFor } from '@/views/admin/admin-pages'
 import DashboardView from '../DashboardView.vue'
@@ -21,7 +21,7 @@ import DashboardView from '../DashboardView.vue'
 // (refreshSoon). Through the real API that fetch fails in jsdom ("Network error" on
 // console.error), and a slow run caught it in a later test; the count here is set by hand, so the
 // read never answers.
-vi.mock('@/api', async (importOriginal) => ({
+vi.mock('@/endpoints', async (importOriginal) => ({
     ...(await importOriginal<typeof Api>()),
     notificationsApi: { unreadCount: () => new Promise(() => {}) },
 }))

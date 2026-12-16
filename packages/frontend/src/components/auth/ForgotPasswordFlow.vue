@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { authApi } from '@/api'
+import { authApi } from '@/endpoints'
 import { getResponseMessage, hasResponseError } from '@/utils/response-normalizer'
 import { classifyIdentifier, isInternationalPhone } from '@/utils/auth-identifiers'
 import { useAuthMethods } from '@/composables/useAuthMethods'

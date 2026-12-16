@@ -12,7 +12,7 @@ const { signInMethodsMock, unlinkSignInMethodMock } = vi.hoisted(() => ({
     signInMethodsMock: vi.fn(),
     unlinkSignInMethodMock: vi.fn(),
 }))
-vi.mock('@/api', () => ({
+vi.mock('@/endpoints', () => ({
     authApi: { signInMethods: signInMethodsMock, unlinkSignInMethod: unlinkSignInMethodMock },
 }))
 vi.mock('vue-router', () => ({

@@ -165,7 +165,7 @@
             "what": "auth.oauth.linked, auth.sign_in_method.unlinked, oauthRemoved of auth.account.claimed"
         },
         {
-            "path": "packages/frontend/src/api/auth.ts",
+            "path": "packages/frontend/src/endpoints/auth.ts",
             "what": "oauth providers, link confirmation, resend, sign-in methods"
         },
         {

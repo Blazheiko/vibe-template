@@ -1,6 +1,6 @@
 import { useRouter } from 'vue-router'
 import { LOGOUT_RETRY_REASON } from 'shared/errors'
-import { authApi, mainApi } from '@/api'
+import { authApi, mainApi } from '@/endpoints'
 import type { ApiResponse } from '@/utils/api-error'
 import { getErrorReason, isUnauthorizedError } from '@/utils/response-normalizer'
 import { useUserStore } from '@/stores/user'

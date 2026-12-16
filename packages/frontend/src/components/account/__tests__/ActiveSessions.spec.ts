@@ -18,7 +18,7 @@ const ws = vi.hoisted(() => ({
     suspendReconnect: vi.fn(),
     resumeReconnect: vi.fn(),
 }))
-vi.mock('@/api', () => ({ accountApi: api }))
+vi.mock('@/endpoints', () => ({ accountApi: api }))
 // The list reads through usePagedList, so `callApi` is the seam: `api.listSessions` gets the cursor.
 vi.mock('@/utils/api-client', () => ({
     callApi: (_contract: unknown, input?: { query?: { cursor?: string } }) =>

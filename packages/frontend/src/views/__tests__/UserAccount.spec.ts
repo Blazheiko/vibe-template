@@ -88,7 +88,7 @@ vi.mock('@/components/account/ActiveSessions.vue', () => ({
     default: { name: 'ActiveSessions', template: '<section id="sessions" />' },
 }))
 
-vi.mock('@/api', () => ({
+vi.mock('@/endpoints', () => ({
     avatarApi: { upload: vi.fn(), delete: vi.fn() },
     // The sign-in security section reads its state; tested in SignInSecurity.spec.ts.
     mfaApi: { status: vi.fn(() => Promise.resolve({ data: null, error: null })) },
@@ -313,12 +313,12 @@ describe('UserAccount password change and the WebSocket', () => {
             })
         }
         ws.emit.mockReset()
-        const { authApi } = await import('@/api')
+        const { authApi } = await import('@/endpoints')
         vi.mocked(authApi.changePassword).mockReset()
     })
 
     const answer = async (result: unknown) => {
-        const { authApi } = await import('@/api')
+        const { authApi } = await import('@/endpoints')
         vi.mocked(authApi.changePassword).mockImplementation(() => {
             ws.calls.push('request')
             return Promise.resolve(result as never)

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { Profile } from 'shared'
 
-vi.mock('@/api', () => ({ accountApi: { updateProfile: vi.fn() } }))
+vi.mock('@/endpoints', () => ({ accountApi: { updateProfile: vi.fn() } }))
 
 import { createProfileSaveQueue, type ProfileChanges, type SendResult } from '../useProfileSave'
 import { at } from '../../__tests__/at'

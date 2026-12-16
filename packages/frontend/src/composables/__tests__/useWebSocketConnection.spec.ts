@@ -59,7 +59,7 @@ vi.mock('@vueuse/core', () => ({
 }))
 
 const updateWsToken = vi.hoisted(() => vi.fn())
-vi.mock('@/api', () => ({ mainApi: { updateWsToken } }))
+vi.mock('@/endpoints', () => ({ mainApi: { updateWsToken } }))
 vi.mock('@/composables/useBroadcastHandler', () => ({
     useBroadcastHandler: () => ({ handleBroadcast: vi.fn() }),
 }))

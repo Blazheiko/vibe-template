@@ -15,7 +15,7 @@ const { mfaStateMock, mfaVerifyMock, loginMock } = vi.hoisted(() => ({
     loginMock: vi.fn(),
 }))
 
-vi.mock('@/api', () => ({
+vi.mock('@/endpoints', () => ({
     authApi: {
         getOAuthProviders: vi.fn().mockResolvedValue({ data: null, error: null }),
         mfaState: mfaStateMock,

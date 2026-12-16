@@ -7,7 +7,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useUserStore } from '@/stores/user'
-import { avatarApi, authApi } from '@/api'
+import { avatarApi, authApi } from '@/endpoints'
 import { buildAvatarUrl } from '@/utils/avatar-url'
 import { getErrorReason, getResponseMessage } from '@/utils/response-normalizer'
 

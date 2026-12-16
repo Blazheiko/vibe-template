@@ -10,7 +10,7 @@ import { asEntityId, testUser } from '../../__tests__/brands'
 // losing it hides them, and an answer started under the old rights is dropped.
 
 const api = vi.hoisted(() => ({ getById: vi.fn() }))
-vi.mock('@/api', () => ({ adminOnlineUsersApi: api }))
+vi.mock('@/endpoints', () => ({ adminOnlineUsersApi: api }))
 
 const { useAdminUserDetailModal } = await import('../useAdminUserDetailModal')
 

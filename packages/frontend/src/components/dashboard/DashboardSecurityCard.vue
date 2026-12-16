@@ -14,7 +14,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiSkeleton from '@/components/ui/UiSkeleton.vue'
-import { accountApi, mfaApi, passkeyApi } from '@/api'
+import { accountApi, mfaApi, passkeyApi } from '@/endpoints'
 
 defineOptions({ name: 'DashboardSecurityCard' })
 

@@ -57,7 +57,7 @@ describe('the admin requests of the API layer', () => {
     })
 
     it('an online user is fetched by its encoded id', async () => {
-        const { adminOnlineUsersApi } = await import('@/api')
+        const { adminOnlineUsersApi } = await import('@/endpoints')
         await adminOnlineUsersApi.getById('a/b?c')
         expect(lastRequest()).toEqual(['GET', '/api/admin/users-online/a%2Fb%3Fc'])
     })

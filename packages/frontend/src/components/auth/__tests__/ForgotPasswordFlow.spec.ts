@@ -10,7 +10,7 @@ const { forgotPasswordMock, startPhonePasswordResetMock } = vi.hoisted(() => ({
     forgotPasswordMock: vi.fn(),
     startPhonePasswordResetMock: vi.fn(),
 }))
-vi.mock('@/api', () => ({
+vi.mock('@/endpoints', () => ({
     authApi: {
         forgotPassword: forgotPasswordMock,
         startPhonePasswordReset: startPhonePasswordResetMock,

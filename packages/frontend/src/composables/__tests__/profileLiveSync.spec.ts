@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { Profile } from 'shared'
 
-vi.mock('@/api', () => ({ accountApi: { getProfile: vi.fn(), updateProfile: vi.fn() } }))
+vi.mock('@/endpoints', () => ({ accountApi: { getProfile: vi.fn(), updateProfile: vi.fn() } }))
 
 import { createProfileLiveSync } from '../useProfileSave'
 

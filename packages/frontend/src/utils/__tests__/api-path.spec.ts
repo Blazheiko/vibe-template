@@ -20,7 +20,7 @@ describe('apiPath', () => {
         vi.stubEnv('VITE_API_PATH_PREFIX', 'v1')
         const http = vi.fn().mockResolvedValue({ data: null, error: null })
         vi.doMock('../base-api', () => ({ default: { http } }))
-        const { authApi } = await import('@/api')
+        const { authApi } = await import('@/endpoints')
 
         await authApi.login({ identifier: 'a@b.c', password: 'password1' })
 

@@ -503,7 +503,7 @@ The generated feature has the other three routes: `get` (`'get'`, `'/notes/:note
 **Calling from the frontend.** The frontend calls routes only through [`callApi`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api-client.ts) (ESLint forbids direct `baseApi.http`/`baseApi.upload` outside `utils/api-client.ts`). It imports the contract as a value and the schemas only as types; a wrong body or an extra field is a compile error in the frontend. This is UI code, not part of the feature count above, and the generator does not write it:
 
 ```ts
-// packages/frontend/src/api/notes.ts
+// packages/frontend/src/endpoints/notes.ts
 import type { CreateNoteInput } from 'shared/features/notes/schemas'
 import { noteContracts } from 'shared/features/notes/contract'
 

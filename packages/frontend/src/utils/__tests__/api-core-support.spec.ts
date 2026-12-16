@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('main and support calls', () => {
     it('main/init and main/update-ws-token', async () => {
-        const { mainApi } = await import('@/api')
+        const { mainApi } = await import('@/endpoints')
 
         await mainApi.init()
         expect(http.mock.lastCall?.slice(0, 2)).toEqual(['GET', '/api/main/init'])

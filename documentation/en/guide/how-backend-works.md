@@ -248,7 +248,7 @@ The contract turns typical mistakes into **compile errors** instead of productio
 1. **Schemas and response types** in `packages/shared` (`schemas/…`, `responses/…`): the shape of the body and the response.
 2. **The contract** in `shared/src/contracts/<group>.ts`: `contract<Body, Query, Response>()(method, path)`.
 3. **The route** in the feature's `app/features/<name>/routes.ts`: `defineRoute({ contract, schemas, handler })` names the schemas that check this contract (the compiler checks them against it), the controller, middleware and limits.
-4. **The route table and the call on the frontend**: the feature's routes are added to `http-routes.ts`, and the frontend calls them through `callApi(contract, …)` in `src/api/`.
+4. **The route table and the call on the frontend**: the feature's routes are added to `http-routes.ts`, and the frontend calls them through `callApi(contract, …)` in `src/endpoints/`.
 
 A full step-by-step example with a service, a repository and tests is in [Adding a feature](/en/backend/adding-a-feature). All routing rules are in [Routing](/en/backend/routing).
 
@@ -292,7 +292,7 @@ This single file is used in three places:
 
 - **the route** `POST /api/auth/login` validates the request body: `schemas: { body: LoginInputSchema }` in [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts) next to the contract `authContracts.login`, and the contract itself is checked against the schema's type;
 - **the controller** receives already typed data: `login(context: HttpContext<LoginInput>)`;
-- **the frontend** sends a request of the same type: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` in [`api/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/api/auth.ts).
+- **the frontend** sends a request of the same type: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` in [`api/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/endpoints/auth.ts).
 
 What this gives: rename `identifier` to `login` in the schema and run `pnpm typecheck` (it builds `shared` itself). Errors appear on both sides at once (output shortened):
 

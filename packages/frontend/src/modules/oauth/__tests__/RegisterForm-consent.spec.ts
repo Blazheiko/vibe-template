@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
     sessionCheck: vi.fn(),
     getOAuthProviders: vi.fn(),
 }))
-vi.mock('@/api', () => ({ authApi: api }))
+vi.mock('@/endpoints', () => ({ authApi: api }))
 const completeSignIn = vi.hoisted(() => vi.fn())
 vi.mock('@/composables/useCompleteSignIn', () => ({
     useCompleteSignIn: (onSignedIn: () => void) => (user: unknown) => {

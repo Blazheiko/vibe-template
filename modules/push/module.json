@@ -182,7 +182,7 @@
             "what": "PUSH_ENDPOINT_MAX_LENGTH"
         },
         {
-            "path": "packages/frontend/src/api/auth.ts",
+            "path": "packages/frontend/src/endpoints/auth.ts",
             "what": "the push endpoint of authApi.logout"
         },
         {

@@ -1,7 +1,7 @@
 import { computed, reactive, ref, watch, type ComputedRef, type Ref } from 'vue'
 import type { Profile, ProfilePreferences } from 'shared'
 import type { UpdateProfileInput } from 'shared/schemas'
-import { accountApi } from '@/api'
+import { accountApi } from '@/endpoints'
 import { useUserStore } from '@/stores/user'
 import { useStateStore } from '@/stores/state'
 import { useEventBus } from '@/utils/event-bus'
