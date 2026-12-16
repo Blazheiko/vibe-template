@@ -2804,6 +2804,13 @@
             "status": "done",
             "prs": [1287],
             "evidence": "PR #1287. Public docs of Ф5 (feat-445…450) fixed after an audit, uk + en: middleware recipe (describeMiddleware required, HttpMiddlewareName, unlessRoute), queue keys in Dokploy/deployment/security checklists, afterIssue and reset-request text, mail-off log lines, testing setupFiles + strict reason mode + lazy Redis, implemented-features, migration counts (base 2 / full 6) and table, notifications cursor, after-pull steps (make env, make db-migrate), non-200 success recipe, queue observability, factories in generator docs, multi-part keyset recipe, errorText and reasons.ts, glossary terms; ADR 0009 stop order with pause(). success-status.spec.ts derives statuses from the route table (no hand table), limits documented. Review fixes: spec limits stated, QUEUE_DEDUPE_KEY always required, make env adds missing queue keys, observability warn line, auth/database wording. make check exit 0 (backend 4593, frontend 2071); docs:build && docs:verify passed; 23 new anchors per locale resolve."
+        },
+        {
+            "id": "feat-453",
+            "name": "Beginner setup and architecture guides",
+            "status": "done",
+            "prs": ["#1288"],
+            "evidence": "Docs only, both locales: Make quick start shortened (402 to 284 lines) with the Docker sections on guide/services, when to build shared in the Make and pnpm guides, code placement map, frontend API layer, review status table. make check exit 0 (backend 4593, frontend 2071, landing 103, shared 257); docs:build && docs:verify passed; Make and pnpm setup paths run by hand (ping, login, logout, 401)."
         }
     ]
 }
