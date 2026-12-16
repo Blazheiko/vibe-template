@@ -39,10 +39,10 @@
             "id": "feat-464",
             "name": "Migrate the four lists to usePagedList",
             "description": "AdminUsers, AdminAuditLog, AdminHistoryOnline and useActiveSessions on usePagedList; behaviour assertions kept, mock points may change; notifications and support chat stay specialised. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-464-paged-lists",
             "dependencies": ["feat-462"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
