@@ -54,11 +54,11 @@ describe('buildCsrfConfig', () => {
     })
 
     it.each([
-        ['development', dev],
-        ['production-like', prod],
-    ])('warns about each switched-off check in %s', (_name, context) => {
+        ['development', dev, {}],
+        ['production-like with CSRF_ALLOW_INSECURE=true', prod, { CSRF_ALLOW_INSECURE: 'true' }],
+    ])('warns about each switched-off check in %s', (_name, context, extra) => {
         const enforceOff = buildCsrfConfig(
-            { CSRF_ENFORCE: 'false', CSRF_ALLOWED_ORIGINS: 'https://app.test' },
+            { CSRF_ENFORCE: 'false', CSRF_ALLOWED_ORIGINS: 'https://app.test', ...extra },
             context,
         )
         expect(enforceOff.configError).toBeNull()
@@ -67,12 +67,50 @@ describe('buildCsrfConfig', () => {
         ])
 
         const strictOff = buildCsrfConfig(
-            { CSRF_STRICT_ORIGIN: 'false', CSRF_ALLOWED_ORIGINS: 'https://app.test' },
+            { CSRF_STRICT_ORIGIN: 'false', CSRF_ALLOWED_ORIGINS: 'https://app.test', ...extra },
             context,
         )
         expect(strictOff.warnings).toEqual([
             'CSRF_STRICT_ORIGIN=false: unsafe requests without Origin and Referer are not rejected',
         ])
+    })
+
+    describe('a switched-off check in a production-like environment', () => {
+        const origins = { CSRF_ALLOWED_ORIGINS: 'https://app.test' }
+
+        it.each([
+            [{ CSRF_ENFORCE: 'false' }, 'CSRF_ENFORCE=false'],
+            [{ CSRF_STRICT_ORIGIN: 'false' }, 'CSRF_STRICT_ORIGIN=false'],
+            [
+                { CSRF_ENFORCE: 'false', CSRF_STRICT_ORIGIN: 'false' },
+                'CSRF_ENFORCE=false and CSRF_STRICT_ORIGIN=false',
+            ],
+        ])('stops the start for %j', (vars, named) => {
+            const config = buildCsrfConfig({ ...origins, ...vars }, prod)
+            expect(config.configError).toContain(`${named} in a production-like environment`)
+            expect(config.configError).toContain('CSRF_ALLOW_INSECURE=true')
+        })
+
+        it('is allowed with CSRF_ALLOW_INSECURE=true and still warns', () => {
+            const config = buildCsrfConfig(
+                { ...origins, CSRF_ENFORCE: 'false', CSRF_ALLOW_INSECURE: 'true' },
+                prod,
+            )
+            expect(config.configError).toBeNull()
+            expect(config.warnings).toHaveLength(1)
+        })
+
+        it('CSRF_ALLOW_INSECURE=true alone changes nothing', () => {
+            const config = buildCsrfConfig({ ...origins, CSRF_ALLOW_INSECURE: 'true' }, prod)
+            expect(config.configError).toBeNull()
+            expect(config.enforce && config.strictOrigin).toBe(true)
+            expect(config.warnings).toEqual([])
+        })
+
+        it('does not stop a development start', () => {
+            const config = buildCsrfConfig({ CSRF_ENFORCE: 'false' }, dev)
+            expect(config.configError).toBeNull()
+        })
     })
 
     it('trims and splits the allowlist', () => {

@@ -460,10 +460,20 @@ describe('CSRF startup checks', () => {
         )
     })
 
-    it('warns when production-like runs with CSRF_ENFORCE=false', async () => {
+    it('refuses a production-like start with CSRF_ENFORCE=false', async () => {
         process.env['APP_IS_PRODUCTION'] = 'true'
         process.env['APP_URL'] = 'https://app.example.com'
         process.env['CSRF_ENFORCE'] = 'false'
+        await expect(run()).rejects.toThrow(
+            'Invalid CSRF configuration: CSRF_ENFORCE=false in a production-like environment',
+        )
+    })
+
+    it('warns when production-like runs with CSRF_ENFORCE=false and CSRF_ALLOW_INSECURE=true', async () => {
+        process.env['APP_IS_PRODUCTION'] = 'true'
+        process.env['APP_URL'] = 'https://app.example.com'
+        process.env['CSRF_ENFORCE'] = 'false'
+        process.env['CSRF_ALLOW_INSECURE'] = 'true'
         expect(await run()).toContain(
             'CSRF_ENFORCE=false: CSRF protection is off, violations are only logged, not rejected',
         )
@@ -642,6 +652,7 @@ describe('env parsing contract', () => {
         'CSP_REPORT_ONLY',
         'CSRF_ENFORCE',
         'CSRF_STRICT_ORIGIN',
+        'CSRF_ALLOW_INSECURE',
         // Checked by the config slot of the ai module.
         ...(moduleInstalled('ai') ? ['AI_USAGE_STORE_PROMPTS'] : []),
         // Checked by the config slot of the sentry module.

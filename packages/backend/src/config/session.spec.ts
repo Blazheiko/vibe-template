@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { readTokenCheckTimeoutMs } from './session.js'
+import sessionConfig, { readTokenCheckTimeoutMs } from './session.js'
+
+// SameSite=Lax is the second line of defence behind csrf_guard: pinned so a change is deliberate.
+describe('session cookie', () => {
+    it('is httpOnly and SameSite=Lax', () => {
+        expect(sessionConfig.cookie.sameSite).toBe('Lax')
+        expect(sessionConfig.cookie.httpOnly).toBe(true)
+    })
+})
 
 describe('readTokenCheckTimeoutMs (SESSION_TOKEN_CHECK_TIMEOUT_MS)', () => {
     it('defaults to 2000 ms when unset or empty', () => {
