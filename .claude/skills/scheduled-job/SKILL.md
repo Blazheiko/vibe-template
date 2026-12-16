@@ -13,7 +13,7 @@ description: >
 The source of truth is "Adding a job" in `documentation/en/backend/scheduler.md` (UA twin:
 `documentation/backend/scheduler.md`), with the guarantees and their limits on the same page.
 **Read that page first.** If it and this checklist disagree, the page and the code win: tell the
-user the skill is stale. The living model is `auth-token-cleanup` (feat-223), a job of the `auth`
+user the skill is stale. The living model is `auth-token-cleanup`, a job of the `auth`
 feature: its service is `app/features/auth/auth-token-cleanup-service.ts` and its job
 `app/features/auth/jobs.ts`, the feature form of steps 1 and 4; every other file named below has
 its counterpart there.
@@ -48,8 +48,8 @@ Each step is done when its check holds.
    `run` throws on `configError` before any work.
 4. **Job.** `app/scheduler/jobs/<name>.ts` through `defineJob` (kebab-case name, schedule,
    timeout), wired into `jobs/index.ts`. A job of a feature in `app/features/<name>/` goes in that
-   feature's `jobs.ts` instead (only `jobs/index.ts` imports it; `layering.spec.ts`). A job of a module
-   (`ai`, `support`: `app/modules/`) goes in `app/modules/<name>/jobs.ts`, whose import sits in the
+   feature's `jobs.ts` instead (only `jobs/index.ts` imports it; `layering.spec.ts`). A job of an optional
+   module goes in `app/modules/<name>/jobs.ts`, whose import sits in the
    block under `// @module-imports` of `jobs/index.ts` and whose array is spread in the
    `// @module-slot jobs` slot; `jobs/index.ts` never imports the module's job file itself. Done: the job is in the registry and its `run` passes
    `ctx.checkpoint` and `ctx.dryRun` to the service.
@@ -58,10 +58,10 @@ Each step is done when its check holds.
    dry run, two overlapping runs with `race-barrier.ts`, plan with `enable_seqscan` and
    `enable_sort` off). Done: each item has a test, and each test goes red on a mutation of the
    line it guards (remove the `checkpoint()`, `<` to `<=`, `ORDER BY id`); record the mutations
-   in `progress.md`.
+   in `feature-state/<feat-id>/progress.md`.
 6. **Docs**, both locales: the Jobs table and Variables on the scheduler page, `configuration.md`,
    the domain page. Done: `pnpm docs:build && pnpm docs:verify` passes.
 7. **Verify.** `make check`; `make test-pg` with both `PG_TEST_URL` and `REDIS_TEST_URL` set,
    recording executed and skipped counts; `job:run <name> --dry-run` on seeded rows, then without
    `--dry-run`. Done: the dry-run `matched` equals the real `changed`, and both are in
-   `progress.md` under Evidence of Completion.
+   `feature-state/<feat-id>/progress.md` under Evidence of Completion.

@@ -253,6 +253,12 @@ test('the query schema checks every filter and refuses unknown keys', () => {
     assert.ok(!isError(ok), String(ok.summary ?? ''))
     assert.ok(ok.from instanceof Date)
     assert.equal(ok.from.toISOString(), '2026-11-20T10:00:00.123Z')
+    assert.equal(ok.limit, 50)
+    // Only the length of a cursor is the schema's: anything else is the backend's invalid_cursor.
+    for (const cursor of ['has space', '!!!', 'a'.repeat(512)]) {
+        assert.ok(!isError(AdminAuditEventsQuerySchema({ cursor })), cursor)
+    }
+    assert.equal(AdminAuditEventsQuerySchema({ limit: '200' }).limit, 200)
 
     for (const bad of [
         { action: ['kb.article.unknown'] },
@@ -266,8 +272,10 @@ test('the query schema checks every filter and refuses unknown keys', () => {
         { requestId: 'not-a-uuid' },
         { from: 'yesterday' },
         { to: '2026-13-01' },
-        { cursor: 'has space' },
-        { cursor: 'a'.repeat(129) },
+        { cursor: '' },
+        { cursor: 'a'.repeat(513) },
+        { limit: '0' },
+        { limit: '201' },
         { unknown: '1' },
     ]) {
         assert.ok(isError(AdminAuditEventsQuerySchema(bad)), JSON.stringify(bad))

@@ -1,6 +1,7 @@
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import type { SessionView } from 'shared'
-import { accountApi } from '@/utils/api'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { accountContracts } from 'shared/contracts'
+import { accountApi } from '@/endpoints'
+import { usePagedList } from '@/composables/usePagedList'
 import { useEventBus } from '@/utils/event-bus'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'
 
@@ -21,73 +22,31 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
     const eventBus = useEventBus()
     const { websocketOpen, suspendReconnect, resumeReconnect } = useWebSocketConnection()
 
-    const current = ref<SessionView | null>(null)
-    const others = ref<SessionView[]>([])
-    const nextCursor = ref<string | null>(null)
-    const loading = ref(false)
-    const loadingMore = ref(false)
-    const loaded = ref(false)
-    const error = ref<SessionsError>(null)
+    // `current` comes with the first page only, so the list keeps it across "show more"; an
+    // empty page with a cursor keeps "show more"; a cursor the server no longer reads reads the
+    // first page again (usePagedList).
+    const list = usePagedList(accountContracts.listSessions, undefined, {
+        immediate: false,
+        firstPageExtras: ['current'],
+    })
+    const current = computed(() => list.extras.value?.current ?? null)
+    const others = computed(() => list.items.value.filter((s) => s.id !== current.value?.id))
+    const { nextCursor, loading, loadingMore, loaded } = list
     const notice = ref<SessionsNotice>(null)
     /** Sessions whose "end" is in flight: their button is disabled. */
     const ending = ref<ReadonlySet<string>>(new Set())
     const endingOthers = ref(false)
 
-    // A newer read wins: an older answer that comes later is dropped.
-    let generation = 0
+    // 503 is "unavailable"; any other failure is "could not load".
+    const error = computed<SessionsError>(() => {
+        const failure = list.error.value
+        if (failure === null) return null
+        return failure.transportCode === 503 ? 'unavailable' : 'load'
+    })
 
-    const failureOf = (transportCode: number): SessionsError =>
-        transportCode === 503 ? 'unavailable' : 'load'
-
-    const append = (page: readonly SessionView[]): void => {
-        const seen = new Set(others.value.map((s) => s.id))
-        if (current.value !== null) seen.add(current.value.id)
-        const added = page.filter((s) => !seen.has(s.id))
-        others.value = [...others.value, ...added]
-    }
-
-    /** The first page again; "show more" starts over. */
-    const load = async (): Promise<void> => {
-        generation += 1
-        const mine = generation
-        loading.value = true
-        try {
-            const { data, error: failure } = await accountApi.listSessions()
-            if (mine !== generation) return
-            if (failure !== null || data?.status !== 'success') {
-                error.value = failureOf(failure?.transportCode ?? 0)
-                return
-            }
-            error.value = null
-            current.value = data.current
-            others.value = []
-            append(data.others)
-            nextCursor.value = data.nextCursor
-            loaded.value = true
-        } finally {
-            if (mine === generation) loading.value = false
-        }
-    }
-
-    /** The next page; an empty page with a cursor keeps "show more". */
-    const loadMore = async (): Promise<void> => {
-        const cursor = nextCursor.value
-        if (cursor === null || loadingMore.value) return
-        const mine = generation
-        loadingMore.value = true
-        try {
-            const { data, error: failure } = await accountApi.listSessions(cursor)
-            if (mine !== generation) return
-            if (failure !== null || data?.status !== 'success') {
-                error.value = failureOf(failure?.transportCode ?? 0)
-                return
-            }
-            append(data.others)
-            nextCursor.value = data.nextCursor
-        } finally {
-            loadingMore.value = false
-        }
-    }
+    /** The first page: with the list on screen it is read quietly and stays until the answer. */
+    const load = (): Promise<void> => list.reload({ quiet: loaded.value })
+    const loadMore = list.loadMore
 
     let refreshTimer: ReturnType<typeof setTimeout> | undefined
     const refreshSoon = (): void => {
@@ -117,7 +76,7 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
                 notice.value = failure?.clientCode === 'session_renewed' ? 'tryAgain' : 'errorEnd'
                 return false
             }
-            others.value = others.value.filter((s) => s.id !== id)
+            list.items.value = list.items.value.filter((s) => s.id !== id)
             notice.value = 'ended'
             return true
         } finally {
@@ -145,8 +104,8 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
             }
             if (data.sessionRenewed) {
                 websocketOpen(data.wsUrl, data.wsToken)
-                others.value = []
-                nextCursor.value = null
+                list.items.value = []
+                list.nextCursor.value = null
                 notice.value = 'endedOthers'
                 void load()
             } else {
@@ -174,7 +133,7 @@ export function useActiveSessions(options: { coalesceMs?: number } = {}) {
         eventBus.off('user_sessions_changed', onChanged)
         eventBus.off('ws_ready', onChanged)
         if (refreshTimer !== undefined) clearTimeout(refreshTimer)
-        generation += 1
+        list.reset()
     })
 
     return {

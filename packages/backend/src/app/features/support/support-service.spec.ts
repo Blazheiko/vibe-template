@@ -1,6 +1,6 @@
 import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
-import type { SupportMessageId } from '#app/shared/domain/ids.js'
+import { encodeCursor } from '#vendor/utils/db/keyset.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { classifyError } from '#vendor/utils/network/errors/classify-error.js'
 
@@ -186,17 +186,14 @@ describe('supportService', () => {
             createdAt: new Date('2026-05-08T10:00:00.000Z'),
         })
 
-        it('returns a mapped page and says whether older messages exist', async () => {
-            supportRepositoryMock.findChatHistoryPage.mockResolvedValue({
-                rows: [row(1n, 'Hello')],
-                hasMore: true,
-            })
+        it('returns a mapped page with no cursor when no older message exists', async () => {
+            supportRepositoryMock.findChatHistoryPage.mockResolvedValue([row(1n, 'Hello')])
 
             const { supportService } = await loadSupportService()
             const result = await supportService.getChatHistory(uid(11), { limit: 50 })
 
             expect(Result.isOk(result) && result.value).toEqual({
-                data: [
+                items: [
                     {
                         id: '1',
                         role: 'assistant',
@@ -205,53 +202,79 @@ describe('supportService', () => {
                         createdAt: '2026-05-08T10:00:00.000Z',
                     },
                 ],
-                hasMore: true,
+                nextCursor: null,
             })
+        })
+
+        // The rows come newest first; the page is cut there, so the cursor names the oldest
+        // message of the page, and only then turned oldest-first for display.
+        it('cuts the page newest first and names its oldest message in the cursor', async () => {
+            supportRepositoryMock.findChatHistoryPage.mockResolvedValue([
+                row(9n, 'c'),
+                row(8n, 'b'),
+                row(7n, 'a'),
+            ])
+
+            const { supportService } = await loadSupportService()
+            const result = await supportService.getChatHistory(uid(11), { limit: 2 })
+
+            const page = Result.isOk(result) ? result.value : null
+            expect(page?.items.map((item) => item.id)).toEqual(['8', '9'])
+            expect(page?.nextCursor).toBe(encodeCursor('support-history.v1', ['8']))
         })
 
         // feat-306 (second review): the client keeps a message whose delivery it could not
         // confirm until the history has it under the id it gave it.
         it('gives a user message the client id it was sent with', async () => {
-            supportRepositoryMock.findChatHistoryPage.mockResolvedValue({
-                rows: [
-                    { ...row(1n, 'Hi'), role: 'user', screenshots: null, clientMessageId: 'c-1' },
-                    { ...row(2n, 'Hello'), clientMessageId: null },
-                ],
-                hasMore: false,
-            })
+            supportRepositoryMock.findChatHistoryPage.mockResolvedValue([
+                { ...row(2n, 'Hello'), clientMessageId: null },
+                { ...row(1n, 'Hi'), role: 'user', screenshots: null, clientMessageId: 'c-1' },
+            ])
 
             const { supportService } = await loadSupportService()
             const result = await supportService.getChatHistory(uid(11), { limit: 50 })
 
-            const data = Result.isOk(result) ? result.value.data : []
-            expect(data[0]?.clientMessageId).toBe('c-1')
-            expect(data[1]).not.toHaveProperty('clientMessageId')
+            const items = Result.isOk(result) ? result.value.items : []
+            expect(items[0]?.clientMessageId).toBe('c-1')
+            expect(items[1]).not.toHaveProperty('clientMessageId')
         })
 
-        it('passes the cursor and the page size to the repository', async () => {
-            supportRepositoryMock.findChatHistoryPage.mockResolvedValue({
-                rows: [],
-                hasMore: false,
-            })
+        it('passes the position of the cursor and the page size to the repository', async () => {
+            supportRepositoryMock.findChatHistoryPage.mockResolvedValue([])
 
             const { supportService } = await loadSupportService()
             await supportService.getChatHistory(uid(11), {
-                before: 812n as SupportMessageId,
+                cursor: encodeCursor('support-history.v1', ['812']),
                 limit: 20,
             })
             await supportService.getChatHistory(uid(11), { limit: 50 })
 
             expect(supportRepositoryMock.findChatHistoryPage.mock.calls).toEqual([
-                [11n, { before: 812n, limit: 20 }],
-                [11n, { before: undefined, limit: 50 }],
+                [11n, { after: 812n, limit: 20 }],
+                [11n, { after: null, limit: 50 }],
             ])
         })
 
+        it('answers a cursor it did not make with 400 invalid_cursor', async () => {
+            const { supportService } = await loadSupportService()
+            for (const cursor of [
+                '812',
+                '!!!',
+                encodeCursor('support-history.v1', ['0']),
+                // A notifications cursor holds an id too; it is not one of this list.
+                encodeCursor('notifications.v1', ['812']),
+            ]) {
+                const result = await supportService.getChatHistory(uid(11), { cursor, limit: 20 })
+                expect(Result.isError(result) && result.error).toMatchObject({
+                    _tag: 'BadRequest',
+                    reason: 'invalid_cursor',
+                })
+            }
+            expect(supportRepositoryMock.findChatHistoryPage).not.toHaveBeenCalled()
+        })
+
         it('never reads the whole history', async () => {
-            supportRepositoryMock.findChatHistoryPage.mockResolvedValue({
-                rows: [],
-                hasMore: false,
-            })
+            supportRepositoryMock.findChatHistoryPage.mockResolvedValue([])
 
             const { supportService } = await loadSupportService()
             await supportService.getChatHistory(uid(11), { limit: 50 })

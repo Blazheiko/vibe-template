@@ -27,6 +27,8 @@ cd ../acme
 
 ## 2. Підготуйте застосунок
 
+Генератор завершує роботу переліком команд Make. Кроки 2 і 3 — це той самий перелік у вигляді pnpm: `make setup` — це встановлення, `env-init.mjs` і `build:shared` нижче, `make services-up` — `pnpm services:up`, а `make db-create db-migrate` і `make db-seed` — скрипти `db:`.
+
 Тепер ви в окремій папці `acme`. Встановіть залежності самого застосунку. Скрипт [env-init.mjs](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs) створює `packages/backend/.env`, лише якщо його немає. Значення, записані генератором, збережуться.
 
 ```bash
@@ -51,5 +53,11 @@ pnpm --filter backend db:seed --demo
 Виконайте `pnpm dev` і залиште термінал відкритим. Перейдіть у браузері на `http://localhost:5173`. Для входу використайте `SEED_USER_EMAIL` і `SEED_USER_PASSWORD` з `packages/backend/.env`. У другому терміналі можна [перевірити відповідь бекенду](/guide/getting-started#_5-перевірка-health).
 
 Натисніть Ctrl+C, щоб зупинити сервери розробки. Наступного разу запустіть `pnpm services:up`, якщо контейнери зупинені, а потім `pnpm dev`. Створювати проєкт повторно не потрібно.
+
+### Коли збирати `shared`
+
+- **Перше встановлення:** `pnpm build:shared` на кроці 2 збирає пакет один раз.
+- **Щоденна робота:** збирати вручну не потрібно. `pnpm dev` збирає його перед запуском серверів, а потім сервери читають `packages/shared/src` напряму, тож достатньо зберегти файл.
+- **Перевірки й продакшен:** `typecheck` і `lint` самі збирають `packages/shared/dist`. `pnpm build:shared` запускайте самі лише перед `vite build` або іншою командою, що читає `dist/`. Продакшен-збірки й Docker використовують `dist/`. Див. [Структура проєкту](/guide/project-structure).
 
 [Довідник скриптів pnpm](/reference/scripts) містить команди для тестування й збірки.

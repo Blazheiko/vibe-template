@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import UiModal from '@/components/ui/UiModal.vue'
 import { withReauth } from '@/composables/useReauth'
-import { adminUsersApi } from '@/utils/api'
+import { adminContracts } from 'shared/contracts'
+import { useApiForm } from '@/composables/useApiForm'
 import { useEventBus } from '@/utils/event-bus'
-import { getErrorReason } from '@/utils/response-normalizer'
 
 // An administrator resets the second factors
 // of another account. The change asks the admin to confirm it is them (step-up); the server
@@ -17,24 +18,37 @@ const props = defineProps<{
 
 const emit = defineEmits<{ close: []; done: [message: string] }>()
 
+const { t } = useI18n()
 const eventBus = useEventBus()
 const reason = ref('')
-const saving = ref(false)
-const error = ref<string | null>(null)
 
+// The locale key of the text of a business reason of the server.
 const REASONS: Readonly<Partial<Record<string, string>>> = {
-    last_sign_in_method:
-        'This account has no other way to sign in. The user first sets a password with "Forgot password", then the factors can be reset.',
-    reauth_required: 'Confirm it is you to reset the factors.',
-    recovery_session: 'Finish recovering your own account first.',
+    last_sign_in_method: 'admin.mfaDialog.errors.lastSignInMethod',
+    reauth_required: 'admin.mfaDialog.errors.reauthRequired',
+    recovery_session: 'admin.mfaDialog.errors.recoverySession',
 }
+
+const {
+    busy: saving,
+    formError: error,
+    submit,
+    reset,
+} = useApiForm(adminContracts.resetUserMfa, {
+    errorText: (failure) =>
+        t(
+            REASONS[failure.reason ?? ''] ??
+                (failure.transportCode === 403
+                    ? 'admin.mfaDialog.errors.forbidden'
+                    : 'admin.mfaDialog.errors.generic'),
+        ),
+})
 
 watch(
     () => [props.open, props.target?.id] as const,
     () => {
         reason.value = ''
-        error.value = null
-        saving.value = false
+        reset()
     },
 )
 
@@ -46,28 +60,25 @@ async function confirm() {
     const target = props.target
     const why = reason.value.trim()
     if (target === null || saving.value || why.length < 3) return
-    saving.value = true
-    error.value = null
-    const outcome = await withReauth(() => adminUsersApi.resetMfa(target.id, why))
-    saving.value = false
-    if (outcome.signInAgain) {
+    const flags = { signInAgain: false }
+    const result = await submit(
+        { params: { id: target.id }, body: { reason: why } },
+        {
+            around: async (run) => {
+                const outcome = await withReauth(run)
+                flags.signInAgain = outcome.signInAgain
+                return outcome.response
+            },
+        },
+    )
+    if (flags.signInAgain) {
+        reset()
         eventBus.emit('sign_in_again', '/admin/users')
         return
     }
-    const res = outcome.response
-    if (res.data?.status === 'success') {
-        emit(
-            'done',
-            `Two-step sign-in of ${target.name} was reset; their sessions were signed out.`,
-        )
-        return
+    if (result.status === 'success') {
+        emit('done', t('admin.mfaDialog.done', { name: target.name }))
     }
-    const known = REASONS[getErrorReason(res.data) ?? '']
-    error.value =
-        known ??
-        (res.error?.transportCode === 403
-            ? 'You cannot reset this account (your own factors: use a recovery code).'
-            : 'Could not reset two-step sign-in. Try again.')
 }
 </script>
 
@@ -75,20 +86,19 @@ async function confirm() {
     <!-- The frame and keyboard are UiModal's; the title stays in the content. -->
     <UiModal
         v-if="open && target !== null"
-        title="Reset two-step sign-in"
+        :title="t('admin.mfaDialog.title')"
         size="sm"
         testid="mfa-reset-dialog"
         @close="close"
     >
         <template #header />
         <template #default="{ titleId }">
-            <h2 :id="titleId" class="role-modal__title">Reset two-step sign-in</h2>
+            <h2 :id="titleId" class="role-modal__title">{{ t('admin.mfaDialog.title') }}</h2>
             <p class="role-modal__who">
-                {{ target.name }} loses every second factor and recovery code and is signed out
-                everywhere. They keep their password.
+                {{ t('admin.mfaDialog.who', { name: target.name }) }}
             </p>
             <label class="role-modal__option">
-                <span>Reason (goes to the audit log)</span>
+                <span>{{ t('admin.mfaDialog.reason') }}</span>
                 <input
                     v-model="reason"
                     maxlength="200"
@@ -99,7 +109,7 @@ async function confirm() {
             <p v-if="error !== null" class="role-modal__error" role="alert">{{ error }}</p>
             <div class="role-modal__actions">
                 <button type="button" class="role-modal__btn" :disabled="saving" @click="close">
-                    Cancel
+                    {{ t('admin.mfaDialog.cancel') }}
                 </button>
                 <button
                     type="button"
@@ -108,7 +118,7 @@ async function confirm() {
                     data-testid="mfa-reset-confirm"
                     @click="confirm"
                 >
-                    {{ saving ? 'Resetting...' : 'Reset' }}
+                    {{ saving ? t('admin.mfaDialog.resetting') : t('admin.mfaDialog.reset') }}
                 </button>
             </div>
         </template>

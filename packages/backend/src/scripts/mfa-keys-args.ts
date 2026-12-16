@@ -1,4 +1,4 @@
-// What `mfa:keys` is asked to do.
+// What a key tool (`mfa:keys`, `queue:keys`) is asked to do.
 
 export type MfaKeysMode = 'new' | 'rotate' | 'check'
 
@@ -11,16 +11,21 @@ export interface MfaKeysArgs {
 export const USAGE = 'Usage: pnpm --filter backend mfa:keys [--rotate] [--write] | --check'
 
 export function parseMfaKeysArgs(args: readonly string[]): MfaKeysArgs {
+    return parseKeyToolArgs(args, USAGE)
+}
+
+/** The arguments of a key tool (mfa:keys, queue:keys): the same flags, the tool's own usage line. */
+export function parseKeyToolArgs(args: readonly string[], usage: string): MfaKeysArgs {
     const seen = new Set<string>()
     for (const arg of args) {
         if (arg !== '--rotate' && arg !== '--write' && arg !== '--check') {
-            throw new Error(`Unknown argument "${arg}". ${USAGE}`)
+            throw new Error(`Unknown argument "${arg}". ${usage}`)
         }
-        if (seen.has(arg)) throw new Error(`${arg} is given twice. ${USAGE}`)
+        if (seen.has(arg)) throw new Error(`${arg} is given twice. ${usage}`)
         seen.add(arg)
     }
     if (seen.has('--check') && seen.size > 1) {
-        throw new Error(`--check takes no other argument. ${USAGE}`)
+        throw new Error(`--check takes no other argument. ${usage}`)
     }
     const mode: MfaKeysMode = seen.has('--check')
         ? 'check'

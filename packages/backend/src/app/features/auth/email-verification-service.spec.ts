@@ -21,6 +21,7 @@ const emailVerificationRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
 const emailLinkVerificationRepositoryMock = {
     create: vi.fn(),
@@ -28,10 +29,13 @@ const emailLinkVerificationRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
 
 const emailServiceMock = {
     send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
 }
 
 const loggerMock = {
@@ -73,13 +77,21 @@ vi.mock('#database/transaction.js', () => ({
 vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: emailServiceMock,
 }))
+// Every mail is enqueued; the inline queue runs its job at once, so the mail reaches the mock.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule(),
+)
 
 vi.mock('#logger', () => ({
     default: loggerMock,
 }))
 
 const validatePasswordMock = vi.hoisted(() => vi.fn())
-vi.mock('metautil', () => ({ validatePassword: validatePasswordMock }))
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
+    validatePassword: validatePasswordMock,
+}))
 
 // Who opens the link. The registration link's owner signed in to that account; the
 // email link's requester is the session of the account that asked for it.
@@ -146,7 +158,7 @@ describe('emailVerificationService', () => {
 
         expect(Result.isOk(result)).toBe(true)
         if (Result.isOk(result)) {
-            expect(result.value).toEqual({ message: 'Verification email sent' })
+            expect(result.value).toEqual({ message: 'Verification email will be sent shortly' })
         }
         // Issued under the user lock, in the same transaction.
         expect(userRepositoryMock.lockById).toHaveBeenCalledWith(7n, TX)
@@ -286,7 +298,7 @@ describe('emailVerificationService', () => {
         expect(loggerMock.error).toHaveBeenCalledTimes(1)
         expect(loggerMock.error).toHaveBeenCalledWith(
             expect.objectContaining({ err: dbError, userId: '7', trigger: 'manual resend' }),
-            'Unexpected error while sending verification email in background',
+            'Unexpected error while enqueueing the verification email',
         )
     })
 

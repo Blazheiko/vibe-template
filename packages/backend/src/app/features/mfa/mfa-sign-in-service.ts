@@ -855,9 +855,11 @@ async function activate(
                 // At most once per completion: only the request that claims the effects sends
                 // these (the activating one, or the repeat of one whose cleanup or claim failed
                 // and answered mfa_completion_pending), before the previous session is deleted.
+                // The hook of the core is synchronous: both settle on their own (they never
+                // reject) and enqueue their mails right after.
                 onEffects: () => {
-                    notifyNewSignIn(userId, plan.device, { mail: true })
-                    if (recovery) announceMfaChange(userId, 'recovery_code_used')
+                    void notifyNewSignIn(userId, plan.device, { mail: true })
+                    if (recovery) void announceMfaChange(userId, 'recovery_code_used')
                 },
             },
         )

@@ -1,9 +1,10 @@
-import { env } from 'node:process'
+import appConfig from '#config/app.js'
+
 export default Object.freeze({
     default: {
         path: '/',
         httpOnly: true,
-        secure: env['APP_ENV'] !== 'local',
+        secure: appConfig.secureCookies,
         maxAge: 3600,
         sameSite: 'Lax' as const,
     },

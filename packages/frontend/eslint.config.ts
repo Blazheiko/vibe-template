@@ -130,11 +130,13 @@ export default defineConfigWithVueTs(
                         {
                             group: [
                                 '@/stores/*',
-                                '@/utils/api',
+                                '@/endpoints',
+                                '@/endpoints/*',
                                 '@/utils/api-*',
                                 // The same through a relative path.
                                 '**/stores/*',
-                                '**/utils/api',
+                                '**/src/endpoints',
+                                '**/src/endpoints/*',
                                 '**/utils/api-*',
                                 'shared',
                                 'shared/*',
@@ -259,6 +261,12 @@ export default defineConfigWithVueTs(
         // e2e-stale-build).
         ...pluginPlaywright.configs['flat/recommended'],
         files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}', 'e2e-*/**/*.{test,spec}.{js,ts,jsx,tsx}'],
+    },
+    {
+        // `test.skip(!moduleInstalled('x'), reason)` is a condition of the project, not a test left
+        // out: the specs of the base do not assume the modules of `full`.
+        files: ['e2e/**/*.{test,spec}.{js,ts,jsx,tsx}'],
+        rules: { 'playwright/no-skipped-test': ['warn', { allowConditional: true }] },
     },
     {
         files: ['vite.*.ts', 'vitest.config.ts'],

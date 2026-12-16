@@ -1,4 +1,3 @@
-import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,8 +12,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: mocks.security },
 }))
-vi.mock('#app/shared/notifications/email-service.js', () => ({
-    emailService: { send: mocks.send },
+// The mail is enqueued (email.notice); the job itself is covered by queued-email-service.spec.ts.
+vi.mock('#app/shared/notifications/queued-email-service.js', () => ({
+    enqueueEmailNotice: mocks.send,
 }))
 vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: { findById: mocks.findById },
@@ -37,7 +37,7 @@ const KINDS: [Kind, string][] = [
 
 beforeEach(() => {
     vi.clearAllMocks()
-    mocks.send.mockResolvedValue(Result.ok({ id: 'mail' }))
+    mocks.send.mockResolvedValue('enqueued')
 })
 
 describe('MFA notices (feat-245 Р14)', () => {
@@ -45,7 +45,7 @@ describe('MFA notices (feat-245 Р14)', () => {
         '%s: a notification of its kind and a mail to the address',
         async (kind, event) => {
             mocks.findById.mockResolvedValue({ id: 7n, name: 'Ann', email: 'ann@example.test' })
-            announceMfaChange(uid(7), kind)
+            await announceMfaChange(uid(7), kind)
             await vi.waitFor(() => {
                 expect(mocks.send).toHaveBeenCalledOnce()
             })
@@ -63,18 +63,19 @@ describe('MFA notices (feat-245 Р14)', () => {
 
     it('an account without an address gets the notification only', async () => {
         mocks.findById.mockResolvedValue({ id: 8n, name: 'Phone', email: null })
-        announceMfaChange(uid(8), 'disabled')
+        await announceMfaChange(uid(8), 'disabled')
         await new Promise((resolve) => setTimeout(resolve, 0))
         expect(mocks.security).toHaveBeenCalledWith(8n, 'mfa_disabled')
         expect(mocks.send).not.toHaveBeenCalled()
     })
 
-    it('a failed mail is logged, never thrown', async () => {
+    it('a failed enqueue is logged, never thrown', async () => {
         mocks.findById.mockResolvedValue({ id: 9n, name: 'Ann', email: 'ann@example.test' })
-        mocks.send.mockResolvedValue(Result.err({ _tag: 'Internal' }))
-        announceMfaChange(uid(9), 'enabled')
-        await vi.waitFor(() => {
-            expect(mocks.warn).toHaveBeenCalled()
-        })
+        mocks.send.mockRejectedValue(new Error('db down'))
+        await expect(announceMfaChange(uid(9), 'enabled')).resolves.toBeUndefined()
+        expect(mocks.warn).toHaveBeenCalledWith(
+            expect.objectContaining({ userId: '9', kind: 'enabled' }),
+            'MFA notice not enqueued',
+        )
     })
 })

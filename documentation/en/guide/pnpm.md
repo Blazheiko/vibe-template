@@ -27,6 +27,8 @@ cd ../acme
 
 ## 2. Prepare the app
 
+The generator ends with a list of Make commands. Steps 2 and 3 are the same list in pnpm form: `make setup` is the install, `env-init.mjs` and `build:shared` below, `make services-up` is `pnpm services:up`, and `make db-create db-migrate` and `make db-seed` are the `db:` scripts.
+
 You are now in the separate `acme` folder. Install the app’s own dependencies. The [env-init.mjs script](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs) creates `packages/backend/.env` only if the file is missing. It preserves the values created by the generator.
 
 ```bash
@@ -51,5 +53,11 @@ pnpm --filter backend db:seed --demo
 Run `pnpm dev` and leave the terminal open. Visit `http://localhost:5173` in your browser. Sign in with `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` from `packages/backend/.env`. Use a second terminal to [check the backend response](/en/guide/getting-started#_5-health-check).
 
 Press Ctrl+C to stop the dev servers. Next time, run `pnpm services:up` if the containers have stopped, then `pnpm dev`. You only need to generate the project once.
+
+### When to build `shared`
+
+- **First install:** `pnpm build:shared` in step 2 builds it once.
+- **Daily work:** you do not build it. `pnpm dev` builds it before it starts the servers, and while the servers run they read `packages/shared/src` directly, so saving a file is enough.
+- **Checks and production:** `typecheck` and `lint` build `packages/shared/dist` themselves. Run `pnpm build:shared` yourself only before `vite build` or another command that reads `dist/`. Production builds and Docker use `dist/`. See [Project structure](/en/guide/project-structure).
 
 See the [pnpm scripts reference](/en/reference/scripts) for test and build commands.

@@ -1,3 +1,4 @@
+import { moduleInstalled } from './modules.js'
 import { expect, type Api } from './support.js'
 import type { Page } from '@playwright/test'
 
@@ -87,7 +88,7 @@ export const serveAccount = async (api: Api, options: { delayMs?: number } = {})
         {
             status: 'success',
             current: sessionView('aaaaaaaaaaaaaaaaaaaaaa', true),
-            others: [
+            items: [
                 sessionView('bbbbbbbbbbbbbbbbbbbbbb', false),
                 sessionView('cccccccccccccccccccccc', false),
             ],
@@ -132,6 +133,7 @@ export const accountLoaded = async (page: Page): Promise<void> => {
     await expect(page.getByTestId('mfa-totp-state')).toBeVisible()
     await expect(page.locator('#security .passkey-list li')).toHaveCount(1)
     await expect(page.getByTestId('session-other')).toHaveCount(2)
-    await expect(page.locator('.sign-in-method')).toHaveCount(1)
+    // The OAuth sign-in methods are a section of the `oauth` module.
+    if (moduleInstalled('oauth')) await expect(page.locator('.sign-in-method')).toHaveCount(1)
     await expect(page.locator('#notifications .matrix')).toBeVisible()
 }

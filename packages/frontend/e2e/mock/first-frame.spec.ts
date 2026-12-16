@@ -1,3 +1,4 @@
+import { moduleInstalled } from './modules.js'
 import type { Page, Route } from '@playwright/test'
 import { expect, test } from './support.js'
 
@@ -90,6 +91,9 @@ async function firstFrame(page: Page): Promise<Frame> {
     }
 }
 
+// A saved palette other than ocean takes effect with the `themes` module only.
+const SAVED_THEME = moduleInstalled('themes') ? 'rose' : 'ocean'
+
 test.describe('the first frame', () => {
     test.beforeEach(({ api }) => {
         api.ignoreOtherRequests()
@@ -99,7 +103,7 @@ test.describe('the first frame', () => {
         await saved(page, ROSE_DARK)
 
         expect(await firstFrame(page)).toEqual({
-            theme: 'rose',
+            theme: SAVED_THEME,
             dark: true,
             fontSize: '',
             appMounted: false,
@@ -110,7 +114,7 @@ test.describe('the first frame', () => {
         await saved(page, ROSE_DARK_LARGE)
 
         expect(await firstFrame(page)).toEqual({
-            theme: 'rose',
+            theme: SAVED_THEME,
             dark: true,
             fontSize: '20px',
             appMounted: false,

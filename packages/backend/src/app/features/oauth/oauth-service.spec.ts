@@ -32,12 +32,18 @@ const oauthLinkVerificationRepositoryMock = {
     invalidatePendingByUserIdAndProvider: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    // The mail job sends only while its token is pending.
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
 
 const claimLockedMock = vi.fn()
 const destroySessionsQuietlyMock = vi.fn()
 const sendLinkVerificationEmailMock = vi.fn()
-const emailServiceMock = { send: vi.fn() }
+const emailServiceMock = {
+    send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
+}
 const securityMock = vi.fn()
 const enforceEmailLinkThrottlesMock = vi.fn()
 
@@ -171,6 +177,10 @@ vi.mock('#app/shared/auth/enforce-throttle.js', () => ({
 }))
 
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+// Every mail is enqueued; the inline queue runs its job at once, so the mail reaches the mock.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule(),
+)
 
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityMock },
@@ -1056,16 +1066,30 @@ describe('oauthService.handleCallback', () => {
             expectNoSignIn()
         })
 
-        it('answers the mail failure', async () => {
+        it('answers the mail configuration error before the token: nothing locked or issued', async () => {
             stubGitHub()
             givenExistingUserByEmail()
-            emailServiceMock.send.mockResolvedValue(
-                Result.err({ _tag: 'Internal', publicMessage: 'Failed to send email' }),
-            )
+            emailServiceMock.isConfigured.mockReturnValue(false)
+            emailServiceMock.configurationError.mockReturnValue('Email service is disabled')
 
             const result = await callback('github')
 
             expectError(result, { _tag: 'Internal' })
+            expect(userRepositoryMock.lockById).not.toHaveBeenCalled()
+            expect(oauthLinkVerificationRepositoryMock.create).not.toHaveBeenCalled()
+            expect(emailServiceMock.send).not.toHaveBeenCalled()
+            expectNoSignIn()
+        })
+
+        it('a transport failure no longer decides the answer: the mail is retried by the queue', async () => {
+            stubGitHub()
+            givenExistingUserByEmail()
+            emailServiceMock.send.mockRejectedValue(new Error('smtp down'))
+
+            const result = await callback('github')
+
+            expect(Result.isOk(result)).toBe(true)
+            expect(oauthLinkVerificationRepositoryMock.create).toHaveBeenCalledTimes(1)
             expectNoSignIn()
         })
 

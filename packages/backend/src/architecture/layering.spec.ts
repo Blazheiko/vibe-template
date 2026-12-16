@@ -249,6 +249,7 @@ const ASSEMBLY_POINTS: Readonly<Record<string, AssemblyPoint>> = {
     'app/http/http-routes.ts': { slots: ['routes'], entry: 'routes.ts' },
     'app/http/ws-routes.ts': { slots: ['ws-routes'], entry: 'ws-routes.ts' },
     'app/scheduler/jobs/index.ts': { slots: ['jobs'], entry: 'jobs.ts' },
+    'app/queue/jobs/index.ts': { slots: ['queue-jobs'], entry: 'queue-jobs.ts' },
     // The early import of a module's instrumentation (`bootstrap`, first), and its startup.
     'index.ts': {
         slots: ['bootstrap', 'startup'],
@@ -1744,6 +1745,21 @@ describe('core boundary', () => {
         expect(found.filter((path) => !baseline.includes(path))).toEqual([])
         // A cut path leaves the list: a stale entry would hide a new one.
         expect(baseline.filter((path) => !found.includes(path))).toEqual([])
+    })
+
+    // The queue engine knows no SQL and no database: the PG store and enqueue live in app/queue.
+    it('vendor/queue imports nothing of database/ or app/, not even as types', () => {
+        expect(files.filter((path) => path.startsWith('vendor/queue/'))).not.toEqual([])
+        expect(
+            edges
+                .filter(
+                    (edge) =>
+                        edge.from.startsWith('vendor/queue/') &&
+                        edge.to !== undefined &&
+                        (edge.to.startsWith('database/') || isApp(edge.to)),
+                )
+                .map((edge) => `${edge.from} -> ${edge.specifier}`),
+        ).toEqual([])
     })
 
     it('the specs of vendor/ reach app/ only by their listed links, and every listed link is still there', () => {

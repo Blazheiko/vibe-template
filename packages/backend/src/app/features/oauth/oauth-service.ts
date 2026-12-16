@@ -10,7 +10,6 @@ import {
 import { ms } from 'shared/brand'
 import type { NormalizedEmail } from '#app/shared/domain/email.js'
 import oauthConfig from '#config/oauth.js'
-import appConfig from '#config/app.js'
 import { oauthAccountRepository } from '#app/features/oauth/oauth-account-repository.js'
 import { oauthLinkVerificationRepository } from '#app/features/oauth/oauth-link-verification-repository.js'
 import { userRepository } from '#app/shared/user/user-repository.js'
@@ -38,18 +37,11 @@ import {
     emailVerificationService,
 } from '#app/features/auth/index.js'
 import { enforceEmailLinkThrottles } from '#app/shared/auth/enforce-throttle.js'
-import {
-    findUsableToken,
-    issueTokenLocked,
-    runTokenTransaction,
-} from '#app/shared/auth/one-time-token.js'
+import { findUsableToken, runTokenTransaction } from '#app/shared/auth/one-time-token.js'
+import { issueTokenWithEmail } from '#app/shared/notifications/queued-email-service.js'
+import { oauthVerifyLinkEmailJob } from './oauth-link-mail-service.js'
 import { rawTokenOf, sessionBindingHashOf, type SessionToken } from '#app/shared/domain/secrets.js'
-import { emailService } from '#app/shared/notifications/email-service.js'
-import {
-    mailAddresseeName,
-    mailSafeDisplayName,
-    renderBrandedEmail,
-} from '#app/shared/notifications/email-templates.js'
+import { mailAddresseeName } from '#app/shared/notifications/email-templates.js'
 import type { Auth } from '#vendor/types/types.js'
 import { loadMfaAccount, mfaEnabledOf } from '#app/shared/auth/mfa/mfa-account.js'
 import {
@@ -64,8 +56,6 @@ import { safeEqual } from '#vendor/utils/helpers/safe-equal.js'
 import { userNotificationService } from '#app/features/notifications/index.js'
 import { notifySignInMethodAdded } from '#app/shared/auth/sign-in-method-notice.js'
 import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'
-import { providerTitle } from '#app/shared/auth/oauth-provider-titles.js'
-import { PRODUCT } from 'shared/product'
 import type { OAuthProvider } from 'shared/responses'
 import { toEntityId, type UserId } from '#app/shared/domain/ids.js'
 
@@ -152,10 +142,6 @@ export const EMAIL_CHANGED = ErrorReason.credentials.emailChanged
 export const TOO_MANY_ATTEMPTS = ErrorReason.rateLimit.tooManyAttempts
 
 const OAUTH_LINK_TTL_MS = ms(30 * 60 * 1000)
-
-function buildOAuthLinkUrl(token: string): string {
-    return `${appConfig.frontendUrl}/oauth/link/confirm?token=${encodeURIComponent(token)}`
-}
 
 function createGoogleClient(): Google {
     return new Google(
@@ -669,7 +655,12 @@ export const oauthService = {
             await destroySessionsQuietly(linked.previousSessionToken, verification.userId)
         }
         // The link is committed: announced whatever the sign-in below answers.
-        announceLink(verification.userId, linked, verification.provider, verification.providerName)
+        await announceLink(
+            verification.userId,
+            linked,
+            verification.provider,
+            verification.providerName,
+        )
         const loggedIn = await auth.login(toEntityId(verification.userId), linked.sessionToken, {
             method: 'oauth',
             provider: verification.provider,
@@ -731,17 +722,17 @@ interface ClaimedLink {
 // A link to an account that was the owner's already is announced as a new sign-in
 // method. A claim is not: there the mailbox owner takes the account, and everything set up
 // before goes away (account_claimed).
-const announceLink = (
+const announceLink = async (
     userId: UserId,
     linked: ClaimedLink,
     provider: string,
     providerName: string | null,
-): void => {
+): Promise<void> => {
     if (linked.claimed) {
         userNotificationService.security(userId, 'account_claimed')
         return
     }
-    notifySignInMethodAdded({
+    await notifySignInMethodAdded({
         userId,
         email: linked.account.email,
         name: linked.account.name,
@@ -786,7 +777,7 @@ async function finishSignIn(
 
     const device = await auth.login(toEntityId(userId), sessionToken, { method: 'oauth', provider })
     if (device === null) return Result.err(badRequest('Failed to sign in'))
-    if (notice !== 'none') notifyNewSignIn(userId, device, { mail: notice === 'full' })
+    if (notice !== 'none') await notifyNewSignIn(userId, device, { mail: notice === 'full' })
     return Result.ok({ redirectUrl: oauthConfig.frontendSuccessUrl })
 }
 
@@ -858,7 +849,7 @@ async function linkTrusted(
         await destroySessionsQuietly(linked.previousSessionToken, userId)
     }
     // The link is committed: announced whatever the sign-in below answers.
-    announceLink(userId, linked, identity.provider, identity.providerName)
+    await announceLink(userId, linked, identity.provider, identity.providerName)
     // A claim is followed by the push of a new sign-in; its mail would add nothing to the claim's
     // notice to the same address.
     return await finishSignIn(
@@ -891,67 +882,46 @@ async function startMailedLink(
         tooManyLinkMails(),
     )
     if (Result.isError(throttled)) return Result.err(throttled.error)
-    const issued = await issueTokenLocked(oauthLinkVerificationRepository, {
-        userId,
-        ttlMs: OAUTH_LINK_TTL_MS,
-        check: (user) =>
-            addressMatches(user, identity.providerEmail)
-                ? Result.ok(undefined)
-                : Result.err(emailChanged()),
-        // A pending GitHub link does not cancel a pending GitLab one.
-        invalidatePending: (tx) =>
-            oauthLinkVerificationRepository.invalidatePendingByUserIdAndProvider(
-                userId,
-                identity.provider,
-                tx,
-            ),
-        extra: (user) => ({
-            provider: identity.provider,
-            providerUserId: identity.providerUserId,
-            providerEmail: identity.providerEmail,
-            providerName: identity.providerName,
-            providerAvatar: identity.providerAvatar,
-            targetEmail: user.email ?? identity.providerEmail,
-            sessionBindingHash: sessionBindingHashOf(sessionId),
-        }),
-    })
+    // The token and its mail job commit together; the mail is sent by the queue.
+    const issued = await issueTokenWithEmail(
+        oauthLinkVerificationRepository,
+        oauthVerifyLinkEmailJob,
+        {
+            userId,
+            ttlMs: OAUTH_LINK_TTL_MS,
+            check: (user) =>
+                addressMatches(user, identity.providerEmail)
+                    ? Result.ok(undefined)
+                    : Result.err(emailChanged()),
+            // A pending GitHub link does not cancel a pending GitLab one.
+            invalidatePending: (tx) =>
+                oauthLinkVerificationRepository.invalidatePendingByUserIdAndProvider(
+                    userId,
+                    identity.provider,
+                    tx,
+                ),
+            extra: (user) => ({
+                provider: identity.provider,
+                providerUserId: identity.providerUserId,
+                providerEmail: identity.providerEmail,
+                providerName: identity.providerName,
+                providerAvatar: identity.providerAvatar,
+                targetEmail: user.email ?? identity.providerEmail,
+                sessionBindingHash: sessionBindingHashOf(sessionId),
+            }),
+            mail: (user) => ({
+                to: user.email ?? identity.providerEmail,
+                data: {
+                    provider: identity.provider,
+                    providerName: identity.providerName,
+                    addresseeName: mailAddresseeName(user),
+                },
+            }),
+        },
+    )
     if (Result.isError(issued)) return Result.err(issued.error)
 
-    const { rawToken, user } = issued.value
-    const linkProviderTitle = providerTitle(identity.provider)
-    const url = buildOAuthLinkUrl(rawToken)
-    // The profile name is the provider's user's own text; it is quoted only
-    // when it cannot pass for a link or an address.
-    const profileName = mailSafeDisplayName(identity.providerName)
-    const whose =
-        profileName === null
-            ? `a ${linkProviderTitle} account`
-            : `the ${linkProviderTitle} account "${profileName}"`
-    const content = renderBrandedEmail({
-        subject: `Link ${linkProviderTitle} to your account`,
-        eyebrow: 'Sign-in method',
-        title: `Link ${linkProviderTitle} to your account`,
-        name: mailAddresseeName(user),
-        intro: `Somebody signed in with ${whose} that uses this email address. Open the link in the same browser to link it to your ${PRODUCT.name} account.`,
-        action: { kind: 'button', label: `Link ${linkProviderTitle}`, url },
-        footer: 'This link expires in 30 minutes and works only in the browser where the sign-in started. If it was not you, ignore this email: nothing is linked without it.',
-        textLines: [
-            `Somebody signed in with ${whose} that uses this email address.`,
-            `To link it to your ${PRODUCT.name} account, open this link in the same browser:`,
-            url,
-            '',
-            'This link expires in 30 minutes. If it was not you, ignore this email.',
-        ],
-    })
-    const sent = await emailService.send({
-        to: user.email ?? identity.providerEmail,
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-    })
-    if (Result.isError(sent)) return Result.err(sent.error)
-
-    logger.info({ userId: String(userId), provider: identity.provider }, 'oauth link mailed')
+    logger.info({ userId: String(userId), provider: identity.provider }, 'oauth link mail enqueued')
     return Result.ok({ redirectUrl: oauthConfig.frontendLinkPendingUrl })
 }
 

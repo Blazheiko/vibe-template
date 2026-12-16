@@ -1,5 +1,14 @@
 import type { Locator, Page } from '@playwright/test'
+import { adminContracts, knowledgeBaseContracts } from 'shared/contracts'
+import type {
+    AdminOnlineHistoryListItem,
+    AdminUserListItem,
+    AuditEvent,
+    SupportKnowledgeBaseItem,
+} from 'shared/responses'
 
+import { mockContract, type Wire } from './mock-contract.js'
+import { moduleInstalled } from './modules.js'
 import { scrollY } from './scroll-helpers.js'
 import { expect, sessionUser, test, type Api } from './support.js'
 
@@ -11,19 +20,22 @@ interface StyleReader {
 // feat-301 (story 62): the admin tables share one density, keep their column headers on screen
 // while the rows scroll, and show roles and statuses as badges.
 
+/** The knowledge base is a page of the `support` module. */
+const KB = moduleInstalled('support')
+
 const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 const ROLES = ['user', 'support_operator', 'kb_editor', 'user_admin', 'admin'] as const
 
-const user = (id: number) => ({
+const user = (id: number): Wire<AdminUserListItem> => ({
     id: String(id),
     name: `User ${String(id)}`,
     email: `user-${String(id)}@example.test`,
     registeredAt: '2026-11-10T10:00:00.000Z',
-    role: ROLES[id % ROLES.length],
+    role: ROLES[id % ROLES.length] ?? 'user',
     emailVerified: true,
 })
 
-const record = (id: number) => ({
+const record = (id: number): Wire<AdminOnlineHistoryListItem> => ({
     id: String(id),
     userId: String(id),
     name: `User ${String(id)}`,
@@ -39,7 +51,7 @@ const record = (id: number) => ({
     ipAddress: null,
 })
 
-const ARTICLE = {
+const ARTICLE: Wire<SupportKnowledgeBaseItem> = {
     id: 'kb1',
     title: 'Resetting a password',
     content: 'Open the sign-in page…',
@@ -52,7 +64,7 @@ const ARTICLE = {
     updatedAt: '2026-11-20T10:00:00.000Z',
 }
 
-const EVENT = {
+const EVENT: Wire<AuditEvent> = {
     id: '1',
     occurredAt: '2026-11-20T10:00:00.000000Z',
     action: 'kb.article.updated',
@@ -77,28 +89,32 @@ async function serve(api: Api): Promise<void> {
     api.setSession(ADMIN)
     api.ignoreOtherRequests()
     const users = Array.from({ length: 40 }, (_, index) => user(index + 1))
-    await api.answer('admin/users?*', 200, {
-        status: 'success',
-        items: users,
-        total: 40,
-        nextCursor: null,
-        hasMore: false,
-    })
-    await api.answer('admin/history-online?*', 200, {
-        status: 'success',
-        items: [record(1), record(2), record(3)],
-        total: 3,
-        limit: 50,
-        nextCursor: null,
-        hasMore: false,
-    })
-    await api.answer('admin/knowledge-base*', 200, { status: 'ok', data: [ARTICLE], total: 1 })
-    await api.answer('admin/knowledge-base/init-status', 200, { status: 'ok' })
-    await api.answer('admin/audit-events*', 200, {
-        status: 'success',
-        items: [EVENT],
-        nextCursor: null,
-    })
+    await mockContract(
+        api,
+        adminContracts.users,
+        { status: 'success', items: users, total: 40, nextCursor: null },
+        { query: true },
+    )
+    await mockContract(
+        api,
+        adminContracts.onlineHistory,
+        { status: 'success', items: [record(1), record(2), record(3)], total: 3, nextCursor: null },
+        { query: true },
+    )
+    // The knowledge base is a page of the support module; its contract is in the base.
+    await mockContract(
+        api,
+        knowledgeBaseContracts.list,
+        { status: 'ok', data: [ARTICLE], total: 1 },
+        { query: 'optional' },
+    )
+    await mockContract(api, knowledgeBaseContracts.initStatus, { status: 'ok' })
+    await mockContract(
+        api,
+        adminContracts.auditEvents,
+        { status: 'success', items: [EVENT], nextCursor: null },
+        { query: 'optional' },
+    )
 }
 
 /** The padding and font size of a body cell and a header cell of the page's table. */
@@ -156,12 +172,16 @@ test.describe('admin tables', () => {
         await expect(userRow.locator('.ui-badge', { hasText: 'Support operator' })).toBeVisible()
     })
 
-    test('statuses are badges in the history and the knowledge base', async ({ page, api }) => {
+    test('statuses are badges in the history', async ({ page, api }) => {
         await serve(api)
         await page.goto('/admin/history-online')
         const first = page.getByRole('row', { name: /user-1@example\.test/ })
         await expect(first.locator('.ui-badge', { hasText: 'Yes' })).toBeVisible()
+    })
 
+    test('statuses are badges in the knowledge base', async ({ page, api }) => {
+        test.skip(!KB, 'the knowledge base is a page of the support module')
+        await serve(api)
         await page.goto('/admin/knowledge-base')
         const article = page.getByRole('row', { name: /Resetting a password/ })
         await expect(article.locator('.ui-badge', { hasText: 'Yes' })).toBeVisible()
@@ -174,7 +194,7 @@ test.describe('admin tables', () => {
         for (const path of [
             '/admin/users',
             '/admin/history-online',
-            '/admin/knowledge-base',
+            ...(KB ? ['/admin/knowledge-base'] : []),
             '/admin/audit-log',
         ]) {
             await page.goto(path)
@@ -190,7 +210,7 @@ test.describe('admin tables', () => {
             ['/admin/users', 'Users'],
             ['/admin/history-online', 'History Online'],
             ['/admin/user-online', 'User Online'],
-            ['/admin/knowledge-base', 'Knowledge Base'],
+            ...(KB ? [['/admin/knowledge-base', 'Knowledge Base'] as const] : []),
             ['/admin/audit-log', 'Audit log'],
         ] as const) {
             await page.goto(path)

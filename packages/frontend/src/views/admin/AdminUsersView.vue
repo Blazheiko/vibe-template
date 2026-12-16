@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import { useDateFormat } from '@/composables/useDateFormat'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ROLES, type Role } from 'shared/access'
 import RoleChangeDialog from '@/components/admin/RoleChangeDialog.vue'
 import MfaResetDialog from '@/components/admin/MfaResetDialog.vue'
 import { useUserStore } from '@/stores/user'
-import { ROLE_LABELS, ROLE_TONES, canChangeRoleOf } from '@/views/admin/role-options'
+import { ROLE_TONES, canChangeRoleOf, roleLabelKey } from '@/views/admin/role-options'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiDataTable, { type UiDataTableColumn } from '@/components/ui/UiDataTable.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
-import { adminUsersApi } from '@/utils/api'
+import { adminContracts } from 'shared/contracts'
 import type { AdminUserListItem } from 'shared/responses'
-import { getResponseMessage } from '@/utils/response-normalizer'
+import { usePagedList } from '@/composables/usePagedList'
 
 interface UserFilters {
     userId: string
@@ -24,14 +26,45 @@ interface UserFilters {
 
 const PAGE_LIMIT = 100
 
-const users = ref<AdminUserListItem[]>([])
-const total = ref(0)
-// The list is paged by the id of the last user shown.
-const nextCursor = ref<string | null>(null)
-const hasMore = ref(false)
-const loading = ref(false)
-const loadingMore = ref(false)
-const error = ref<string | null>(null)
+const { t } = useI18n()
+
+const COLUMNS = computed<UiDataTableColumn[]>(() => [
+    { key: 'id', label: t('admin.users.columns.id'), class: 'cell-id' },
+    { key: 'name', label: t('admin.users.columns.name') },
+    { key: 'email', label: t('admin.users.columns.email'), class: 'cell-email' },
+    {
+        key: 'registeredAt',
+        label: t('admin.users.columns.registeredAt'),
+        class: 'cell-nowrap',
+    },
+    { key: 'role', label: t('admin.users.columns.role'), class: 'cell-role' },
+    { key: 'actions', label: t('admin.users.columns.actions'), hideLabel: true },
+])
+
+// The filters of the form, and the ones the list reads: they meet on "Search" (the role select
+// applies at once).
+const filters = ref<UserFilters>({ userId: '', dateFrom: '', dateTo: '' })
+const applied = ref<UserFilters>({ ...filters.value })
+const roleFilter = ref<Role | ''>('')
+
+// The list is paged by the id of the last user shown; `total` rides on every page.
+const list = usePagedList(
+    adminContracts.users,
+    () => ({
+        query: {
+            limit: PAGE_LIMIT,
+            userId: applied.value.userId.trim(),
+            dateFrom: applied.value.dateFrom,
+            dateTo: applied.value.dateTo,
+            ...(roleFilter.value !== '' ? { role: roleFilter.value } : {}),
+        },
+    }),
+    { fallbackMessage: t('admin.users.loadError') },
+)
+const users = list.items
+const total = computed(() => list.extras.value?.total ?? 0)
+const { hasMore, loading, loadingMore } = list
+const error = computed(() => list.error.value?.message ?? null)
 const { isModalOpen, selectedUser, detailLoading, detailError, openUserModal, closeModal } =
     useAdminUserDetailModal()
 
@@ -39,7 +72,6 @@ const { isModalOpen, selectedUser, detailLoading, detailError, openUserModal, cl
 // a target the delegation policy allows. The detail needs users.sensitive.read, the
 // history audit.read.account.
 const userStore = useUserStore()
-const roleFilter = ref<Role | ''>('')
 const canOpenDetail = computed(() => userStore.can('users.sensitive.read'))
 const canReadLog = computed(() => userStore.can('audit.read.account'))
 const roleTarget = ref<AdminUserListItem | null>(null)
@@ -64,121 +96,79 @@ function openDetail(id: string) {
 }
 
 // The list shown is the selection of the role filter; a row whose new role no longer matches it
-// leaves the list at once. A page asked for before the change would bring the old row or total back, so the change starts a new generation
-// and reads the current selection again, without hiding the table meanwhile.
+// leaves the list at once. A page asked for before the change would bring the old row or total
+// back, so the change reads the current selection again (it aborts the older read), without
+// hiding the table meanwhile.
 function onRoleChanged(role: Role) {
     const target = roleTarget.value
     roleTarget.value = null
     if (target === null) return
     if (roleFilter.value !== '' && roleFilter.value !== role) {
         const before = users.value.length
-        users.value = users.value.filter((user) => user.id !== target.id)
-        if (users.value.length < before) total.value = Math.max(0, total.value - 1)
+        list.items.value = users.value.filter((user) => user.id !== target.id)
+        if (list.items.value.length < before) {
+            list.extras.value = { ...list.extras.value, total: Math.max(0, total.value - 1) }
+        }
     } else {
-        users.value = users.value.map((user) => (user.id === target.id ? { ...user, role } : user))
+        list.items.value = users.value.map((user) =>
+            user.id === target.id ? { ...user, role } : user,
+        )
     }
-    void loadUsers(true, { quiet: true })
+    void list.reload({ quiet: true })
 }
 
-const filters = ref<UserFilters>({
-    userId: '',
-    dateFrom: '',
-    dateTo: '',
-})
+const sameFilters = (a: UserFilters, b: UserFilters): boolean =>
+    a.userId === b.userId && a.dateFrom === b.dateFrom && a.dateTo === b.dateTo
 
-// Every first page starts a new generation; the answer of an older
-// one (a page of the filters before the change) is dropped instead of replacing the list, the
-// total and the cursor.
-let generation = 0
-
-/**
- * The first page (`reset`), or the next one after what is shown. `quiet` re-reads the first page
- * keeping the list on screen until the answer, and on a failure.
- */
-async function loadUsers(reset = true, { quiet = false }: { quiet?: boolean } = {}) {
-    if (reset) {
-        generation += 1
-        loading.value = !quiet
-        loadingMore.value = false
-    } else {
-        loadingMore.value = true
-    }
-    const mine = generation
-    error.value = null
-
-    const cursor = reset ? undefined : (nextCursor.value ?? undefined)
-    const res = await adminUsersApi.list({
-        limit: PAGE_LIMIT,
-        ...(cursor !== undefined ? { cursor } : {}),
-        userId: filters.value.userId,
-        dateFrom: filters.value.dateFrom,
-        dateTo: filters.value.dateTo,
-        ...(roleFilter.value !== '' ? { role: roleFilter.value } : {}),
-    })
-    if (mine !== generation) return
-
-    loading.value = false
-    loadingMore.value = false
-
-    if (res.data?.status === 'success') {
-        users.value = reset ? res.data.items : [...users.value, ...res.data.items]
-        total.value = res.data.total
-        nextCursor.value = res.data.nextCursor
-        hasMore.value = res.data.hasMore
+/** Reads the first page for these filters: a change reads by itself, no change reads again. */
+function applyFilters(next: UserFilters, role: Role | '' = roleFilter.value) {
+    const changed = !sameFilters(next, applied.value) || role !== roleFilter.value
+    if (!changed) {
+        void list.reload()
         return
     }
+    applied.value = next
+    roleFilter.value = role
+}
 
-    // A failed next page or quiet re-read keeps what is shown; a failed first page shows nothing.
-    if (reset && !quiet) {
-        users.value = []
-        total.value = 0
-        nextCursor.value = null
-        hasMore.value = false
-    }
-    error.value = getResponseMessage(res.data, res.error?.message ?? 'Failed to load users')
+function search() {
+    applyFilters({ ...filters.value })
 }
 
 function resetFilters() {
-    filters.value = {
-        userId: '',
-        dateFrom: '',
-        dateTo: '',
-    }
-    roleFilter.value = ''
-    void loadUsers()
+    filters.value = { userId: '', dateFrom: '', dateTo: '' }
+    applyFilters({ ...filters.value }, '')
 }
 
 // In the time zone of the profile, or of the browser.
 const { formatDateTime: formatDate } = useDateFormat()
-
-onMounted(() => {
-    void loadUsers()
-})
 </script>
 
 <template>
     <div class="admin-page admin-users">
-        <UiPageHeader title="Users" subtitle="Latest registrations">
+        <UiPageHeader :title="t('admin.users.title')" :subtitle="t('admin.users.subtitle')">
             <template #actions>
-                <span class="admin-page__meta">Loaded: {{ users.length }} / {{ total }}</span>
+                <span class="admin-page__meta">{{
+                    t('admin.users.loaded', { count: users.length, total })
+                }}</span>
             </template>
         </UiPageHeader>
 
         <AdminFilterBar
             v-model="filters"
-            from-label="Registered from"
-            to-label="Registered to"
+            :from-label="t('admin.users.registeredFrom')"
+            :to-label="t('admin.users.registeredTo')"
             :loading="loading"
-            @submit="loadUsers()"
+            @submit="search"
             @reset="resetFilters"
         />
 
         <label class="admin-users__role-filter">
-            <span>Role</span>
-            <select v-model="roleFilter" name="role" @change="loadUsers()">
-                <option value="">Any role</option>
+            <span>{{ t('admin.users.role') }}</span>
+            <select v-model="roleFilter" name="role">
+                <option value="">{{ t('admin.users.anyRole') }}</option>
                 <option v-for="role in ROLES" :key="role" :value="role">
-                    {{ ROLE_LABELS[role] }}
+                    {{ t(roleLabelKey(role)) }}
                 </option>
             </select>
         </label>
@@ -202,91 +192,62 @@ onMounted(() => {
             {{ notice ?? '' }}
         </div>
 
-        <div v-if="loading" class="admin-page__state">Loading users...</div>
-        <div v-else-if="error !== null && users.length === 0" class="admin-page__state">
+        <div v-if="!loading && error !== null && users.length === 0" class="admin-page__state">
             {{ error }}
         </div>
 
-        <div v-else class="table-wrap">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Registered At</th>
-                        <th>Role</th>
-                        <th><span class="visually-hidden">Actions</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="user in users"
-                        :key="user.id"
-                        class="admin-table__row"
-                        :class="{ 'admin-table__row--static': !canOpenDetail }"
-                        @click="openDetail(user.id)"
+        <UiDataTable
+            v-else
+            :columns="COLUMNS"
+            :rows="users"
+            :row-key="(user) => user.id"
+            :loading="loading"
+            :loading-label="t('admin.users.loading')"
+            :empty-title="t('admin.users.empty')"
+            :clickable="canOpenDetail"
+            :has-more="hasMore"
+            :loading-more="loadingMore"
+            :more-label="t('admin.table.loadMore')"
+            :more-loading-label="t('admin.table.loadingMore')"
+            test-id="users"
+            @row-click="(user) => openDetail(user.id)"
+            @load-more="list.loadMore()"
+        >
+            <template #cell-registeredAt="{ row }">{{ formatDate(row.registeredAt) }}</template>
+            <template #cell-role="{ row }">
+                <UiBadge :tone="ROLE_TONES[row.role]">{{ t(roleLabelKey(row.role)) }}</UiBadge>
+            </template>
+            <template #cell-actions="{ row }">
+                <div class="cell-actions">
+                    <UiButton
+                        v-if="mayChangeRole(row)"
+                        size="sm"
+                        class="role-btn"
+                        @click.stop="roleTarget = row"
                     >
-                        <td class="cell-id">{{ user.id }}</td>
-                        <td>{{ user.name }}</td>
-                        <td class="cell-email">{{ user.email }}</td>
-                        <td class="cell-nowrap">{{ formatDate(user.registeredAt) }}</td>
-                        <td class="cell-role">
-                            <UiBadge :tone="ROLE_TONES[user.role]">
-                                {{ ROLE_LABELS[user.role] }}
-                            </UiBadge>
-                        </td>
-                        <td>
-                            <div class="cell-actions">
-                                <UiButton
-                                    v-if="mayChangeRole(user)"
-                                    size="sm"
-                                    class="role-btn"
-                                    @click.stop="roleTarget = user"
-                                >
-                                    Change role
-                                </UiButton>
-                                <UiButton
-                                    v-if="mayResetMfa(user)"
-                                    size="sm"
-                                    class="role-btn"
-                                    data-testid="mfa-reset"
-                                    @click.stop="mfaTarget = user"
-                                >
-                                    Reset 2FA
-                                </UiButton>
-                                <!-- What was done to this account, in the audit log. -->
-                                <router-link
-                                    v-if="canReadLog"
-                                    class="audit-link"
-                                    :to="{
-                                        path: '/admin/audit-log',
-                                        query: { targetUserId: user.id },
-                                    }"
-                                    @click.stop
-                                >
-                                    Log
-                                </router-link>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr v-if="users.length === 0">
-                        <td colspan="6" class="empty-row">No users found</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <div v-if="hasMore" class="load-more-wrap">
-                <UiButton
-                    variant="primary"
-                    class="load-more-btn"
-                    :loading="loadingMore"
-                    @click="loadUsers(false)"
-                >
-                    {{ loadingMore ? 'Loading...' : 'Load more' }}
-                </UiButton>
-            </div>
-        </div>
+                        {{ t('admin.users.changeRole') }}
+                    </UiButton>
+                    <UiButton
+                        v-if="mayResetMfa(row)"
+                        size="sm"
+                        class="role-btn"
+                        data-testid="mfa-reset"
+                        @click.stop="mfaTarget = row"
+                    >
+                        {{ t('admin.users.resetMfa') }}
+                    </UiButton>
+                    <!-- What was done to this account, in the audit log. -->
+                    <router-link
+                        v-if="canReadLog"
+                        class="audit-link"
+                        :to="{ path: '/admin/audit-log', query: { targetUserId: row.id } }"
+                        @click.stop
+                    >
+                        {{ t('admin.users.log') }}
+                    </router-link>
+                </div>
+            </template>
+        </UiDataTable>
 
         <AdminUserDetailModal
             :open="isModalOpen"

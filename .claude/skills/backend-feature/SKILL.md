@@ -2,14 +2,15 @@
 name: backend-feature
 description: >
     Adds a new backend feature (resource, endpoint group, API domain) in the feature form of this
-    project: runs `pnpm gen:resource <name>` to generate the table, the drizzle-kit migration, the
-    row id, app/features/<name>/ (repository, transformer, service, controller, routes, index, specs,
-    PG test), the shared feature folder shared/src/features/<name>/ (contract.ts, schemas.ts), the
-    route registration and a documentation stub, then
-    customises the generated code to the requested resource (columns, rules, access, extra routes).
-    Use this skill whenever the user wants to add a new resource, endpoint, domain, or API feature
-    to the backend — even if they just say "add X feature", "create Y endpoint", "I need an API for Z",
-    or "how do I add X to the backend".
+    project: runs pnpm gen:resource to generate the table, the drizzle-kit migration, the row id,
+    the backend feature folder app/features/NAME/ (repository, transformer, service, controller,
+    routes, index, specs, PG test), the shared feature folder shared/src/features/NAME/
+    (contract.ts, schemas.ts), the route registration and a documentation stub, then customises
+    the generated code to the requested resource (columns, rules, access, extra routes). Use it
+    when the user asks to add, build or create a new resource, endpoint, domain or API feature on
+    the backend ("add X feature", "create Y endpoint", "I need an API for Z"). A question about how
+    features are built ("how do I add X?") is answered from the tutorial without generating
+    anything or starting a feature.
 ---
 
 # Backend feature
@@ -19,14 +20,18 @@ user the skill is stale:
 
 - the generator and its page: `scripts/gen-resource.mjs`, `documentation/en/backend/gen-resource.md`;
 - the tutorial: `documentation/en/backend/adding-a-feature.md` (UA twin under `documentation/backend/`);
-- living features: `packages/backend/src/app/features/notifications/` (authenticated group,
-  `fromResult`), `features/push-subscriptions/` (full CRUD, a public route next to private ones),
-  `features/prompts/` (a permission-guarded group).
+- living features, all in the base profile: `packages/backend/src/app/features/notifications/`
+  (an authenticated group, `fromResult`), `app/features/admin/routes.ts` (permission-guarded
+  groups), `app/features/mfa/routes.ts` (a public group, `passkeySignInRoutes`, next to
+  authenticated ones), `app/features/avatar/` (an upload).
 
 Code style: 4 spaces, single quotes, no semicolons, 100 columns; Prettier formats everything.
 
 ## Step 0: Process (AGENTS.md)
 
+- **A question only reads.** "How do I add X?", "what would a feature for Y look like?": answer
+  from the tutorial and the generator page, no `pnpm gen:resource`, no branch, no registry row.
+  Generate only when the user asks for the feature to be built.
 - New work is a `feat-XXX` feature on its own branch from `origin/dev`: the first commit sets its row
   in `feature_list.json` to `in_progress` and adds `feature-state/<feat-id>/progress.md`
   (`docs/agents/workflow.md`). Not on `main` or `dev`.
@@ -56,7 +61,7 @@ It refuses, before writing, a name whose folder, table, id, contract, path or pr
 whose identifiers clash with imports, globals or `shared` exports (`results` → `Result`).
 It prints every file it created and edited; read them before changing anything. The derived names
 (`demo-items` → table `demo_items`, `DemoItemId`, `:demoItemId`, `demoItemContracts`,
-`demoItemRoutes`, `demo-item-service.ts`, …) are in the generator page.
+`demoItemRoutes`, …) are in the generator page.
 
 - **The table already exists** in `schema.ts`: the generator refuses. Write the feature by hand in
   the same layout — generate a throwaway feature with another name to copy from, then
@@ -98,6 +103,16 @@ Change the layers together; each generated test shows what its layer owns.
   `QueryInputOf<typeof XQuerySchema>` from `../../schemas/query/types.js`. Response schemas —
   `type.or(<success>, CanonicalErrorResponseSchema)`, an allow-list; ids `EntityIdSchema`, dates
   `IsoDateTimeSchema`.
+- **List = a cursor page** (the generated default; contract in `documentation/en/backend/repositories.md`,
+  "Pagination"): query `cursorPageQueryFields({ defaultLimit, maxLimit })` with `'+': 'reject'`,
+  response `cursorPageSchema(<One>Schema, { …extra })` → `{ items, nextCursor }`. The repository
+  reads `limit + 1` rows after ``keysetAfter([...columns], [sql`${v}::<type>`, …])``
+  (`#app/shared/db/keyset-sql.js`); the service decodes the cursor with `decodeCursor` (a bad one →
+  `badRequest('Invalid cursor', 'invalid_cursor')`), cuts with `takePage` and encodes with
+  `encodeCursor` (`#vendor/utils/db/keyset.js`), with a cursor format of its own (`'<name>.v1'`: the
+  tag keeps a cursor of another list out). No list writes its own cursor codec; a list ordered
+  by more than the id puts every key part (and the id last) into the cursor. Offset pages
+  (`OffsetPageFields`) only for a small list read by page number.
 - **Transformer** (`<one>-transformer.ts` + spec): the only place a row becomes the wire form; it
   names every field (no spread of the row, no `pick` by a list), so a new column stays on the server
   until it is added here and to the response schema. Update its spec with the new fields.
@@ -122,7 +137,7 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 - **Contract** (`packages/shared/src/features/<name>/contract.ts`, imported as
   `shared/features/<name>/contract`): the browser imports it, so its only value import is
   `contract` from `../../contracts/core.js`, the schemas `import type` from `./schemas.js`
-  (`check-bundle-graph` fails on a `schemas.ts` in the frontend bundle). A removed operation is
+  (`check-bundle-graph` fails on a `features/<name>/schemas.ts` in the frontend bundle). A removed operation is
   removed here, in `routes.ts`, the controller, the service and their tests together
   (`route-contracts.spec.ts` finds every `shared/src/features/*/contract.ts` and checks every
   contract has exactly one route).
@@ -141,11 +156,12 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
   goes into `PERMISSIONS`/`ROLE_DEFINITIONS` of `shared/src/access/index.ts`; every admin route gets a
   row in `HTTP_ROUTE_PERMISSION` of `app/http/route-permissions.spec.ts`.
 - **Public route**: a plain group with `defineRoute` and `session_web`/`csrf_guard` (see
-  `push-subscriptions/routes.ts`), placed before the authenticated group of the same prefix.
-- **Account claim must undo the write** (feat-098): the service runs it in
+  `passkeySignInRoutes` in `app/features/mfa/routes.ts`), placed before the authenticated group of
+  the same prefix.
+- **Account claim must undo the write**: the service runs it in
   `withCurrentSession(userId, presentedSessionToken, (tx) => …)` (`#app/shared/auth/session-guard.js`);
   the controller passes `presentedSessionTokenOf(context.auth.getPresentedUserToken())`.
-- **Uploads**: `multipartContract` + `multipartBodyLimit(...)`, `signedInBeforeBody: true`
+- **Uploads**: `multipartContract` (its file fields as the third argument, the source of the body type) + `multipartBodyLimit(...)`, `signedInBeforeBody: true`
   (see `features/avatar`).
 - **A navigation route** (redirect, file): `navigationContract`.
 - **Periodic work** (a purge, a retention): a scheduler job over a service method — the
@@ -153,30 +169,9 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 
 ## Step 5: WebSocket routes (if requested)
 
-ADR 0006 (addendum 2026-12-08): a WS route names its schemas next to it, like an HTTP route.
-
-- **Contract**: `packages/shared/src/contracts/ws.ts`,
-  `wsContract<typeof XInputSchema.inferIn, XResponse>()('/<prefix>/<event>')` (no payload:
-  `wsContract<undefined, XResponse>()`); event `api/<prefix>/<event>`.
-- **Controller**: `app/features/<name>/<name>-ws-controller.ts`, an object of arrow functions
-  (no `.bind`) taking `WsContext<Payload>`: payload via `getTypedPayload(context)`, the user from
-  `context.userData` (`UserId.parse(userData?.userId)`, `null` → `appErrorToPayload(unauthorized())`),
-  service errors via `mapWsControllerError` / `respondWs`. It calls its feature's services
-  directly (`./<name>-service.js`); shared WS infrastructure (`app/realtime`: the coordinator, presence, the `admin` channel) stays
-  where it is.
-- **Routes**: `app/features/<name>/ws-routes.ts` exports `<name>WsRoutes: WsRouteList` with
-  `defineWsRoute({ contract, schemas: { body?, response }, handler, description })` from
-  `#app/http/contract-route.js`, in a group whose `prefix` starts the contract path, with a
-  group `rateLimit`; a protected route gets `middlewares: ['ws_can:<permission>']` (and a row in
-  `WS_ROUTE_PERMISSION` of `route-permissions.spec.ts` if it is under `admin`). `schemas` are
-  checked against the contract (`EntryCheck`): wrong/missing/extra `body`, another `response`, a
-  `query`, `any` all fail `pnpm typecheck`; the handler sees the body schema's output.
-- **Registration**: add `...<name>WsRoutes` to `app/http/ws-routes.ts` (registration only;
-  `layering.spec.ts` lets it import a feature's `ws-routes.ts` and nothing else of the feature).
-- **Frontend**: `callWs(contract, payload)`; push events via `broadcastService` and a guard in
-  `ws-payload-guards.ts`.
-- Never `defineRawWsRoute` in app code (ESLint); `route-contracts.spec.ts` checks every WS
-  contract has exactly one route with schemas next to it.
+Read [references/websocket.md](references/websocket.md): the contract in
+`packages/shared/src/contracts/ws.ts`, the feature's `ws-routes.ts` with `defineWsRoute`, its
+registration in `app/http/ws-routes.ts`, and the frontend call.
 
 ## Step 6: Verify (Definition of Done)
 
@@ -193,25 +188,10 @@ Golden path by hand: `make db-migrate`, `make dev`, sign in and call the routes 
 `shared/features/<name>/schemas`. Record the evidence in
 `feature-state/<feat-id>/progress.md` and the PR.
 
-## Architecture rules (enforced by `layering.spec.ts`, ESLint and the route tests)
+## Architecture rules
 
-- Inside a feature a file's layer is its suffix (`-repository`, `-transformer`, `-service`,
-  `-controller`, `routes.ts`, `index.ts`); layers import downwards only; other features only via
-  their `index.ts`, and that import takes the layer of the file each name comes from: a helper
-  (a file with no layer suffix), a repository or a transformer never takes another feature's
-  service; the service of its own feature passes what it needs as an argument.
-- Controllers and routes never import repositories or the database helpers
-  (`#database/transaction.js`, `db-errors.js`, `db-clock.js`, imported by their own path); services never import the database modules (`#database/db.js`, `#database/schema.js`,
-  `#database/relations.js`, a module's tables `#database/modules/*.js`); repositories do not log;
-  transformers are pure (a repository row type only; no service, not even as a type, no database module).
-- No row type (`$inferSelect`, `database/schema` types) in controllers or `shared`; never a
-  `bigint` or `Date` in an answer — always through the transformer.
-- `shared`: types and schemas only, no Node imports; contracts import schemas as types only. A new
-  feature lives in `shared/src/features/<name>/` (`contract.ts`, `schemas.ts`); the features
-  written before keep `shared/src/contracts/`, `schemas/`, `responses/` (do not migrate them).
-- Aliases `#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*`, `#logger`; no runtime
-  import cycles.
-- The feature's code stays in `app/features/<name>/`. Code that several features need goes into a
-  domain of `app/shared/<domain>/` (same layer suffixes, no `index.ts`, never an optional module),
-  code of an optional module into `app/modules/<name>/`. Nothing of the application goes into
-  `vendor/` (the core imports nothing from `app/`; `layering.spec.ts`, "core boundary").
+Enforced by `layering.spec.ts`, ESLint and the route tests; the full list is in
+[references/architecture.md](references/architecture.md). Read it before moving code between
+layers, features or packages. In short: layers import downwards only, other features only through
+their `index.ts`, row types never leave the repository and the transformer, `shared` holds types
+and schemas only, and nothing of the application goes into `vendor/`.

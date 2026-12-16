@@ -44,8 +44,18 @@ export function serializeArkSchema(schema: Type): SerializedArkSchema {
 
     try {
         // A `.narrow()` predicate (the bigint bound of an id, the rules of a profile name) has no
-        // JSON Schema form: the docs show the shape it narrows and leave the predicate out.
-        jsonSchema = schema.toJsonSchema({ fallback: { predicate: (ctx) => ctx.base } })
+        // JSON Schema form: the docs show the shape it narrows and leave the predicate out. A
+        // morph (`string.integer.parse` in a query) is shown by what it accepts, its input: what
+        // a client sends, and what a response check passes to the schema. An `undefined` branch
+        // (`'x?': 'number | undefined'`) matches no JSON value: `{ not: {} }`, so the union keeps
+        // its other branches.
+        jsonSchema = schema.toJsonSchema({
+            fallback: {
+                predicate: (ctx) => ctx.base,
+                morph: (ctx) => ctx.base,
+                unit: (ctx) => (ctx.unit === undefined ? { not: {} } : ctx.base),
+            },
+        })
     } catch {
         jsonSchema = undefined
     }

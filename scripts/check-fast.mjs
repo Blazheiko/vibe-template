@@ -70,6 +70,10 @@ export function planChecks(existing, deleted = []) {
     ) {
         steps.push({ name: 'compose', command: ['node', 'scripts/verify-compose.mjs'] })
     }
+    // A skill names paths of the whole tree: a deleted file may be one of them.
+    if (deleted.length > 0 || all.some((p) => p.startsWith('.claude/skills/'))) {
+        steps.push({ name: 'skills', command: ['node', 'scripts/verify-skills.mjs'] })
+    }
     if (fullFormat) {
         steps.push({ name: 'format', command: ['pnpm', 'format:check'] })
     } else if (formatted.length > 0) {

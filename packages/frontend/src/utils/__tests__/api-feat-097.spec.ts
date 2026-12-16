@@ -34,7 +34,7 @@ const loadApi = async (user: string | null) => {
     csrf.confirmCsrfToken(TOKEN, user)
     const base = await import('../base-api')
     base.setCurrentUserIdProvider(() => user)
-    return import('../api')
+    return import('@/endpoints')
 }
 
 const mockFetch = (reply: () => Response) => {

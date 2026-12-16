@@ -121,12 +121,19 @@ vi.mock('#app/features/notifications/user-notification-service.js', () => ({
 const mails = vi.hoisted((): { to: string; text: string }[] => [])
 vi.mock('#app/shared/notifications/email-service.js', () => ({
     emailService: {
+        isConfigured: () => true,
+        configurationError: () => null,
         send: (message: { to: string; text: string }) => {
             mails.push(message)
             return Promise.resolve({ status: 'ok', value: { id: 'mail' } })
         },
     },
 }))
+// The mails are queue jobs, run by drainInlineQueue() once the request committed.
+vi.mock('#app/queue/queue-service.js', async () =>
+    (await import('../../../test-support/inline-queue.js')).inlineQueueModule({ defer: true }),
+)
+const { drainInlineQueue } = await import('../../../test-support/inline-queue.js')
 vi.mock('#app/shared/auth/new-sign-in-notice.js', async (importActual) => {
     const actual = await importActual<Record<string, unknown>>()
     return { ...actual, notifyNewSignIn: vi.fn() }
@@ -402,7 +409,8 @@ describeIf(hasPg && hasRedis)('staff passkey mode over HTTP (feat-248 X2)', asyn
                 })
             ).status,
         ).toBe(200)
-        await vi.waitFor(() => {
+        await vi.waitFor(async () => {
+            await drainInlineQueue()
             expect(mails.some((item) => item.to === user.email)).toBe(true)
         })
         const mail = mails.filter((item) => item.to === user.email).at(-1)

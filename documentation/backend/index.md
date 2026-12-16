@@ -68,7 +68,7 @@ packages/backend/src/
 │   │   └── support/          #   config.ts, pgvector.sql, routes.ts, ws-routes.ts, seed.ts, seed-prompts.ts
 │   ├── shared/               # код, який ділять кілька фіч (шари за суфіксом файлу)
 │   │   ├── audit/            #   журнал аудиту, актор, retention
-│   │   ├── auth/             #   сесії, throttle, одноразові токени, SMS-провайдери, mfa/ (TOTP, secret-box, політики)
+│   │   ├── auth/             #   сесії, throttle, одноразові токени, SMS-провайдери, mfa/ (TOTP, політики)
 │   │   ├── communication/    #   user-online-repository.ts
 │   │   ├── db/               #   transaction-result.ts
 │   │   ├── domain/           #   email.ts, ids.ts, secrets.ts, wire.ts
@@ -85,6 +85,7 @@ packages/backend/src/
 │   ├── realtime/             # WS-інфраструктура: ws-coordinator, ws-connection-registry, ws-session-auth,
 │   │                         #   broadcast-service, ws-presence, admin-ws-channel, синхронізація ролей і сесій
 │   ├── scheduler/            # app-scheduler.ts і jobs/ (реєстр index.ts, retention-задачі)
+│   ├── queue/                # черга задач: queue-repository (PG), queue-service (enqueue), jobs/ (реєстр), app-queue-worker
 │   ├── ports/                # index.ts, types.ts — порти опційних модулів
 │   └── start/                # index.ts (WS-хуки), error-reporters.ts, validate-runtime-config.ts
 ├── config/                   # по модулю на підсистему: app, auth, cors, csp, csrf, database,
@@ -96,7 +97,8 @@ packages/backend/src/
 │   ├── validation/           #   adapters/ (ArkType), checkers/ (cookie, header, parameter), errors/,
 │   │                         #   validate-route-payload, validate-response, ws-message-validator
 │   ├── scheduler/            #   рушій планувальника: scheduler.ts, job.ts, schedule.ts, job-lease.ts, scheduler-state.ts
-│   ├── utils/                #   context, db, env, errors, helpers, middlewares, network, observability,
+│   ├── queue/                #   рушій черги: job.ts, worker.ts, store.ts (QueueStore), payload.ts, backoff.ts
+│   ├── utils/                #   context, crypto (secret-box, key-list), db, env, errors, helpers, middlewares, network, observability,
 │   │                         #   rate-limit, redis, session, storage (S3), tooling, logger.ts
 │   ├── contracts/            #   validator.ts — інтерфейс Validator<T>
 │   ├── constants/            #   спільні константи, mime-types

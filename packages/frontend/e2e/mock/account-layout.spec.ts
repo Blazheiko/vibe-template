@@ -100,7 +100,7 @@ test.describe('/account layout', () => {
             await api.answer('account/sessions', 200, {
                 status: 'success',
                 current: session('aaaaaaaaaaaaaaaaaaaaaa', true),
-                others: [session('bbbbbbbbbbbbbbbbbbbbbb', false)],
+                items: [session('bbbbbbbbbbbbbbbbbbbbbb', false)],
                 nextCursor: null,
             })
             await page.setViewportSize({ width, height: 900 })

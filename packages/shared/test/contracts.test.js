@@ -135,14 +135,14 @@ test('shared/limits has no schema library behind it, so the browser can import i
 
 // The history is read a page at a time: the UI asks for the latest page and then for the ones
 // before it (feat-063, D3). An unbounded read used to return the whole conversation.
-test('the support history query is bounded and takes a numeric cursor', () => {
+test('the support history query is bounded and takes an opaque cursor', () => {
     assert.equal(SUPPORT_HISTORY_DEFAULT_PAGE_SIZE, 50)
     assert.equal(SUPPORT_HISTORY_MAX_PAGE_SIZE, 100)
 
     assert.deepEqual(SupportChatHistoryQuerySchema({}), { limit: 50 })
-    assert.deepEqual(SupportChatHistoryQuerySchema({ limit: '20', before: '812' }), {
+    assert.deepEqual(SupportChatHistoryQuerySchema({ limit: '20', cursor: 'v1.abc' }), {
         limit: 20,
-        before: '812',
+        cursor: 'v1.abc',
     })
     assert.deepEqual(SupportChatHistoryQuerySchema({ limit: '100' }), { limit: 100 })
 
@@ -152,16 +152,13 @@ test('the support history query is bounded and takes a numeric cursor', () => {
             `limit ${JSON.stringify(limit)}`,
         )
     }
-    // A cursor is a row id: digits, no leading zero, and small enough for a bigint column.
-    for (const before of ['0', '007', '-5', 'abc', '1e3', ' 1', '', '9'.repeat(19)]) {
-        assert.ok(
-            SupportChatHistoryQuerySchema({ before }) instanceof type.errors,
-            `before ${JSON.stringify(before)}`,
-        )
+    // Only the length of a cursor is checked here; its form is the backend's (invalid_cursor).
+    for (const cursor of ['', 'x'.repeat(513)]) {
+        assert.ok(SupportChatHistoryQuerySchema({ cursor }) instanceof type.errors, cursor)
     }
-    assert.ok(
-        SupportChatHistoryQuerySchema({ before: '9'.repeat(18) }) instanceof type.errors === false,
-    )
+    assert.ok(!(SupportChatHistoryQuerySchema({ cursor: '!!!' }) instanceof type.errors))
+    // The old parameter is refused, not ignored: a stale tab would read the first page again.
+    assert.ok(SupportChatHistoryQuerySchema({ before: '812' }) instanceof type.errors)
 })
 
 // feat-075 (I): the limits the browser shows, the patterns it recognises and the schemas the server
@@ -274,6 +271,41 @@ test('the page limit of the query schemas is MAX_PAGE_LIMIT', async () => {
     // The admin user list takes the cursor of the previous page as a string.
     const parsed = AdminUserListQuerySchema({ cursor: '42', limit: '100' })
     assert.deepEqual(parsed, { cursor: '42', limit: 100 })
+})
+
+// The cursor bound is written twice too (a constant and a schema literal).
+test('a query cursor is 1 to CURSOR_MAX_LENGTH characters, of any alphabet', async () => {
+    const { CURSOR_MAX_LENGTH, CursorQuerySchema, cursorPageQueryFields } =
+        await import('../dist/schemas/index.js')
+    assert.equal(CURSOR_MAX_LENGTH, 512)
+    assert.equal(CursorQuerySchema('x'.repeat(CURSOR_MAX_LENGTH)), 'x'.repeat(CURSOR_MAX_LENGTH))
+    assert.ok(CursorQuerySchema('x'.repeat(CURSOR_MAX_LENGTH + 1)) instanceof type.errors)
+    assert.ok(CursorQuerySchema('') instanceof type.errors)
+    // Garbage and an old cursor pass the schema: the backend answers them with invalid_cursor.
+    assert.equal(CursorQuerySchema('!!!'), '!!!')
+
+    const Query = type(cursorPageQueryFields({ defaultLimit: 7, maxLimit: 9 }))
+    assert.deepEqual(Query({}), { limit: 7 })
+    assert.deepEqual(Query({ cursor: 'c', limit: '9' }), { cursor: 'c', limit: 9 })
+    assert.ok(Query({ limit: '10' }) instanceof type.errors)
+})
+
+test('a cursor page answers items and nextCursor with the fields of its list', async () => {
+    const { cursorPageSchema } = await import('../dist/responses/index.js')
+    const Page = cursorPageSchema(type({ id: 'string' }), { total: 'number' })
+    const page = { status: 'success', items: [{ id: 'a' }], nextCursor: 'v1.x', total: 3 }
+    assert.deepEqual(Page(page), page)
+    assert.ok(Page({ ...page, total: undefined }) instanceof type.errors)
+    assert.ok(Page({ ...page, nextCursor: undefined }) instanceof type.errors)
+    assert.ok(Page({ ...page, items: [{ id: 1 }] }) instanceof type.errors)
+    const error = { status: 'error', code: 'bad_request', message: 'm', reason: 'invalid_cursor' }
+    assert.deepEqual(Page(error), error)
+    const Bare = cursorPageSchema(type({ id: 'string' }))
+    assert.deepEqual(Bare({ status: 'success', items: [], nextCursor: null }), {
+        status: 'success',
+        items: [],
+        nextCursor: null,
+    })
 })
 
 // The logout takes this browser's push endpoint, bounded like the push subscription's.

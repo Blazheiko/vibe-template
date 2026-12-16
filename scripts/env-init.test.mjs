@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { DEMO_ADMIN_EMAIL, fillEnv, initEnv, secretsFor } from './env-init.mjs'
+import { DEMO_ADMIN_EMAIL, addMissingQueueKeys, fillEnv, initEnv, secretsFor } from './env-init.mjs'
 
 // Deterministic bytes: every call returns n copies of the next counter value.
 const counter = () => {
@@ -41,6 +41,10 @@ test('the secrets have the formats the backend expects', () => {
     assert.ok(values.APP_KEY.length >= 32, 'APP_KEY is at least 32 characters (OTP hashing)')
     assert.match(values.MFA_ENCRYPTION_KEYS, /^k1:[A-Za-z0-9+/]{43}=$/)
     assert.equal(Buffer.from(values.MFA_ENCRYPTION_KEYS.slice(3), 'base64').length, 32)
+    assert.match(values.QUEUE_PAYLOAD_KEYS, /^k1:[A-Za-z0-9+/]{43}=$/)
+    assert.equal(Buffer.from(values.QUEUE_PAYLOAD_KEYS.slice(3), 'base64').length, 32)
+    assert.match(values.QUEUE_DEDUPE_KEY, /^[A-Za-z0-9+/]{43}=$/)
+    assert.notEqual(values.QUEUE_PAYLOAD_KEYS.slice(3), values.MFA_ENCRYPTION_KEYS.slice(3))
     assert.equal(values.SEED_ADMIN_EMAIL, DEMO_ADMIN_EMAIL)
     assert.ok(values.SEED_ADMIN_PASSWORD.length >= 8)
     assert.notEqual(values.SEED_ADMIN_PASSWORD, values.SEED_USER_PASSWORD)
@@ -53,7 +57,7 @@ test('the real .env.example has an empty line for every filled value', () => {
     }
 })
 
-test('creates .env once, private, and never touches an existing one', () => {
+test('creates .env once, private; an existing one only gets the missing queue keys', () => {
     const dir = mkdtempSync(join(tmpdir(), 'env-init-'))
     try {
         const env = join(dir, '.env')
@@ -65,8 +69,18 @@ test('creates .env once, private, and never touches an existing one', () => {
         assert.equal(statSync(env).mode & 0o777, 0o600)
 
         writeFileSync(env, 'APP_KEY=mine\n')
-        assert.deepEqual(initEnv(env, example), { created: false })
-        assert.equal(readFileSync(env, 'utf8'), 'APP_KEY=mine\n')
+        assert.deepEqual(initEnv(env, example), {
+            created: false,
+            added: ['QUEUE_PAYLOAD_KEYS', 'QUEUE_DEDUPE_KEY'],
+        })
+        assert.match(
+            readFileSync(env, 'utf8'),
+            /^APP_KEY=mine\nQUEUE_PAYLOAD_KEYS=k1:\S{44}\nQUEUE_DEDUPE_KEY=\S{44}\n$/,
+        )
+        // Run again: everything is set, nothing changes.
+        const before = readFileSync(env, 'utf8')
+        assert.deepEqual(initEnv(env, example), { created: false, added: [] })
+        assert.equal(readFileSync(env, 'utf8'), before)
     } finally {
         rmSync(dir, { recursive: true, force: true })
     }
@@ -83,9 +97,19 @@ test('a .env created by another run after the start is never replaced', () => {
             if (!existsSync(env)) writeFileSync(env, 'APP_KEY=theirs\n')
             return Buffer.alloc(n, 7)
         }
-        assert.deepEqual(initEnv(env, example, racing), { created: false })
-        assert.equal(readFileSync(env, 'utf8'), 'APP_KEY=theirs\n')
+        const result = initEnv(env, example, racing)
+        assert.equal(result.created, false)
+        assert.match(readFileSync(env, 'utf8'), /^APP_KEY=theirs\n/)
     } finally {
         rmSync(dir, { recursive: true, force: true })
     }
+})
+
+test('an existing .env: an empty queue key is filled in place, a set one is kept, others untouched', () => {
+    const { content, added } = addMissingQueueKeys(
+        'A=1\nQUEUE_PAYLOAD_KEYS=\nQUEUE_DEDUPE_KEY=kept\nB=2\n',
+        counter(),
+    )
+    assert.deepEqual(added, ['QUEUE_PAYLOAD_KEYS'])
+    assert.match(content, /^A=1\nQUEUE_PAYLOAD_KEYS=k1:\S{44}\nQUEUE_DEDUPE_KEY=kept\nB=2\n$/)
 })

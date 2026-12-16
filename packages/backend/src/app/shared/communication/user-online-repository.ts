@@ -1,6 +1,7 @@
 import { db } from '#database/db.js'
 import { userOnline } from '#database/schema.js'
-import { and, count, desc, eq, gte, lt } from 'drizzle-orm'
+import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm'
+import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 import type { InferInsertModel, InferSelectModel, SQL } from 'drizzle-orm'
 import { MAX_PAGE_LIMIT } from 'shared/schemas'
 import type { UserId, UserOnlineId } from '#app/shared/domain/ids.js'
@@ -50,7 +51,7 @@ function buildHistoryWhereClause(
 
     const cursor = 'cursor' in filters ? filters.cursor : undefined
     if (cursor !== undefined) {
-        conditions.push(lt(userOnline.id, cursor))
+        conditions.push(keysetAfter([userOnline.id], [sql`${cursor}::bigint`]))
     }
 
     if (conditions.length === 1) return conditions[0]

@@ -1,3 +1,6 @@
+import { notificationContracts, supportContracts } from 'shared/contracts'
+import { mockContract } from './mock-contract.js'
+import { moduleInstalled, notInstalled } from './modules.js'
 import { clickWhereItIs, expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
@@ -173,14 +176,19 @@ test.describe('page scrolling', () => {
             page,
             api,
         }) => {
+            test.skip(
+                !moduleInstalled('support'),
+                notInstalled('support', 'the page it leaves for is the support chat'),
+            )
             await page.setViewportSize({ width: 1280, height: 800 })
             api.setSession(USER)
             await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
-            await api.answer('support/chat/history**', 200, {
-                status: 'ok',
-                data: [],
-                hasMore: false,
-            })
+            await mockContract(
+                api,
+                supportContracts.history,
+                { status: 'success', items: [], nextCursor: null },
+                { query: 'optional' },
+            )
             await page.goto('/account')
             await accountLoaded(page)
             await scroll(page)
@@ -205,16 +213,25 @@ test.describe('page scrolling', () => {
             page,
             api,
         }) => {
+            test.skip(
+                !moduleInstalled('support'),
+                notInstalled('support', 'the support chat is the support module'),
+            )
             await page.setViewportSize(viewport)
             api.setSession(USER)
             const data = Array.from({ length: 30 }, (_, index) => ({
                 id: String(index + 1),
-                role: index % 2 === 0 ? 'user' : 'assistant',
+                role: index % 2 === 0 ? ('user' as const) : ('assistant' as const),
                 content: `Message number ${String(index + 1)} with some words to fill a line.`,
                 screenshots: null,
                 createdAt: '2026-11-20T10:00:00.000Z',
             }))
-            await api.answer('support/chat/history**', 200, { status: 'ok', data, hasMore: false })
+            await mockContract(
+                api,
+                supportContracts.history,
+                { status: 'success', items: data, nextCursor: null },
+                { query: 'optional' },
+            )
             await page.goto('/support')
             await expect(page.getByText('Message number 30')).toBeVisible()
 
@@ -279,17 +296,17 @@ test.describe('page scrolling', () => {
 test.describe('the notification history scrolls with the page', () => {
     test.use({ locale: 'en-GB', viewport: { width: 375, height: 667 } })
 
-    /** The history answers by `before`; `head` is what its first page says now. */
+    /** The history answers by `cursor`; `head` is what its first page says now. */
     const serve = async (page: Page, state: { head: ReturnType<typeof notification>[] }) => {
         await page.route('**/api/notifications?**', async (route) => {
             const url = new URL(route.request().url())
-            const before = url.searchParams.get('before')
+            const cursor = url.searchParams.get('cursor')
             const limit = url.searchParams.get('limit')
             if (limit === '10') {
                 await json(route, {
                     status: 'success',
                     items: state.head.slice(0, 10),
-                    next: null,
+                    nextCursor: null,
                     unreadCount: 3,
                 })
                 return
@@ -298,16 +315,16 @@ test.describe('the notification history scrolls with the page', () => {
                 await json(route, {
                     status: 'success',
                     items: [notification(5)],
-                    next: null,
+                    nextCursor: null,
                     unreadCount: 1,
                 })
                 return
             }
             await json(
                 route,
-                before === '81'
-                    ? { status: 'success', items: range(80, 61), next: null, unreadCount: 3 }
-                    : { status: 'success', items: state.head, next: '81', unreadCount: 3 },
+                cursor === '81'
+                    ? { status: 'success', items: range(80, 61), nextCursor: null, unreadCount: 3 }
+                    : { status: 'success', items: state.head, nextCursor: '81', unreadCount: 3 },
             )
         })
     }
@@ -317,12 +334,17 @@ test.describe('the notification history scrolls with the page', () => {
         api.ignoreOtherRequests()
         api.setSession(USER)
         await serveAccount(api)
-        await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 3 })
-        await api.answer('notifications/*/read', 200, {
+        await mockContract(api, notificationContracts.unreadCount, {
             status: 'success',
-            link: '/account',
-            unreadCount: 2,
+            unreadCount: 3,
         })
+        // Any notification: the path of the contract with a glob in place of its id.
+        await mockContract(
+            api,
+            notificationContracts.markRead,
+            { status: 'success', link: '/account', unreadCount: 2 },
+            { params: { id: '*' } },
+        )
     })
 
     test('the window scrolls, "show more" is reachable and keeps the position', async ({
@@ -389,7 +411,7 @@ test.describe('the notification history scrolls with the page', () => {
             await json(route, {
                 status: 'success',
                 items: range(100, 81),
-                next: null,
+                nextCursor: null,
                 unreadCount: 3,
             })
         })
@@ -434,7 +456,6 @@ test.describe('the notification history scrolls with the page', () => {
         await serve(page, state)
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.
-        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
@@ -464,23 +485,22 @@ test.describe('the notification history scrolls with the page', () => {
     test('Back below the first page after a full page of new ones: the list and position stay', async ({
         page,
     }) => {
-        // Answers any page of `all` (newest first) by `before`, 20 at a time.
+        // Answers any page of `all` (newest first) by `cursor`, 20 at a time.
         const state = { all: range(100, 41) }
         await page.route('**/api/notifications?**', async (route) => {
             const url = new URL(route.request().url())
-            const before = url.searchParams.get('before')
+            const cursor = url.searchParams.get('cursor')
             const limit = Number(url.searchParams.get('limit') ?? '20')
             const below =
-                before === null
+                cursor === null
                     ? state.all
-                    : state.all.filter((item) => BigInt(item.id) < BigInt(before))
+                    : state.all.filter((item) => BigInt(item.id) < BigInt(cursor))
             const items = below.slice(0, limit)
             const next = below.length > limit ? (items.at(-1)?.id ?? null) : null
-            await json(route, { status: 'success', items, next, unreadCount: 3 })
+            await json(route, { status: 'success', items, nextCursor: next, unreadCount: 3 })
         })
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.
-        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
@@ -515,19 +535,18 @@ test.describe('the notification history scrolls with the page', () => {
         const state = { all: range(100, 41) }
         await page.route('**/api/notifications?**', async (route) => {
             const url = new URL(route.request().url())
-            const before = url.searchParams.get('before')
+            const cursor = url.searchParams.get('cursor')
             const limit = Number(url.searchParams.get('limit') ?? '20')
             const below =
-                before === null
+                cursor === null
                     ? state.all
-                    : state.all.filter((item) => BigInt(item.id) < BigInt(before))
+                    : state.all.filter((item) => BigInt(item.id) < BigInt(cursor))
             const items = below.slice(0, limit)
             const next = below.length > limit ? (items.at(-1)?.id ?? null) : null
-            await json(route, { status: 'success', items, next, unreadCount: 3 })
+            await json(route, { status: 'success', items, nextCursor: next, unreadCount: 3 })
         })
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.
-        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')

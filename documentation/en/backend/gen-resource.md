@@ -32,32 +32,32 @@ The singular drops `-ies` → `-y`, `-sses`/`-xes`/`-ches`/`-shes` and a consona
 
 ## What it writes
 
-| File                                                                    | Layer                                                                                   |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `packages/backend/src/database/schema.ts` (table added)                 | table `title varchar(200)`, `body text`, timestamps, owner with `ON DELETE CASCADE`     |
-| `packages/backend/src/database/ids.ts` (two lines added)                | the row id brand                                                                        |
-| `packages/backend/src/drizzle/migrations/<timestamp>_create_<table>/`   | the migration, written by `drizzle-kit generate` (no database needed)                   |
-| `app/features/<name>/<one>-repository.ts`                               | Drizzle queries, each scoped by the owner                                               |
-| `app/features/<name>/<one>-transformer.ts` + `.spec.ts`                 | the wire form, every field named                                                        |
-| `app/features/<name>/<one>-service.ts` + `.spec.ts`                     | `AppResult` for not found and an empty update                                           |
-| `app/features/<name>/<one>-controller.ts`                               | `(context, userId)` handlers, path id through `<One>Id.parse`                           |
-| `app/features/<name>/routes.ts`                                         | an `authenticatedGroup` with the schemas next to each route                             |
-| `app/features/<name>/index.ts`                                          | the public surface for other features                                                   |
-| `app/features/<name>/<one>-repository.pg.test.ts`                       | the repository on PostgreSQL (`make test-pg`)                                           |
-| `packages/backend/src/app/http/http-routes.ts` (two lines added)        | the registration of the group                                                           |
-| `packages/shared/src/features/<name>/contract.ts`                       | the client descriptor of the five routes; the browser imports it, schemas as types only |
-| `packages/shared/src/features/<name>/schemas.ts`                        | the create and update bodies and the response schemas (allow-list)                      |
-| `documentation/backend/<name>.md`, `documentation/en/backend/<name>.md` | a documentation stub in both locales, in the Backend sidebar group                      |
+| File                                                                    | Layer                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/backend/src/database/schema.ts` (table added)                 | table `title varchar(200)`, `body text`, timestamps, owner with `ON DELETE CASCADE`                                                                   |
+| `packages/backend/src/database/ids.ts` (two lines added)                | the row id brand                                                                                                                                      |
+| `packages/backend/src/drizzle/migrations/<timestamp>_create_<table>/`   | the migration, written by `drizzle-kit generate` (no database needed)                                                                                 |
+| `app/features/<name>/<one>-repository.ts`                               | Drizzle queries, each scoped by the owner                                                                                                             |
+| `app/features/<name>/<one>-transformer.ts` + `.spec.ts`                 | the wire form, every field named                                                                                                                      |
+| `app/features/<name>/<one>-service.ts` + `.spec.ts`                     | `AppResult` for not found and an empty update                                                                                                         |
+| `app/features/<name>/<one>-controller.ts`                               | `(context, userId)` handlers, path id through `<One>Id.parse`                                                                                         |
+| `app/features/<name>/routes.ts`                                         | an `authenticatedGroup` with the schemas next to each route                                                                                           |
+| `app/features/<name>/index.ts`                                          | the public surface for other features                                                                                                                 |
+| `app/features/<name>/<one>-repository.pg.test.ts`                       | the repository on PostgreSQL (`make test-pg`); its users come from `createFactories` ([Test data factories](/en/backend/testing#test-data-factories)) |
+| `packages/backend/src/app/http/http-routes.ts` (two lines added)        | the registration of the group                                                                                                                         |
+| `packages/shared/src/features/<name>/contract.ts`                       | the client descriptor of the five routes; the browser imports it, schemas as types only                                                               |
+| `packages/shared/src/features/<name>/schemas.ts`                        | the create and update bodies and the response schemas (allow-list)                                                                                    |
+| `documentation/backend/<name>.md`, `documentation/en/backend/<name>.md` | a documentation stub in both locales, in the Backend sidebar group                                                                                    |
 
 The routes, all behind `session_web`, `csrf_guard` and `auth_guard`:
 
-| Method   | Path                   | Answer                                           |
-| -------- | ---------------------- | ------------------------------------------------ |
-| `GET`    | `/api/<name>`          | `{ status, items }`, newest 100 first            |
-| `POST`   | `/api/<name>`          | `{ status, item }`                               |
-| `GET`    | `/api/<name>/:<one>Id` | `{ status, item }`, `404` for another user's row |
-| `PATCH`  | `/api/<name>/:<one>Id` | `{ status, item }`; no field → `400`             |
-| `DELETE` | `/api/<name>/:<one>Id` | `{ status, id }`                                 |
+| Method   | Path                   | Answer                                                                                               |
+| -------- | ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/<name>`          | a cursor page `{ status, items, nextCursor }`, newest first; `cursor`, `limit` 1–100 (20 by default) |
+| `POST`   | `/api/<name>`          | `{ status, item }`                                                                                   |
+| `GET`    | `/api/<name>/:<one>Id` | `{ status, item }`, `404` for another user's row                                                     |
+| `PATCH`  | `/api/<name>/:<one>Id` | `{ status, item }`; no field → `400`                                                                 |
+| `DELETE` | `/api/<name>/:<one>Id` | `{ status, id }`                                                                                     |
 
 The `shared` files need no index: they are imported as `shared/features/<name>/contract` and `shared/features/<name>/schemas` (the `./features/*/contract` and `./features/*/schemas` exports of [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json)). `route-contracts.spec.ts` finds every `shared/src/features/*/contract.ts`, and `check-bundle-graph` fails when the frontend bundle holds a `schemas.ts` of a feature folder. So the generator edits three existing files: `schema.ts`, `ids.ts` and `http-routes.ts`. The features written before this layout keep `shared/src/contracts/`, `shared/src/schemas/` and `shared/src/responses/`.
 

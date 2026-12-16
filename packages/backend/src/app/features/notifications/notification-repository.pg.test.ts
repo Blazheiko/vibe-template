@@ -6,6 +6,11 @@ import { describeIf } from '../../../test-support/describe-if.js'
 import { createFactories } from '../../../test-support/factories/index.js'
 import type { NotificationId, UserId } from '#app/shared/domain/ids.js'
 
+// The services load the session layer, which needs an application key.
+vi.hoisted(() => {
+    process.env['APP_KEY'] ??= 'k'.repeat(16) + '3f9a1c7e5b2d4f60'
+})
+
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
@@ -16,6 +21,7 @@ describeIf(hasPg)('notification repositories on PostgreSQL', async () => {
     const factories = createFactories(import.meta.url)
     const { users, notifications, notificationPreferences } = await import('#database/schema.js')
     const { notificationRepository } = await import('./notification-repository.js')
+    const { notificationCenterService } = await import('./notification-center-service.js')
     const { notificationPreferenceRepository } =
         await import('./notification-preference-repository.js')
 
@@ -51,48 +57,47 @@ describeIf(hasPg)('notification repositories on PostgreSQL', async () => {
         await pool.end()
     })
 
-    it('pages newest first without gaps or repeats, and filters the unread', async () => {
+    // The page is cut by the service (keyset cursor, takePage) over the repository's rows.
+    const listPage = async (
+        user: UserId,
+        options: { unread: boolean; cursor: string | undefined; limit: number },
+    ) => {
+        const result = await notificationCenterService.list(user, options)
+        if (!result.isOk()) throw new Error('expected a page')
+        return result.value
+    }
+
+    it('pages newest first without gaps or repeats, the count on every page, and filters the unread', async () => {
         const user = await newUser()
         const ids = await addMany(user, 25)
 
-        const seen: NotificationId[] = []
-        let before: NotificationId | null = null
+        const seen: string[] = []
+        let cursor: string | undefined
         let pages = 0
         for (;;) {
-            const page = await notificationRepository.page(user, {
-                unread: false,
-                before,
-                limit: 10,
-            })
-            seen.push(...page.rows.map((row) => row.id))
+            const page = await listPage(user, { unread: false, cursor, limit: 10 })
+            seen.push(...page.items.map((item) => item.id))
+            expect(page.unreadCount).toBe(25)
             pages++
-            if (page.next === null) break
-            before = page.next
+            if (page.nextCursor === null) break
+            cursor = page.nextCursor
         }
         expect(pages).toBe(3)
-        expect(seen).toEqual([...ids].reverse())
+        expect(seen).toEqual([...ids].reverse().map(String))
 
         await notificationRepository.markRead(user, ids[24]!)
-        const unread = await notificationRepository.page(user, {
-            unread: true,
-            before: null,
-            limit: 50,
-        })
-        expect(unread.rows).toHaveLength(24)
-        expect(unread.rows.every((row) => row.readAt === null)).toBe(true)
-        expect(unread.next).toBeNull()
+        const unread = await listPage(user, { unread: true, cursor: undefined, limit: 50 })
+        expect(unread.items).toHaveLength(24)
+        expect(unread.items.every((item) => item.readAt === null)).toBe(true)
+        expect(unread.nextCursor).toBeNull()
     })
 
     it('a page of exactly `limit` rows has no next page', async () => {
         const user = await newUser()
         await addMany(user, 10)
-        const page = await notificationRepository.page(user, {
-            unread: false,
-            before: null,
-            limit: 10,
-        })
-        expect(page.rows).toHaveLength(10)
-        expect(page.next).toBeNull()
+        const page = await listPage(user, { unread: false, cursor: undefined, limit: 10 })
+        expect(page.items).toHaveLength(10)
+        expect(page.nextCursor).toBeNull()
     })
 
     it('counts the unread up to the cap of 100', async () => {

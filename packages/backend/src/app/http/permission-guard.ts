@@ -5,6 +5,7 @@ import { MFA_REASONS } from 'shared/mfa'
 import type { ErrorReason } from 'shared/errors'
 
 import type { HttpContext, Middleware } from '#vendor/types/types.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
 import { userRoleService } from '#app/shared/user/user-role-service.js'
 import { forbidden } from '#app/shared/errors/errors.js'
 import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
@@ -39,13 +40,16 @@ async function staffMfaRefusal(context: HttpContext, userId: UserId): Promise<Er
     return null
 }
 
+/** For the routes doc: the same refusal for every permission. */
+const PERMISSION_DENIED_DOC = { status: 403, description: 'Permission denied' } as const
+
 /**
  * The HTTP middleware `can:<permission>`: reads the role from the database on every request (a
  * role change applies from the next request) and lets the request through when the role has
  * the permission. Placed after `auth_guard`, which answers 401 for an anonymous request first.
  */
 export function permissionGuard(permission: Permission): Middleware {
-    return async (context: HttpContext, next: () => Promise<void>): Promise<void> => {
+    const guard: Middleware = async (context, next) => {
         // Read once by its brand constructor; a session id that is not a row id
         // is refused like an anonymous request, never a 500.
         const userId = UserId.parse(context.auth.getUserId())
@@ -68,4 +72,5 @@ export function permissionGuard(permission: Permission): Middleware {
         rememberActorRole(context, role)
         await next()
     }
+    return describeMiddleware(guard, { responses: [PERMISSION_DENIED_DOC] })
 }

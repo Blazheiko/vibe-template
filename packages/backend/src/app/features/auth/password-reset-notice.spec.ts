@@ -1,4 +1,3 @@
-import { Result } from 'better-result'
 import { uid } from '../../../test-support/ids.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -7,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const send = vi.hoisted(() => vi.fn())
 const findByUserId = vi.hoisted(() => vi.fn())
 const logger = vi.hoisted(() => ({ warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }))
-vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: { send } }))
+// The mail is enqueued (email.notice); the job itself is covered by queued-email-service.spec.ts.
+vi.mock('#app/shared/notifications/queued-email-service.js', () => ({ enqueueEmailNotice: send }))
 // A module that links sign-in methods (app/ports), standing for oauth: its providers of the account.
 vi.mock('#app/ports/index.js', () => ({
     signInMethodSources: () => [
@@ -35,7 +35,7 @@ const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolv
 
 beforeEach(() => {
     vi.clearAllMocks()
-    send.mockResolvedValue(Result.ok(undefined))
+    send.mockResolvedValue('enqueued')
     findByUserId.mockResolvedValue([{ provider: 'google' }, { provider: 'github' }])
 })
 
@@ -78,15 +78,14 @@ describe('announcePasswordReset', () => {
         expect(logger.warn).toHaveBeenCalledTimes(1)
     })
 
-    it('does not reject when the mail fails', async () => {
-        send.mockRejectedValue(new Error('smtp down'))
+    it('does not reject when the notice cannot be enqueued', async () => {
+        send.mockRejectedValue(new Error('db down'))
 
         await expect(announcePasswordReset(account())).resolves.toEqual(['github', 'google'])
-        await settle()
 
         expect(logger.warn).toHaveBeenCalledWith(
             expect.objectContaining({ userId: '5' }),
-            'Password reset: the notice was not mailed',
+            'Password reset: the notice was not enqueued',
         )
     })
 })

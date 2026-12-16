@@ -1,14 +1,11 @@
 import { randomBytes } from 'node:crypto'
 
+import { KEY_BYTES, MAX_KEY_ID_LENGTH } from '../vendor/utils/crypto/key-list.js'
 import { DEV_KEY_ID, deriveDevMfaKey, parseMfaEncryptionKeys } from '../config/mfa.js'
 
 // The key list of MFA_ENCRYPTION_KEYS, `<keyId>:<base64 of 32 bytes>[,…]`. The first key
 // encrypts the new TOTP secrets, every key reads, so a rotation puts a new key first and keeps the
 // old ones: a secret sealed with a key that is dropped can no longer be read.
-
-const KEY_BYTES = 32
-/** The server's limit of a key id (KEY_ID_PATTERN in config/mfa.ts). */
-const MAX_ID_LENGTH = 16
 
 type Random = (size: number) => Buffer
 
@@ -32,7 +29,7 @@ export function nextKeyId(ids: readonly string[]): string {
         if (match !== null) highest = Math.max(highest, Number(match[1]))
     }
     const above = `k${String(highest + 1)}`
-    if (above.length <= MAX_ID_LENGTH && !ids.includes(above)) return above
+    if (above.length <= MAX_KEY_ID_LENGTH && !ids.includes(above)) return above
     let next = 1
     while (ids.includes(`k${String(next)}`)) next += 1
     return `k${String(next)}`

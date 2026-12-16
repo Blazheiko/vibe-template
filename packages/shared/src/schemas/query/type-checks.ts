@@ -63,7 +63,7 @@ export type QueryOutputChecks = [
             }
         >
     >,
-    Expect<AssertEqual<SupportChatHistoryQuery, { before?: string; limit: number }>>,
+    Expect<AssertEqual<SupportChatHistoryQuery, { cursor?: string; limit: number }>>,
 ]
 
 type Feature = 'SUPPORT_CHAT' | 'SUPPORT_QUERY_TRANSLATION' | 'PROMPT_TEST' | 'SUPPORT_EMBEDDING'
@@ -105,7 +105,7 @@ export type QueryInputChecks = [
             }
         >
     >,
-    Expect<AssertEqual<SupportChatHistoryQueryInput, { before?: string; limit?: number | string }>>,
+    Expect<AssertEqual<SupportChatHistoryQueryInput, { cursor?: string; limit?: number | string }>>,
     Expect<AssertEqual<AdminUserSearchQueryInput, { email: string }>>,
     // `type({})` infers `object`: the route takes no query.
     Expect<AssertEqual<OAuthRedirectQueryInput, object>>,

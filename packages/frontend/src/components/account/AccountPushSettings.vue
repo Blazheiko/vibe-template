@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { usePushStore } from '@/stores/push'
-import { pushSubscriptionApi } from '@/utils/api'
+import { pushSubscriptionApi } from '@/modules/push/api'
 import { getResponseMessage } from '@/utils/response-normalizer'
 
 const { t } = useI18n()

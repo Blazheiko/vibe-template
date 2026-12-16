@@ -77,6 +77,7 @@ test('format and lint get only the files they handle', () => {
 test('repository checks follow their inputs', () => {
     assert.deepEqual(names(['Makefile']), ['Makefile'])
     assert.deepEqual(names(['docker-compose.yml']), ['compose'])
+    assert.deepEqual(names(['.claude/skills/demo/SKILL.md']), ['skills', 'format'])
     assert.ok(names(['packages/backend/.env.example']).includes('compose'))
     assert.ok(names(['scripts/doctor.sh']).includes('test scripts'))
     assert.ok(names(['packages/backend/src/database/schema.ts']).includes('migration drift'))
@@ -95,6 +96,7 @@ test('a docs page is formatted only; the docs config is typechecked and tested',
 
 test('a deleted file still checks its package, without format or lint', () => {
     assert.deepEqual(names([], ['packages/backend/src/app/gone.ts']), [
+        'skills',
         'typecheck backend',
         'test backend',
     ])

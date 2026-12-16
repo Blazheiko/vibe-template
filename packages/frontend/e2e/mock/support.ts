@@ -1,5 +1,7 @@
 import { expect, test as base } from '@playwright/test'
 import type { Locator, Page, Request, Route } from '@playwright/test'
+import { matchesContractUrl } from './mock-contract.js'
+import { MOCK_API_PREFIX as apiPrefix } from '../../playwright.shared.js'
 import {
     AUTH_METHODS,
     INIT_ANONYMOUS,
@@ -41,14 +43,20 @@ export interface Api {
     /** The calls to one path, as `/api/<path>`. */
     callsTo: (path: string) => Recorded[]
     /**
-     * Answer `/api/<path>` with a status and a JSON body, optionally after a delay and with a
-     * hook that runs when the request arrives.
+     * Answer `/api/<path>` with a status and a JSON body, optionally after a delay, with a hook
+     * that runs when the request arrives and for one method only (`mockContract` gives it).
      */
     answer: (
         path: string,
         status: number,
         body: unknown,
-        options?: { delayMs?: number; onRequest?: () => void },
+        options?: {
+            delayMs?: number
+            onRequest?: () => void
+            method?: string
+            /** Contract mocks use an exact pathname with this query-string rule. */
+            queryMatch?: boolean | string
+        },
     ) => Promise<void>
     /** From now on `main/init` says this user is signed in (null: nobody). */
     setSession: (user: SessionUser | null) => void
@@ -81,7 +89,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
     // `api`, its own handler (registered after its catch-all) answers first.
     authMethods: [
         async ({ page }, use) => {
-            await page.route('**/api/auth/methods', async (route: Route) => {
+            await page.route(`**/${apiPrefix}/auth/methods`, async (route: Route) => {
                 await route.fulfill({
                     status: 200,
                     contentType: 'application/json',
@@ -100,7 +108,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
 
         // Playwright runs the handler registered LAST first: the catch-all goes in first, so it
         // only sees what no other handler took (`route.fallback()` is not needed).
-        await page.route('**/api/**', async (route: Route) => {
+        await page.route(`**/${apiPrefix}/**`, async (route: Route) => {
             if (lenient) {
                 await route.fulfill({
                     status: 200,
@@ -114,7 +122,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             )
             await route.abort('connectionrefused')
         })
-        await page.route('**/api/main/init', async (route: Route) => {
+        await page.route(`**/${apiPrefix}/main/init`, async (route: Route) => {
             if (session !== null) {
                 await route.fulfill({
                     status: 200,
@@ -131,7 +139,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
         })
         // The sign-in page asks for passkey options for the autofill (conditional UI);
         // a challenge nobody answers just waits. A test that signs in with a passkey answers it.
-        await page.route('**/api/auth/passkey/options', async (route: Route) => {
+        await page.route(`**/${apiPrefix}/auth/passkey/options`, async (route: Route) => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
@@ -140,7 +148,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
         })
         // The sign-in page asks whether this browser holds a second step (after a
         // reload); none here. A test of the reload answers it.
-        await page.route('**/api/auth/mfa/state', async (route: Route) => {
+        await page.route(`**/${apiPrefix}/auth/mfa/state`, async (route: Route) => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
@@ -149,7 +157,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
         })
         // The phone capabilities of the backend: sign-in by number and SMS. A test
         // that needs others (or a slow answer) answers the path itself; its handler runs first.
-        await page.route('**/api/auth/methods', async (route: Route) => {
+        await page.route(`**/${apiPrefix}/auth/methods`, async (route: Route) => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
@@ -157,7 +165,7 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             })
         })
         // Which social buttons the page shows: none.
-        await page.route('**/api/auth/oauth/providers', async (route: Route) => {
+        await page.route(`**/${apiPrefix}/auth/oauth/providers`, async (route: Route) => {
             await route.fulfill({
                 status: 200,
                 contentType: 'application/json',
@@ -173,9 +181,23 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             ignoreOtherRequests: () => {
                 lenient = true
             },
-            callsTo: (path) => calls.filter((call) => call.path === `/api/${path}`),
+            callsTo: (path) => calls.filter((call) => call.path === `/${apiPrefix}/${path}`),
             answer: async (path, status, body, options = {}) => {
-                await page.route(`**/api/${path}`, async (route: Route) => {
+                const routePath = `/${apiPrefix}/${path.replace(/^\/+/, '')}`
+                const query = options.queryMatch
+                const matcher =
+                    query === undefined
+                        ? `**${routePath}`
+                        : (url: URL) => matchesContractUrl(url, routePath, query)
+                await page.route(matcher, async (route: Route) => {
+                    // Another method on the path is not this answer's: the handler before it takes it.
+                    if (
+                        options.method !== undefined &&
+                        route.request().method() !== options.method
+                    ) {
+                        await route.fallback()
+                        return
+                    }
                     calls.push(recordOf(route.request()))
                     options.onRequest?.()
                     if (options.delayMs !== undefined) {

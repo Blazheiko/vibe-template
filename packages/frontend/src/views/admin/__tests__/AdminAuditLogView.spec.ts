@@ -14,7 +14,10 @@ import { asEntityId, asIsoDateTime, testUser } from '../../../__tests__/brands'
 // opens its changes, "Load more" appends the next page, a proof holder is shown without a user.
 
 const api = vi.hoisted(() => ({ list: vi.fn() }))
-vi.mock('@/utils/api', () => ({ adminAuditEventsApi: api }))
+// The list reads through usePagedList, so `callApi` is the seam: `api.list` receives the query.
+vi.mock('@/utils/api-client', () => ({
+    callApi: (_contract: unknown, input?: { query?: unknown }) => api.list(input?.query ?? {}),
+}))
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: 'UTC' }) }))
 
 const { default: AdminAuditLogView } = await import('../AdminAuditLogView.vue')
@@ -51,8 +54,18 @@ const event = (id: string, over: Partial<AuditEvent> = {}): AuditEvent => ({
     metadata: null,
     ...over,
 })
+const INVALID_CURSOR = {
+    data: {
+        status: 'error',
+        code: 'bad_request',
+        message: 'Invalid cursor',
+        reason: 'invalid_cursor',
+    },
+    error: { code: 'bad_request', transportCode: 400, message: 'Invalid cursor' },
+}
 const page = (items: AuditEvent[], nextCursor: string | null = null) => ({
     data: { status: 'success', items, nextCursor },
+    error: null,
 })
 
 const mountAt = async (url: string) => {
@@ -128,6 +141,20 @@ describe('AdminAuditLogView', () => {
             targetId: '9',
             cursor: 'cursor-1',
         })
+        expect(wrapper.findAll('[data-testid="audit-row"]')).toHaveLength(2)
+        expect(wrapper.find('[data-testid="audit-load-more"]').exists()).toBe(false)
+    })
+
+    it('a cursor the server no longer reads starts the list over from the first page', async () => {
+        api.list.mockResolvedValueOnce(page([event('2')], 'stale'))
+        const { wrapper } = await mountAt('/admin/audit-log?targetType=kb_article&targetId=9')
+
+        api.list.mockResolvedValueOnce(INVALID_CURSOR)
+        api.list.mockResolvedValueOnce(page([event('3'), event('2')]))
+        await wrapper.find('[data-testid="audit-load-more"]').trigger('click')
+        await flushPromises()
+
+        expect(api.list).toHaveBeenLastCalledWith({ targetType: 'kb_article', targetId: '9' })
         expect(wrapper.findAll('[data-testid="audit-row"]')).toHaveLength(2)
         expect(wrapper.find('[data-testid="audit-load-more"]').exists()).toBe(false)
     })

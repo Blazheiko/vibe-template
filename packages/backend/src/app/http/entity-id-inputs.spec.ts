@@ -13,6 +13,7 @@ import type { AppResult } from '#app/shared/errors/errors.js'
 import { respond } from '#app/shared/errors/controller-error.js'
 import type * as AuditEventsQuery from '#app/features/admin/audit-events-query-service.js'
 import type { UserId } from '#app/shared/domain/ids.js'
+import { encodeCursor } from '#vendor/utils/db/keyset.js'
 import {
     call,
     firstArg,
@@ -85,7 +86,7 @@ const { default: PasskeyController } = await import('#app/features/mfa/passkey-c
 const { default: NotificationController } =
     await import('#app/features/notifications/notification-controller.js')
 // The service module is mocked above; the cursor codec is read from the real one.
-const { decodeAuditCursor } = await vi.importActual<typeof AuditEventsQuery>(
+const { auditPositionOfCursor } = await vi.importActual<typeof AuditEventsQuery>(
     '#app/features/admin/audit-events-query-service.js',
 )
 
@@ -103,7 +104,7 @@ afterEach(() => {
 })
 
 function arrangeServices() {
-    const page = { items: [], total: 0, limit: 20, nextCursor: null, hasMore: false }
+    const page = Result.ok({ items: [], total: 0, nextCursor: null })
     mocks.listUsers.mockResolvedValue(page)
     mocks.listHistory.mockResolvedValue(page)
     mocks.assign.mockResolvedValue(notFoundResult())
@@ -126,15 +127,6 @@ describe('feat-262 contract table: controller inputs', () => {
                     query: { userId: raw, limit: 20 },
                 }),
             got: () => firstArg(mocks.listUsers, (a) => (a[0] as { userId?: UserId }).userId),
-        },
-        {
-            name: 'admin users ?cursor',
-            status: 400,
-            run: (raw: string) =>
-                call((c) => AdminUserController.list(c, USER_7), {
-                    query: { cursor: raw, limit: 20 },
-                }),
-            got: () => firstArg(mocks.listUsers, (a) => (a[0] as { cursor?: bigint }).cursor),
         },
         {
             name: 'admin users :id (setRole)',
@@ -166,15 +158,6 @@ describe('feat-262 contract table: controller inputs', () => {
                     query: { userId: raw, limit: 20 },
                 }),
             got: () => firstArg(mocks.listHistory, (a) => (a[0] as { userId?: UserId }).userId),
-        },
-        {
-            name: 'online history ?cursor',
-            status: 400,
-            run: (raw: string) =>
-                call((c) => AdminOnlineHistoryController.list(c, USER_7), {
-                    query: { cursor: raw, limit: 20 },
-                }),
-            got: () => firstArg(mocks.listHistory, (a) => (a[0] as { cursor?: bigint }).cursor),
         },
         {
             name: 'online user :id',
@@ -252,19 +235,6 @@ describe('feat-262 contract table: controller inputs', () => {
         expect(mocks.listAuditEvents).not.toHaveBeenCalled()
     })
 
-    it.each(['0', TOO_BIG])('notifications ?before=%j is also 400 invalid_cursor', async (raw) => {
-        arrangeServices()
-        expect(
-            await call(
-                notification((c) => NotificationController.list(c, USER_7)),
-                {
-                    query: { before: raw, limit: 20 },
-                },
-            ),
-        ).toBe(400)
-        expect(mocks.listNotifications).not.toHaveBeenCalled()
-    })
-
     it('notifications upTo of 2^63 is also 400 invalid_up_to', async () => {
         arrangeServices()
         expect(
@@ -287,13 +257,13 @@ describe('feat-262 contract table: schema inputs (after)', () => {
         expect(accepts(AdminAuditEventsQuerySchema, { targetUserId: raw })).toBe(false)
     })
 
-    it.each(REFUSED)('support ?before=%j is refused (422)', (raw) => {
-        expect(accepts(SupportChatHistoryQuerySchema, { before: raw })).toBe(false)
+    it.each(REFUSED)('notifications upTo=%j is refused (422)', (raw) => {
+        expect(accepts(ReadAllNotificationsInputSchema, { upTo: raw })).toBe(false)
     })
 
-    it.each(REFUSED)('notifications ?before and upTo=%j are refused (422)', (raw) => {
-        expect(accepts(ListNotificationsQuerySchema, { before: raw })).toBe(false)
-        expect(accepts(ReadAllNotificationsInputSchema, { upTo: raw })).toBe(false)
+    it('support and notifications refuse the old ?before (422): their cursor is opaque', () => {
+        expect(accepts(SupportChatHistoryQuerySchema, { before: '1' })).toBe(false)
+        expect(accepts(ListNotificationsQuerySchema, { before: '1' })).toBe(false)
     })
 
     it.each(REFUSED)('unlink body id %j is refused (422)', (raw) => {
@@ -303,8 +273,6 @@ describe('feat-262 contract table: schema inputs (after)', () => {
     it('every schema row takes the largest id', () => {
         const max = '9223372036854775807'
         expect(accepts(AdminAuditEventsQuerySchema, { actorUserId: max })).toBe(true)
-        expect(accepts(SupportChatHistoryQuerySchema, { before: max })).toBe(true)
-        expect(accepts(ListNotificationsQuerySchema, { before: max })).toBe(true)
         expect(accepts(ReadAllNotificationsInputSchema, { upTo: max })).toBe(true)
         expect(accepts(UnlinkSignInMethodInputSchema, { id: max })).toBe(true)
     })
@@ -312,14 +280,14 @@ describe('feat-262 contract table: schema inputs (after)', () => {
 
 describe('feat-262 contract table: the audit-log cursor', () => {
     const cursorOf = (id: string) =>
-        Buffer.from(`2026-11-25 10:00:00.123456|${id}`, 'utf8').toString('base64url')
+        encodeCursor('audit-events.v1', ['2026-11-25 10:00:00.123456', id])
 
     it.each(['0', '007', TOO_BIG, ' 1'])('a cursor with id %j is not a cursor', (id) => {
-        expect(decodeAuditCursor(cursorOf(id))).toBeNull()
+        expect(auditPositionOfCursor(cursorOf(id))).toBeNull()
     })
 
     it('a cursor with the largest id is read', () => {
-        expect(decodeAuditCursor(cursorOf('9223372036854775807'))).toEqual({
+        expect(auditPositionOfCursor(cursorOf('9223372036854775807'))).toEqual({
             occurredAt: '2026-11-25 10:00:00.123456',
             id: 9223372036854775807n,
         })

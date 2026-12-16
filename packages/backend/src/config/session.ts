@@ -72,9 +72,7 @@ export default Object.freeze({
     cookie: {
         path: '/',
         httpOnly: true,
-        // A production-like start (APP_IS_PRODUCTION=true) is Secure whatever
-        // APP_ENV says: the name of the environment is free text, the flag is the policy.
-        secure: appConfig.isProductionLike || env['APP_ENV'] !== 'local',
+        secure: appConfig.secureCookies,
         sameSite: 'Lax' as const, // 'Strict' || 'Lax' . 'None' is not secure use only for CSRF protection
     },
 

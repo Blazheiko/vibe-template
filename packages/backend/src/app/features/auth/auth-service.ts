@@ -245,8 +245,10 @@ async function persistRegisteredUser(
         throw err
     }
 
+    // The token and its mail job commit before the answer; a failure is logged and the
+    // registration stands (the user can ask for the mail again).
     if (options.sendEmailVerification) {
-        void emailVerificationService.sendVerificationEmailAfterRegistration(userCreated.id)
+        await emailVerificationService.sendVerificationEmailAfterRegistration(userCreated.id)
     }
 
     if (options.challengeIdToInvalidate !== undefined) {
@@ -1039,6 +1041,9 @@ export const authService = {
             authConfig.strictRegistration &&
             user.emailVerifiedAt === null
         ) {
+            // Not awaited on purpose: the answer must take as long as a wrong password's, so the
+            // throttle, the token and the enqueue run after it (a restart in that moment loses
+            // this one mail; the next sign-in or the resend button asks again).
             void resendVerificationAfterUnverifiedLogin(user.id)
             return invalidCredentials()
         }
@@ -1060,7 +1065,7 @@ export const authService = {
         const success = await buildAuthSuccess(user, auth, session, { method: 'password' })
         const device = session.sessionInfo?.data.device
         if (Result.isOk(success) && device !== undefined) {
-            notifyNewSignIn(user.id, device, { mail: true })
+            await notifyNewSignIn(user.id, device, { mail: true })
         }
         return success
     },

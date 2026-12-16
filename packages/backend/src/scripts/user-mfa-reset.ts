@@ -1,8 +1,10 @@
 import 'dotenv/config'
 
 import { pool } from '../database/db.js'
-import redis, { redisHealth } from '../database/redis.js'
+import redis, { connectMainRedis, redisHealth } from '../database/redis.js'
 import { runUserMfaReset } from './user-mfa-reset-cli.js'
+
+connectMainRedis()
 
 // Resets the second factors of a user:
 //

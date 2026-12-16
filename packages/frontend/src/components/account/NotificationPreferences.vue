@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountSection from './AccountSection.vue'
 import type { NotificationPreference } from 'shared/notifications'
-import { notificationsApi } from '@/utils/api'
+import { notificationsApi } from '@/endpoints'
 import { useEventBus } from '@/utils/event-bus'
 import { PREFERENCE_CHANNELS } from './notification-channels'
 

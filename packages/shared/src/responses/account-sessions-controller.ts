@@ -1,6 +1,7 @@
 import { type } from '@arktype/type'
 import { UA_DEVICE_TYPES } from '../utils/user-agent.js'
-import { CursorSchema, IsoDateTimeSchema, SessionPublicIdSchema } from '../brands/wire.js'
+import { IsoDateTimeSchema, SessionPublicIdSchema } from '../brands/wire.js'
+import { cursorPageSchema } from './cursor-page.js'
 import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
 
 /**
@@ -33,19 +34,13 @@ export const SessionViewSchema = type({
 export type SessionView = typeof SessionViewSchema.infer
 
 /**
- * A page of the user's sessions, newest first. `current` is set on the first page only (no
- * cursor) and is never among `others`. `nextCursor` is null once the list is exhausted; a page may
- * be shorter than 50, even empty, and still have one: ask again with it.
+ * A cursor page of the user's other sessions, newest first. `current` is set on the first page
+ * only (no cursor) and is never among `items`. A page may be shorter than 50, even empty, and
+ * still have a `nextCursor`: ask again with it.
  */
-export const ListSessionsResponseSchema = type.or(
-    {
-        status: "'success'",
-        current: SessionViewSchema.or('null'),
-        others: SessionViewSchema.array(),
-        nextCursor: CursorSchema.or('null'),
-    },
-    CanonicalErrorResponseSchema,
-)
+export const ListSessionsResponseSchema = cursorPageSchema(SessionViewSchema, {
+    current: SessionViewSchema.or('null'),
+})
 export type ListSessionsResponse = WithCanonicalError<typeof ListSessionsResponseSchema.infer>
 
 export const RevokeSessionResponseSchema = type.or(

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+    accountContracts,
     adminContracts,
     authContracts,
     avatarContracts,
@@ -386,6 +387,37 @@ describe('contractUrl', () => {
 // the contract does not compile. Nothing here runs.
 async function typeChecks(): Promise<void> {
     const { callApi, contractUrl } = await import('../api-client')
+
+    const { useApiQuery } = await import('@/composables/useApiQuery')
+    const { usePagedList } = await import('@/composables/usePagedList')
+
+    // @ts-expect-error This route requires an id.
+    useApiQuery(adminContracts.onlineUser)
+    // @ts-expect-error The getter must provide all required input.
+    useApiQuery(adminContracts.onlineUser, () => undefined)
+    // @ts-expect-error Navigation contracts cannot be fetched.
+    useApiQuery(oauthContracts.redirect, { params: { provider: 'google' } })
+    // @ts-expect-error WS requests belong to callWs.
+    useApiQuery(supportWsContracts.openChat, { body: { language: 'en' } })
+    useApiQuery(adminContracts.onlineUsers)
+
+    // @ts-expect-error A user detail has no cursor page.
+    usePagedList(adminContracts.onlineUser, { params: { id: '7' } })
+    // @ts-expect-error A mutation is not a paged read.
+    usePagedList(adminContracts.setUserRole, { params: { id: '7' } })
+    const scoped = contract<
+        undefined,
+        { filter: string; cursor?: string },
+        { items: string[]; nextCursor: string | null }
+    >()('get', '/teams/:id/users')
+    // @ts-expect-error Required input cannot be omitted.
+    usePagedList(scoped)
+    // @ts-expect-error The query must still supply the filter.
+    usePagedList(scoped, { params: { id: '7' } })
+    // @ts-expect-error The list supplies its own cursor.
+    usePagedList(scoped, { params: { id: '7' }, query: { filter: 'all', cursor: 'x' } })
+    usePagedList(scoped, () => ({ params: { id: '7' }, query: { filter: 'all' } }))
+    usePagedList(accountContracts.listSessions)
 
     // @ts-expect-error — a WS contract goes over the socket (callWs), not over HTTP
     await callApi(supportWsContracts.openChat, { body: { language: 'en' } })

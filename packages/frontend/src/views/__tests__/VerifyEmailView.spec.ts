@@ -18,7 +18,7 @@ const { verifyEmailMock, initMock, routeQuery, store } = vi.hoisted(() => {
     return { verifyEmailMock: vi.fn(), initMock: vi.fn(), routeQuery, store }
 })
 
-vi.mock('@/utils/api', () => ({
+vi.mock('@/endpoints', () => ({
     authApi: { verifyEmail: verifyEmailMock },
     mainApi: { init: initMock },
 }))

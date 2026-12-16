@@ -14,7 +14,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiSkeleton from '@/components/ui/UiSkeleton.vue'
-import { accountApi, mfaApi, passkeyApi } from '@/utils/api'
+import { accountApi, mfaApi, passkeyApi } from '@/endpoints'
 
 defineOptions({ name: 'DashboardSecurityCard' })
 
@@ -52,7 +52,7 @@ async function loadSessions(): Promise<void> {
             sessions.value = { state: 'error' }
             return
         }
-        const count = (data.current === null ? 0 : 1) + data.others.length
+        const count = (data.current === null ? 0 : 1) + data.items.length
         sessions.value = { state: 'ready', value: { count, more: data.nextCursor !== null } }
     } catch {
         sessions.value = { state: 'error' }

@@ -80,6 +80,7 @@ import type { HttpContext, Middleware } from '#vendor/types/types.js'
 import { forbidden } from '#app/shared/errors/errors.js'
 import { appErrorToPayload } from '#app/shared/errors/app-error-payload.js'
 import { applyAppErrorStatus } from '#app/shared/errors/apply-service-status.js'
+import { describeMiddleware } from '#vendor/routing/middleware-doc.js'
 
 const myGuard: Middleware = async (
     context: HttpContext,
@@ -94,7 +95,16 @@ const myGuard: Middleware = async (
     await next()
 }
 
-export default myGuard
+// Що він відповідає замість маршруту: /doc/routes і OpenAPI перелічують це в його маршрутах.
+export default describeMiddleware(myGuard, {
+    responses: [{ status: 403, description: 'Forbidden' }],
+})
 ```
 
-Далі: імпортуйте його в `kernel.ts`, додайте ключ у `httpMiddlewares` (наприклад `my_guard: myGuard`; WS-middleware — у `wsMiddlewares`, з типом `Middleware<WsContext>`, як `ws-permission-guard.ts`) і вкажіть ім'я в `middlewares` маршруту чи групи. Порядок має значення: `auth_guard`/`can:<дозвіл>` повинні стояти після `session_web`. Повний приклад фічі — у [Додаванні фічі](/backend/adding-a-feature).
+Далі три кроки, і всі обов'язкові:
+
+1. **Опис.** HTTP-middleware з `kernel.ts` експортується через [`describeMiddleware`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts), як вище: [`kernel-middleware-docs.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/kernel-middleware-docs.spec.ts) падає на кожен middleware з `httpMiddlewares` без опису, бо інакше його відповіді мовчки зникли б із `/doc/routes` і [OpenAPI-документа](/backend/openapi). Middleware, що сам нічого не відповідає, описується порожнім `{}`. Поля `MiddlewareDoc`: `responses` (кожен `{ status, description, unlessRoute? }`), `security` (`sessionCookie` / `csrfToken`, коли він перевіряє сесійну cookie чи CSRF-токен) і `methods` (лише ці методи маршруту, наприклад небезпечні для CSRF). `unlessRoute` називає булеве поле маршруту, яке знімає цю відповідь: `session_web` описує `403` з `unlessRoute: 'allowInRecovery'`, тож маршрут з `allowInRecovery: true` цього статусу не перелічує.
+2. **Ім'я в типі.** Додайте ім'я в union `HttpMiddlewareName` у [`kernel.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/kernel.ts) (наприклад `'my_guard'`), а сам middleware — ключем у `httpMiddlewares` (`my_guard: myGuard`). Мапа має тип `Record<HttpMiddlewareName, Middleware>`, тож ключ без імені в union — помилка `tsc`, а маршрут, що називає ім'я поза union, теж не компілюється. WS-middleware — у `WsMiddlewareName` і `wsMiddlewares`, з типом `Middleware<WsContext>`, як `ws-permission-guard.ts`.
+3. **Маршрут чи група.** Вкажіть ім'я в `middlewares` маршруту чи групи. Порядок має значення: `auth_guard`/`can:<дозвіл>` повинні стояти після `session_web`.
+
+Повний приклад фічі — у [Додаванні фічі](/backend/adding-a-feature).

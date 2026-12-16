@@ -6,12 +6,17 @@ import type { AdminUserListItem } from 'shared/responses'
 
 import { useUserStore } from '@/stores/user'
 import { asEntityId, asIsoDateTime, testUser } from '../../../__tests__/brands'
+import { i18nEn } from '../../../__tests__/i18n'
 
 // feat-242 (review 2026-11-21): the users list keeps the answer of the current filters only, and a
 // role change refreshes the selection of the role filter.
 
 const api = vi.hoisted(() => ({ list: vi.fn() }))
-vi.mock('@/utils/api', () => ({ adminUsersApi: api, adminOnlineUsersApi: { getById: vi.fn() } }))
+// The list reads through usePagedList, so `callApi` is the seam: `api.list` receives the query.
+vi.mock('@/utils/api-client', () => ({
+    callApi: (_contract: unknown, input?: { query?: unknown }) => api.list(input?.query),
+}))
+vi.mock('@/endpoints', () => ({ adminOnlineUsersApi: { getById: vi.fn() } }))
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: 'UTC' }) }))
 
 const { default: AdminUsersView } = await import('../AdminUsersView.vue')
@@ -30,7 +35,8 @@ const page = (
     total = items.length,
     nextCursor: string | null = null,
 ) => ({
-    data: { status: 'success', items, total, nextCursor, hasMore: nextCursor !== null },
+    data: { status: 'success', items, total, nextCursor },
+    error: null,
 })
 const held = () => {
     let answer: (value: unknown) => void = () => undefined
@@ -51,7 +57,7 @@ const mountView = async () => {
     })
     const wrapper = mount(AdminUsersView, {
         global: {
-            plugins: [router],
+            plugins: [router, i18nEn()],
             stubs: { RoleChangeDialog: true, AdminUserDetailModal: true },
         },
     })
@@ -148,7 +154,7 @@ describe('AdminUsersView', () => {
         await flushPromises()
 
         const old = held()
-        await wrapper.find('.load-more-btn').trigger('click')
+        await wrapper.find('[data-testid="users-load-more"]').trigger('click')
         const reread = held()
         await wrapper.findAll('.role-btn')[0]?.trigger('click')
         wrapper.findComponent({ name: 'RoleChangeDialog' }).vm.$emit('changed', 'user')
@@ -161,6 +167,28 @@ describe('AdminUsersView', () => {
 
         expect(ids(wrapper)).toEqual(['3', '1'])
         expect(wrapper.text()).toContain('Loaded: 2 / 2')
+    })
+
+    it('a cursor the server no longer reads starts the list over from the first page', async () => {
+        api.list.mockResolvedValueOnce(page([user('3')], 2, 'stale'))
+        const wrapper = await mountView()
+
+        api.list.mockResolvedValueOnce({
+            data: {
+                status: 'error',
+                code: 'bad_request',
+                message: 'Invalid cursor',
+                reason: 'invalid_cursor',
+            },
+            error: { code: 'bad_request', transportCode: 400, message: 'Invalid cursor' },
+        })
+        api.list.mockResolvedValueOnce(page([user('3'), user('2')], 2))
+        await wrapper.find('[data-testid="users-load-more"]').trigger('click')
+        await flushPromises()
+
+        expect(api.list).toHaveBeenLastCalledWith(expect.not.objectContaining({ cursor: 'stale' }))
+        expect(ids(wrapper)).toEqual(['3', '2'])
+        expect(wrapper.find('[data-testid="users-load-more"]').exists()).toBe(false)
     })
 
     it('without a role filter the row shows its new role', async () => {
@@ -192,8 +220,8 @@ describe('AdminUsersView', () => {
         const notice = wrapper.get('[data-testid="mfa-reset-notice"]')
         expect(notice.element).toBe(region.element)
         expect(notice.text()).toBe('Second factors reset')
-        expect(wrapper.find('.table-wrap [data-testid="mfa-reset-notice"]').exists()).toBe(false)
-        const card = wrapper.get('.table-wrap').element
+        expect(wrapper.find('.ui-data-table [data-testid="mfa-reset-notice"]').exists()).toBe(false)
+        const card = wrapper.get('.ui-data-table').element
         expect(
             notice.element.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy()

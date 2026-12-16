@@ -363,7 +363,7 @@ export const passkeyService = {
         }
         const { row, codes, events } = result.value
         auditService.logCommitted(actor.logger, events)
-        if (events.length > 0) announceMfaChange(userId, 'passkey_added')
+        if (events.length > 0) await announceMfaChange(userId, 'passkey_added')
 
         const finished = await finishInSession(session, row, now)
         if (Result.isError(finished)) return Result.err(finished.error)
@@ -445,7 +445,7 @@ export const passkeyService = {
         })
         if (Result.isError(result)) return Result.err(result.error)
         auditService.logCommitted(actor.logger, result.value.events)
-        announceMfaChange(userId, 'passkey_removed')
+        await announceMfaChange(userId, 'passkey_removed')
         return Result.ok({ mfaDisabled: result.value.mfaDisabled })
     },
 }

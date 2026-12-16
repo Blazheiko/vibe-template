@@ -7,7 +7,7 @@ import type { adminRedirect } from '@/views/admin/admin-pages'
 import { useUserStore } from '@/stores/user'
 import { asEntityId, testUser } from '../../__tests__/brands'
 
-vi.mock('@/utils/api', () => ({ accountApi: { getAccess: vi.fn() } }))
+vi.mock('@/endpoints', () => ({ accountApi: { getAccess: vi.fn() } }))
 
 const { createAccessSync } = await import('../useAccessSync')
 

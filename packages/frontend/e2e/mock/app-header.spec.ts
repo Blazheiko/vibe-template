@@ -211,7 +211,7 @@ test.describe('Back (Р6)', () => {
         })
         const items = Array.from({ length: 20 }, (_, index) => item(100 - index))
         await page.route('**/api/notifications?**', (route) =>
-            json(route, { status: 'success', items, next: null, unreadCount: 3 }),
+            json(route, { status: 'success', items, nextCursor: null, unreadCount: 3 }),
         )
         await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 3 })
         await api.answer('notifications/*/read', 200, {

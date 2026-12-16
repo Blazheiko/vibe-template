@@ -61,7 +61,9 @@ vi.mock('#vendor/utils/logger.js', () => ({
 }))
 
 const { sessionListService } = await import('./session-list-service.js')
-const { encodeSessionCursor } = await import('#vendor/utils/session/session-page-cursor.js')
+const { encodeCursor } = await import('#vendor/utils/db/keyset.js')
+const sessionCursor = (createdAtMs: number, publicId: string): string =>
+    encodeCursor('sessions.v1', [String(createdAtMs), publicId])
 
 const device = (publicId: string, over: Record<string, unknown> = {}) => ({
     publicId,
@@ -116,16 +118,14 @@ describe('list', () => {
             online: false,
             lastSeenAt: new Date(1_763_500_000_000).toISOString(),
         })
-        expect(result.value.others).toEqual([
+        expect(result.value.items).toEqual([
             expect.objectContaining({ id: 'o'.repeat(22), current: false, online: true }),
         ])
-        expect(result.value.nextCursor).toBe(
-            encodeSessionCursor({ createdAtMs: 1, publicId: 'o'.repeat(22) }),
-        )
+        expect(result.value.nextCursor).toBe(sessionCursor(1, 'o'.repeat(22)))
     })
 
     it('a later page has no current session; a cursor it never gave out is 400', async () => {
-        const cursor = encodeSessionCursor({ createdAtMs: 5, publicId: 'x'.repeat(22) })
+        const cursor = sessionCursor(5, 'x'.repeat(22))
         const page = await sessionListService.list({ userId: '7', current, cursor })
         expect(Result.isOk(page) && page.value.current).toBe(null)
         expect(storage.listSessions).toHaveBeenCalledWith('tok', {
@@ -133,8 +133,15 @@ describe('list', () => {
             excludePublicId: CURRENT_ID,
         })
 
-        const bad = await sessionListService.list({ userId: '7', current, cursor: 'nope' })
-        expect(Result.isError(bad) && bad.error._tag).toBe('BadRequest')
+        // The format before the keyset cursor (base64url of "<createdAt>:<publicId>") is not one.
+        const old = Buffer.from(`5:${'x'.repeat(22)}`).toString('base64url')
+        for (const text of ['nope', old]) {
+            const bad = await sessionListService.list({ userId: '7', current, cursor: text })
+            expect(Result.isError(bad) && bad.error).toMatchObject({
+                _tag: 'BadRequest',
+                reason: 'invalid_cursor',
+            })
+        }
     })
 })
 

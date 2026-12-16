@@ -1,3 +1,5 @@
+import { adminContracts } from 'shared/contracts'
+import { mockContract } from './mock-contract.js'
 import { expect, sessionUser, test } from './support.js'
 
 // feat-155 (review 2026-11-10, M4): the admin user list is paged. The first page says there is
@@ -10,7 +12,7 @@ const user = (id: number) => ({
     name: `User ${String(id)}`,
     email: `user-${String(id)}@example.test`,
     registeredAt: '2026-11-10T10:00:00.000Z',
-    role: 'user',
+    role: 'user' as const,
     emailVerified: true,
 })
 
@@ -28,13 +30,12 @@ test('the admin user list loads the next page through the cursor of the first', 
         const url = new URL(request.url())
         if (url.pathname === '/api/admin/users') listRequests.push(url)
     })
-    await api.answer('admin/users?*', 200, {
-        status: 'success',
-        items: FIRST_PAGE,
-        total: 101,
-        nextCursor: '2',
-        hasMore: true,
-    })
+    await mockContract(
+        api,
+        adminContracts.users,
+        { status: 'success', items: FIRST_PAGE, total: 101, nextCursor: '2' },
+        { query: true },
+    )
 
     await page.goto('/admin/users')
 
@@ -45,13 +46,12 @@ test('the admin user list loads the next page through the cursor of the first', 
         0,
     )
 
-    await api.answer('admin/users?*', 200, {
-        status: 'success',
-        items: [user(1)],
-        total: 101,
-        nextCursor: null,
-        hasMore: false,
-    })
+    await mockContract(
+        api,
+        adminContracts.users,
+        { status: 'success', items: [user(1)], total: 101, nextCursor: null },
+        { query: true },
+    )
     await loadMore.click()
 
     await expect(page.getByText('Loaded: 101 / 101')).toBeVisible()
@@ -75,18 +75,23 @@ test('a user_admin changes the role of a user from the list', async ({ page, api
         sessionUser({ id: '1', name: 'People', email: 'people@example.test', role: 'user_admin' }),
     )
     api.ignoreOtherRequests()
-    await api.answer('admin/users?*', 200, {
-        status: 'success',
-        items: [user(7), { ...user(8), emailVerified: false }],
-        total: 2,
-        nextCursor: null,
-        hasMore: false,
-    })
-    await api.answer('admin/users/7/role', 200, {
-        status: 'success',
-        user: { id: '7', role: 'kb_editor' },
-        changed: true,
-    })
+    await mockContract(
+        api,
+        adminContracts.users,
+        {
+            status: 'success',
+            items: [user(7), { ...user(8), emailVerified: false }],
+            total: 2,
+            nextCursor: null,
+        },
+        { query: true },
+    )
+    await mockContract(
+        api,
+        adminContracts.setUserRole,
+        { status: 'success', user: { id: '7', role: 'kb_editor' }, changed: true },
+        { params: { id: '7' } },
+    )
 
     await page.goto('/admin/users')
 
@@ -96,16 +101,20 @@ test('a user_admin changes the role of a user from the list', async ({ page, api
     await expect(dialog.getByRole('radio')).toHaveCount(2)
     await dialog.getByLabel('Knowledge base editor').check()
     // After the change the list reads the selection again; the server now has the role.
-    await api.answer('admin/users?*', 200, {
-        status: 'success',
-        items: [
-            { ...user(7), role: 'kb_editor' },
-            { ...user(8), emailVerified: false },
-        ],
-        total: 2,
-        nextCursor: null,
-        hasMore: false,
-    })
+    await mockContract(
+        api,
+        adminContracts.users,
+        {
+            status: 'success',
+            items: [
+                { ...user(7), role: 'kb_editor' },
+                { ...user(8), emailVerified: false },
+            ],
+            total: 2,
+            nextCursor: null,
+        },
+        { query: true },
+    )
     const reread = page.waitForRequest((request) => request.url().includes('/api/admin/users?'))
     await dialog.getByRole('button', { name: 'Change role' }).click()
     await reread

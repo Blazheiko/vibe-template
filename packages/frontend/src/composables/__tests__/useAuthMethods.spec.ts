@@ -3,7 +3,7 @@ import { effectScope, nextTick, watch } from 'vue'
 
 // The phone capabilities of the backend, loaded once per page, closed until known.
 const getAuthMethods = vi.hoisted(() => vi.fn())
-vi.mock('@/utils/api', () => ({ authApi: { getAuthMethods } }))
+vi.mock('@/endpoints', () => ({ authApi: { getAuthMethods } }))
 
 const { useAuthMethods, resetAuthMethods, AUTH_METHODS_TIMEOUTS } =
     await import('../useAuthMethods')

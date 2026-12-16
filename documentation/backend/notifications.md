@@ -22,16 +22,16 @@ sidebar:
 
 `notifications` (міграція [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)):
 
-| Колонка      | Тип                               | Значення                                       |
-| ------------ | --------------------------------- | ---------------------------------------------- |
-| `id`         | `bigserial`                       | рядок в API; він же курсор сторінки            |
-| `user_id`    | `bigint`, FK `users`, `cascade`   | видалення акаунта видаляє його історію         |
-| `category`   | `varchar(32)`, `CHECK IN (…)`     | `security`, `support`                          |
-| `kind`       | `varchar(64)`, `CHECK IN (…)`     | ключ каталогу                                  |
-| `params`     | `jsonb`                           | лише ключі виду, не більше 1024 байтів         |
-| `link`       | `varchar(512)`, починається з `/` | сторінка, яку відкриває сповіщення, або `NULL` |
-| `created_at` | `timestamp`                       |                                                |
-| `read_at`    | `timestamp`                       | `NULL`: непрочитане                            |
+| Колонка      | Тип                               | Значення                                                                                                          |
+| ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`         | `bigserial`                       | рядок в API; ключ сторінки, який непрозорий курсор несе всередині ([Пагінація](/backend/repositories#pagination)) |
+| `user_id`    | `bigint`, FK `users`, `cascade`   | видалення акаунта видаляє його історію                                                                            |
+| `category`   | `varchar(32)`, `CHECK IN (…)`     | `security`, `support`                                                                                             |
+| `kind`       | `varchar(64)`, `CHECK IN (…)`     | ключ каталогу                                                                                                     |
+| `params`     | `jsonb`                           | лише ключі виду, не більше 1024 байтів                                                                            |
+| `link`       | `varchar(512)`, починається з `/` | сторінка, яку відкриває сповіщення, або `NULL`                                                                    |
+| `created_at` | `timestamp`                       |                                                                                                                   |
+| `read_at`    | `timestamp`                       | `NULL`: непрочитане                                                                                               |
 
 Індекси: `(user_id, id DESC)` для сторінок, частковий із `WHERE read_at IS NULL` для лічильника й фільтра непрочитаних, `(created_at)` для строку зберігання.
 
@@ -77,17 +77,17 @@ Push — [модуль](/backend/modules) `push`: центр сповіщень 
 
 Усі маршрути — у групі з `session_web`, `csrf_guard` і `auth_guard`; кожен запит обмежений користувачем сесії.
 
-| Маршрут                           | Відповідь                                                                                                     |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `GET /notifications`              | `{ items, next, unreadCount }`; `unread=1`, `before=<id>`, `limit` 1–50 (за замовчуванням 20), новіші першими |
-| `GET /notifications/unread-count` | `{ unreadCount }`, не більше 100 (клієнт показує «99+»)                                                       |
-| `POST /notifications/:id/read`    | `{ link, unreadCount }`; ідемпотентний: уже прочитане відповідає тим самим посиланням                         |
-| `POST /notifications/read-all`    | `{ upTo }` → `{ unreadCount }`: усі сповіщення з `id <= upTo`, зокрема зі старших сторінок                    |
-| `GET /notifications/preferences`  | `{ preferences: [{ category, channel, enabled, locked }] }`                                                   |
-| `PUT /notifications/preferences`  | `{ category, channel, enabled }` → матриця                                                                    |
+| Маршрут                           | Відповідь                                                                                                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /notifications`              | [курсорна сторінка](/backend/repositories#pagination) `{ items, nextCursor, unreadCount }`; `unread=1`, `cursor`, `limit` 1–50 (за замовчуванням 20), новіші першими |
+| `GET /notifications/unread-count` | `{ unreadCount }`, не більше 100 (клієнт показує «99+»)                                                                                                              |
+| `POST /notifications/:id/read`    | `{ link, unreadCount }`; ідемпотентний: уже прочитане відповідає тим самим посиланням                                                                                |
+| `POST /notifications/read-all`    | `{ upTo }` → `{ unreadCount }`: усі сповіщення з `id <= upTo`, зокрема зі старших сторінок                                                                           |
+| `GET /notifications/preferences`  | `{ preferences: [{ category, channel, enabled, locked }] }`                                                                                                          |
+| `PUT /notifications/preferences`  | `{ category, channel, enabled }` → матриця                                                                                                                           |
 
 - Сповіщення іншого користувача, відсутнє, з некоректним id і з id поза межею PostgreSQL `bigint` дають однаковий `404`: існування не розкривається.
-- `before` чи `upTo`, що не є id рядка (`0`, `007`, поза `bigint`), — `422` валідації, як і `limit` поза 1–50 (feat-262). Контролер перевіряє id ще раз (`400` `invalid_cursor`, `invalid_up_to`), тож до запиту вони не доходять.
+- `upTo`, що не є id рядка (`0`, `007`, поза `bigint`), — `422` валідації, як і `limit` поза 1–50, невідомий ключ (зокрема старий `before`) чи `cursor`, довший за 512 (feat-262, feat-447). Контролер перевіряє `upTo` ще раз (`400` `invalid_up_to`), а курсор, якого список не видавав, — `400` `invalid_cursor`, тож до запиту вони не доходять.
 - Заблокований канал або канал, якого в категорії немає, — `400` з `reason` `channel_locked` чи `channel_unavailable`.
 - `read-all` гарантує `id <= upTo`, а не «лише показані»: `bigserial` впорядковує id за видачею, а не за комітом, тож паралельна вставка з меншим id, закомічена пізніше, теж буде позначена.
 - Лічильник — `COUNT(*)` над підзапитом із `LIMIT 100` по частковому індексу.

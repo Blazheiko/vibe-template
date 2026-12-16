@@ -11,6 +11,13 @@
 #                                             pnpm install; the template's git status unchanged
 #   profiles.sh check <dir>                   make check in the project, check-cold-start aside
 #   profiles.sh cold-start <dir>              make check-cold-start in the project
+#   profiles.sh e2e <dir>                     mock e2e, then generated screen checks in this disposable project
+#                                             (Chromium must be installed: the workflow does it
+#                                             with ./.github/actions/playwright-browsers): the specs
+#                                             of the base ask which modules are installed, so `base`
+#                                             and `full` both pass; a skipped spec is counted, and
+#                                             none fails the step
+#   profiles.sh screen <dir>                  generated products screen with the live database and Redis
 #   profiles.sh services <dir>                PostgreSQL (the project's POSTGRES_IMAGE) and Redis
 #                                             by the project's compose file
 #   profiles.sh database <dir>                db:create, db:migrate, db:seed --demo
@@ -231,6 +238,63 @@ cmd_cold_start() {
     say "make check-cold-start ($1)"
     (cd "$1" && make check-cold-start)
 }
+
+cmd_e2e() {
+    say "frontend e2e (mock) ($1)"
+    (cd "$1" && pnpm --filter frontend test:e2e)
+    cmd_screen "$1"
+}
+
+# Only the disposable profile matrix runs this, after the original project's checks. The
+# generated migration stays in that project. Never roll back a migration applied to a live DB.
+cmd_screen() (
+    cd "$1"
+    [ -f .template.json ] && [ ! -f scripts/new-project.mjs ] || die "expected a generated project"
+    spec=packages/frontend/e2e-live/profile-products.spec.ts
+    [ ! -e "$spec" ] || die "$spec already exists"
+    say "generate products and verify the screen ($1)"
+    pnpm gen:resource products
+    pnpm gen:screen products
+    trap 'unlink "$spec"' EXIT
+    cat > "$spec" <<'SPEC'
+import { USER_1 } from './fixtures'
+import { expect, loginInUi, test } from './support'
+
+test('a product survives editing and disappears after deletion', async ({ page }) => {
+    await loginInUi(page, USER_1)
+    await page.goto('/products')
+    const title = 'Profile product ' + String(Date.now())
+    const edited = title + ' updated'
+    const row = (name: string) =>
+        page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
+    const save = async (name: string) => {
+        await page.getByTestId('products-field-title').fill(name)
+        await page.getByTestId('products-save').click()
+        await expect(row(name)).toBeVisible()
+    }
+    await page.getByTestId('products-new').click()
+    await save(title)
+    await row(title).locator('[data-testid^="products-edit-"]').click()
+    await save(edited)
+    await page.reload()
+    await expect(row(edited)).toBeVisible()
+    await row(edited).locator('[data-testid^="products-delete-"]').click()
+    await page.getByTestId('confirm-accept').click()
+    await expect(page.getByTestId('confirm-dialog')).toHaveCount(0)
+    await expect(row(edited)).toHaveCount(0)
+})
+SPEC
+    pnpm build:shared
+    pnpm --filter frontend typecheck
+    pnpm --filter frontend i18n:check
+    pnpm --filter frontend exec vitest run ProductsView.spec.ts
+    pnpm --filter frontend exec playwright test --project=mock mock/products.spec.ts
+    pnpm --filter frontend test:e2e:live:build
+    pnpm --filter frontend exec playwright test -c playwright.live.config.ts profile-products.spec.ts
+    pnpm gen:screen --remove products
+    git diff --exit-code -- packages/frontend/src/router/index.ts packages/frontend/src/locales
+    [ ! -e packages/frontend/src/views/ProductsView.vue ] || die "screen was not removed"
+)
 
 cmd_services() {
     say "services: postgres, redis ($1)"
@@ -552,6 +616,8 @@ case "$command" in
 new) cmd_new "$@" ;;
 check) cmd_check "$@" ;;
 cold-start) cmd_cold_start "$@" ;;
+e2e) cmd_e2e "$@" ;;
+screen) cmd_screen "$@" ;;
 services) cmd_services "$@" ;;
 database) cmd_database "$@" ;;
 app) cmd_app "$@" ;;

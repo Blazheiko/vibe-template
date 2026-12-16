@@ -63,12 +63,12 @@ tree in the feature's last commit; they stay readable in the history of its PR.
 Recorded under **Evidence of Completion** in `progress.md` and repeated in the PR description:
 
 - `make check` clean (build `shared`, Makefile and compose checks, `format:check`, `typecheck`,
-  `lint`, bundle graph, cold start, migration drift, `test`);
+  `lint`, bundle graph, cold start, i18n check, migration drift, `test`);
 - by scope: `pnpm --filter frontend test:e2e` for UI; `make test-e2e-landing` for the landing;
   `make test-pg` / `make test-redis` for backend DB or Redis code;
   `pnpm docs:build && pnpm docs:verify` for documentation;
 - PG and Redis suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a
-  green `pnpm test` proves nothing: record the executed and skipped counts;
+  green `pnpm test` proves nothing: record the `test-summary:` line that `make test-pg` / `make test-redis` print (executed, skipped, failed; `SKIPPED, NOT VERIFIED` means the suite did not run);
 - the golden path checked by hand, described.
 
 ## Finishing

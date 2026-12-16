@@ -32,6 +32,7 @@ const resetRepositoryMock = {
     invalidatePendingByUserId: vi.fn(),
     markUsed: vi.fn(),
     burn: vi.fn(),
+    isPendingById: vi.fn(() => Promise.resolve(true)),
 }
 const challengeRepositoryMock = {
     create: vi.fn(),
@@ -48,7 +49,14 @@ const challengeRepositoryMock = {
     markInvalidated: vi.fn(),
     markIssued: vi.fn(),
 }
-const emailServiceMock = { send: vi.fn() }
+const { inlineQueueRuns, resetInlineQueue } = await import('../../../test-support/inline-queue.js')
+/** A failure the next enqueue throws (the inline queue runs every other job). */
+const enqueueFailure = vi.hoisted(() => ({ next: undefined as Error | undefined }))
+const emailServiceMock = {
+    send: vi.fn(),
+    isConfigured: vi.fn(() => true),
+    configurationError: vi.fn((): string | null => null),
+}
 const issueMock = vi.fn()
 const destroyAllSessionsMock = vi.fn(() => Promise.resolve({ deleted: 0, complete: true }))
 const hashPasswordMock = vi.fn()
@@ -123,6 +131,19 @@ vi.mock('#database/transaction.js', () => ({
     withTransaction: (work: (tx: unknown) => Promise<unknown>) => withTransactionMock(work),
 }))
 vi.mock('#app/shared/notifications/email-service.js', () => ({ emailService: emailServiceMock }))
+// Every mail is enqueued; the inline queue runs its job at once, so the mail reaches the mock.
+vi.mock('#app/queue/queue-service.js', async () => {
+    const inline = (await import('../../../test-support/inline-queue.js')).inlineQueueModule()
+    const run = inline['enqueue'] as (...args: unknown[]) => Promise<unknown>
+    return {
+        ...inline,
+        enqueue: (...args: unknown[]) => {
+            const failure = enqueueFailure.next
+            enqueueFailure.next = undefined
+            return failure === undefined ? run(...args) : Promise.reject(failure)
+        },
+    }
+})
 vi.mock('#app/features/notifications/user-notification-service.js', () => ({
     userNotificationService: { security: securityNotice, supportReply: vi.fn() },
 }))
@@ -143,7 +164,11 @@ vi.mock('#app/shared/auth/auth-throttle-service.js', () => ({
 vi.mock('#app/shared/auth/sms-verification-provider.js', () => ({
     smsVerificationProvider: { issueVerificationCode: issueMock },
 }))
-vi.mock('metautil', () => ({ hashPassword: hashPasswordMock }))
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
+    hashPassword: hashPasswordMock,
+}))
 vi.mock('nanoid', () => ({ nanoid: () => 'rotated-token' }))
 vi.mock('#logger', () => ({ default: loggerMock }))
 
@@ -180,6 +205,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    resetInlineQueue()
+    enqueueFailure.next = undefined
     vi.resetModules()
     vi.resetAllMocks()
     for (const key of Object.keys(process.env)) {
@@ -311,10 +338,31 @@ function arrangeStartOk(found: ReturnType<typeof phoneOnlyUser> | undefined): vo
     challengeRepositoryMock.markIssued.mockResolvedValue(issued())
 }
 
+/** passwordResetRequestJob for an address whose lookup answers user 7: Result.ok(outcome ?? 'done'). */
+const runRequestJob = async (): Promise<unknown> => {
+    userRepositoryMock.findByEmail.mockResolvedValue(user())
+    const { passwordResetRequestJob } = await import('./password-reset-service.js')
+    const outcome = await passwordResetRequestJob.handle(
+        { email: 'jane@example.com' },
+        {
+            id: '1',
+            attempt: 1,
+            maxAttempts: 5,
+            signal: new AbortController().signal,
+            logger: loggerMock,
+            completeIn: () => Promise.resolve({ ok: true }),
+            extend: () => Promise.resolve(true),
+        },
+    )
+    return Result.ok(outcome ?? 'done')
+}
+
 const ROWS: readonly Row[] = [
     // --- requestPasswordReset ---------------------------------------------------------------
+    // The request only enqueues: no lookup, no lock, the same path for any address. The inline
+    // queue then runs the job as the worker would (passwordResetRequestJob below).
     {
-        name: 'requestPasswordReset · known address: generic answer, mail goes out in the background',
+        name: 'requestPasswordReset · any address: one request job with the normalised address, generic answer',
         arrange: () => {
             userRepositoryMock.findByEmail.mockResolvedValue(user())
             userRepositoryMock.lockById.mockResolvedValue(user())
@@ -324,21 +372,38 @@ const ROWS: readonly Row[] = [
         call: (s) => s.requestPasswordReset(' Jane@Example.com ', IP),
         ok: { message: GENERIC_EMAIL },
         after: () => {
-            expect(userRepositoryMock.findByEmail).toHaveBeenCalledWith('jane@example.com')
+            expect(inlineQueueRuns[0]).toMatchObject({
+                name: 'auth.password-reset-request',
+                payload: { email: 'jane@example.com' },
+                options: { dedupeKey: 'jane@example.com' },
+            })
+            // The worker's part: the token and its mail.
+            expect(inlineQueueRuns.map((run) => run.name)).toEqual([
+                'auth.password-reset-request',
+                'email.password-reset',
+            ])
+            expect(emailServiceMock.send).toHaveBeenCalledTimes(1)
         },
     },
     {
-        name: 'requestPasswordReset · unknown address: the same answer, no mail',
+        name: 'requestPasswordReset · unknown address: the same answer and the same job; the worker ends no_account',
         arrange: () => userRepositoryMock.findByEmail.mockResolvedValue(undefined),
         call: (s) => s.requestPasswordReset('nobody@example.com', IP),
         ok: { message: GENERIC_EMAIL },
         after: () => {
+            expect(inlineQueueRuns).toHaveLength(1)
+            expect(inlineQueueRuns[0]).toMatchObject({
+                name: 'auth.password-reset-request',
+                outcome: { outcome: 'done', note: 'no_account' },
+            })
             expect(emailServiceMock.send).not.toHaveBeenCalled()
         },
     },
     {
-        name: 'requestPasswordReset · the lookup fails: the same answer, logged with a masked address',
-        arrange: () => userRepositoryMock.findByEmail.mockRejectedValue(new Error('db')),
+        name: 'requestPasswordReset · the enqueue fails: the same answer, logged with a masked address',
+        arrange: () => {
+            enqueueFailure.next = new Error('db')
+        },
         call: (s) => s.requestPasswordReset('jane@example.com', IP),
         ok: { message: GENERIC_EMAIL },
         after: () => {
@@ -346,37 +411,52 @@ const ROWS: readonly Row[] = [
                 Record<string, unknown>,
                 string,
             ]
-            expect(text).toBe('Failed to load user by email for password reset')
+            expect(text).toBe('Password reset request not enqueued')
             expect(fields['emailMasked']).not.toContain('jane@')
-            expect(emailServiceMock.send).not.toHaveBeenCalled()
+            expect(userRepositoryMock.findByEmail).not.toHaveBeenCalled()
         },
     },
-    // --- sendPasswordResetEmail -------------------------------------------------------------
     {
-        name: 'sendPasswordResetEmail · unknown user',
+        name: 'requestPasswordReset · mail not configured: the same answer, nothing enqueued',
+        arrange: () => {
+            emailServiceMock.isConfigured.mockReturnValue(false)
+        },
+        call: (s) => s.requestPasswordReset('jane@example.com', IP),
+        ok: { message: GENERIC_EMAIL },
+        after: () => {
+            expect(inlineQueueRuns).toEqual([])
+            expect(userRepositoryMock.findByEmail).not.toHaveBeenCalled()
+            expect(resetRepositoryMock.create).not.toHaveBeenCalled()
+        },
+    },
+    // --- the request job: the worker's issue of the token --------------------------------------
+    // passwordResetRequestJob as the worker runs it for an address that has an account (the
+    // lookup answers user 7); its outcome is the row's `ok`.
+    {
+        name: 'request job · the account is gone by the lock: no_account, nothing issued',
         arrange: () => userRepositoryMock.lockById.mockResolvedValue(undefined),
-        call: (s) => s.sendPasswordResetEmail(uid(7)),
-        error: err(404, 'not_found', 'User not found'),
+        call: runRequestJob,
+        ok: { outcome: 'done', note: 'no_account' },
     },
     {
-        name: 'sendPasswordResetEmail · earlier tokens are invalidated before a new one is made',
+        name: 'request job · earlier tokens are invalidated before a new one is made',
         arrange: () => {
             userRepositoryMock.lockById.mockResolvedValue(user())
             resetRepositoryMock.invalidatePendingByUserId.mockRejectedValue(new Error('db'))
         },
-        call: (s) => s.sendPasswordResetEmail(uid(7)),
+        call: runRequestJob,
         throws: true,
         after: () => {
             expect(resetRepositoryMock.create).not.toHaveBeenCalled()
         },
     },
     {
-        name: 'sendPasswordResetEmail · the token cannot be stored',
+        name: 'request job · the token cannot be stored',
         arrange: () => {
             userRepositoryMock.lockById.mockResolvedValue(user())
             resetRepositoryMock.create.mockRejectedValue(new Error('db'))
         },
-        call: (s) => s.sendPasswordResetEmail(uid(7)),
+        call: runRequestJob,
         throws: true,
         after: () => {
             expect(emailServiceMock.send).not.toHaveBeenCalled()
@@ -385,13 +465,13 @@ const ROWS: readonly Row[] = [
     {
         // Refused on the locked row, so no token is made for an account without
         // an address (and its earlier ones are left alone); the answer is still generic.
-        name: 'sendPasswordResetEmail · an account without an e-mail: no token, nothing sent',
+        name: 'request job · an account without an e-mail: no token, nothing sent',
         arrange: () => {
             userRepositoryMock.lockById.mockResolvedValue(user({ email: null }))
             resetRepositoryMock.create.mockResolvedValue({ id: 1n })
         },
-        call: (s) => s.sendPasswordResetEmail(uid(7)),
-        ok: { message: GENERIC_EMAIL },
+        call: runRequestJob,
+        ok: { outcome: 'done', note: 'no_account' },
         after: () => {
             expect(resetRepositoryMock.invalidatePendingByUserId).not.toHaveBeenCalled()
             expect(resetRepositoryMock.create).not.toHaveBeenCalled()
@@ -399,24 +479,31 @@ const ROWS: readonly Row[] = [
         },
     },
     {
-        name: 'sendPasswordResetEmail · the transport fails',
+        name: 'request job · the transport fails: the token and its job stand, the queue retries',
         arrange: () => {
             userRepositoryMock.lockById.mockResolvedValue(user())
             resetRepositoryMock.create.mockResolvedValue({ id: 1n })
             emailServiceMock.send.mockRejectedValue(new Error('smtp'))
         },
-        call: (s) => s.sendPasswordResetEmail(uid(7)),
-        throws: true,
+        call: runRequestJob,
+        ok: 'done',
+        after: () => {
+            expect(inlineQueueRuns[0]).toMatchObject({
+                name: 'email.password-reset',
+                options: { tx: TX },
+                outcome: { outcome: 'threw' },
+            })
+        },
     },
     {
-        name: 'sendPasswordResetEmail · sent: only the hash of the token is stored',
+        name: 'request job · sent: only the hash of the token is stored',
         arrange: () => {
             userRepositoryMock.lockById.mockResolvedValue(user())
             resetRepositoryMock.create.mockResolvedValue({ id: 1n })
             emailServiceMock.send.mockResolvedValue(Result.ok(undefined))
         },
-        call: (s) => s.sendPasswordResetEmail(uid(7)),
-        ok: { message: 'Password reset email sent' },
+        call: runRequestJob,
+        ok: 'done',
         after: () => {
             const created = resetRepositoryMock.create.mock.calls[0]![0] as {
                 userId: UserId
@@ -1367,39 +1454,88 @@ describe.each(ROWS)('passwordResetService · $name', (row) => {
     })
 })
 
-describe('passwordResetService · sendPasswordResetEmailInBackground', () => {
-    it('logs a failed send as a warning with the reason and the trigger, and does not throw', async () => {
-        userRepositoryMock.lockById.mockResolvedValue(undefined)
-        const { passwordResetService } = await import('./password-reset-service.js')
-        await expect(
-            passwordResetService.sendPasswordResetEmailInBackground(uid(7), 'manual request'),
-        ).resolves.toBeUndefined()
-        expect(loggerMock.warn).toHaveBeenCalledWith(
-            { userId: '7', reason: 'User not found', trigger: 'manual request' },
-            'Failed to send password reset email in background',
+describe('passwordResetRequestJob (the worker side of forgotPassword)', () => {
+    const run = async (email = 'jane@example.com') => {
+        const { passwordResetRequestJob } = await import('./password-reset-service.js')
+        const completeIn = vi.fn(() => Promise.resolve({ ok: true as const }))
+        const outcome = await passwordResetRequestJob.handle(
+            { email },
+            {
+                id: '1',
+                attempt: 1,
+                maxAttempts: 5,
+                signal: new AbortController().signal,
+                logger: loggerMock,
+                completeIn,
+                extend: () => Promise.resolve(true),
+            },
         )
+        return { outcome, completeIn }
+    }
+
+    it('no account: done with no_account, no lock, no token', async () => {
+        userRepositoryMock.findByEmail.mockResolvedValue(undefined)
+        const { outcome, completeIn } = await run()
+        expect(outcome).toEqual({ outcome: 'done', note: 'no_account' })
+        expect(userRepositoryMock.lockById).not.toHaveBeenCalled()
+        expect(resetRepositoryMock.create).not.toHaveBeenCalled()
+        expect(completeIn).not.toHaveBeenCalled()
     })
 
-    it('logs an unexpected throw as an error and does not throw', async () => {
-        const boom = new Error('boom')
-        const { passwordResetService } = await import('./password-reset-service.js')
-        vi.spyOn(passwordResetService, 'sendPasswordResetEmail').mockRejectedValue(boom)
-        await expect(
-            passwordResetService.sendPasswordResetEmailInBackground(uid(7), 'manual request'),
-        ).resolves.toBeUndefined()
-        expect(loggerMock.error).toHaveBeenCalledWith(
-            { err: boom, userId: '7', trigger: 'manual request' },
-            'Unexpected error while sending password reset email in background',
-        )
-    })
-
-    it('stays quiet when the mail goes out', async () => {
+    it('an account: the token, the mail job and its own done in ONE transaction', async () => {
+        userRepositoryMock.findByEmail.mockResolvedValue(user())
         userRepositoryMock.lockById.mockResolvedValue(user())
         resetRepositoryMock.create.mockResolvedValue({ id: 1n })
         emailServiceMock.send.mockResolvedValue(Result.ok(undefined))
-        const { passwordResetService } = await import('./password-reset-service.js')
-        await passwordResetService.sendPasswordResetEmailInBackground(uid(7), 'manual request')
-        expect(loggerMock.warn).not.toHaveBeenCalled()
-        expect(loggerMock.error).not.toHaveBeenCalled()
+        const { outcome, completeIn } = await run()
+        expect(outcome).toBeUndefined()
+        expect(withTransactionMock).toHaveBeenCalledTimes(1)
+        expect(resetRepositoryMock.create).toHaveBeenCalledWith(expect.anything(), TX)
+        expect(inlineQueueRuns[0]).toMatchObject({
+            name: 'email.password-reset',
+            options: { tx: TX },
+        })
+        expect(completeIn).toHaveBeenCalledWith(TX)
+    })
+
+    it('the attempt was taken over before the commit: the transaction rolls back', async () => {
+        userRepositoryMock.findByEmail.mockResolvedValue(user())
+        userRepositoryMock.lockById.mockResolvedValue(user())
+        resetRepositoryMock.create.mockResolvedValue({ id: 1n })
+        const { passwordResetRequestJob } = await import('./password-reset-service.js')
+        const handled = passwordResetRequestJob.handle(
+            { email: 'jane@example.com' },
+            {
+                id: '1',
+                attempt: 1,
+                maxAttempts: 5,
+                signal: new AbortController().signal,
+                logger: loggerMock,
+                completeIn: () => Promise.resolve({ ok: false, reason: 'claim_lost' }),
+                extend: () => Promise.resolve(true),
+            },
+        )
+        // withTransactionResult turns the Result.err into a rollback (a throw inside the
+        // transaction); the handler then throws and the engine discards the attempt.
+        await expect(handled).rejects.toThrow()
+    })
+
+    it('an account without an address, or one deleted since the lookup: no_account', async () => {
+        userRepositoryMock.findByEmail.mockResolvedValue(user())
+        userRepositoryMock.lockById.mockResolvedValue(user({ email: null }))
+        expect((await run()).outcome).toEqual({ outcome: 'done', note: 'no_account' })
+        userRepositoryMock.lockById.mockResolvedValue(undefined)
+        expect((await run()).outcome).toEqual({ outcome: 'done', note: 'no_account' })
+        expect(resetRepositoryMock.create).not.toHaveBeenCalled()
+    })
+
+    it('mail not configured: dead at once with mail_not_configured, no lookup', async () => {
+        emailServiceMock.isConfigured.mockReturnValue(false)
+        expect((await run()).outcome).toEqual({
+            outcome: 'fail',
+            retry: false,
+            code: 'mail_not_configured',
+        })
+        expect(userRepositoryMock.findByEmail).not.toHaveBeenCalled()
     })
 })

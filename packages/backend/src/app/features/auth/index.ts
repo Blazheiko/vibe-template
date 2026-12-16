@@ -16,5 +16,10 @@ export {
     claimLocked,
     destroySessionsQuietly,
 } from './account-claim-service.js'
-export { emailVerificationService } from './email-verification-service.js'
+export {
+    emailVerificationService,
+    verifyLinkEmailJob,
+    verifyRegistrationEmailJob,
+} from './email-verification-service.js'
+export { passwordResetEmailJob, passwordResetRequestJob } from './password-reset-service.js'
 export { retirePendingResets } from './phone-challenge-service.js'

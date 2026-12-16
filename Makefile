@@ -23,12 +23,12 @@ ENV_FILE := packages/backend/.env
 
 .PHONY: help setup first-run init doctor install env build-shared new-project template-add \
 	dev dev-backend dev-frontend dev-landing dev-doc-routes prod-local prod-smoke start \
-	check check-fast check-static verify-makefile verify-compose verify-modules check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
+	check check-fast check-static verify-makefile verify-compose verify-modules verify-skills check-bundle-graph check-cold-start check-i18n check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
-	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys \
+	db-create db-migrate db-generate gen-resource gen-screen db-seed db-studio user-role user-mfa-reset mfa-keys queue-keys queue-retry \
 	app-build app-up app-down app-seed app-logs \
-	docs-dev docs-build docs-preview docs-verify \
+	docs-dev docs-build docs-preview docs-verify openapi \
 	build build-landing preview-landing pwa-images clean
 
 ##@ Start
@@ -56,7 +56,7 @@ doctor: ## Check Node, pnpm, Docker and .env
 install: ## Install workspace dependencies
 	$(PNPM) install $(ARGS)
 
-env: ## Create packages/backend/.env from .env.example with new secrets and demo accounts, if it is missing
+env: ## Create packages/backend/.env from .env.example with new secrets and demo accounts if missing; add missing queue keys to an existing one
 	@node scripts/env-init.mjs
 
 build-shared: ## Build the shared package (builds, bundle graph and Docker read its dist)
@@ -101,7 +101,7 @@ check: check-static test ## Everything the CI quality job checks: check-static a
 check-fast: ## Fast inner loop: format, lint, typecheck and tests of what changed since origin/dev (ARGS=--dry-run)
 	@node scripts/check-fast.mjs $(ARGS)
 
-check-static: build-shared verify-makefile verify-compose verify-modules format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
+check-static: build-shared verify-makefile verify-compose verify-modules verify-skills format-check typecheck lint check-bundle-graph check-cold-start check-i18n check-migration-drift ## make check without the unit tests (CI runs them with coverage)
 
 verify-makefile: ## Check that Makefile targets are described and call existing scripts
 	@node scripts/verify-makefile.mjs
@@ -112,11 +112,17 @@ verify-compose: ## Check that compose runs the app with the API prefix the image
 verify-modules: ## Check the module manifests and profiles against the tree (modules/)
 	$(PNPM) modules:check
 
+verify-skills: ## Check that the project skills (.claude/skills) name paths that exist
+	$(PNPM) skills:check
+
 check-bundle-graph: ## Frontend bundle carries no validation schema (ADR 0005)
 	$(PNPM) check:bundle-graph
 
 check-cold-start: ## Frontend /login cold start stays within its gzip budget
 	$(PNPM) check:cold-start
+
+check-i18n: ## Locales agree with en and with the keys the frontend reads (unused keys warn)
+	$(PNPM) check:i18n
 
 check-migration-drift: ## Drizzle schema matches the migration snapshots (no DB needed)
 	$(PNPM) check:migration-drift
@@ -149,10 +155,10 @@ test-e2e-landing: ## Build the landing and run its Playwright smoke tests
 	$(PNPM) --filter landing test:e2e $(ARGS)
 
 test-pg: ## Backend PostgreSQL integration tests (needs services-up)
-	$(PNPM) --filter backend test:pg $(ARGS)
+	$(PNPM) test:pg $(ARGS)
 
 test-redis: ## Backend Redis integration tests (needs services-up)
-	$(PNPM) --filter backend test:redis $(ARGS)
+	$(PNPM) test:redis $(ARGS)
 
 coverage: ## Backend, frontend and shared tests with coverage thresholds, as in CI
 	$(PNPM) --filter backend test:coverage
@@ -181,6 +187,9 @@ db-generate: ## Generate a migration from the schema
 gen-resource: ## Generate an owner-scoped CRUD feature (ARGS=<name>, or ARGS="--remove <name>")
 	$(PNPM) gen:resource $(ARGS)
 
+gen-screen: ## Generate the frontend screen of a generated resource (ARGS=<name>, or ARGS="--remove <name>")
+	$(PNPM) gen:screen $(ARGS)
+
 db-seed: ## Seed reference data (ARGS=--demo for demo accounts)
 	$(PNPM) --filter backend db:seed $(ARGS)
 
@@ -195,6 +204,12 @@ user-mfa-reset: ## Reset a user's second factors (ARGS='--email <email> --reason
 
 mfa-keys: ## Generate, rotate or check MFA_ENCRYPTION_KEYS (ARGS="--rotate --write" | ARGS=--check)
 	$(PNPM) --filter backend mfa:keys $(ARGS)
+
+queue-keys: ## Generate, rotate or check QUEUE_PAYLOAD_KEYS and QUEUE_DEDUPE_KEY (ARGS=--write | ARGS="--rotate --write" | ARGS=--check)
+	$(PNPM) --filter backend queue:keys $(ARGS)
+
+queue-retry: ## Put a dead queue job of a plain type back in the queue (ARGS=<job id>)
+	$(PNPM) --filter backend queue:retry $(ARGS)
 
 ##@ App in Docker
 
@@ -226,6 +241,9 @@ docs-preview: ## Preview the built documentation site
 
 docs-verify: ## Check the built site (links, anchors, key pages)
 	$(PNPM) docs:verify
+
+openapi: ## Write the OpenAPI 3.1 document of the HTTP routes to packages/backend/dist/openapi.json
+	$(PNPM) --filter backend openapi
 
 ##@ Build and clean
 

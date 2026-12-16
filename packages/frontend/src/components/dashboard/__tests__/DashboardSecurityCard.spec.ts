@@ -11,7 +11,7 @@ import { at } from '../../../__tests__/at'
 const account = vi.hoisted(() => ({ listSessions: vi.fn() }))
 const mfa = vi.hoisted(() => ({ status: vi.fn() }))
 const passkey = vi.hoisted(() => ({ list: vi.fn() }))
-vi.mock('@/utils/api', () => ({ accountApi: account, mfaApi: mfa, passkeyApi: passkey }))
+vi.mock('@/endpoints', () => ({ accountApi: account, mfaApi: mfa, passkeyApi: passkey }))
 
 const { default: DashboardSecurityCard } = await import('../DashboardSecurityCard.vue')
 
@@ -23,7 +23,7 @@ const sessions = (count: number, nextCursor: string | null = null) => ({
     data: {
         status: 'success',
         current: count > 0 ? session('s0', true) : null,
-        others: Array.from({ length: Math.max(count - 1, 0) }, (_, i) => session(`s${i + 1}`)),
+        items: Array.from({ length: Math.max(count - 1, 0) }, (_, i) => session(`s${i + 1}`)),
         nextCursor,
     },
     error: null,

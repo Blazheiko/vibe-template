@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { initAnswer, sessionUser } from './mock/fixtures.js'
+import { moduleInstalled, notInstalled } from './mock/modules.js'
 
 const IPHONE_VIEWPORT = { width: 390, height: 844 }
 
@@ -48,6 +49,10 @@ test.describe('mobile layout regression', () => {
     })
 
     test('support input stays visible above bottom browser UI', async ({ page }) => {
+        test.skip(
+            !moduleInstalled('support'),
+            notInstalled('support', 'the support chat is the support module'),
+        )
         await page.route('**/api/main/init', async (route) => {
             await route.fulfill({
                 status: 200,
@@ -89,8 +94,8 @@ test.describe('mobile layout regression', () => {
                 status: 200,
                 contentType: 'application/json',
                 body: JSON.stringify({
-                    status: 'ok',
-                    data: [
+                    status: 'success',
+                    items: [
                         {
                             id: '1',
                             role: 'assistant',
@@ -99,6 +104,7 @@ test.describe('mobile layout regression', () => {
                             createdAt: '2026-05-20T00:00:00.000Z',
                         },
                     ],
+                    nextCursor: null,
                 }),
             })
         })

@@ -1,8 +1,10 @@
 import 'dotenv/config'
 
 import { pool } from '../database/db.js'
-import redis, { redisHealth } from '../database/redis.js'
+import redis, { connectMainRedis, redisHealth } from '../database/redis.js'
 import { runUserSetRole } from './user-set-role-cli.js'
+
+connectMainRedis()
 
 // Gives a user a role:
 //

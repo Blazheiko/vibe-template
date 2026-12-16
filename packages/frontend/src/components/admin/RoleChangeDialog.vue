@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Role } from 'shared/access'
 import UiModal from '@/components/ui/UiModal.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useEventBus } from '@/utils/event-bus'
-import { adminUsersApi } from '@/utils/api'
-import { getErrorReason } from '@/utils/response-normalizer'
+import { adminContracts } from 'shared/contracts'
+import { useApiForm } from '@/composables/useApiForm'
 import {
-    ROLE_LABELS,
-    roleChangeErrorText,
+    roleChangeErrorKey,
+    roleLabelKey,
     roleOptionsFor,
     type RoleTarget,
 } from '@/views/admin/role-options'
@@ -27,10 +28,17 @@ const emit = defineEmits<{
     changed: [role: Role]
 }>()
 
+const { t } = useI18n()
 const eventBus = useEventBus()
 const selected = ref<Role | null>(null)
-const saving = ref(false)
-const error = ref<string | null>(null)
+const {
+    busy: saving,
+    formError: error,
+    submit,
+    reset,
+} = useApiForm(adminContracts.setUserRole, {
+    errorText: (failure) => t(roleChangeErrorKey(failure.transportCode, failure.reason)),
+})
 
 const options = computed(() =>
     props.target === null ? [] : roleOptionsFor(props.actorRole, props.target),
@@ -40,8 +48,7 @@ watch(
     () => [props.open, props.target?.id] as const,
     () => {
         selected.value = null
-        error.value = null
-        saving.value = false
+        reset()
     },
 )
 
@@ -53,58 +60,68 @@ async function save() {
     const target = props.target
     const role = selected.value
     if (target === null || role === null || saving.value) return
-    saving.value = true
-    error.value = null
-    // The change asks the admin to confirm it is them (step-up dialog).
-    const outcome = await withReauth(() => adminUsersApi.setRole(target.id, role))
-    saving.value = false
-    if (outcome.signInAgain) {
+    // The change asks the admin to confirm it is them (step-up dialog); the form stays busy
+    // meanwhile.
+    const flags = { signInAgain: false }
+    const result = await submit(
+        { params: { id: target.id }, body: { role } },
+        {
+            around: async (run) => {
+                const outcome = await withReauth(run)
+                flags.signInAgain = outcome.signInAgain
+                return outcome.response
+            },
+        },
+    )
+    if (flags.signInAgain) {
+        reset()
         eventBus.emit('sign_in_again', '/admin/users')
         return
     }
-    const res = outcome.response
-    if (res.data?.status === 'success') {
-        emit('changed', res.data.user.role)
-        return
-    }
-    error.value = roleChangeErrorText(res.error?.transportCode ?? 0, getErrorReason(res.data))
+    if (result.status === 'success') emit('changed', result.data.user.role)
 }
 </script>
 
 <template>
     <!-- The frame and keyboard are UiModal's; the title stays in the content. -->
-    <UiModal v-if="open && target !== null" title="Change role" size="sm" @close="close">
+    <UiModal
+        v-if="open && target !== null"
+        :title="t('admin.roleDialog.title')"
+        size="sm"
+        @close="close"
+    >
         <template #header />
         <template #default="{ titleId }">
-            <h2 :id="titleId" class="role-modal__title">Change role</h2>
+            <h2 :id="titleId" class="role-modal__title">{{ t('admin.roleDialog.title') }}</h2>
             <p class="role-modal__who">
-                {{ target.name }} · now <strong>{{ ROLE_LABELS[target.role] }}</strong>
+                {{ target.name }} · {{ t('admin.roleDialog.now') }}
+                <strong>{{ t(roleLabelKey(target.role)) }}</strong>
             </p>
             <fieldset class="role-modal__options">
-                <legend class="role-modal__legend">New role</legend>
+                <legend class="role-modal__legend">{{ t('admin.roleDialog.newRole') }}</legend>
                 <label
                     v-for="option in options"
                     :key="option.role"
                     class="role-modal__option"
-                    :class="{ 'is-disabled': option.disabledReason !== null }"
+                    :class="{ 'is-disabled': option.disabledReasonKey !== null }"
                 >
                     <input
                         v-model="selected"
                         type="radio"
                         name="role"
                         :value="option.role"
-                        :disabled="option.disabledReason !== null || saving"
+                        :disabled="option.disabledReasonKey !== null || saving"
                     />
-                    <span>{{ option.label }}</span>
-                    <small v-if="option.disabledReason !== null">
-                        {{ option.disabledReason }}
+                    <span>{{ t(roleLabelKey(option.role)) }}</span>
+                    <small v-if="option.disabledReasonKey !== null">
+                        {{ t(option.disabledReasonKey) }}
                     </small>
                 </label>
             </fieldset>
             <p v-if="error !== null" class="role-modal__error" role="alert">{{ error }}</p>
             <div class="role-modal__actions">
                 <button type="button" class="role-modal__btn" :disabled="saving" @click="close">
-                    Cancel
+                    {{ t('admin.roleDialog.cancel') }}
                 </button>
                 <button
                     type="button"
@@ -112,7 +129,7 @@ async function save() {
                     :disabled="selected === null || saving"
                     @click="save"
                 >
-                    {{ saving ? 'Saving...' : 'Change role' }}
+                    {{ saving ? t('admin.roleDialog.saving') : t('admin.roleDialog.title') }}
                 </button>
             </div>
         </template>

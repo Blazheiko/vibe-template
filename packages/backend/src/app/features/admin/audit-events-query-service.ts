@@ -8,7 +8,8 @@ import {
     type AuditGroup,
     type AuditTargetType,
 } from 'shared/audit'
-import type { AuditEvent } from 'shared/responses'
+import type { AuditEvent, CursorPage } from 'shared/responses'
+import { decodeCursor, encodeCursor, takePage } from '#vendor/utils/db/keyset.js'
 
 import {
     auditEventsRepository,
@@ -20,16 +21,14 @@ import { badRequest, forbidden, type AppResult } from '#app/shared/errors/errors
 import { auditEventTransformer } from './audit-event-transformer.js'
 import { type UserId, AuditEventId } from '#app/shared/domain/ids.js'
 
-/** One page of the audit log. */
-export const AUDIT_EVENTS_PAGE_SIZE = 50
+/** The cursor format of the audit log: its tag, `occurred_at` as PostgreSQL printed it, the id. */
+const AUDIT_CURSOR_FORMAT = 'audit-events.v1'
 
 const OCCURRED_AT_TEXT = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d{1,6})?$/
 
-/** The cursor of the next page: base64url of `occurred_at` as PostgreSQL printed it, and the id. */
-export function encodeAuditCursor(cursor: AuditEventCursor): Cursor {
-    return asCursor(
-        Buffer.from(`${cursor.occurredAt}|${String(cursor.id)}`, 'utf8').toString('base64url'),
-    )
+/** The cursor of the page after `position`. */
+export function auditCursorOf(position: AuditEventCursor): Cursor {
+    return asCursor(encodeCursor(AUDIT_CURSOR_FORMAT, [position.occurredAt, String(position.id)]))
 }
 
 /** Whether `text` (`YYYY-MM-DD HH:MM:SS[.ffffff]`) names a real instant, not one Date would roll over. */
@@ -53,16 +52,20 @@ function isCalendarTimestamp(text: string): boolean {
     return at.getUTCFullYear() === year && at.getUTCMonth() === month - 1 && at.getUTCDate() === day
 }
 
-/** The position a cursor names, or null when it is not one this service made. */
-export function decodeAuditCursor(text: string): AuditEventCursor | null {
-    const decoded = Buffer.from(text, 'base64url').toString('utf8')
-    const [occurredAt, id, ...rest] = decoded.split('|')
+/** The position the parts of a cursor name, or null when they are not a real one. */
+function auditPositionOf(parts: readonly string[]): AuditEventCursor | null {
+    const [occurredAt, id, ...rest] = parts
     if (rest.length > 0 || occurredAt === undefined || id === undefined) return null
     if (!OCCURRED_AT_TEXT.test(occurredAt)) return null
     // A real timestamp and an id PostgreSQL can hold: anything else would come back as a 500.
     const eventId = AuditEventId.parse(id)
     if (eventId === null || !isCalendarTimestamp(occurredAt)) return null
     return { occurredAt, id: eventId }
+}
+
+/** The position a cursor names, or null when it is not one this service made. */
+export function auditPositionOfCursor(text: string): AuditEventCursor | null {
+    return decodeCursor(text, AUDIT_CURSOR_FORMAT, auditPositionOf)
 }
 
 export interface AuditEventsQuery {
@@ -76,6 +79,8 @@ export interface AuditEventsQuery {
     from?: Date
     to?: Date
     cursor?: string
+    /** The page size; the query schema bounds it. */
+    limit: number
 }
 
 /** The actions a query asks for: those listed, of the group, or both at once. */
@@ -113,13 +118,13 @@ export const auditEventsQueryService = {
     async list(
         query: AuditEventsQuery,
         scope: AuditReadScope = 'all',
-    ): Promise<AppResult<{ items: AuditEvent[]; nextCursor: Cursor | null }>> {
+    ): Promise<AppResult<CursorPage<AuditEvent>>> {
         if (scope === 'account' && !accountScopeAllows(query)) {
             return Result.err(forbidden('Access denied'))
         }
         let cursor: AuditEventCursor | null = null
         if (query.cursor !== undefined) {
-            cursor = decodeAuditCursor(query.cursor)
+            cursor = auditPositionOfCursor(query.cursor)
             if (cursor === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
         }
         if (query.from !== undefined && query.to !== undefined && query.from >= query.to) {
@@ -151,13 +156,12 @@ export const auditEventsQueryService = {
             ...(query.to !== undefined && { to: query.to }),
         }
 
-        const rows = await auditEventsRepository.list(filters, cursor, AUDIT_EVENTS_PAGE_SIZE)
-        const page = rows.slice(0, AUDIT_EVENTS_PAGE_SIZE)
-        const last = page.at(-1)
-        const nextCursor =
-            rows.length > AUDIT_EVENTS_PAGE_SIZE && last !== undefined
-                ? encodeAuditCursor({ occurredAt: last.occurredAt, id: last.id })
-                : null
+        const rows = await auditEventsRepository.list(filters, cursor, query.limit)
+        const { items: page, next } = takePage(rows, query.limit, (row) => ({
+            occurredAt: row.occurredAt,
+            id: row.id,
+        }))
+        const nextCursor = next === null ? null : auditCursorOf(next)
 
         const ids = new Set<UserId>()
         for (const row of page) {

@@ -85,6 +85,7 @@ describe('modal dialogs', () => {
         const wrapper = keep(
             mount(AdminUserDetailModal, {
                 props: { open: true, loading: true, error: null, user: null },
+                global: { plugins: [i18n] },
                 attachTo: document.body,
             }),
         )

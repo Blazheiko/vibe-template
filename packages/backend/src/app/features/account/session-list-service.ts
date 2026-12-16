@@ -1,5 +1,5 @@
 import { Result } from 'better-result'
-import type { Cursor } from 'shared/brand'
+import type { CursorPage } from 'shared/responses'
 import { asCursor } from '#app/shared/domain/wire.js'
 import { type SessionToken, newSessionToken, sessionIdOf } from '#app/shared/domain/secrets.js'
 import { CURRENT_SESSION_REASON } from 'shared/errors'
@@ -30,9 +30,11 @@ import {
     listSessions,
 } from '#vendor/utils/session/redis-session-storage.js'
 import {
-    decodeSessionCursor,
-    encodeSessionCursor,
+    SESSION_CURSOR_FORMAT,
+    sessionPositionOf,
+    sessionPositionParts,
 } from '#vendor/utils/session/session-page-cursor.js'
+import { decodeCursor, encodeCursor } from '#vendor/utils/db/keyset.js'
 import { sessionListChanged } from '#vendor/utils/session/session-list-events.js'
 import { UserId } from '#app/shared/domain/ids.js'
 
@@ -67,10 +69,9 @@ export const sessionDeletionLock = (
     return id === null ? work() : underUserRowLock(id, work)
 }
 
-export interface SessionListPage {
+/** `current` on the first page only (no cursor); it is never among `items`. */
+export interface SessionListPage extends CursorPage<SessionView> {
     current: SessionView | null
-    others: SessionView[]
-    nextCursor: Cursor | null
 }
 
 /** Whether the session that asks still has its record: checked before a change. */
@@ -92,9 +93,12 @@ export const sessionListService = {
         const { userId, current } = input
         const userToken = current.data.userToken
         if (typeof userToken !== 'string') return Result.err(sessionRevoked())
-        const after = input.cursor === undefined ? null : decodeSessionCursor(input.cursor)
+        const after =
+            input.cursor === undefined
+                ? null
+                : decodeCursor(input.cursor, SESSION_CURSOR_FORMAT, sessionPositionOf)
         if (input.cursor !== undefined && after === null) {
-            return Result.err(badRequest('Invalid cursor'))
+            return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
         }
 
         const currentDevice = current.data.device
@@ -115,11 +119,11 @@ export const sessionListService = {
             })
         }
 
-        const others: SessionView[] = []
+        const items: SessionView[] = []
         for (const session of page.sessions) {
             const device = session.info.data.device
             if (device === undefined) continue
-            others.push(
+            items.push(
                 sessionTransformer.serialize({
                     device,
                     lastSeenAtMs: session.lastSeenAtMs,
@@ -131,8 +135,13 @@ export const sessionListService = {
 
         return Result.ok({
             current: currentView,
-            others,
-            nextCursor: page.next === null ? null : asCursor(encodeSessionCursor(page.next)),
+            items,
+            nextCursor:
+                page.next === null
+                    ? null
+                    : asCursor(
+                          encodeCursor(SESSION_CURSOR_FORMAT, sessionPositionParts(page.next)),
+                      ),
         })
     },
 

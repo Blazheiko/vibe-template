@@ -107,7 +107,9 @@ vi.mock('#app/shared/user/user-transformer.js', () => ({
 vi.mock('#vendor/utils/session/redis-session-storage.js', () => ({
     destroyAllSessions: destroyAllSessionsMock,
 }))
-vi.mock('metautil', () => ({
+vi.mock('metautil', async (importOriginal) => ({
+    // The real duration parser: queue job types are defined when their modules load.
+    ...(await importOriginal<object>()),
     hashPassword: hashPasswordMock,
     validatePassword: validatePasswordMock,
 }))

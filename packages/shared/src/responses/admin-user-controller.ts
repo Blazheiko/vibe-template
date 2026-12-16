@@ -1,6 +1,7 @@
 import { type } from '@arktype/type'
 import { EntityIdSchema } from '../brands/ids.js'
-import { CursorSchema, IsoDateTimeSchema } from '../brands/wire.js'
+import { IsoDateTimeSchema } from '../brands/wire.js'
+import { cursorPageSchema } from './cursor-page.js'
 import { CanonicalErrorResponseSchema, type WithCanonicalError } from './error-response.js'
 import { RoleSchema } from '../access/role-schema.js'
 
@@ -15,17 +16,10 @@ export const AdminUserListItemSchema = type({
 })
 export type AdminUserListItem = typeof AdminUserListItemSchema.infer
 
-export const AdminUserListResponseSchema = type.or(
-    {
-        status: "'success'",
-        items: AdminUserListItemSchema.array(),
-        total: 'number',
-        /** The id to pass as `cursor` for the next page, or null on the last one. */
-        nextCursor: CursorSchema.or('null'),
-        hasMore: 'boolean',
-    },
-    CanonicalErrorResponseSchema,
-)
+/** A cursor page of users, newest first; `total` counts every match of the filters. */
+export const AdminUserListResponseSchema = cursorPageSchema(AdminUserListItemSchema, {
+    total: 'number',
+})
 export type AdminUserListResponse = WithCanonicalError<typeof AdminUserListResponseSchema.infer>
 
 /** PATCH /admin/users/:id/role: the role the user has now; `changed` false for a no-op. */

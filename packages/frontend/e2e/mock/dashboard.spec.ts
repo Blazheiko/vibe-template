@@ -1,3 +1,4 @@
+import { moduleInstalled, notInstalled } from './modules.js'
 import type { Page, Route } from '@playwright/test'
 
 import { expect, initRecoveryAnswer, openLogin, sessionUser, SIGNED_IN, test } from './support.js'
@@ -134,6 +135,10 @@ test.describe('the dashboard', () => {
         page,
         api,
     }) => {
+        test.skip(
+            !moduleInstalled('support'),
+            notInstalled('support', 'the kept page of this test is the support chat'),
+        )
         api.ignoreOtherRequests()
         api.setSession(USER)
         await recordNavigations(page)
@@ -188,7 +193,7 @@ test.describe('the dashboard', () => {
 
         const admin = page.getByTestId('dashboard-card-admin')
         await expect(admin.getByRole('link')).toHaveText([
-            'Knowledge Base',
+            ...(moduleInstalled('support') ? ['Knowledge Base'] : []),
             'Users',
             'User Online',
             'History Online',
@@ -278,7 +283,7 @@ const sessionView = (id: string, current: boolean) => ({
 const SESSIONS = {
     status: 'success',
     current: sessionView('aaaaaaaaaaaaaaaaaaaaaa', true),
-    others: [sessionView('bbbbbbbbbbbbbbbbbbbbbb', false)],
+    items: [sessionView('bbbbbbbbbbbbbbbbbbbbbb', false)],
     nextCursor: null,
 }
 

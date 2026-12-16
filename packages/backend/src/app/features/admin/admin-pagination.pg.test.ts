@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { hasPg } from '../../../test-support/pg-test-db.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { createFactories } from '../../../test-support/factories/index.js'
-import type { UserId, UserOnlineId } from '#app/shared/domain/ids.js'
+import type { UserId } from '#app/shared/domain/ids.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
@@ -23,6 +23,19 @@ describeIf(hasPg)('admin list pagination on PostgreSQL', async () => {
     const { userOnline, users } = await import('#database/schema.js')
     const { adminOnlineHistoryService } = await import('./admin-online-history-service.js')
     const { adminUserService } = await import('./admin-user-service.js')
+
+    type HistoryQuery = Parameters<typeof adminOnlineHistoryService.listHistory>[0]
+    type UsersQuery = Parameters<typeof adminUserService.listUsers>[0]
+    const historyPage = async (query: HistoryQuery) => {
+        const result = await adminOnlineHistoryService.listHistory(query)
+        if (!result.isOk()) throw new Error('expected a page')
+        return result.value
+    }
+    const usersPage = async (query: UsersQuery) => {
+        const result = await adminUserService.listUsers(query)
+        if (!result.isOk()) throw new Error('expected a page')
+        return result.value
+    }
 
     const stamp = String(Date.now())
     const created: UserId[] = []
@@ -67,50 +80,50 @@ describeIf(hasPg)('admin list pagination on PostgreSQL', async () => {
         })
 
         it('99 rows: one page, nothing more', async () => {
-            const page = await adminOnlineHistoryService.listHistory({
+            const page = await historyPage({
                 userId: owners.rows99,
                 limit: 100,
             })
             expect(page.items).toHaveLength(99)
-            expect(page).toMatchObject({ total: 99, hasMore: false, nextCursor: null })
+            expect(page).toMatchObject({ total: 99, nextCursor: null })
         })
 
         it('100 rows: one full page, nothing more', async () => {
-            const page = await adminOnlineHistoryService.listHistory({
+            const page = await historyPage({
                 userId: owners.rows100,
                 limit: 100,
             })
             expect(page.items).toHaveLength(100)
-            expect(page).toMatchObject({ total: 100, hasMore: false, nextCursor: null })
+            expect(page).toMatchObject({ total: 100, nextCursor: null })
         })
 
         it('101 rows: a full page with a cursor, and the second page holds the last row', async () => {
-            const first = await adminOnlineHistoryService.listHistory({
+            const first = await historyPage({
                 userId: owners.rows101,
                 limit: 100,
             })
             expect(first.items).toHaveLength(100)
-            expect(first).toMatchObject({ total: 101, hasMore: true })
-            expect(first.nextCursor).toBe(first.items.at(-1)?.id)
+            expect(first.total).toBe(101)
+            expect(first.nextCursor).not.toBeNull()
 
-            const second = await adminOnlineHistoryService.listHistory({
+            const second = await historyPage({
                 userId: owners.rows101,
                 limit: 100,
-                cursor: BigInt(first.nextCursor ?? '0') as UserOnlineId,
+                cursor: first.nextCursor ?? '',
             })
             expect(second.items).toHaveLength(1)
-            expect(second).toMatchObject({ total: 101, hasMore: false, nextCursor: null })
+            expect(second).toMatchObject({ total: 101, nextCursor: null })
             const seen = new Set([...first.items, ...second.items].map((item) => item.id))
             expect(seen.size).toBe(101)
         })
 
         it('serves the largest page the query schema allows (200) the same way', async () => {
-            const page = await adminOnlineHistoryService.listHistory({
+            const page = await historyPage({
                 userId: owners.rows101,
                 limit: 200,
             })
             expect(page.items).toHaveLength(101)
-            expect(page).toMatchObject({ limit: 200, hasMore: false, nextCursor: null })
+            expect(page).toMatchObject({ total: 101, nextCursor: null })
         })
     })
 
@@ -128,26 +141,26 @@ describeIf(hasPg)('admin list pagination on PostgreSQL', async () => {
         })
 
         it('reaches the 101st user through the cursor of the first page', async () => {
-            const first = await adminUserService.listUsers({ ...window, limit: 100 })
+            const first = await usersPage({ ...window, limit: 100 })
             expect(first.items).toHaveLength(100)
-            expect(first).toMatchObject({ total: 101, hasMore: true })
-            expect(first.nextCursor).toBe(first.items.at(-1)?.id)
+            expect(first.total).toBe(101)
+            expect(first.nextCursor).not.toBeNull()
 
-            const second = await adminUserService.listUsers({
+            const second = await usersPage({
                 ...window,
                 limit: 100,
-                cursor: uid(BigInt(first.nextCursor ?? '0')),
+                cursor: first.nextCursor ?? '',
             })
             expect(second.items).toHaveLength(1)
-            expect(second).toMatchObject({ total: 101, hasMore: false, nextCursor: null })
+            expect(second).toMatchObject({ total: 101, nextCursor: null })
             const seen = new Set([...first.items, ...second.items].map((item) => item.id))
             expect(seen.size).toBe(101)
         })
 
         it('a page that holds everything has no cursor', async () => {
-            const page = await adminUserService.listUsers({ ...window, limit: 200 })
+            const page = await usersPage({ ...window, limit: 200 })
             expect(page.items).toHaveLength(101)
-            expect(page).toMatchObject({ total: 101, hasMore: false, nextCursor: null })
+            expect(page).toMatchObject({ total: 101, nextCursor: null })
         })
     })
 })

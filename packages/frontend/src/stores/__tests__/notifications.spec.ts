@@ -26,7 +26,7 @@ const api = vi.hoisted(() => ({
     markRead: vi.fn(),
     readAll: vi.fn(),
 }))
-vi.mock('@/utils/api', () => ({ notificationsApi: api }))
+vi.mock('@/endpoints', () => ({ notificationsApi: api }))
 
 const user = ref<{ id: string } | null>({ id: '7' })
 vi.mock('@/stores/user', () => ({
@@ -67,7 +67,7 @@ beforeEach(() => {
     user.value = { id: '7' }
     setActivePinia(createPinia())
     api.unreadCount.mockResolvedValue(ok({ unreadCount: 0 }))
-    api.list.mockResolvedValue(ok({ items: [], next: null, unreadCount: 0 }))
+    api.list.mockResolvedValue(ok({ items: [], nextCursor: null, unreadCount: 0 }))
 })
 
 afterEach(() => {
@@ -164,7 +164,7 @@ describe('notifications store', () => {
     it('a lost answer of "mark read" changes nothing locally and reads again', async () => {
         const store = useNotificationsStore()
         store.openList('page')
-        api.list.mockResolvedValue(ok({ items: [item('5')], next: null, unreadCount: 1 }))
+        api.list.mockResolvedValue(ok({ items: [item('5')], nextCursor: null, unreadCount: 1 }))
         await tick()
         api.list.mockClear()
         api.markRead.mockResolvedValue({ data: null, error: { transportCode: 0 } })
@@ -174,7 +174,11 @@ describe('notifications store', () => {
         expect(store.unreadCount).toBe(1)
 
         api.list.mockResolvedValue(
-            ok({ items: [item('5', '2026-11-20T10:01:00.000Z')], next: null, unreadCount: 0 }),
+            ok({
+                items: [item('5', '2026-11-20T10:01:00.000Z')],
+                nextCursor: null,
+                unreadCount: 0,
+            }),
         )
         await tick()
         expect(api.list).toHaveBeenCalledOnce()
@@ -200,13 +204,13 @@ describe('notifications store', () => {
         expect(api.unreadCount).toHaveBeenCalledOnce()
 
         store.openList('page')
-        api.list.mockResolvedValue(ok({ items: [item('3')], next: null, unreadCount: 1 }))
+        api.list.mockResolvedValue(ok({ items: [item('3')], nextCursor: null, unreadCount: 1 }))
         await tick()
         expect(store.items.map((n) => n.id)).toEqual(['3'])
 
         // A signal was missed (the socket was down): ws_ready reads badge and list again.
         api.list.mockResolvedValue(
-            ok({ items: [item('4'), item('3')], next: null, unreadCount: 2 }),
+            ok({ items: [item('4'), item('3')], nextCursor: null, unreadCount: 2 }),
         )
         useEventBus().emit('ws_ready')
         await tick()
@@ -242,7 +246,7 @@ describe('notifications store', () => {
         const store = useNotificationsStore()
         store.openList('page')
         api.list.mockResolvedValue(
-            ok({ items: [item('12'), item('9'), item('100')], next: null, unreadCount: 3 }),
+            ok({ items: [item('12'), item('9'), item('100')], nextCursor: null, unreadCount: 3 }),
         )
         await tick()
         api.readAll.mockResolvedValue(ok({ unreadCount: 0 }))
@@ -299,7 +303,7 @@ describe('notifications store', () => {
     it('the panel reads the latest 10 unfiltered and leaves the page filter and items alone', async () => {
         const store = useNotificationsStore()
         store.openList('page')
-        api.list.mockResolvedValue(ok({ items: [item('5')], next: '5', unreadCount: 1 }))
+        api.list.mockResolvedValue(ok({ items: [item('5')], nextCursor: 'c5', unreadCount: 1 }))
         await tick()
         store.setUnreadOnly(true)
         await flush()
@@ -309,10 +313,10 @@ describe('notifications store', () => {
                 query.limit === 10
                     ? ok({
                           items: [item('9', '2026-11-20T10:01:00.000Z'), item('5')],
-                          next: null,
+                          nextCursor: null,
                           unreadCount: 1,
                       })
-                    : ok({ items: [item('5')], next: null, unreadCount: 1 }),
+                    : ok({ items: [item('5')], nextCursor: null, unreadCount: 1 }),
             ),
         )
 
@@ -330,29 +334,59 @@ describe('notifications store', () => {
         expect(api.readAll).toHaveBeenCalledWith('9')
     })
 
+    // feat-447: after a release an old cursor is refused with invalid_cursor; the list starts over.
+    it('a cursor the server no longer reads drops the list and reads the first page again', async () => {
+        const store = useNotificationsStore()
+        store.openList('page')
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('30'), item('29')], nextCursor: 'stale', unreadCount: 4 }),
+        )
+        await tick()
+        api.list.mockResolvedValueOnce({
+            data: {
+                status: 'error',
+                code: 'bad_request',
+                message: 'Invalid cursor',
+                reason: 'invalid_cursor',
+            },
+            error: { code: 'bad_request', transportCode: 400, message: 'Invalid cursor' },
+        })
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('31'), item('30')], nextCursor: 'c30', unreadCount: 5 }),
+        )
+        await store.loadMore()
+        await flush()
+
+        expect(api.list).toHaveBeenNthCalledWith(2, { unread: false, cursor: 'stale', limit: 20 })
+        expect(api.list).toHaveBeenLastCalledWith({ unread: false, limit: 20 })
+        expect(store.items.map((n) => n.id)).toEqual(['31', '30'])
+        expect(store.next).toBe('c30')
+        expect(store.loadFailed).toBe(false)
+    })
+
     // feat-238 (re-review of #736, 1): the bell must not throw away the pages the history loaded.
     it('opening the panel keeps the second page of the history and its cursor', async () => {
         const store = useNotificationsStore()
         store.openList('page')
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+            ok({ items: [item('30'), item('29')], nextCursor: 'c29', unreadCount: 4 }),
         )
         await tick()
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+            ok({ items: [item('28'), item('27')], nextCursor: 'c27', unreadCount: 4 }),
         )
         await store.loadMore()
         expect(store.items.map((n) => n.id)).toEqual(['30', '29', '28', '27'])
-        expect(store.next).toBe('27')
+        expect(store.next).toBe('c27')
 
         api.list.mockClear()
-        api.list.mockResolvedValue(ok({ items: [item('30')], next: null, unreadCount: 4 }))
+        api.list.mockResolvedValue(ok({ items: [item('30')], nextCursor: null, unreadCount: 4 }))
         store.openList('panel')
         await tick()
 
         expect(api.list).toHaveBeenCalledExactlyOnceWith({ limit: 10 })
         expect(store.items.map((n) => n.id)).toEqual(['30', '29', '28', '27'])
-        expect(store.next).toBe('27')
+        expect(store.next).toBe('c27')
     })
 
     // feat-238 (re-review of #736, 2): a read that started before a successful mark-read must
@@ -367,13 +401,13 @@ describe('notifications store', () => {
         const store = useNotificationsStore()
         store.openList('page')
         store.openList('panel')
-        api.list.mockResolvedValue(ok({ items: [item('5')], next: null, unreadCount: 1 }))
+        api.list.mockResolvedValue(ok({ items: [item('5')], nextCursor: null, unreadCount: 1 }))
         await tick()
         expect(store.items[0]?.readAt).toBeNull()
 
         // A read starts before the mutation and answers after it, with the old state.
         const late = deferred<ReturnType<typeof ok>>()
-        const lateAnswer = ok({ items: [item('5')], next: null, unreadCount: 1 })
+        const lateAnswer = ok({ items: [item('5')], nextCursor: null, unreadCount: 1 })
         api.list.mockReturnValueOnce(late.promise)
         void store.readNow()
         await flush()
@@ -382,7 +416,11 @@ describe('notifications store', () => {
         await mutate(store)
         // From now on the server has it read; only the late answer is old.
         api.list.mockResolvedValue(
-            ok({ items: [item('5', '2026-11-21T10:00:00.000Z')], next: null, unreadCount: 0 }),
+            ok({
+                items: [item('5', '2026-11-21T10:00:00.000Z')],
+                nextCursor: null,
+                unreadCount: 0,
+            }),
         )
         expect(store.items[0]?.readAt).not.toBeNull()
         expect(store.panelItems[0]?.readAt).not.toBeNull()
@@ -401,7 +439,7 @@ describe('notifications store', () => {
         const store = useNotificationsStore()
         store.openList('page')
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 3 }),
+            ok({ items: [item('30'), item('29')], nextCursor: 'c29', unreadCount: 3 }),
         )
         await tick()
 
@@ -419,19 +457,19 @@ describe('notifications store', () => {
                     item('30', '2026-11-21T10:00:00.000Z'),
                     item('29', '2026-11-21T10:00:00.000Z'),
                 ],
-                next: '29',
+                nextCursor: 'c29',
                 unreadCount: 0,
             }),
         )
         await tick()
-        expect(store.next).toBe('29')
+        expect(store.next).toBe('c29')
 
-        late.resolve(ok({ items: [item('28')], next: null, unreadCount: 3 }))
+        late.resolve(ok({ items: [item('28')], nextCursor: null, unreadCount: 3 }))
         await more
 
         expect(store.items.map((n) => n.id)).toEqual(['30', '29'])
         expect(store.items.every((n) => n.readAt !== null)).toBe(true)
-        expect(store.next).toBe('29')
+        expect(store.next).toBe('c29')
         expect(store.unreadCount).toBe(0)
     })
 
@@ -441,11 +479,11 @@ describe('notifications store', () => {
         const store = useNotificationsStore()
         store.openList('page')
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+            ok({ items: [item('30'), item('29')], nextCursor: 'c29', unreadCount: 4 }),
         )
         await tick()
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+            ok({ items: [item('28'), item('27')], nextCursor: 'c27', unreadCount: 4 }),
         )
         await store.loadMore()
         store.closeList('page')
@@ -454,7 +492,7 @@ describe('notifications store', () => {
         api.list.mockResolvedValue(
             ok({
                 items: [item('31'), item('30'), item('29', '2026-11-21T10:00:00.000Z')],
-                next: '29',
+                nextCursor: 'c29',
                 unreadCount: 4,
             }),
         )
@@ -463,7 +501,7 @@ describe('notifications store', () => {
 
         expect(store.items.map((n) => n.id)).toEqual(['31', '30', '29', '28', '27'])
         expect(store.items.find((n) => n.id === '29')?.readAt).toBe('2026-11-21T10:00:00.000Z')
-        expect(store.next).toBe('27')
+        expect(store.next).toBe('c27')
     })
 
     // Review fix: what the server no longer returns within the range the first page covers is
@@ -472,23 +510,23 @@ describe('notifications store', () => {
         const store = useNotificationsStore()
         store.openList('page')
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+            ok({ items: [item('30'), item('29')], nextCursor: 'c29', unreadCount: 4 }),
         )
         await tick()
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+            ok({ items: [item('28'), item('27')], nextCursor: 'c27', unreadCount: 4 }),
         )
         await store.loadMore()
 
         // 29 was deleted on the server, 31 arrived.
         api.list.mockResolvedValue(
-            ok({ items: [item('31'), item('30'), item('28')], next: '28', unreadCount: 3 }),
+            ok({ items: [item('31'), item('30'), item('28')], nextCursor: 'c28', unreadCount: 3 }),
         )
         useEventBus().emit('notifications_changed', {})
         await tick()
 
         expect(store.items.map((n) => n.id)).toEqual(['31', '30', '28', '27'])
-        expect(store.next).toBe('27')
+        expect(store.next).toBe('c27')
     })
 
     it('in "unread only" a notification read here or elsewhere leaves the list', async () => {
@@ -496,25 +534,25 @@ describe('notifications store', () => {
         store.openList('page')
         await tick()
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 4 }),
+            ok({ items: [item('30'), item('29')], nextCursor: 'c29', unreadCount: 4 }),
         )
         store.setUnreadOnly(true)
         await flush()
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('28'), item('27')], next: '27', unreadCount: 4 }),
+            ok({ items: [item('28'), item('27')], nextCursor: 'c27', unreadCount: 4 }),
         )
         await store.loadMore()
 
         // 30 is read here, 29 elsewhere; 27 (in the tail) is read here too.
         api.markRead.mockResolvedValue(ok({ link: null, unreadCount: 2 }))
-        api.list.mockResolvedValue(ok({ items: [item('28')], next: '28', unreadCount: 2 }))
+        api.list.mockResolvedValue(ok({ items: [item('28')], nextCursor: 'c28', unreadCount: 2 }))
         await store.markRead('30')
         await store.markRead('27')
         await tick()
 
         expect(api.list).toHaveBeenLastCalledWith({ unread: true, limit: 20 })
         expect(store.items.map((n) => n.id)).toEqual(['28'])
-        expect(store.next).toBe('27')
+        expect(store.next).toBe('c27')
     })
 
     // In "unread only" the read ones leave the top, so the first page read again reaches
@@ -524,27 +562,27 @@ describe('notifications store', () => {
         store.openList('page')
         await tick()
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29'), item('28')], next: '28', unreadCount: 6 }),
+            ok({ items: [item('30'), item('29'), item('28')], nextCursor: 'c28', unreadCount: 6 }),
         )
         store.setUnreadOnly(true)
         await flush()
-        expect(store.next).toBe('28')
+        expect(store.next).toBe('c28')
 
         // 30 and 29 were read elsewhere: the first page now goes down to 26.
         api.list.mockResolvedValue(
-            ok({ items: [item('28'), item('27'), item('26')], next: '26', unreadCount: 4 }),
+            ok({ items: [item('28'), item('27'), item('26')], nextCursor: 'c26', unreadCount: 4 }),
         )
         useEventBus().emit('notifications_changed', {})
         await tick()
 
         expect(store.items.map((n) => n.id)).toEqual(['28', '27', '26'])
-        expect(store.next).toBe('26')
+        expect(store.next).toBe('c26')
 
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('25'), item('24')], next: null, unreadCount: 4 }),
+            ok({ items: [item('25'), item('24')], nextCursor: null, unreadCount: 4 }),
         )
         await store.loadMore()
-        expect(api.list).toHaveBeenLastCalledWith({ unread: true, before: '26', limit: 20 })
+        expect(api.list).toHaveBeenLastCalledWith({ unread: true, cursor: 'c26', limit: 20 })
         expect(store.items.map((n) => n.id)).toEqual(['28', '27', '26', '25', '24'])
     })
 
@@ -552,14 +590,16 @@ describe('notifications store', () => {
         const store = useNotificationsStore()
         store.openList('page')
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 2 }),
+            ok({ items: [item('30'), item('29')], nextCursor: 'c29', unreadCount: 2 }),
         )
         await tick()
-        api.list.mockResolvedValueOnce(ok({ items: [item('28')], next: null, unreadCount: 2 }))
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('28')], nextCursor: null, unreadCount: 2 }),
+        )
         await store.loadMore()
 
         api.list.mockResolvedValue(
-            ok({ items: [item('30'), item('28')], next: null, unreadCount: 2 }),
+            ok({ items: [item('30'), item('28')], nextCursor: null, unreadCount: 2 }),
         )
         useEventBus().emit('notifications_changed', {})
         await tick()
@@ -576,24 +616,28 @@ describe('notifications store', () => {
             Array.from({ length: from - to + 1 }, (_, i) => item(String(from - i)))
         const store = useNotificationsStore()
         store.openList('page')
-        api.list.mockResolvedValueOnce(ok({ items: ids(100, 81), next: '81', unreadCount: 40 }))
+        api.list.mockResolvedValueOnce(
+            ok({ items: ids(100, 81), nextCursor: 'c81', unreadCount: 40 }),
+        )
         await tick()
-        api.list.mockResolvedValueOnce(ok({ items: ids(80, 61), next: '61', unreadCount: 40 }))
+        api.list.mockResolvedValueOnce(
+            ok({ items: ids(80, 61), nextCursor: 'c61', unreadCount: 40 }),
+        )
         await store.loadMore()
 
-        api.list.mockImplementation((query: { before?: string }) =>
+        api.list.mockImplementation((query: { cursor?: string }) =>
             Promise.resolve(
-                query.before === undefined
-                    ? ok({ items: ids(120, 101), next: '101', unreadCount: 60 })
-                    : ok({ items: ids(100, 81), next: '81', unreadCount: 60 }),
+                query.cursor === undefined
+                    ? ok({ items: ids(120, 101), nextCursor: 'c101', unreadCount: 60 })
+                    : ok({ items: ids(100, 81), nextCursor: 'c81', unreadCount: 60 }),
             ),
         )
         useEventBus().emit('notifications_changed', {})
         await tick()
 
-        expect(api.list).toHaveBeenLastCalledWith({ unread: false, before: '101', limit: 20 })
+        expect(api.list).toHaveBeenLastCalledWith({ unread: false, cursor: 'c101', limit: 20 })
         expect(store.items.map((n) => n.id)).toEqual(ids(120, 61).map((n) => n.id))
-        expect(store.next).toBe('61')
+        expect(store.next).toBe('c61')
     })
 
     // feat-309 (second review, item 2): a gap the capped pages do not close no longer replaces the
@@ -610,10 +654,15 @@ describe('notifications store', () => {
 
         /** Every read from the top starts at `top` and goes down in pages of two, never ending. */
         const readAgainFrom = async (top: number) => {
-            api.list.mockImplementation((query: { before?: string }) => {
-                const from = query.before === undefined ? top : Number(query.before) - 1
+            // A cursor is `c<id>`: opaque to the store, read back here by the fake server.
+            api.list.mockImplementation((query: { cursor?: string }) => {
+                const from = query.cursor === undefined ? top : Number(query.cursor.slice(1)) - 1
                 return Promise.resolve(
-                    ok({ items: ids(from, from - 1), next: String(from - 1), unreadCount: 2 }),
+                    ok({
+                        items: ids(from, from - 1),
+                        nextCursor: `c${String(from - 1)}`,
+                        unreadCount: 2,
+                    }),
                 )
             })
             useEventBus().emit('notifications_changed', {})
@@ -627,9 +676,13 @@ describe('notifications store', () => {
         const loadAndReadAgainAbove = async () => {
             const store = useNotificationsStore()
             store.openList('page')
-            api.list.mockResolvedValueOnce(ok({ items: ids(40, 31), next: '31', unreadCount: 2 }))
+            api.list.mockResolvedValueOnce(
+                ok({ items: ids(40, 31), nextCursor: 'c31', unreadCount: 2 }),
+            )
             await tick()
-            api.list.mockResolvedValueOnce(ok({ items: ids(30, 21), next: '21', unreadCount: 2 }))
+            api.list.mockResolvedValueOnce(
+                ok({ items: ids(30, 21), nextCursor: 'c21', unreadCount: 2 }),
+            )
             await store.loadMore()
             await readAgainFrom(1000)
             return store
@@ -641,14 +694,17 @@ describe('notifications store', () => {
             expect(api.list.mock.calls.length).toBe(2 + 1 + NOTIFICATIONS_GAP_PAGES)
             const head = headFrom(1000)
             expect(rowsOf(store)).toEqual([...head, 'gap:40', ...idsOf(ids(40, 21))])
-            expect(store.gaps).toEqual([{ next: head[head.length - 1], floor: '40' }])
-            expect(store.next).toBe('21')
+            const last = at(head, head.length - 1)
+            expect(store.gaps).toEqual([{ next: `c${last}`, at: last, floor: '40' }])
+            expect(store.next).toBe('c21')
         })
 
         it('every row has its own key; a row keeps its key when a gap appears above it', async () => {
             const store = useNotificationsStore()
             store.openList('page')
-            api.list.mockResolvedValueOnce(ok({ items: ids(40, 31), next: '31', unreadCount: 2 }))
+            api.list.mockResolvedValueOnce(
+                ok({ items: ids(40, 31), nextCursor: 'c31', unreadCount: 2 }),
+            )
             await tick()
             const before = store.rows.find((row) => row.kind === 'item' && row.item.id === '35')
 
@@ -666,24 +722,28 @@ describe('notifications store', () => {
             const cursor = gap.next
 
             api.list.mockResolvedValueOnce(
-                ok({ items: ids(Number(cursor) - 1, 50), next: '50', unreadCount: 2 }),
+                ok({ items: ids(Number(gap.at) - 1, 50), nextCursor: 'c50', unreadCount: 2 }),
             )
             await store.fillGap(gap)
-            expect(api.list).toHaveBeenLastCalledWith({ unread: false, before: cursor, limit: 20 })
-            expect(store.gaps).toEqual([{ next: '50', floor: '40' }])
+            expect(api.list).toHaveBeenLastCalledWith({ unread: false, cursor, limit: 20 })
+            expect(store.gaps).toEqual([{ next: 'c50', at: '50', floor: '40' }])
 
-            api.list.mockResolvedValueOnce(ok({ items: ids(49, 39), next: '39', unreadCount: 2 }))
+            api.list.mockResolvedValueOnce(
+                ok({ items: ids(49, 39), nextCursor: 'c39', unreadCount: 2 }),
+            )
             await store.fillGap(at(store.gaps, 0, 'gap'))
             expect(store.gaps).toEqual([])
             expect(rowsOf(store)).toEqual(idsOf(ids(1000, 21)))
-            expect(store.next).toBe('21')
+            expect(store.next).toBe('c21')
         })
 
         it('"show more" still goes on below the list', async () => {
             const store = await loadAndReadAgainAbove()
-            api.list.mockResolvedValueOnce(ok({ items: ids(20, 11), next: null, unreadCount: 2 }))
+            api.list.mockResolvedValueOnce(
+                ok({ items: ids(20, 11), nextCursor: null, unreadCount: 2 }),
+            )
             await store.loadMore()
-            expect(api.list).toHaveBeenLastCalledWith({ unread: false, before: '21', limit: 20 })
+            expect(api.list).toHaveBeenLastCalledWith({ unread: false, cursor: 'c21', limit: 20 })
             expect(rowsOf(store).slice(-31)).toEqual(['gap:40', ...idsOf(ids(40, 11))])
         })
 
@@ -695,7 +755,7 @@ describe('notifications store', () => {
                 Promise.resolve(
                     ok({
                         items: [item('1001'), item(at(head, 0)), item(at(head, 1))],
-                        next: at(head, 1),
+                        nextCursor: `c${at(head, 1)}`,
                         unreadCount: 2,
                     }),
                 ),
@@ -722,15 +782,16 @@ describe('notifications store', () => {
                 'gap:40',
                 ...idsOf(ids(40, 21)),
             ])
+            const secondLast = at(secondHead, secondHead.length - 1)
             expect(store.gaps).toEqual([
-                { next: secondHead[secondHead.length - 1], floor: '1000' },
+                { next: `c${secondLast}`, at: secondLast, floor: '1000' },
                 firstGap,
             ])
-            expect(store.next).toBe('21')
+            expect(store.next).toBe('c21')
 
             // Filling the lower gap leaves the upper one.
             api.list.mockResolvedValueOnce(
-                ok({ items: ids(Number(firstGap.next) - 1, 39), next: '39', unreadCount: 2 }),
+                ok({ items: ids(Number(firstGap.at) - 1, 39), nextCursor: 'c39', unreadCount: 2 }),
             )
             await store.fillGap(at(store.gaps, 1, 'gap'))
             expect(store.gaps).toHaveLength(1)
@@ -747,7 +808,7 @@ describe('notifications store', () => {
             await tick()
             const before = idsOf(store.items)
 
-            late.resolve(ok({ items: ids(500, 499), next: '499', unreadCount: 2 }))
+            late.resolve(ok({ items: ids(500, 499), nextCursor: 'c499', unreadCount: 2 }))
             await fill
             expect(idsOf(store.items)).toEqual(before)
         })
@@ -755,7 +816,9 @@ describe('notifications store', () => {
         it('switching to "unread only" drops the gaps', async () => {
             const store = await loadAndReadAgainAbove()
             api.list.mockReset()
-            api.list.mockResolvedValue(ok({ items: [item('29')], next: null, unreadCount: 1 }))
+            api.list.mockResolvedValue(
+                ok({ items: [item('29')], nextCursor: null, unreadCount: 1 }),
+            )
             store.setUnreadOnly(true)
             await flush()
             expect(store.gaps).toEqual([])
@@ -770,24 +833,26 @@ describe('notifications store', () => {
         expect(store.items).toEqual([])
 
         api.list.mockResolvedValue(
-            ok({ items: [item('31'), item('30')], next: '30', unreadCount: 2 }),
+            ok({ items: [item('31'), item('30')], nextCursor: 'c30', unreadCount: 2 }),
         )
         useEventBus().emit('notifications_changed', {})
         await tick()
 
         expect(store.items.map((n) => n.id)).toEqual(['31', '30'])
-        expect(store.next).toBe('30')
+        expect(store.next).toBe('c30')
     })
 
     it('switching to "unread only" still replaces the list and its cursor', async () => {
         const store = useNotificationsStore()
         store.openList('page')
         api.list.mockResolvedValueOnce(
-            ok({ items: [item('30'), item('29')], next: '29', unreadCount: 1 }),
+            ok({ items: [item('30'), item('29')], nextCursor: 'c29', unreadCount: 1 }),
         )
         await tick()
 
-        api.list.mockResolvedValueOnce(ok({ items: [item('29')], next: null, unreadCount: 1 }))
+        api.list.mockResolvedValueOnce(
+            ok({ items: [item('29')], nextCursor: null, unreadCount: 1 }),
+        )
         store.setUnreadOnly(true)
         await flush()
 

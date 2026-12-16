@@ -3,6 +3,7 @@ import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
 
 import { db } from '#database/db.js'
 import { auditEvents } from '#database/schema.js'
+import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 import type { DbExecutor } from '#database/transaction.js'
 import type { UserId, AuditEventId } from '#app/shared/domain/ids.js'
 import type { AuditAction, AuditTargetType } from 'shared/audit'
@@ -52,8 +53,12 @@ function conditionsOf(filters: AuditEventFilters, cursor: AuditEventCursor | nul
     if (filters.from !== undefined) conditions.push(gte(t.occurredAt, filters.from))
     if (filters.to !== undefined) conditions.push(lt(t.occurredAt, filters.to))
     if (cursor !== null) {
+        // The text of the cursor read as the column's own type, microseconds kept.
         conditions.push(
-            sql`(${t.occurredAt}, ${t.id}) < (${cursor.occurredAt}::timestamp, ${cursor.id}::bigint)`,
+            keysetAfter(
+                [t.occurredAt, t.id],
+                [sql`${cursor.occurredAt}::timestamp`, sql`${cursor.id}::bigint`],
+            ),
         )
     }
     return conditions

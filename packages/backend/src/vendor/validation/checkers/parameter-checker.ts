@@ -34,8 +34,10 @@ export class ParameterValidationError extends HttpError {
     }
 }
 
-const PARAMETER_MAX_LENGTH = 256
-const PARAMETER_PATTERN = /^[a-zA-Z0-9\-_./]*$/
+/** The longest path parameter value the core accepts (the routes doc and OpenAPI show it). */
+export const PARAMETER_MAX_LENGTH = 256
+/** The characters a path parameter value may have (the routes doc and OpenAPI show it). */
+export const PARAMETER_PATTERN = /^[a-zA-Z0-9\-_./]*$/
 
 /**
  * Validates URL path parameter value

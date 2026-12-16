@@ -234,7 +234,8 @@ See [Common commands](#common-commands) for the most useful shortcuts.
 
 `packages/backend/.env.example` holds only what a local run needs (addresses, PostgreSQL,
 Redis, S3 key layout, secrets, demo accounts); `make env` copies it and fills in `APP_KEY`,
-`MFA_ENCRYPTION_KEYS` and the demo passwords. Everything else (S3/MinIO, SMTP, Sentry, AI,
+`MFA_ENCRYPTION_KEYS`, the queue keys (`QUEUE_PAYLOAD_KEYS`, `QUEUE_DEDUPE_KEY`) and the demo
+passwords. Everything else (S3/MinIO, SMTP, Sentry, AI,
 OAuth, push, CSRF/CORS hardening, limits) has a default in the code and is listed in
 `packages/backend/.env.optional.example`: copy the lines of a feature when you start using it.
 
@@ -359,7 +360,8 @@ make dev-doc-routes   # the backend with DOC_PAGE=true (APP_ENV from packages/ba
 ```
 
 **Updating an existing checkout:** `.env.example` used to ship `DOC_PAGE=true`,
-and `make env` never rewrites an existing `packages/backend/.env`. Set
+and `make env` never changes the existing values of `packages/backend/.env`
+(it only adds missing queue keys). Set
 `DOC_PAGE=false` there (or remove the line): otherwise `make dev` serves the
 route map on `HOST:PORT` too. The backend logs a warning at start while the
 route is on.

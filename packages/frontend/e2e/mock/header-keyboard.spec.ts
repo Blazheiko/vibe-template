@@ -1,3 +1,4 @@
+import { moduleInstalled } from './modules.js'
 import type { Page } from '@playwright/test'
 
 import { expect, sessionUser, test, type Api } from './support.js'
@@ -13,7 +14,7 @@ async function signedInOnNotifications(page: Page, api: Api): Promise<void> {
     await api.answer('notifications**', 200, {
         status: 'success',
         items: [],
-        next: null,
+        nextCursor: null,
         unreadCount: 0,
     })
     await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 0 })
@@ -81,7 +82,14 @@ test.describe('header by keyboard', () => {
             await expect(legal).toHaveAttribute('aria-expanded', 'true')
             await legal.focus()
             await page.keyboard.press('Tab')
-            await expect(page.getByRole('button', { name: 'Support' }).last()).toBeFocused()
+            // The first item of the legal section: the support chat, or the AI policy without that module.
+            await expect(
+                page
+                    .getByRole('button', {
+                        name: moduleInstalled('support') ? 'Support' : 'AI Policy',
+                    })
+                    .last(),
+            ).toBeFocused()
         })
     })
 

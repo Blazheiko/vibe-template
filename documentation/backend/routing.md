@@ -70,7 +70,7 @@ callApi(mainContracts.ping)
 
 ### Multipart і маршрути-переходи
 
-- `multipartContract<Поля, 'імʼя-файлу', Відповідь>()('post', шлях)` — тіло з текстових полів і файлів. Схема `body` маршруту описує **поля**, файли читаються з `httpData.files`. `defineRoute` сам ставить `allowedContentTypes: ['multipart']`, `maxBodySize` лишається налаштуванням маршруту. На фронтенді `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` збирає `FormData` і надсилає через `baseApi.upload` з тим самим CSRF-токеном і шлюзом сесії. Приклад з [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
+- `multipartContract<Поля, Відповідь>()('post', шлях, ['імʼя-файлу'])` — тіло з текстових полів і файлів. Список полів файлів — єдине джерело: з нього виводиться тип тіла, і його показують `/doc/routes` і OpenAPI (`files`). Файл обов'язковий, якщо його не названо як `{ name: 'імʼя', optional: true }`. Схема `body` маршруту описує **поля**, файли читаються з `httpData.files`. `defineRoute` сам ставить `allowedContentTypes: ['multipart']`, `maxBodySize` лишається налаштуванням маршруту. На фронтенді `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` збирає `FormData` і надсилає через `baseApi.upload` з тим самим CSRF-токеном і шлюзом сесії. Приклад з [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
 
 ```ts
 defineAuthenticatedRoute({
@@ -167,9 +167,17 @@ export const notificationRoutes = authenticatedGroup({
 
 ### Документація
 
-| Поле          | Тип      | Що робить                                     |
-| ------------- | -------- | --------------------------------------------- |
-| `description` | `string` | Короткий опис для `/doc/routes` і playground. |
+| Поле            | Тип                 | Що робить                                                                                                                                                                         |
+| --------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`   | `string`            | Короткий опис для `/doc/routes` і playground.                                                                                                                                     |
+| `successStatus` | `201 \| 202 \| 302` | Статус успіху, коли хендлер ставить не 200 (`responseData.status`); `/doc/routes` і OpenAPI показують його замість 200, `302` — із заголовком `Location`. Рецепт — нижче таблиці. |
+
+**Статус успіху, відмінний від 200** (`201` створено, `202` прийнято, `302` редирект) — два кроки:
+
+1. хендлер ставить його сам: `context.responseData.status = 201` (для `302` ще й `context.responseData.setHeader('Location', url)`);
+2. маршрут оголошує той самий `successStatus: 201`, і `/doc/routes` та OpenAPI показують його замість 200.
+
+Окремої таблиці немає: [`success-status.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/success-status.spec.ts) записує кожен маршрут таблиці разом з його хендлером і падає, коли хендлер ставить статус, якого маршрут не оголосив, коли оголошений статус хендлер не ставить, або коли операція OpenAPI не показує його замість 200. Спека бачить лише статус, який хендлер присвоює літералом у власному тілі (`responseData.status = 201`): статус, поставлений через helper (як `redirectToError` в OAuth-контролері), змінну чи константу, вона не перевіряє, тож ставте його в хендлері. Хендлер, що повертає `null`, відповідає `204 No Content` ([Відповідь без даних](/backend/request-lifecycle#відповідь-без-даних)); `successStatus` для цього немає, і OpenAPI такий маршрут описує з `200`.
 
 ### Службові поля
 
@@ -336,13 +344,27 @@ interface RouteDocRoute {
     querySchema?: Schema // query string: queryValidator.describe()
     outputSchema?: Schema // ResponseSchema
     bodyLimits?: { kind: string; maxBytes: number }[] // json, multipart…; лише маршрути з тілом
+    // лише HTTP-маршрути:
+    pathParams?: string[] // сегменти `:name` повного шляху, з префіксами груп
+    files?: { name: string; required: boolean }[] // multipart-контракт: поля його файлів
+    successStatus?: number // 201, 202 чи 302, коли оголошено; немає — 200
+    responses?: { status: number; description: string }[] // за зростанням; див. нижче
+    security?: ('sessionCookie' | 'csrfToken')[] // усі схеми, потрібні запиту; немає — жодна
 }
 interface Schema {
     expression: string
     fields: { name: string; type: string; required: boolean }[] // поля верхнього рівня
-    jsonSchema?: unknown
+    jsonSchema?: unknown // JSON Schema 2020-12; морф описано його входом, гілку `undefined` — як `{ not: {} }`
 }
 ```
+
+**Статуси й безпеку** HTTP-маршруту виведено, а не оголошено:
+
+- Успіх — `200` або оголошений маршрутом `successStatus` (`201`, `202` чи `302` для редіректу) замість нього. Ядро додає те, що перевіряє до хендлера: `400` для маршруту з path-параметрами (недопустиме значення) і для маршруту, що читає тіло (зламане тіло), `413` і `415` для тіла, `422` для схеми тіла або query, `401` для `signedInBeforeBody` і `429` для кожного маршруту (глобальний бюджет на IP).
+- Middleware додає те, що описує про себе через `describeMiddleware` ([`middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts)): `auth_guard` — `401` і `sessionCookie`, `csrf_guard` — `403` і `sessionCookie` + `csrfToken` лише для небезпечних методів, `can:<permission>` — `403`, `session_web` — `403` для сесії відновлення (крім маршрутів з `allowInRecovery`) і `503`, коли сховище сесій не відповідає. Кожен middleware ядра має опис (інакше падає `kernel-middleware-docs.spec.ts`; той, що нічого не відповідає, має порожній). Рахуються всі middleware, які виконує маршрут, разом із middleware його груп, тож маршрут в `authenticatedGroup` має їх і з порожнім власним `middlewares`.
+- Помилку, яку відповідає сам хендлер (`404`, `409`…), не перелічено: в OpenAPI-документі її покриває `default`.
+
+`/doc/routes` і [OpenAPI-документ](/backend/openapi) читають ті самі поля.
 
 **Повний шлях маршруту** клієнт будує так:
 
@@ -383,9 +405,7 @@ interface Schema {
 2. Запустіть [API Playground](/playground/) з його репозиторію ([Blazheiko/api-playground](https://github.com/Blazheiko/api-playground)): він проксіює `/<prefix>` на бекенд через свій Vite dev server, завантажує `/<prefix>/doc/routes` і дозволяє вручну викликати HTTP- та WS-маршрути. Для `POST` з playground додайте його origin `http://localhost:5174` у `CSRF_ALLOWED_ORIGINS` (команда — на сторінці [API Playground](/playground/#запуск-ядра-для-playground)).
 
 ::: tip Оновлення наявної копії
-`make env` не перезаписує наявний `packages/backend/.env`, а старий шаблон містив `DOC_PAGE=true`. Поставте там `DOC_PAGE=false` (або приберіть рядок), інакше звичайний `make dev` теж відкриє карту маршрутів — про це попередить лог на старті.
+`make env` наявних значень у `packages/backend/.env` не змінює (лише додає ключі черги, яких бракує), а старий шаблон містив `DOC_PAGE=true`. Поставте там `DOC_PAGE=false` (або приберіть рядок), інакше звичайний `make dev` теж відкриє карту маршрутів — про це попередить лог на старті.
 :::
 
-::: warning План
-**OpenAPI** зараз не генерується; опис API дає `/doc/routes` разом з API playground. За [планом спрощення](https://github.com/Blazheiko/vibe-template/blob/main/docs/plan/template-simplification-plan.md) (Ф5) ядро отримає окремий вихід `pnpm openapi` (`openapi.json` і UI в dev) з того самого серіалізатора маршрутів. Він не замінить `/doc/routes`: OpenAPI не описує WS-маршрути.
-:::
+**OpenAPI.** `make openapi` (`pnpm --filter backend openapi`) пише документ OpenAPI 3.1, побудований з тієї самої карти маршрутів: див. [OpenAPI](/backend/openapi). Він не замінює `/doc/routes`: OpenAPI не описує WS-маршрути.

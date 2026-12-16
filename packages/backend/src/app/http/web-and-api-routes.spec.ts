@@ -1,3 +1,4 @@
+import { moduleInstalled } from '../../test-support/modules.js'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { HttpContext, routeList } from '#vendor/types/types.js'
@@ -92,14 +93,63 @@ describe('web routes in http-routes.ts', () => {
         }
     })
 
-    // GET /auth/methods joins them: the sign-in page reads it before any session,
-    // and it must not create one.
-    it('only the health checks and the auth capabilities are outside the web groups', () => {
+    // The routes that run without session_web and csrf_guard, each with its reason. A new entry
+    // is a decision about a route no browser session reaches; it does not go here to silence
+    // the checks above.
+    const OUTSIDE_WEB: Readonly<Record<string, string>> = {
+        'get api/ping': 'liveness probe: no session, no data',
+        'get api/ready': 'readiness probe: no session, no data',
+        'get api/auth/methods':
+            'the sign-in page reads it before any session, and it must not create one',
+    }
+
+    it('only the listed routes are outside the web groups', () => {
         const outside = routes
             .filter((route) => !(route.middlewares ?? []).includes('session_web'))
             .map((route) => `${route.method} ${route.url}`)
-        expect(outside.sort()).toEqual(['get api/auth/methods', 'get api/ping', 'get api/ready'])
+        expect(outside.sort()).toEqual(Object.keys(OUTSIDE_WEB).sort())
+        for (const reason of Object.values(OUTSIDE_WEB)) expect(reason).not.toBe('')
     })
+
+    // csrf_guard checks unsafe methods only, so a GET or HEAD that changes state is open to a
+    // cross-site request (a link, an <img>). A route table cannot show what a handler does; this
+    // guard looks at the name: a safe-method route whose last path segment is an action has to be
+    // listed here with the reason it is still a GET, so adding one is a visible decision.
+    const ACTION_WORDS =
+        /(^|-)(logout|signout|delete|remove|revoke|create|add|update|set|reset|confirm|verify|send|enable|disable|clear|cancel|accept|reject|mark|read|subscribe|unsubscribe|redirect|callback)(-|$)/
+    const EFFECTFUL_GET: Readonly<Record<string, string>> = {
+        'get api/main/update-ws-token':
+            'issues a short-lived WebSocket token for the caller; no stored data changes for anyone else',
+        // The routes of the oauth module: a base project has none.
+        ...(moduleInstalled('oauth')
+            ? {
+                  'get api/auth/oauth/:provider/redirect':
+                      'stores the OAuth state and redirects to the provider; the provider requires a GET',
+                  'get api/auth/oauth/:provider/callback':
+                      'the provider redirects the browser here with a GET; the state it stored is checked',
+              }
+            : {}),
+    }
+
+    it('a safe-method route with an action name is listed with its reason', () => {
+        const named = routes
+            .filter((route) => !UNSAFE.has(route.method))
+            .filter((route) => ACTION_WORDS.test(route.url.split('/').pop() ?? ''))
+            .map((route) => `${route.method} ${route.url}`)
+        expect(named.sort()).toEqual(Object.keys(EFFECTFUL_GET).sort())
+        for (const reason of Object.values(EFFECTFUL_GET)) expect(reason).not.toBe('')
+    })
+
+    it.each(['unsubscribe', 'delete-all', 'logout'])('the action-name check sees %s', (segment) => {
+        expect(ACTION_WORDS.test(segment)).toBe(true)
+    })
+
+    it.each(['profile', 'unread-count', 'users-online', 'audit-events', 'vapid-public-key'])(
+        'the action-name check lets the read name %s pass',
+        (segment) => {
+            expect(ACTION_WORDS.test(segment)).toBe(false)
+        },
+    )
 })
 
 describe('group middlewares', () => {

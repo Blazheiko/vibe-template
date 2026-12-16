@@ -71,19 +71,12 @@
         {
             "file": "packages/frontend/src/router/index.ts",
             "slot": "imports",
-            "lines": [
-                "import { supportModuleAdminRoutes, supportModuleRoutes } from '@/modules/support'"
-            ]
+            "lines": ["import { supportModuleRoutes } from '@/modules/support'"]
         },
         {
             "file": "packages/frontend/src/router/index.ts",
             "slot": "router",
             "lines": ["    ...supportModuleRoutes,"]
-        },
-        {
-            "file": "packages/frontend/src/router/index.ts",
-            "slot": "admin-routes",
-            "lines": ["            ...supportModuleAdminRoutes,"]
         },
         {
             "file": "packages/frontend/src/components/menu/menu-items.ts",
@@ -242,10 +235,6 @@
         {
             "path": "packages/shared/src/audit/audit-actions.ts",
             "what": "kb.* actions, target kb_article"
-        },
-        {
-            "path": "packages/frontend/src/utils/api.ts",
-            "what": "supportApi, adminKnowledgeBaseApi"
         },
         {
             "path": "packages/frontend/src/locales",

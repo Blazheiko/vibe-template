@@ -2,6 +2,7 @@ import type { Job } from '#vendor/scheduler/job.js'
 import { authTokenCleanupJob } from '#app/features/auth/jobs.js'
 import { auditEventsRetentionJob } from './audit-events-retention.js'
 import { notificationsRetentionJob } from '#app/features/notifications/jobs.js'
+import { queueJobsRetentionJob } from './queue-jobs-retention.js'
 // @module-imports
 import { aiModuleJobs } from '#app/modules/ai/jobs.js'
 
@@ -14,6 +15,7 @@ export const jobs: readonly Job[] = [
     ...aiModuleJobs,
     auditEventsRetentionJob,
     notificationsRetentionJob,
+    queueJobsRetentionJob,
 ]
 
 /**

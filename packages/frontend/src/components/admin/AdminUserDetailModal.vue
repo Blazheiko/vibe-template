@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { useDateFormat } from '@/composables/useDateFormat'
 import type { AdminOnlineUserDetail } from 'shared/responses'
 import UiModal from '@/components/ui/UiModal.vue'
@@ -11,6 +12,8 @@ defineProps<{
 }>()
 
 const emit = defineEmits<(e: 'close') => void>()
+
+const { t } = useI18n()
 
 function closeModal() {
     emit('close')
@@ -27,12 +30,14 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
 
 <template>
     <!-- The frame and keyboard are UiModal's; the title stays in the content. -->
-    <UiModal v-if="open" title="User Details" size="lg" @close="closeModal">
+    <UiModal v-if="open" :title="t('admin.userDetail.title')" size="lg" @close="closeModal">
         <template #header />
         <template #default="{ titleId }">
             <div class="online-modal__header">
                 <div>
-                    <h2 :id="titleId" class="online-modal__title">User Details</h2>
+                    <h2 :id="titleId" class="online-modal__title">
+                        {{ t('admin.userDetail.title') }}
+                    </h2>
                     <div v-if="user !== null" class="online-modal__status">
                         <span
                             :class="[
@@ -40,14 +45,18 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
                                 user.isOnline ? 'status-badge--online' : 'status-badge--offline',
                             ]"
                         >
-                            {{ user.isOnline ? 'Online' : 'Offline' }}
+                            {{
+                                user.isOnline
+                                    ? t('admin.userDetail.online')
+                                    : t('admin.userDetail.offline')
+                            }}
                         </span>
                     </div>
                 </div>
                 <button
                     class="online-modal__close"
                     type="button"
-                    aria-label="Close"
+                    :aria-label="t('admin.userDetail.close')"
                     data-modal-close
                     @click="closeModal"
                 >
@@ -56,35 +65,45 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
             </div>
 
             <div class="online-modal__body">
-                <div v-if="loading" class="online-modal__loading">Loading details...</div>
+                <div v-if="loading" class="online-modal__loading">
+                    {{ t('admin.userDetail.loading') }}
+                </div>
                 <div v-else-if="error !== null" class="online-modal__error">{{ error }}</div>
                 <div v-else-if="user !== null" class="detail-grid">
                     <div class="detail-row">
-                        <span>ID</span><strong>{{ user.id }}</strong>
+                        <span>{{ t('admin.userDetail.id') }}</span
+                        ><strong>{{ user.id }}</strong>
                     </div>
                     <div class="detail-row">
-                        <span>Name</span><strong>{{ user.name }}</strong>
+                        <span>{{ t('admin.userDetail.name') }}</span
+                        ><strong>{{ user.name }}</strong>
                     </div>
                     <div class="detail-row">
-                        <span>Email</span><strong>{{ user.email }}</strong>
+                        <span>{{ t('admin.userDetail.email') }}</span
+                        ><strong>{{ user.email }}</strong>
                     </div>
                     <div class="detail-row">
-                        <span>Phone</span><strong>{{ user.phone ?? '—' }}</strong>
+                        <span>{{ t('admin.userDetail.phone') }}</span
+                        ><strong>{{ user.phone ?? '—' }}</strong>
                     </div>
                     <div class="detail-row">
-                        <span>Role</span><strong>{{ user.role }}</strong>
+                        <span>{{ t('admin.userDetail.role') }}</span
+                        ><strong>{{ user.role }}</strong>
                     </div>
                     <div class="detail-row">
-                        <span>Registered At</span><strong>{{ formatDate(user.createdAt) }}</strong>
+                        <span>{{ t('admin.userDetail.registeredAt') }}</span
+                        ><strong>{{ formatDate(user.createdAt) }}</strong>
                     </div>
                     <div class="detail-row">
-                        <span>App Type</span><strong>{{ formatAppType(user.appType) }}</strong>
+                        <span>{{ t('admin.userDetail.appType') }}</span
+                        ><strong>{{ formatAppType(user.appType) }}</strong>
                     </div>
                     <div class="detail-row detail-row--wide">
-                        <span>User Agent</span><strong>{{ user.userAgent ?? '—' }}</strong>
+                        <span>{{ t('admin.userDetail.userAgent') }}</span
+                        ><strong>{{ user.userAgent ?? '—' }}</strong>
                     </div>
                     <div class="detail-row detail-row--wide">
-                        <span>Active Connections</span>
+                        <span>{{ t('admin.userDetail.activeConnections') }}</span>
                         <div v-if="user.connections.length > 0" class="connections-list">
                             <div
                                 v-for="connection in user.connections"
@@ -92,15 +111,15 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
                                 class="connection-card"
                             >
                                 <div class="connection-card__row">
-                                    <span>IP</span>
+                                    <span>{{ t('admin.userDetail.ip') }}</span>
                                     <strong>{{ connection.ip }}</strong>
                                 </div>
                                 <div class="connection-card__row">
-                                    <span>User Agent</span>
+                                    <span>{{ t('admin.userDetail.userAgent') }}</span>
                                     <strong>{{ connection.userAgent }}</strong>
                                 </div>
                                 <div class="connection-card__row">
-                                    <span>App Type</span>
+                                    <span>{{ t('admin.userDetail.appType') }}</span>
                                     <strong>{{ formatAppType(connection.appType) }}</strong>
                                 </div>
                             </div>

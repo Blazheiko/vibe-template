@@ -45,9 +45,11 @@ type BodyPart<C> = [BodyOf<C>] extends [undefined] ? { body?: undefined } : { bo
 export type CallInput<C> = ParamsPart<C> & QueryPart<C> & BodyPart<C>
 
 /** The input may be left out only when nothing in it is required. */
-type InputArgs<C, TRest extends unknown[]> = [RequiredKeys<CallInput<C>>] extends [never]
-    ? [input?: CallInput<C>, ...rest: TRest]
-    : [input: CallInput<C>, ...rest: TRest]
+export type InputArgs<C, TRest extends unknown[], Input = CallInput<C>> = [
+    RequiredKeys<CallInput<C>>,
+] extends [never]
+    ? [input?: Input, ...rest: TRest]
+    : [input: Input, ...rest: TRest]
 
 /**
  * A navigation contract is never fetched (see `contractUrl`), and a WS contract goes over the
@@ -64,7 +66,9 @@ const toFormData = (body: MultipartBody<Record<string, unknown>, string>): FormD
         if (value === undefined || value === null) continue
         form.append(name, typeof value === 'string' ? value : JSON.stringify(value))
     }
-    for (const [name, file] of Object.entries<MultipartFile>(body.files)) {
+    for (const [name, file] of Object.entries<MultipartFile | undefined>(body.files)) {
+        // An optional file field left out.
+        if (file === undefined) continue
         if ('blob' in file) form.append(name, file.blob as Blob, file.filename)
         else form.append(name, file as Blob)
     }

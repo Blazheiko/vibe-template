@@ -27,7 +27,7 @@ vi.mock('@/composables/useWebSocketConnection', () => ({
 }))
 
 const supportApi = vi.hoisted(() => ({ getChatHistory: vi.fn(), deleteChatHistory: vi.fn() }))
-vi.mock('@/utils/api', () => ({ supportApi }))
+vi.mock('@/modules/support/api', () => ({ INVALID_HISTORY_CURSOR: 'invalid_cursor', supportApi }))
 
 const message = (id: string, role: 'user' | 'assistant', content: string) => ({
     id,
@@ -69,7 +69,7 @@ beforeEach(() => {
     vi.clearAllMocks()
     connection.isConnected = ref(true)
     connection.websocketApi.mockResolvedValue({ status: 'ok' })
-    supportApi.getChatHistory.mockResolvedValue({ messages: [GREETING], hasMore: false })
+    supportApi.getChatHistory.mockResolvedValue({ messages: [GREETING], nextCursor: null })
 })
 
 describe('SupportView: the connection drops while an answer is awaited', () => {
@@ -103,7 +103,7 @@ describe('SupportView: the connection drops while an answer is awaited', () => {
                 storedLastSent('2'),
                 message('3', 'assistant', 'Let me check that invoice.'),
             ],
-            hasMore: false,
+            nextCursor: null,
         })
         const loadsBefore = supportApi.getChatHistory.mock.calls.length
 
@@ -212,14 +212,14 @@ describe('SupportView: the page', () => {
         expect(loading.text()).toBe('Loading history...')
         expect(loading.findAll('.ui-skeleton').length).toBeGreaterThan(0)
 
-        answer({ messages: [GREETING], hasMore: false })
+        answer({ messages: [GREETING], nextCursor: null })
         await flushPromises()
         expect(wrapper.find('[data-testid="support-loading"]').exists()).toBe(false)
         expect(wrapper.text()).toContain('Hello, how can we help?')
     })
 
     it('an empty history is an empty state with a level-2 heading and the start action', async () => {
-        supportApi.getChatHistory.mockResolvedValue({ messages: [], hasMore: false })
+        supportApi.getChatHistory.mockResolvedValue({ messages: [], nextCursor: null })
         const wrapper = mountView()
         await flushPromises()
         const empty = wrapper.get('[data-testid="support-empty"]')
@@ -249,7 +249,7 @@ describe('SupportView: while the history loads', () => {
         // Not sent yet: the history might not have it, or might have it twice.
         expect(connection.websocketApi).not.toHaveBeenCalled()
 
-        answer({ messages: [GREETING], hasMore: false })
+        answer({ messages: [GREETING], nextCursor: null })
         await flushPromises()
         expect(useSupportStore().messages.map((m) => m.content)).toEqual([
             GREETING.content,
@@ -279,7 +279,7 @@ describe('SupportView: while the history loads', () => {
 
         supportApi.getChatHistory.mockResolvedValue({
             messages: [GREETING, storedLastSent('2')],
-            hasMore: false,
+            nextCursor: null,
         })
         accept({ status: 'ok' })
         await reload
@@ -306,7 +306,7 @@ describe('SupportView: while the history loads', () => {
         await flushPromises()
         connection.isConnected.value = true
         await flushPromises()
-        answer({ messages: [GREETING], hasMore: false })
+        answer({ messages: [GREETING], nextCursor: null })
         await flushPromises()
 
         expect(connection.websocketApi).toHaveBeenCalledOnce()
@@ -343,7 +343,7 @@ describe('SupportView: an accepted message not stored yet', () => {
                 GREETING,
                 { ...message('2', 'user', 'My invoice is wrong'), clientMessageId },
             ],
-            hasMore: false,
+            nextCursor: null,
         })
         await useSupportStore().loadHistory()
         await flushPromises()
@@ -386,7 +386,7 @@ describe('SupportView: a message whose delivery is not confirmed', () => {
                 GREETING,
                 { ...message('2', 'user', 'My invoice is wrong'), clientMessageId },
             ],
-            hasMore: false,
+            nextCursor: null,
         })
         await useSupportStore().loadHistory()
         await flushPromises()

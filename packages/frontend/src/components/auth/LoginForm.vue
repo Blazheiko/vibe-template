@@ -21,7 +21,7 @@ export function resetPageLoadAsk(path = '/login'): void {
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ErrorCode } from 'shared/errors'
-import { authApi } from '@/utils/api'
+import { authApi } from '@/endpoints'
 import { hasResponseError } from '@/utils/response-normalizer'
 import { errorText } from '@/utils/error-text'
 import { classifyIdentifier, isInternationalPhone } from '@/utils/auth-identifiers'

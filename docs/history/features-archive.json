@@ -2762,6 +2762,174 @@
             "status": "done",
             "prs": [1278],
             "evidence": "PR #1278. Rewrote backend/index.md (UK + EN) tree/src table and synced README, scheduler/configuration/validation/testing/account/database/websocket/modules/workflow/getting-started/index/reference/shared/frontend docs; fixed first-day sidebar numbering and ::: fences; added doc-drift.{mjs,test.mjs}. make check exit 0 (backend 4417, frontend 2063, documentation 51, scripts 248); pnpm docs:build && pnpm docs:verify passed."
+        },
+        {
+            "id": "feat-454",
+            "name": "Project skills: question guard, references, path check",
+            "status": "done",
+            "prs": [1281],
+            "evidence": "PR #1281. backend-feature answers questions without generating, base-profile models only, WS/architecture in references/; scheduled-job cleaned; scripts/verify-skills.mjs in make check and check-fast. make check exit 0 (backend 4417, frontend 2063, landing 103, scripts 256); docs:build && docs:verify passed; base-profile project: old skills 11 problems, new skills ok."
+        },
+        {
+            "id": "feat-447",
+            "name": "Спільна курсорна пагінація",
+            "status": "done",
+            "prs": [1283],
+            "evidence": "PR #1283. One keyset cursor (list-tagged, v1.) for six lists (audit, admin users, online history, notifications, sessions, support history): items + nextCursor, bad/foreign cursor 400 invalid_cursor; frontend, gen:resource, docs; DateStyle=ISO on app pools. make check exit 0 (backend 4431, frontend 2071); test-pg 750, test-redis 259 (0 skipped); e2e 278; docs passed; golden path by hand in Chrome: all six lists paged to the end without duplicates, foreign cursor 400."
+        },
+        {
+            "id": "feat-448",
+            "name": "Черга задач на PG: двигун + ADR",
+            "status": "done",
+            "prs": [1284],
+            "evidence": "PR #1284. PG job queue: engine in vendor/queue over QueueStore (claim FOR UPDATE SKIP LOCKED, claim_token + locked_until fencing, reap, backoff, timeouts), jobs table, enqueue(..., { tx: DbExecutor }), sealed payloads + HMAC dedupe (queue:keys, two-step rotation), worker paused at shutdown start after HTTP drain, retention job, queue:retry, ADR 0009, docs uk+en, background-job skill. Review fixes: unknown key id releases instead of killing, DbExecutor tx, pause on stop, stop_grace_period 25s, QUEUE_CONCURRENCY ≤ half pool, deterministic parallel-claim test. make check exit 0 (backend 4516, frontend 2071); test-pg 779, test-redis 259 (0 skipped); docs passed; prod-smoke passed; golden path by hand on real PG: job failing twice done on attempt 3, worker start/stop with server, SIGTERM exit 0."
+        },
+        {
+            "id": "feat-449",
+            "name": "Emails through the queue",
+            "status": "done",
+            "prs": [1285],
+            "evidence": "PR #1285. All 8 emailService.send calls go through the PG queue: issueTokenLocked under withTransactionResult with afterIssue (token + job roll back together); jobs auth.password-reset-request (no lookup/lock in the request, worker issues token + child mail + completeJobIn in one tx), email.password-reset, email.verify-registration, email.verify-link, email.notice (sealed), oauth.verify-link via the module slot; skipped_stale, send result mapping (transport_error retry, mail_not_configured / invalid_message dead). Review fixes: prod-local throwaway queue keys (live e2e without keys), no dedupe on sign-in method notices, key error names make queue-keys, make env fills missing keys, validateRuntimeConfig({ queueJobs }), mail-off tests. make check exit 0 (backend 4543, frontend 2071); test-pg 797, test-redis 259 (0 skipped); e2e 278; live e2e 47 without queue keys; docs passed; prod-smoke passed; base profile make check green; golden path by hand with Mailpit: reset for existing/missing address same answer one mail, delivery after SMTP outage on attempt 2, mail off generic answer, no timing difference."
+        },
+        {
+            "id": "feat-450",
+            "name": "OpenAPI from the route contracts",
+            "status": "done",
+            "prs": [1286],
+            "evidence": "PR #1286 (registered on the owner explicit request). /doc/routes gains pathParams, files {name,required}, responses, security, successStatus (additive, version 1); vendor/routing/openapi.ts builds OpenAPI 3.1 from it (WS out), statuses from core steps + describeMiddleware (auth_guard, csrf_guard, can:*, session_web), cookie + CSRF securitySchemes; pnpm openapi / make openapi writes dist/openapi.json with no connections (main Redis lazyConnect + connectMainRedis). Review fixes: declared 201/202/302 success statuses with a scan spec, session_web described + every kernel middleware must be described, multipart file tuple as single source, path param pattern/maxLength. make check exit 0 (backend 4590, frontend 2071); test-pg 797, test-redis 259 (0 skipped); docs passed; conformance tests on a real uWS server (path param, avatar multipart, group middleware, multi-status); generated doc 86 paths / 99 operations, 0 validator problems."
+        },
+        {
+            "id": "feat-455",
+            "name": "Ф5 documentation fixes",
+            "status": "done",
+            "prs": [1287],
+            "evidence": "PR #1287. Public docs of Ф5 (feat-445…450) fixed after an audit, uk + en: middleware recipe (describeMiddleware required, HttpMiddlewareName, unlessRoute), queue keys in Dokploy/deployment/security checklists, afterIssue and reset-request text, mail-off log lines, testing setupFiles + strict reason mode + lazy Redis, implemented-features, migration counts (base 2 / full 6) and table, notifications cursor, after-pull steps (make env, make db-migrate), non-200 success recipe, queue observability, factories in generator docs, multi-part keyset recipe, errorText and reasons.ts, glossary terms; ADR 0009 stop order with pause(). success-status.spec.ts derives statuses from the route table (no hand table), limits documented. Review fixes: spec limits stated, QUEUE_DEDUPE_KEY always required, make env adds missing queue keys, observability warn line, auth/database wording. make check exit 0 (backend 4593, frontend 2071); docs:build && docs:verify passed; 23 new anchors per locale resolve."
+        },
+        {
+            "id": "feat-453",
+            "name": "Beginner setup and architecture guides",
+            "status": "done",
+            "prs": ["#1288"],
+            "evidence": "Docs only, both locales: Make quick start shortened (402 to 284 lines) with the Docker sections on guide/services, when to build shared in the Make and pnpm guides, code placement map, frontend API layer, review status table. make check exit 0 (backend 4593, frontend 2071, landing 103, shared 257); docs:build && docs:verify passed; Make and pnpm setup paths run by hand (ping, login, logout, 401)."
+        },
+        {
+            "id": "feat-456",
+            "name": "Guides follow the generator's next steps",
+            "status": "done",
+            "prs": ["#1289"],
+            "evidence": "Docs only, both locales: new-project, getting-started and pnpm say that make first-run runs the steps make new-project prints, with the pnpm mapping. make check exit 0 (backend 4593, frontend 2071, landing 103, shared 257); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-459",
+            "name": "Executed and skipped test counts",
+            "status": "done",
+            "prs": ["#1291"],
+            "evidence": "scripts/test-summary.mjs prints executed/skipped/failed for test-pg and test-redis; REQUIRE=1 set in pg-tests/redis-tests. make check exit 0; test-pg 797/0/0, test-redis 259/0/0; workflow runs 49742395527, 49742399940 green, failure scenario 49743043648 red as intended; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-457",
+            "name": "Single production-mode definition",
+            "status": "done",
+            "prs": ["#1292"],
+            "evidence": "Logger, internal error details and cookie Secure read isProductionLike; a production name with APP_IS_PRODUCTION=false stops the start. make check exit 0 (backend 4614); test-redis 259/0/0; test-pg 797/0/0 on rerun (one flaky email-queue.pg failure on the first run, passes alone); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-458",
+            "name": "CSRF policy for cookie sessions",
+            "status": "done",
+            "prs": ["#1293"],
+            "evidence": "Production-like start refuses CSRF_ENFORCE=false / CSRF_STRICT_ORIGIN=false without CSRF_ALLOW_INSECURE=true; route-table specs list routes outside web groups and action-named safe-method routes; session SameSite pinned. make check exit 0 (backend 4632); test-redis 259/0/0; test-pg 797/0/0; docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-460",
+            "name": "Stabilise two flaky backend tests",
+            "status": "done",
+            "prs": [],
+            "evidence": "Only the email-queue.pg skipped_stale race fixed (claim order of request #2 vs mail #1; 50 runs under CPU load, 0 failures); the upload-limits 400 not reproduced, moved to feat-461. make check exit 0; test-pg 797/0/0."
+        },
+        {
+            "id": "feat-462",
+            "name": "ADR 0010 + useApiQuery and usePagedList",
+            "status": "done",
+            "prs": ["#1297"],
+            "evidence": "ADR 0010 (own composables, no vue-query); useApiQuery and usePagedList with 23 specs, one per line of the behaviour table; unused by screens until feat-464. make check exit 0 (frontend 2094, backend 4632), /login 143.5 of 147.5 KB; one backend load timeout on the first run, clean on the second."
+        },
+        {
+            "id": "feat-463",
+            "name": "i18n:check in make check",
+            "status": "done",
+            "prs": ["#1298"],
+            "evidence": "check-i18n.mjs (pnpm i18n:check, make check-i18n): key/parameter parity, static and dynamic keys in code, unused keys warn; 16 specs; docs in both locales. make check exit 0 (frontend 2110, backend 4632); docs:build && docs:verify passed; base project exit 0 (88 unused module keys)."
+        },
+        {
+            "id": "feat-464",
+            "name": "Migrate the four lists to usePagedList",
+            "status": "done",
+            "prs": ["#1299"],
+            "evidence": "AdminUsers, AdminHistoryOnline, audit log and active sessions on usePagedList (usePagedList: error cleared at read start, reset()); existing assertions kept, new AdminHistoryOnlineView spec. make check exit 0 (frontend 2117, backend 4632); test:e2e mock 278 passed. LOC of the four 1080 -> 905, core 418: the net-LOC criterion is not met yet."
+        },
+        {
+            "id": "feat-467",
+            "name": "UiDataTable",
+            "status": "done",
+            "prs": ["#1300"],
+            "evidence": "Display-only UiDataTable (columns, cell/row/footer slots, skeleton, empty, load more, clickable rows) used by the users, history and audit lists; 9 specs. make check exit 0 (frontend 2126, backend 4632); test:e2e mock 278 passed. Three views 834 -> 787 lines, component 238."
+        },
+        {
+            "id": "feat-466",
+            "name": "useApiForm",
+            "status": "done",
+            "prs": ["#1301"],
+            "evidence": "useApiForm (busy, formError, fieldErrors from details.issues, submit with an around hook, reset) + getValidationIssues; pilot RoleChangeDialog and MfaResetDialog with reauth regressions; 13 + 9 new specs. make check exit 0 (frontend 2148, backend 4632); test:e2e mock 278 passed on the second run (one app-header Back flake on the first)."
+        },
+        {
+            "id": "feat-465",
+            "name": "Retire createResource",
+            "status": "done",
+            "prs": ["#1302"],
+            "evidence": "createResource stays for the push and support stores (two consumers, allowed by the plan), slimmed 149 -> 115 lines; resource-state.spec.ts (8) pins its guarantees; ADR 0010 decision 7. make check exit 0 (frontend 2156, backend 4632); test:e2e mock 278 passed."
+        },
+        {
+            "id": "feat-468",
+            "name": "Admin routes from ADMIN_PAGES + i18n strings",
+            "status": "done",
+            "prs": ["#1303"],
+            "evidence": "ADMIN_PAGES carries name, labelKey and a lazy component; ADMIN_ROUTES builds the /admin children; the support module's admin-routes slot is gone; the admin screens, user detail and role / MFA-reset dialogs moved to admin.* in en/uk/pl (795 keys). make check exit 0 (frontend 2163, backend 4632); test:e2e mock 278 passed; docs:build && docs:verify passed; /login 145.4 of 147.5 KB."
+        },
+        {
+            "id": "feat-469",
+            "name": "Split utils/api.ts",
+            "status": "done",
+            "prs": ["#1304"],
+            "evidence": "utils/api.ts gone: base domains in src/endpoints/<domain>.ts, module APIs in modules/push/api.ts and modules/support/api.ts, dead exports removed, ~65 importers and mocks follow; thin delegating wrappers kept on purpose (documented). make check exit 0 (frontend 2161, backend 4632); test:e2e 278 passed; docs:build && docs:verify passed; base project vitest ok; /login 144.7 of 147.5 KB."
+        },
+        {
+            "id": "feat-428",
+            "name": "Profile base: test:e2e green",
+            "status": "done",
+            "prs": ["#1305"],
+            "evidence": "Mock e2e specs ask which modules are installed (moduleInstalled / notInstalled); two backend route specs made module-aware; profiles.sh e2e + last step in profiles.yml (base and full). Base project e2e 246 passed / 11 skipped / 0 failed (was 40 failed); make check exit 0 (frontend 2161, backend 4632); profiles workflow run by hand: base and full green, add failed on the unrelated logout-all.redis flake."
+        },
+        {
+            "id": "feat-470",
+            "name": "mockContract for mock-e2e",
+            "status": "done",
+            "prs": ["#1306"],
+            "evidence": "mockContract(api, contract, data, options): path and method from the contract, answer typed by ResponseOf (Wire unbrands ids); the fixed answers of admin, notification and page-scroll specs use it; 7 specs of the helper. make check exit 0 (frontend 2168, backend 4632); test:e2e 279 passed; base project e2e 246 passed / 11 skipped. ESLint rule against new hand-written page.route not added (documented)."
+        },
+        {
+            "id": "feat-471",
+            "name": "Tutorial, frontend-screen skill, gen:screen",
+            "status": "done",
+            "prs": ["#1307"],
+            "evidence": "pnpm gen:screen (pair of gen:resource): view on usePagedList/UiDataTable/useApiForm, route, en/uk/pl texts, unit and mock e2e specs, --remove; tutorial in both locales, skill, references; 12 generator tests. gen:resource + gen:screen on the tree: make check exit 0 (frontend 2174, backend 4643), test:e2e 280 passed; base project: typecheck, lint, generated specs pass. No live spec."
+        },
+        {
+            "id": "feat-472",
+            "name": "Keep F6 screens consistent through refreshes and failed actions",
+            "status": "done",
+            "prs": ["#1310"],
+            "evidence": "make check exit 0 (frontend 2172, backend 4632); frontend e2e 279 passed; generated screens (unit, mock, live CRUD) passed in base and full projects."
         }
     ]
 }

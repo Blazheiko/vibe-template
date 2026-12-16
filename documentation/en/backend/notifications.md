@@ -22,16 +22,16 @@ The migration of this feature drops a column the previous version of the server 
 
 `notifications` (migration [`20261017193054_init`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle/migrations/20261017193054_init/migration.sql)):
 
-| Column       | Type                            | Meaning                                       |
-| ------------ | ------------------------------- | --------------------------------------------- |
-| `id`         | `bigserial`                     | a string in the API; also the page cursor     |
-| `user_id`    | `bigint`, FK `users`, `cascade` | deleting the account deletes its history      |
-| `category`   | `varchar(32)`, `CHECK IN (…)`   | `security`, `support`                         |
-| `kind`       | `varchar(64)`, `CHECK IN (…)`   | a key of the catalog                          |
-| `params`     | `jsonb`                         | only the keys of the kind, at most 1024 bytes |
-| `link`       | `varchar(512)`, starts with `/` | the page it opens, or `NULL`                  |
-| `created_at` | `timestamp`                     |                                               |
-| `read_at`    | `timestamp`                     | `NULL`: unread                                |
+| Column       | Type                            | Meaning                                                                                                                 |
+| ------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `id`         | `bigserial`                     | a string in the API; the page key, carried inside the opaque cursor ([Pagination](/en/backend/repositories#pagination)) |
+| `user_id`    | `bigint`, FK `users`, `cascade` | deleting the account deletes its history                                                                                |
+| `category`   | `varchar(32)`, `CHECK IN (…)`   | `security`, `support`                                                                                                   |
+| `kind`       | `varchar(64)`, `CHECK IN (…)`   | a key of the catalog                                                                                                    |
+| `params`     | `jsonb`                         | only the keys of the kind, at most 1024 bytes                                                                           |
+| `link`       | `varchar(512)`, starts with `/` | the page it opens, or `NULL`                                                                                            |
+| `created_at` | `timestamp`                     |                                                                                                                         |
+| `read_at`    | `timestamp`                     | `NULL`: unread                                                                                                          |
 
 Indexes: `(user_id, id DESC)` for pages, a partial one with `WHERE read_at IS NULL` for the count and the unread filter, `(created_at)` for retention.
 
@@ -77,17 +77,17 @@ Push is the `push` [module](/en/backend/modules): the notification center delive
 
 All routes are in a group with `session_web`, `csrf_guard` and `auth_guard`; each is bound to the user of the session.
 
-| Route                             | Answer                                                                                             |
-| --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `GET /notifications`              | `{ items, next, unreadCount }`; `unread=1`, `before=<id>`, `limit` 1–50 (default 20), newest first |
-| `GET /notifications/unread-count` | `{ unreadCount }`, capped at 100 (the client shows "99+")                                          |
-| `POST /notifications/:id/read`    | `{ link, unreadCount }`; idempotent: one read already answers the same link                        |
-| `POST /notifications/read-all`    | `{ upTo }` → `{ unreadCount }`: every notification with `id <= upTo`, older pages included         |
-| `GET /notifications/preferences`  | `{ preferences: [{ category, channel, enabled, locked }] }`                                        |
-| `PUT /notifications/preferences`  | `{ category, channel, enabled }` → the matrix                                                      |
+| Route                             | Answer                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /notifications`              | a [cursor page](/en/backend/repositories#pagination) `{ items, nextCursor, unreadCount }`; `unread=1`, `cursor`, `limit` 1–50 (default 20), newest first |
+| `GET /notifications/unread-count` | `{ unreadCount }`, capped at 100 (the client shows "99+")                                                                                                |
+| `POST /notifications/:id/read`    | `{ link, unreadCount }`; idempotent: one read already answers the same link                                                                              |
+| `POST /notifications/read-all`    | `{ upTo }` → `{ unreadCount }`: every notification with `id <= upTo`, older pages included                                                               |
+| `GET /notifications/preferences`  | `{ preferences: [{ category, channel, enabled, locked }] }`                                                                                              |
+| `PUT /notifications/preferences`  | `{ category, channel, enabled }` → the matrix                                                                                                            |
 
 - A notification of another user, a missing one, a malformed id and one past the PostgreSQL `bigint` range are the same `404`: existence is not revealed.
-- A `before` or `upTo` that is not a row id (`0`, `007`, past `bigint`) is the `422` of validation, as is a `limit` outside 1–50 (feat-262). The controller checks the id again (`400` `invalid_cursor`, `invalid_up_to`), so neither reaches a query.
+- An `upTo` that is not a row id (`0`, `007`, past `bigint`) is the `422` of validation, as is a `limit` outside 1–50, an unknown key (the old `before` too) or a `cursor` longer than 512 (feat-262, feat-447). The controller checks `upTo` again (`400` `invalid_up_to`), and a cursor the list did not make is `400` `invalid_cursor`, so neither reaches a query.
 - A locked channel or one the category does not have is `400` with `reason` `channel_locked` or `channel_unavailable`.
 - `read-all` guarantees `id <= upTo`, not "only the ones shown": `bigserial` orders ids by allocation, not by commit, so a concurrent insert with a smaller id committed later is marked too.
 - The count is `COUNT(*)` over a subquery with `LIMIT 100` on the partial index.

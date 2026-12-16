@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
-import { toIsoDateTime, type EntityId } from 'shared/brand'
+import { toIsoDateTime, type Cursor } from 'shared/brand'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { NotificationItem } from 'shared'
 import { NOTIFICATIONS_UNREAD_COUNT_CAP } from 'shared/notifications'
-import { notificationsApi } from '@/utils/api'
+import { notificationsApi } from '@/endpoints'
+import { isInvalidCursor } from '@/utils/cursor-page'
 import { useEventBus } from '@/utils/event-bus'
 import { useUserStore } from '@/stores/user'
 
@@ -44,18 +45,35 @@ const maxId = (items: readonly NotificationItem[]): string | null => {
     return best === null ? null : String(best)
 }
 
+/** The smallest id of a list, or null when it is empty. */
+const minId = (items: readonly NotificationItem[]): string | null => {
+    let best: bigint | null = null
+    for (const item of items) {
+        const id = BigInt(item.id)
+        if (best === null || id < best) best = id
+    }
+    return best === null ? null : String(best)
+}
+
+/**
+ * Pages read from the top: their items, newest first, and the cursor that goes on below them.
+ * The cursor is opaque; it continues after the oldest item read, so that item's id stands for
+ * its position wherever two cursors are compared.
+ */
 interface Head {
     items: readonly NotificationItem[]
-    next: EntityId | null
+    nextCursor: Cursor | null
 }
 
 /**
  * Notifications not loaded between two loaded segments of the
- * list. `next` is the cursor that reads into it from above; the segment below it starts at
- * `floor` (its newest id). There may be several, each with its own cursor.
+ * list. `next` is the cursor that reads into it from above, `at` the id it continues after; the
+ * segment below it starts at `floor` (its newest id). There may be several, each with its own
+ * cursor.
  */
 export interface NotificationGap {
-    next: EntityId
+    next: Cursor
+    at: string
     floor: string
 }
 
@@ -94,7 +112,7 @@ const mergeHead = (
     firstPage: Head,
     unreadOnly: boolean,
 ): NotificationItem[] | null => {
-    if (firstPage.next === null) return null
+    if (firstPage.nextCursor === null) return null
     if (!reaches(loadedItems, firstPage)) return null
     // Ids grow with time and a page is newest first, so the range is everything from its oldest.
     // Not empty: it reaches the list.
@@ -113,7 +131,9 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
     const unreadCount = ref(0)
     const items = ref<NotificationItem[]>([])
-    const next = ref<EntityId | null>(null)
+    const next = ref<Cursor | null>(null)
+    /** The id `next` continues after (the oldest item of the page that gave it). */
+    let nextAt: string | null = null
     const loaded = ref(false)
     const loadFailed = ref(false)
     const loadingMore = ref(false)
@@ -187,13 +207,18 @@ export const useNotificationsStore = defineStore('notifications', () => {
     ): Promise<Head | null> => {
         let head: Head = firstPage
         for (let page = 0; page < NOTIFICATIONS_GAP_PAGES; page++) {
-            if (head.next === null || reaches(items.value, head)) break
-            const { data, error } = await notificationsApi.list({
+            if (head.nextCursor === null || reaches(items.value, head)) break
+            const response = await notificationsApi.list({
                 unread: unreadOnly.value,
-                before: head.next,
+                cursor: head.nextCursor,
                 limit: NOTIFICATIONS_FIRST_PAGE,
             })
+            const { data, error } = response
             if (mine.generation !== generation || mine.seq <= pageSeq) return null
+            if (isInvalidCursor(response)) {
+                restartList()
+                return null
+            }
             if (error !== null || data?.status !== 'success') {
                 loadFailed.value = true
                 return null
@@ -201,7 +226,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
             const seen = new Set(head.items.map((item) => item.id))
             head = {
                 items: [...head.items, ...data.items.filter((item) => !seen.has(item.id))],
-                next: data.next,
+                nextCursor: data.nextCursor,
             }
         }
         return head
@@ -227,7 +252,8 @@ export const useNotificationsStore = defineStore('notifications', () => {
         if (merged === null) {
             if (!keepLoadedBelow(head)) {
                 items.value = [...head.items]
-                next.value = head.next
+                next.value = head.nextCursor
+                nextAt = minId(head.items)
                 gaps.value = []
             }
         } else {
@@ -237,21 +263,25 @@ export const useNotificationsStore = defineStore('notifications', () => {
             const low = head.items
                 .map((item) => BigInt(item.id))
                 .reduce((min, id) => (id < min ? id : min))
+            // The head's cursor continues after its oldest item: `low`.
+            const headCursor = head.nextCursor
             gaps.value = gaps.value
                 .filter((gap) => low > BigInt(gap.floor))
                 .map((gap) =>
-                    head.next !== null && BigInt(head.next) < BigInt(gap.next)
-                        ? { next: head.next, floor: gap.floor }
+                    headCursor !== null && low < BigInt(gap.at)
+                        ? { next: headCursor, at: String(low), floor: gap.floor }
                         : gap,
                 )
             // The first page may reach below the old cursor (in "unread only" the read
             // ones left the top); then nothing of the tail is kept and the cursor follows it.
             if (
                 next.value !== null &&
-                head.next !== null &&
-                BigInt(next.value) > BigInt(head.next)
+                nextAt !== null &&
+                headCursor !== null &&
+                BigInt(nextAt) > low
             ) {
-                next.value = head.next
+                next.value = headCursor
+                nextAt = String(low)
             }
         }
         loaded.value = true
@@ -266,12 +296,13 @@ export const useNotificationsStore = defineStore('notifications', () => {
      * whole list (no `next`), or no loaded item is left.
      */
     const keepLoadedBelow = (head: Head): boolean => {
-        if (!loaded.value || head.next === null) return false
+        const at = minId(head.items)
+        if (!loaded.value || head.nextCursor === null || at === null) return false
         const kept = items.value.filter((item) => !(unreadOnly.value && item.readAt !== null))
         const floor = maxId(kept)
         if (floor === null) return false
         items.value = [...head.items, ...kept]
-        gaps.value = [{ next: head.next, floor }, ...gaps.value]
+        gaps.value = [{ next: head.nextCursor, at, floor }, ...gaps.value]
         return true
     }
 
@@ -284,17 +315,22 @@ export const useNotificationsStore = defineStore('notifications', () => {
         const mine = ticket()
         loadingGap.value = true
         try {
-            const { data, error } = await notificationsApi.list({
+            const response = await notificationsApi.list({
                 unread: unreadOnly.value,
-                before: current.next,
+                cursor: current.next,
                 limit: NOTIFICATIONS_FIRST_PAGE,
             })
+            const { data, error } = response
             // The list was read again or changed meanwhile: this page fills an older gap.
             if (
                 mine.generation !== generation ||
                 mine.seq <= pageSeq ||
                 !gaps.value.includes(current)
             ) {
+                return
+            }
+            if (isInvalidCursor(response)) {
+                restartList()
                 return
             }
             if (error !== null || data?.status !== 'success') {
@@ -310,9 +346,13 @@ export const useNotificationsStore = defineStore('notifications', () => {
             const at = cut === -1 ? items.value.length : cut
             items.value = [...items.value.slice(0, at), ...missing, ...items.value.slice(at)]
             const reached = data.items.some((item) => BigInt(item.id) <= floor)
+            const cursorAt = minId(data.items)
+            const cursor = data.nextCursor
             gaps.value = gaps.value.flatMap((gap) => {
                 if (gap !== current) return [gap]
-                return reached || data.next === null ? [] : [{ next: data.next, floor: gap.floor }]
+                return reached || cursor === null || cursorAt === null
+                    ? []
+                    : [{ next: cursor, at: cursorAt, floor: gap.floor }]
             })
         } finally {
             loadingGap.value = false
@@ -419,15 +459,21 @@ export const useNotificationsStore = defineStore('notifications', () => {
         else panelOpen.value = Math.max(0, panelOpen.value - 1)
     }
 
-    const setUnreadOnly = (value: boolean): void => {
-        if (unreadOnly.value === value) return
-        unreadOnly.value = value
+    /** Drops the history list and reads its first page again; every answer in flight is dropped. */
+    const restartList = (): void => {
         items.value = []
         next.value = null
+        nextAt = null
         gaps.value = []
         loaded.value = false
         pageSeq = seq
         void readNow({ page: true })
+    }
+
+    const setUnreadOnly = (value: boolean): void => {
+        if (unreadOnly.value === value) return
+        unreadOnly.value = value
+        restartList()
     }
 
     const loadMore = async (): Promise<void> => {
@@ -436,15 +482,21 @@ export const useNotificationsStore = defineStore('notifications', () => {
         const mine = ticket()
         loadingMore.value = true
         try {
-            const { data, error } = await notificationsApi.list({
+            const response = await notificationsApi.list({
                 unread: unreadOnly.value,
-                before: cursor,
+                cursor,
                 limit: NOTIFICATIONS_FIRST_PAGE,
             })
+            const { data, error } = response
             // The list was read again meanwhile: this page continues an older one. A mark-read or
             // read-all that ended after this page was asked for may leave the cursor as it was, so
             // the cursor alone does not tell; pageSeq does.
             if (mine.generation !== generation || mine.seq <= pageSeq || next.value !== cursor) {
+                return
+            }
+            // A cursor the server no longer reads (a release in between): the first page again.
+            if (isInvalidCursor(response)) {
+                restartList()
                 return
             }
             if (error !== null || data?.status !== 'success') {
@@ -453,7 +505,8 @@ export const useNotificationsStore = defineStore('notifications', () => {
             }
             const seen = new Set(items.value.map((item) => item.id))
             items.value = [...items.value, ...data.items.filter((item) => !seen.has(item.id))]
-            next.value = data.next
+            next.value = data.nextCursor
+            nextAt = minId(data.items)
         } finally {
             loadingMore.value = false
         }
@@ -520,6 +573,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
         unreadCount.value = 0
         items.value = []
         next.value = null
+        nextAt = null
         gaps.value = []
         loadingGap.value = false
         loaded.value = false

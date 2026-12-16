@@ -1,3 +1,5 @@
+import { adminContracts, authContracts } from 'shared/contracts'
+import { mockContract } from './mock-contract.js'
 import { expect, sessionUser, test } from './support.js'
 
 // feat-247 against faked answers: an admin
@@ -9,20 +11,24 @@ const USER = {
     id: '7',
     name: 'Jane',
     email: 'jane@example.test',
-    role: 'user',
+    role: 'user' as const,
     registeredAt: '2026-11-01T10:00:00.000Z',
 }
 
 test.describe('admin MFA reset', () => {
     test.beforeEach(async ({ api }) => {
         api.setSession(ADMIN)
-        await api.answer('admin/users?*', 200, {
-            status: 'success',
-            items: [{ ...USER, emailVerified: true }],
-            total: 1,
-            nextCursor: null,
-            hasMore: false,
-        })
+        await mockContract(
+            api,
+            adminContracts.users,
+            {
+                status: 'success',
+                items: [{ ...USER, emailVerified: true }],
+                total: 1,
+                nextCursor: null,
+            },
+            { query: true },
+        )
         api.ignoreOtherRequests()
     })
 
@@ -51,7 +57,7 @@ test.describe('admin MFA reset', () => {
                 body: JSON.stringify(body),
             })
         })
-        await api.answer('auth/reauth', 200, { status: 'success' })
+        await mockContract(api, authContracts.reauth, { status: 'success' })
 
         await page.goto('/admin/users')
         await page.getByTestId('mfa-reset').click()

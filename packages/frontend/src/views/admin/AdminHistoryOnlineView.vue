@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { useDateFormat } from '@/composables/useDateFormat'
-import { onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
-import UiButton from '@/components/ui/UiButton.vue'
+import UiDataTable, { type UiDataTableColumn } from '@/components/ui/UiDataTable.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
-import { adminOnlineHistoryApi } from '@/utils/api'
-import type { AdminOnlineHistoryListItem } from 'shared/responses'
-import { getResponseMessage } from '@/utils/response-normalizer'
+import { adminContracts } from 'shared/contracts'
+import { usePagedList } from '@/composables/usePagedList'
 
 interface HistoryFilters {
     userId: string
@@ -19,87 +19,80 @@ interface HistoryFilters {
 
 const PAGE_LIMIT = 100
 
-const records = ref<AdminOnlineHistoryListItem[]>([])
-const total = ref(0)
-const nextCursor = ref<string | null>(null)
-const hasMore = ref(false)
-const loading = ref(false)
-const loadingMore = ref(false)
-const error = ref<string | null>(null)
+const { t } = useI18n()
 
-const filters = ref<HistoryFilters>({
-    userId: '',
-    dateFrom: '',
-    dateTo: '',
-})
+const COLUMNS = computed<UiDataTableColumn[]>(() => [
+    { key: 'userId', label: t('admin.history.columns.userId'), class: 'cell-id' },
+    { key: 'name', label: t('admin.history.columns.name') },
+    { key: 'email', label: t('admin.history.columns.email'), class: 'cell-email' },
+    { key: 'appType', label: t('admin.history.columns.appType') },
+    {
+        key: 'connectedAt',
+        label: t('admin.history.columns.connectedAt'),
+        class: 'cell-nowrap',
+    },
+    {
+        key: 'disconnectedAt',
+        label: t('admin.history.columns.disconnectedAt'),
+        class: 'cell-nowrap',
+    },
+    {
+        key: 'connectionDurationMs',
+        label: t('admin.history.columns.duration'),
+        class: 'cell-nowrap',
+    },
+    { key: 'closeCode', label: t('admin.history.columns.closeCode') },
+    { key: 'isFirstConnection', label: t('admin.history.columns.first') },
+    { key: 'isLastConnection', label: t('admin.history.columns.last') },
+])
+
+// The filters of the form, and the ones the list reads: they meet on "Search".
+const filters = ref<HistoryFilters>({ userId: '', dateFrom: '', dateTo: '' })
+const applied = ref<HistoryFilters>({ ...filters.value })
+
+// The history is paged by the id of the last record shown; `total` rides on every page.
+const list = usePagedList(
+    adminContracts.onlineHistory,
+    () => ({
+        query: {
+            limit: PAGE_LIMIT,
+            ...(applied.value.userId.trim() !== '' ? { userId: applied.value.userId.trim() } : {}),
+            ...(applied.value.dateFrom !== '' ? { dateFrom: applied.value.dateFrom } : {}),
+            ...(applied.value.dateTo !== '' ? { dateTo: applied.value.dateTo } : {}),
+        },
+    }),
+    { fallbackMessage: t('admin.history.loadError') },
+)
+const records = list.items
+const total = computed(() => list.extras.value?.total ?? 0)
+const { hasMore, loading, loadingMore } = list
+const error = computed(() => list.error.value?.message ?? null)
 
 const { isModalOpen, selectedUser, detailLoading, detailError, openUserModal, closeModal } =
     useAdminUserDetailModal()
 
-function getFilterParams(cursor?: string) {
-    return {
-        limit: PAGE_LIMIT,
-        ...(cursor !== undefined && cursor !== '' ? { cursor } : {}),
-        ...(filters.value.userId.trim() !== '' ? { userId: filters.value.userId.trim() } : {}),
-        ...(filters.value.dateFrom !== '' ? { dateFrom: filters.value.dateFrom } : {}),
-        ...(filters.value.dateTo !== '' ? { dateTo: filters.value.dateTo } : {}),
-    }
-}
+const sameFilters = (a: HistoryFilters, b: HistoryFilters): boolean =>
+    a.userId === b.userId && a.dateFrom === b.dateFrom && a.dateTo === b.dateTo
 
-async function loadHistory(reset = false) {
-    if (reset) {
-        loading.value = true
-    } else {
-        loadingMore.value = true
-    }
-    error.value = null
-
-    const res = await adminOnlineHistoryApi.list(
-        getFilterParams(reset ? undefined : (nextCursor.value ?? undefined)),
-    )
-
-    loading.value = false
-    loadingMore.value = false
-
-    if (res.data?.status === 'success') {
-        records.value = reset ? res.data.items : [...records.value, ...res.data.items]
-        total.value = res.data.total
-        nextCursor.value = res.data.nextCursor
-        hasMore.value = res.data.hasMore
+/** Reads the first page for these filters: a change reads by itself, no change reads again. */
+function applyFilters() {
+    if (sameFilters(filters.value, applied.value)) {
+        void list.reload()
         return
     }
-
-    if (reset) {
-        records.value = []
-        total.value = 0
-        nextCursor.value = null
-        hasMore.value = false
-    }
-
-    error.value = getResponseMessage(
-        res.data,
-        res.error?.message ?? 'Failed to load online history',
-    )
-}
-
-function applyFilters() {
-    void loadHistory(true)
+    applied.value = { ...filters.value }
 }
 
 function resetFilters() {
-    filters.value = {
-        userId: '',
-        dateFrom: '',
-        dateTo: '',
-    }
-    void loadHistory(true)
+    filters.value = { userId: '', dateFrom: '', dateTo: '' }
+    applyFilters()
 }
 
 // In the time zone of the profile, or of the browser.
 const { formatDateTime: formatDate } = useDateFormat()
 
 function formatDuration(value: number | null, disconnectedAt: string | null): string {
-    if (disconnectedAt === null) return 'Active'
+    if (disconnectedAt === null) return t('admin.history.active')
     if (value === null) return '—'
 
     const totalSeconds = Math.max(0, Math.floor(value / 1000))
@@ -116,104 +109,73 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
     if (appType === null) return '—'
     return appType.toUpperCase()
 }
-
-onMounted(() => {
-    void loadHistory(true)
-})
 </script>
 
 <template>
     <div class="admin-page admin-history">
-        <UiPageHeader
-            title="History Online"
-            subtitle="Socket connection history with newest records first"
-        >
+        <UiPageHeader :title="t('admin.history.title')" :subtitle="t('admin.history.subtitle')">
             <template #actions>
-                <span class="admin-page__meta">Loaded: {{ records.length }} / {{ total }}</span>
+                <span class="admin-page__meta">{{
+                    t('admin.history.loaded', { count: records.length, total })
+                }}</span>
             </template>
         </UiPageHeader>
 
         <AdminFilterBar
             v-model="filters"
-            from-label="Connected from"
-            to-label="Connected to"
+            :from-label="t('admin.history.connectedFrom')"
+            :to-label="t('admin.history.connectedTo')"
             :loading="loading"
             :busy="loadingMore"
             @submit="applyFilters"
             @reset="resetFilters"
         />
 
-        <div v-if="loading" class="admin-page__state">Loading history...</div>
-        <div v-else-if="error !== null && records.length === 0" class="admin-page__state">
+        <div v-if="!loading && error !== null && records.length === 0" class="admin-page__state">
             {{ error }}
         </div>
 
-        <div v-else class="table-wrap">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>User ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>App Type</th>
-                        <th>Connected At</th>
-                        <th>Disconnected At</th>
-                        <th>Duration</th>
-                        <th>Close Code</th>
-                        <th>First</th>
-                        <th>Last</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="record in records"
-                        :key="record.id"
-                        class="admin-table__row"
-                        @click="openUserModal(record.userId)"
-                    >
-                        <td class="cell-id">{{ record.userId }}</td>
-                        <td>{{ record.name }}</td>
-                        <td class="cell-email">{{ record.email }}</td>
-                        <td>
-                            <UiBadge>{{ formatAppType(record.appType) }}</UiBadge>
-                        </td>
-                        <td class="cell-nowrap">{{ formatDate(record.connectedAt) }}</td>
-                        <td class="cell-nowrap">{{ formatDate(record.disconnectedAt) }}</td>
-                        <td class="cell-nowrap">
-                            {{ formatDuration(record.connectionDurationMs, record.disconnectedAt) }}
-                        </td>
-                        <td>{{ record.closeCode ?? '—' }}</td>
-                        <td>
-                            <UiBadge :tone="record.isFirstConnection ? 'success' : 'neutral'">
-                                {{ record.isFirstConnection ? 'Yes' : 'No' }}
-                            </UiBadge>
-                        </td>
-                        <td>
-                            <UiBadge v-if="record.isLastConnection === null">—</UiBadge>
-                            <UiBadge v-else :tone="record.isLastConnection ? 'success' : 'neutral'">
-                                {{ record.isLastConnection ? 'Yes' : 'No' }}
-                            </UiBadge>
-                        </td>
-                    </tr>
-                    <tr v-if="records.length === 0">
-                        <td colspan="10" class="empty-row">No history found</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <div
-                v-if="error !== null && records.length > 0"
-                class="admin-page__state admin-history__inline"
-            >
-                {{ error }}
-            </div>
-
-            <div v-if="hasMore" class="load-more-wrap">
-                <UiButton variant="primary" :loading="loadingMore" @click="loadHistory(false)">
-                    {{ loadingMore ? 'Loading...' : 'Load more' }}
-                </UiButton>
-            </div>
-        </div>
+        <UiDataTable
+            v-else
+            :columns="COLUMNS"
+            :rows="records"
+            :row-key="(record) => record.id"
+            :loading="loading"
+            :loading-label="t('admin.history.loading')"
+            :empty-title="t('admin.history.empty')"
+            clickable
+            :has-more="hasMore"
+            :loading-more="loadingMore"
+            :more-label="t('admin.table.loadMore')"
+            :more-loading-label="t('admin.table.loadingMore')"
+            test-id="history"
+            @row-click="(record) => openUserModal(record.userId)"
+            @load-more="list.loadMore()"
+        >
+            <template #cell-appType="{ row }">
+                <UiBadge>{{ formatAppType(row.appType) }}</UiBadge>
+            </template>
+            <template #cell-connectedAt="{ row }">{{ formatDate(row.connectedAt) }}</template>
+            <template #cell-disconnectedAt="{ row }">{{ formatDate(row.disconnectedAt) }}</template>
+            <template #cell-connectionDurationMs="{ row }">
+                {{ formatDuration(row.connectionDurationMs, row.disconnectedAt) }}
+            </template>
+            <template #cell-closeCode="{ row }">{{ row.closeCode ?? '—' }}</template>
+            <template #cell-isFirstConnection="{ row }">
+                <UiBadge :tone="row.isFirstConnection ? 'success' : 'neutral'">
+                    {{ row.isFirstConnection ? t('admin.history.yes') : t('admin.history.no') }}
+                </UiBadge>
+            </template>
+            <template #cell-isLastConnection="{ row }">
+                <UiBadge v-if="row.isLastConnection === null">—</UiBadge>
+                <UiBadge v-else :tone="row.isLastConnection ? 'success' : 'neutral'">
+                    {{ row.isLastConnection ? t('admin.history.yes') : t('admin.history.no') }}
+                </UiBadge>
+            </template>
+            <template v-if="error !== null" #footer>
+                <div class="admin-page__state admin-history__inline">{{ error }}</div>
+            </template>
+        </UiDataTable>
 
         <AdminUserDetailModal
             :open="isModalOpen"

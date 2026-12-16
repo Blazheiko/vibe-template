@@ -1,5 +1,4 @@
 import { Result } from 'better-result'
-import type { EntityId } from 'shared/brand'
 import {
     NOTIFICATION_CHANNEL_LOCKED_REASON,
     NOTIFICATION_CHANNEL_UNAVAILABLE_REASON,
@@ -9,7 +8,7 @@ import {
     type NotificationChannel,
     type NotificationPreference,
 } from 'shared/notifications'
-import type { NotificationItem } from 'shared/responses'
+import type { CursorPage, NotificationItem } from 'shared/responses'
 
 import logger from '#vendor/utils/logger.js'
 import { notificationPreferenceRepository } from './notification-preference-repository.js'
@@ -17,7 +16,9 @@ import { notificationRepository } from './notification-repository.js'
 import { userEventBus } from '#app/realtime/user-event-bus.js'
 import { badRequest, notFound, type AppError, type AppResult } from '#app/shared/errors/errors.js'
 import { notificationTransformer } from './notification-transformer.js'
-import { type UserId, type NotificationId, toEntityId } from '#app/shared/domain/ids.js'
+import { type UserId, NotificationId } from '#app/shared/domain/ids.js'
+import { asCursor } from '#app/shared/domain/wire.js'
+import { decodeCursor, encodeCursor, onePart, takePage } from '#vendor/utils/db/keyset.js'
 
 // What the notification center answers. Every call is bound to the user of the
 // session; a notification of somebody else is answered like a missing one.
@@ -34,22 +35,44 @@ const signal = (
     })
 }
 
-export interface NotificationsPage {
-    items: NotificationItem[]
-    next: EntityId | null
+export interface NotificationsPage extends CursorPage<NotificationItem> {
     unreadCount: number
 }
 
+/** The cursor format of the notifications: its tag, then the id of the last one of the page. */
+const NOTIFICATIONS_CURSOR_FORMAT = 'notifications.v1'
+
 export const notificationCenterService = {
+    /**
+     * A page of the user's notifications, newest first, with the unread count. A cursor this
+     * list did not make is a 400 with reason `invalid_cursor`.
+     */
     async list(
         userId: UserId,
-        options: { unread: boolean; before: NotificationId | null; limit: number },
+        options: { unread: boolean; cursor: string | undefined; limit: number },
     ): Promise<AppResult<NotificationsPage>> {
-        const page = await notificationRepository.page(userId, options)
+        let after: NotificationId | null = null
+        if (options.cursor !== undefined) {
+            after = decodeCursor(
+                options.cursor,
+                NOTIFICATIONS_CURSOR_FORMAT,
+                onePart(NotificationId.parse),
+            )
+            if (after === null) return Result.err(badRequest('Invalid cursor', 'invalid_cursor'))
+        }
+        const rows = await notificationRepository.page(userId, {
+            unread: options.unread,
+            after,
+            limit: options.limit,
+        })
+        const page = takePage(rows, options.limit, (row) => row.id)
         const unreadCount = await notificationRepository.countUnread(userId)
         return Result.ok({
-            items: page.rows.map((row) => notificationTransformer.serialize(row)),
-            next: page.next === null ? null : toEntityId(page.next),
+            items: page.items.map((row) => notificationTransformer.serialize(row)),
+            nextCursor:
+                page.next === null
+                    ? null
+                    : asCursor(encodeCursor(NOTIFICATIONS_CURSOR_FORMAT, [String(page.next)])),
             unreadCount,
         })
     },
