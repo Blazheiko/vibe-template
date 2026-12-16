@@ -39,10 +39,10 @@
             "id": "feat-463",
             "name": "i18n:check in make check",
             "description": "pnpm --filter frontend i18n:check: missing keys, parameter mismatch and missing static keys are errors, unused keys a warning, dynamic keys explicit exceptions; works in base and full. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-463-i18n-check",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
