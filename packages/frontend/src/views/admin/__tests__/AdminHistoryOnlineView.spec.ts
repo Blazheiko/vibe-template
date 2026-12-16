@@ -61,11 +61,11 @@ describe('AdminHistoryOnlineView', () => {
         api.list.mockResolvedValueOnce(page([record('1')], 2, 'c1'))
         const wrapper = await mountView()
         api.list.mockResolvedValueOnce(page([record('2')], 2, null))
-        await wrapper.find('.load-more-wrap button').trigger('click')
+        await wrapper.find('[data-testid="history-load-more"]').trigger('click')
         await flushPromises()
         expect(api.list).toHaveBeenLastCalledWith({ limit: 100, cursor: 'c1' })
         expect(wrapper.text()).toContain('Loaded: 2 / 2')
-        expect(wrapper.find('.load-more-wrap').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="history-load-more"]').exists()).toBe(false)
     })
 
     it('shows the error of a failed first page and no rows', async () => {
@@ -91,7 +91,7 @@ describe('AdminHistoryOnlineView', () => {
             error: { code: 'bad_request', transportCode: 400, message: 'Invalid cursor' },
         })
         api.list.mockResolvedValueOnce(page([record('3'), record('1')], 2, null))
-        await wrapper.find('.load-more-wrap button').trigger('click')
+        await wrapper.find('[data-testid="history-load-more"]').trigger('click')
         await flushPromises()
         expect(api.list).toHaveBeenLastCalledWith({ limit: 100 })
         expect(wrapper.text()).toContain('Loaded: 2 / 2')

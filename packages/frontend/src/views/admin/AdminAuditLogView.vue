@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AuditEvent } from 'shared/responses'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useAuditLogQuery } from '@/composables/useAuditLogQuery'
 import AuditLogFilters from '@/components/admin/AuditLogFilters.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiDataTable, { type UiDataTableColumn } from '@/components/ui/UiDataTable.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 
 const { t } = useI18n()
@@ -30,6 +31,14 @@ const {
 } = useAuditLogQuery(() => {
     expanded.value = null
 })
+
+const COLUMNS = computed<UiDataTableColumn[]>(() => [
+    { key: 'occurredAt', label: t('auditLog.columns.time') },
+    { key: 'actor', label: t('auditLog.columns.actor') },
+    { key: 'action', label: t('auditLog.columns.action') },
+    { key: 'target', label: t('auditLog.columns.target') },
+    { key: 'requestId', label: t('auditLog.columns.requestId') },
+])
 
 const actionKey = (action: string): string => action.replace(/\./g, '_')
 const actionLabel = (action: string): string => t(`auditLog.actions.${actionKey(action)}`)
@@ -128,111 +137,91 @@ async function copyRequestId(requestId: string): Promise<void> {
             @reset="reset"
         />
 
-        <div v-if="loading" class="admin-page__state" data-testid="audit-loading">
-            {{ t('auditLog.states.loading') }}
-        </div>
         <div
-            v-else-if="error !== null && items.length === 0"
+            v-if="!loading && error !== null && items.length === 0"
             class="admin-page__state audit-log__error"
             data-testid="audit-error"
         >
             {{ error }}
         </div>
-        <div v-else-if="items.length === 0" class="admin-page__state" data-testid="audit-empty">
-            {{ t('auditLog.states.empty') }}
-        </div>
 
-        <div v-else class="table-wrap">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>{{ t('auditLog.columns.time') }}</th>
-                        <th>{{ t('auditLog.columns.actor') }}</th>
-                        <th>{{ t('auditLog.columns.action') }}</th>
-                        <th>{{ t('auditLog.columns.target') }}</th>
-                        <th>{{ t('auditLog.columns.requestId') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template v-for="event in items" :key="event.id">
-                        <tr
-                            class="admin-table__row"
-                            data-testid="audit-row"
-                            :aria-expanded="expanded === event.id"
-                            @click="toggle(event.id)"
-                        >
-                            <td class="cell-nowrap">{{ formatDateTime(event.occurredAt) }}</td>
-                            <td data-testid="audit-actor">{{ actorLabel(event) }}</td>
-                            <td>{{ actionLabel(event.action) }}</td>
-                            <td>{{ targetLabel(event) }}</td>
-                            <td class="cell-mono">{{ event.requestId ?? '—' }}</td>
-                        </tr>
-                        <tr v-if="expanded === event.id" class="audit-table__details">
-                            <td colspan="5" data-testid="audit-details">
-                                <table v-if="changeRows(event).length > 0" class="changes-table">
-                                    <thead>
-                                        <tr>
-                                            <th>{{ t('auditLog.details.field') }}</th>
-                                            <th>{{ t('auditLog.details.from') }}</th>
-                                            <th>{{ t('auditLog.details.to') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr v-for="row in changeRows(event)" :key="row.field">
-                                            <td>{{ row.field }}</td>
-                                            <td class="cell-mono">{{ row.from }}</td>
-                                            <td class="cell-mono">{{ row.to }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                                <p v-else class="audit-log__muted">
-                                    {{ t('auditLog.details.noChanges') }}
-                                </p>
-                                <dl v-if="metadataRows(event).length > 0" class="metadata">
-                                    <template
-                                        v-for="[key, value] in metadataRows(event)"
-                                        :key="key"
-                                    >
-                                        <dt>{{ key }}</dt>
-                                        <dd>{{ value }}</dd>
-                                    </template>
-                                </dl>
-                                <UiButton
-                                    v-if="event.requestId !== null"
-                                    size="sm"
-                                    @click.stop="copyRequestId(event.requestId)"
-                                >
-                                    {{
-                                        copied === event.requestId
-                                            ? t('auditLog.details.copied')
-                                            : t('auditLog.details.copy')
-                                    }}
-                                </UiButton>
-                            </td>
-                        </tr>
-                    </template>
-                </tbody>
-            </table>
-
-            <div v-if="error !== null" class="admin-page__state audit-log__error audit-log__inline">
-                {{ error }}
-            </div>
-
-            <div v-if="nextCursor !== null" class="load-more-wrap">
-                <UiButton
-                    variant="primary"
-                    data-testid="audit-load-more"
-                    :loading="loadingMore"
-                    @click="loadMore()"
+        <UiDataTable
+            v-else
+            :columns="COLUMNS"
+            :rows="items"
+            :row-key="(event) => event.id"
+            :loading="loading"
+            :loading-label="t('auditLog.states.loading')"
+            :empty-title="t('auditLog.states.empty')"
+            :has-more="nextCursor !== null"
+            :loading-more="loadingMore"
+            :more-label="t('auditLog.states.loadMore')"
+            :more-loading-label="t('auditLog.states.loadingMore')"
+            test-id="audit"
+            @load-more="loadMore()"
+        >
+            <template #row="{ row: event }">
+                <tr
+                    class="admin-table__row"
+                    data-testid="audit-row"
+                    tabindex="0"
+                    :aria-expanded="expanded === event.id"
+                    @click="toggle(event.id)"
+                    @keydown.enter.self="toggle(event.id)"
                 >
-                    {{
-                        loadingMore
-                            ? t('auditLog.states.loadingMore')
-                            : t('auditLog.states.loadMore')
-                    }}
-                </UiButton>
-            </div>
-        </div>
+                    <td class="cell-nowrap">{{ formatDateTime(event.occurredAt) }}</td>
+                    <td data-testid="audit-actor">{{ actorLabel(event) }}</td>
+                    <td>{{ actionLabel(event.action) }}</td>
+                    <td>{{ targetLabel(event) }}</td>
+                    <td class="cell-mono">{{ event.requestId ?? '—' }}</td>
+                </tr>
+                <tr v-if="expanded === event.id" class="audit-table__details">
+                    <td colspan="5" data-testid="audit-details">
+                        <table v-if="changeRows(event).length > 0" class="changes-table">
+                            <thead>
+                                <tr>
+                                    <th>{{ t('auditLog.details.field') }}</th>
+                                    <th>{{ t('auditLog.details.from') }}</th>
+                                    <th>{{ t('auditLog.details.to') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="row in changeRows(event)" :key="row.field">
+                                    <td>{{ row.field }}</td>
+                                    <td class="cell-mono">{{ row.from }}</td>
+                                    <td class="cell-mono">{{ row.to }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p v-else class="audit-log__muted">
+                            {{ t('auditLog.details.noChanges') }}
+                        </p>
+                        <dl v-if="metadataRows(event).length > 0" class="metadata">
+                            <template v-for="[key, value] in metadataRows(event)" :key="key">
+                                <dt>{{ key }}</dt>
+                                <dd>{{ value }}</dd>
+                            </template>
+                        </dl>
+                        <UiButton
+                            v-if="event.requestId !== null"
+                            size="sm"
+                            @click.stop="copyRequestId(event.requestId)"
+                        >
+                            {{
+                                copied === event.requestId
+                                    ? t('auditLog.details.copied')
+                                    : t('auditLog.details.copy')
+                            }}
+                        </UiButton>
+                    </td>
+                </tr>
+            </template>
+            <template v-if="error !== null" #footer>
+                <div class="admin-page__state audit-log__error audit-log__inline">
+                    {{ error }}
+                </div>
+            </template>
+        </UiDataTable>
     </div>
 </template>
 
