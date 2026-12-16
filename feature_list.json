@@ -24,16 +24,6 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-472",
-            "name": "Keep F6 screens consistent through refreshes and failed actions",
-            "description": "Protect quiet reads, enforce HTTP and list input types, surface generated screen errors, improve table accessibility and mock URL matching, and exercise generated screens in the profile matrix.",
-            "owner": "Codex",
-            "branch": "fix/feat-472-f6-review",
-            "dependencies": ["feat-471"],
-            "status": "review",
-            "evidence": "make check passed, 279 frontend e2e passed, custom prefix smoke passed, generated screen unit, mock and live CRUD passed in base and full."
         }
     ]
 }
