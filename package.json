@@ -46,6 +46,7 @@
         "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
         "check:bundle-graph": "pnpm --filter frontend check:bundle-graph",
         "check:cold-start": "pnpm --filter frontend check:cold-start",
+        "check:i18n": "pnpm --filter frontend i18n:check",
         "check:migration-drift": "pnpm --filter backend db:check-drift",
         "test": "pnpm -r test && pnpm test:scripts",
         "test:rest": "pnpm -r --filter '!backend' --filter '!frontend' --filter '!shared' test && pnpm test:scripts",

@@ -2853,6 +2853,13 @@
             "status": "done",
             "prs": ["#1297"],
             "evidence": "ADR 0010 (own composables, no vue-query); useApiQuery and usePagedList with 23 specs, one per line of the behaviour table; unused by screens until feat-464. make check exit 0 (frontend 2094, backend 4632), /login 143.5 of 147.5 KB; one backend load timeout on the first run, clean on the second."
+        },
+        {
+            "id": "feat-463",
+            "name": "i18n:check in make check",
+            "status": "done",
+            "prs": ["#1298"],
+            "evidence": "check-i18n.mjs (pnpm i18n:check, make check-i18n): key/parameter parity, static and dynamic keys in code, unused keys warn; 16 specs; docs in both locales. make check exit 0 (frontend 2110, backend 4632); docs:build && docs:verify passed; base project exit 0 (88 unused module keys)."
         }
     ]
 }

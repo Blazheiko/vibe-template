@@ -24,7 +24,7 @@ This repository works in **solo mode**: one feature per owner at a time, one PR 
 The root `Makefile` is the entry point (`make help`). Targets only delegate to pnpm scripts or `scripts/*`, each has a `## description` (checked by `make verify-makefile`), GNU Make 3.81 compatible. Every target has a pnpm equivalent (`make -n <target>`).
 
 - `make setup` first run; `make dev` (backend, frontend, landing); `make services-up ARGS="redis s3 mailpit"`; `make db-seed ARGS=--demo`; `make test PKG=backend`.
-- `make check`: build `shared`, Makefile, compose, module and skill checks, `format:check`, `typecheck`, `lint`, bundle graph (ADR 0005), `/login` cold-start budget, migration drift, `test`. Run one `make check` at a time on a machine.
+- `make check`: build `shared`, Makefile, compose, module and skill checks, `format:check`, `typecheck`, `lint`, bundle graph (ADR 0005), `/login` cold-start budget, `i18n:check`, migration drift, `test`. Run one `make check` at a time on a machine.
 - Node `^24.22.2` (`.nvmrc`), pnpm `>=9`. Dev servers and Vitest read `shared` from `src/` (`shared-source` condition); typecheck and lint build its `dist/` themselves (`tsc --build`, incremental); builds and Docker read `dist/`.
 
 ## Documentation

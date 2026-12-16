@@ -10,6 +10,7 @@
         "test:unit": "vitest",
         "check:bundle-graph": "node scripts/check-bundle-graph.mjs",
         "check:cold-start": "node scripts/check-cold-start-budget.mjs",
+        "i18n:check": "node scripts/check-i18n.mjs",
         "generate:pwa-images": "node scripts/generate-pwa-images.mjs",
         "test:e2e": "playwright test",
         "test:e2e:browsers": "playwright test -c playwright.browsers.config.ts",
