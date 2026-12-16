@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('main and support calls', () => {
     it('main/init and main/update-ws-token', async () => {
-        const { mainApi } = await import('../api')
+        const { mainApi } = await import('@/api')
 
         await mainApi.init()
         expect(http.mock.lastCall?.slice(0, 2)).toEqual(['GET', '/api/main/init'])
@@ -31,7 +31,7 @@ describe('main and support calls', () => {
     })
 
     it('the latest page of the chat history, then the one a cursor names, with the signal', async () => {
-        const { supportApi } = await import('../api')
+        const { supportApi } = await import('@/modules/support/api')
         const controller = new AbortController()
 
         await supportApi.getChatHistory({ signal: controller.signal })
@@ -46,7 +46,7 @@ describe('main and support calls', () => {
     })
 
     it('reads a page and tells a failure from an empty conversation', async () => {
-        const { supportApi } = await import('../api')
+        const { supportApi } = await import('@/modules/support/api')
         const message = {
             id: '1',
             role: 'user',
@@ -82,7 +82,7 @@ describe('main and support calls', () => {
     })
 
     it('deletes the chat history', async () => {
-        const { supportApi } = await import('../api')
+        const { supportApi } = await import('@/modules/support/api')
 
         expect(await supportApi.deleteChatHistory()).toBe(true)
         expect(http.mock.lastCall?.slice(0, 2)).toEqual(['DELETE', '/api/support/chat/history'])

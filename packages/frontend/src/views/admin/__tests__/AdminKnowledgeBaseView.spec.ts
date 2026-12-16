@@ -24,7 +24,7 @@ const api = vi.hoisted(() => ({
     update: vi.fn(),
     startInit: vi.fn(),
 }))
-vi.mock('@/utils/api', () => ({ adminKnowledgeBaseApi: api }))
+vi.mock('@/modules/support/api', () => ({ adminKnowledgeBaseApi: api }))
 
 const article = {
     id: '7',

@@ -19,7 +19,7 @@ const { mfaVerifyMock, mfaWebauthnOptionsMock, usePasskeyMock, setRecoveryMock }
     }),
 )
 
-vi.mock('@/utils/api', () => ({
+vi.mock('@/api', () => ({
     authApi: { mfaVerify: mfaVerifyMock, mfaWebauthnOptions: mfaWebauthnOptionsMock },
 }))
 vi.mock('@/composables/usePasskeys', () => ({ usePasskey: usePasskeyMock }))

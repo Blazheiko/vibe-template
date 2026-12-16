@@ -7,7 +7,7 @@ import en from '@/locales/en'
 // The channel matrix — a locked cell cannot change, a refused change is put
 // back, and the matrix is read again on ws_ready and when another tab changed it.
 const api = vi.hoisted(() => ({ getPreferences: vi.fn(), updatePreference: vi.fn() }))
-vi.mock('@/utils/api', () => ({ notificationsApi: api }))
+vi.mock('@/api', () => ({ notificationsApi: api }))
 
 const { useEventBus } = await import('@/utils/event-bus')
 const { default: NotificationPreferences } = await import('../NotificationPreferences.vue')

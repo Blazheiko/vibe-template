@@ -237,10 +237,6 @@
             "what": "kb.* actions, target kb_article"
         },
         {
-            "path": "packages/frontend/src/utils/api.ts",
-            "what": "supportApi, adminKnowledgeBaseApi"
-        },
-        {
             "path": "packages/frontend/src/locales",
             "what": "menu.support, the chat and knowledge base texts"
         },

@@ -32,7 +32,7 @@ describe('api.logoutAll', () => {
                 },
             ),
         )
-        const { authApi } = await import('../api')
+        const { authApi } = await import('@/api')
 
         const result = await authApi.logoutAll()
 

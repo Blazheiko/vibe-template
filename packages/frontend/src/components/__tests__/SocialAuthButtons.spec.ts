@@ -9,7 +9,7 @@ const { getOAuthProvidersMock } = vi.hoisted(() => ({
     getOAuthProvidersMock: vi.fn(),
 }))
 
-vi.mock('@/utils/api', () => ({
+vi.mock('@/api', () => ({
     authApi: { getOAuthProviders: getOAuthProvidersMock },
 }))
 

@@ -5,7 +5,7 @@ import type { MfaVerifyInput } from 'shared/schemas'
 import type { SignedInUser } from '@/composables/useCompleteSignIn'
 import { usePasskey } from '@/composables/usePasskeys'
 import { useUserStore } from '@/stores/user'
-import { authApi } from '@/utils/api'
+import { authApi } from '@/api'
 import UiInput from '@/components/ui/UiInput.vue'
 import { getErrorReason } from '@/utils/response-normalizer'
 

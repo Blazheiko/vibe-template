@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { toIsoDateTime, type Cursor } from 'shared/brand'
 import { computed, reactive, ref } from 'vue'
-import { INVALID_HISTORY_CURSOR, supportApi } from '@/utils/api'
-import type { SupportChatMessage } from '@/utils/api'
+import { INVALID_HISTORY_CURSOR, supportApi } from '@/modules/support/api'
+import type { SupportChatMessage } from '@/modules/support/api'
 import { createResource, isAbortError } from '@/utils/resource-state'
 
 export type { SupportChatMessage }

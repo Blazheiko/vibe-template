@@ -1,6 +1,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { adminKnowledgeBaseApi } from '@/utils/api'
-import type { KnowledgeBaseInitStatus } from '@/utils/api'
+import { adminKnowledgeBaseApi } from '@/modules/support/api'
+import type { KnowledgeBaseInitStatus } from '@/modules/support/api'
 
 /**
  * The initialisation of the knowledge base from docs/support-knowledge-base — start

@@ -4,7 +4,7 @@ import type { Role } from 'shared/access'
 
 import { useUserStore } from '@/stores/user'
 import { useEventBus } from '@/utils/event-bus'
-import { accountApi } from '@/utils/api'
+import { accountApi } from '@/api'
 import { hasResponseError } from '@/utils/response-normalizer'
 import type { StaffMfaReason } from '@/utils/staff-mfa'
 import { adminRedirect } from '@/views/admin/admin-pages'

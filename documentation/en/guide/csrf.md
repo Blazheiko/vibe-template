@@ -111,7 +111,7 @@ Add it to a route group that has `session_web` and `csrf_guard`; all groups in [
 
 This is the rule for routes called by our frontend. A route of the public API for other servers and apps takes credentials from a header, not from a cookie, so CSRF is not a threat to it: it goes into a separate group without `session_web` and `csrf_guard`. See [Web routes and public API](/en/backend/web-and-api-routes).
 
-If the new request is made by an **unauthenticated** user (like login or password reset), pass `{ csrfRecovery: 'public' }`: this way the frontend knows that a retry in a guest session is acceptable. Examples are in [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api.ts).
+If the new request is made by an **unauthenticated** user (like login or password reset), pass `{ csrfRecovery: 'public' }`: this way the frontend knows that a retry in a guest session is acceptable. Examples are in [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/api/auth.ts).
 
 ### Settings
 

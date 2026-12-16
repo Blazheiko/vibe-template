@@ -26,7 +26,7 @@ const passkeys = vi.hoisted(() => ({
 }))
 const push = vi.hoisted(() => vi.fn())
 const store = vi.hoisted(() => ({ setRecovery: vi.fn(), clearUser: vi.fn() }))
-vi.mock('@/utils/api', () => ({ mfaApi: mfa, authApi: auth, passkeyApi: passkeys }))
+vi.mock('@/api', () => ({ mfaApi: mfa, authApi: auth, passkeyApi: passkeys }))
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => store }))
 vi.mock('qrcode', () => ({ toDataURL: () => Promise.resolve('data:image/png;base64,QR') }))

@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue'
 import type { OAuthProvider } from 'shared/responses'
-import { authApi } from '@/utils/api'
+import { authApi } from '@/api'
 
 // Module-level: the list is loaded once per page and shared by every caller.
 const providers = ref<OAuthProvider[]>([])

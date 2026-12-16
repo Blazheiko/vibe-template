@@ -4,8 +4,8 @@
 import { ref } from 'vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
-import { adminKnowledgeBaseApi } from '@/utils/api'
-import type { KnowledgeBaseArticle } from '@/utils/api'
+import { adminKnowledgeBaseApi } from '@/modules/support/api'
+import type { KnowledgeBaseArticle } from '@/modules/support/api'
 
 const props = defineProps<{
     /** The article to edit; `null` writes a new one. */

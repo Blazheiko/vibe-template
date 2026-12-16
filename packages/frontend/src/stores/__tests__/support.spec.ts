@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const getChatHistory = vi.fn()
 const deleteChatHistory = vi.fn()
 
-vi.mock('@/utils/api', () => ({
+vi.mock('@/modules/support/api', () => ({
     INVALID_HISTORY_CURSOR: 'invalid_cursor',
     supportApi: { getChatHistory, deleteChatHistory },
 }))

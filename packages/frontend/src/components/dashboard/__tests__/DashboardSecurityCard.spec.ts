@@ -11,7 +11,7 @@ import { at } from '../../../__tests__/at'
 const account = vi.hoisted(() => ({ listSessions: vi.fn() }))
 const mfa = vi.hoisted(() => ({ status: vi.fn() }))
 const passkey = vi.hoisted(() => ({ list: vi.fn() }))
-vi.mock('@/utils/api', () => ({ accountApi: account, mfaApi: mfa, passkeyApi: passkey }))
+vi.mock('@/api', () => ({ accountApi: account, mfaApi: mfa, passkeyApi: passkey }))
 
 const { default: DashboardSecurityCard } = await import('../DashboardSecurityCard.vue')
 

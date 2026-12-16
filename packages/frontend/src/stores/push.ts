@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import type { EntityId } from 'shared/brand'
 import { defineStore } from 'pinia'
-import { pushSubscriptionApi } from '@/utils/api'
+import { pushSubscriptionApi } from '@/modules/push/api'
 import type { GetSubscriptionsResponse, SerializedPushSubscription } from 'shared/responses'
 import { PUSH_ENDPOINT_MAX_LENGTH } from 'shared/limits'
 import { apiPath } from '@/utils/api-path'

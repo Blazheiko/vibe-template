@@ -22,7 +22,8 @@ const pushSubscriptionApi = vi.hoisted(() => ({
     createSubscription: vi.fn(),
     deleteSubscription: vi.fn(),
 }))
-vi.mock('@/utils/api', () => ({ authApi, mainApi, pushSubscriptionApi }))
+vi.mock('@/api', () => ({ authApi, mainApi }))
+vi.mock('@/modules/push/api', () => ({ pushSubscriptionApi }))
 
 const pushStore = vi.hoisted(() => ({
     currentPushEndpoint: vi.fn(),

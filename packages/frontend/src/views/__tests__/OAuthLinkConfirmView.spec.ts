@@ -18,7 +18,7 @@ const { confirmMock, replaceMock, emitMock, resetReadyMock, routeQuery } = vi.ho
     }
 })
 
-vi.mock('@/utils/api', () => ({ authApi: { confirmOAuthLink: confirmMock } }))
+vi.mock('@/api', () => ({ authApi: { confirmOAuthLink: confirmMock } }))
 vi.mock('@/stores/user', () => ({ useUserStore: () => ({ resetReady: resetReadyMock }) }))
 vi.mock('@/utils/event-bus', () => ({ useEventBus: () => ({ emit: emitMock }) }))
 vi.mock('vue-router', () => ({
