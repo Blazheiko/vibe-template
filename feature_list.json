@@ -32,9 +32,8 @@
             "owner": "Codex",
             "branch": "fix/feat-472-f6-review",
             "dependencies": ["feat-471"],
-            "status": "in_progress",
-            "evidence": ""
+            "status": "review",
+            "evidence": "make check passed, 279 frontend e2e passed, custom prefix smoke passed, generated screen unit, mock and live CRUD passed in base and full."
         }
     ]
-
 }

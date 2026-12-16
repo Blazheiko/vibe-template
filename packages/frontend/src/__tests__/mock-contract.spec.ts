@@ -46,6 +46,19 @@ describe('mockPathOf', () => {
         expect(matches('?cursor=c2', 'cursor=c1')).toBe(false)
     })
 
+    it('allows a wildcard id to match exactly one non-empty segment', () => {
+        const path = '/api/' + mockPathOf('/notifications/:id/read', { id: '*' })
+        const matches = (id: string) =>
+            matchesContractUrl(
+                new URL(`https://example.test/api/notifications/${id}/read`),
+                path,
+                false,
+            )
+        expect(matches('68')).toBe(true)
+        expect(matches('')).toBe(false)
+        expect(matches('68/extra')).toBe(false)
+    })
+
     it('fails for a :param nobody gave', () => {
         expect(() => mockPathOf('/admin/users/:id/role', {})).toThrow('no value for :id')
     })

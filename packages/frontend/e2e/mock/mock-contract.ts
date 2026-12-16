@@ -74,7 +74,7 @@ export function mockPathOf(
     contractPath: string,
     params: Readonly<Record<string, string>> = {},
 ): string {
-    const path = contractPath
+    return contractPath
         .replace(/^\//, '')
         .split('/')
         .map((segment) => {
@@ -84,12 +84,19 @@ export function mockPathOf(
             return encodeURIComponent(value)
         })
         .join('/')
-    return path
 }
 
 /** A query may vary, but a sibling route such as users-online must never match users. */
 export function matchesContractUrl(url: URL, path: string, query: boolean | string): boolean {
-    if (url.pathname !== path) return false
+    if (url.pathname !== path) {
+        // A spec may answer any id with '*', never a second path segment.
+        if (!path.includes('*')) return false
+        const actual = url.pathname.split('/')
+        const expected = path.split('/')
+        if (actual.length !== expected.length) return false
+        if (!expected.every((part, i) => (part === '*' ? actual[i] !== '' : part === actual[i])))
+            return false
+    }
     if (query === 'optional') return true
     if (typeof query === 'boolean') return (url.search !== '') === query
     return url.search === `?${query}`
