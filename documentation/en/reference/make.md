@@ -83,14 +83,14 @@ After `make env`, `packages/backend/.env` is ready for a local run; what the val
 
 ## Tests
 
-| Target             | pnpm script                                     | Note                                                   |
-| ------------------ | ----------------------------------------------- | ------------------------------------------------------ |
-| `test`             | `test` (or `--filter <PKG> test`)               | unit tests of all packages or one                      |
-| `test-e2e`         | `--filter frontend test:e2e`                    | Playwright                                             |
-| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e`    | builds the landing and runs its Playwright smoke tests |
-| `test-pg`          | `--filter backend test:pg`                      | PostgreSQL (`PG_TEST_URL`)                             |
-| `test-redis`       | `--filter backend test:redis`                   | Redis (`REDIS_TEST_URL`)                               |
-| `coverage`         | `test:coverage` in backend, frontend and shared | like the Coverage steps in CI, checks the thresholds   |
+| Target             | pnpm script                                     | Note                                                              |
+| ------------------ | ----------------------------------------------- | ----------------------------------------------------------------- |
+| `test`             | `test` (or `--filter <PKG> test`)               | unit tests of all packages or one                                 |
+| `test-e2e`         | `--filter frontend test:e2e`                    | Playwright                                                        |
+| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e`    | builds the landing and runs its Playwright smoke tests            |
+| `test-pg`          | `test:pg`                                       | PostgreSQL (`PG_TEST_URL`), summary by `scripts/test-summary.mjs` |
+| `test-redis`       | `test:redis`                                    | Redis (`REDIS_TEST_URL`), summary by `scripts/test-summary.mjs`   |
+| `coverage`         | `test:coverage` in backend, frontend and shared | like the Coverage steps in CI, checks the thresholds              |
 
 `make check` runs unit tests. Run the integration tests separately. `make services-up` starts the services, but you still need to tell the tests which servers to use. Without the URL in the table, the corresponding tests are **skipped**. Some PostgreSQL tests need both URLs. Follow the [test database setup](/en/backend/testing) and check the number of skipped tests in the output.
 

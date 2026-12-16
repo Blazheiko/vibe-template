@@ -44,16 +44,6 @@
             "dependencies": ["feat-457"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-459",
-            "name": "Executed and skipped test counts",
-            "description": "scripts/test-summary.mjs prints executed/skipped/failed and the skip reason for test-pg and test-redis; REQUIRE=1 fails on a skipped suite and is set in the release CI jobs; docs/agents/workflow.md and AGENTS.md point at it. План: docs/plan/review-p1-production-csrf-tests.md.",
-            "owner": "",
-            "branch": "chore/feat-459-test-summary",
-            "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
         }
     ]
 }
