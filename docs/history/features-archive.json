@@ -2860,6 +2860,13 @@
             "status": "done",
             "prs": ["#1298"],
             "evidence": "check-i18n.mjs (pnpm i18n:check, make check-i18n): key/parameter parity, static and dynamic keys in code, unused keys warn; 16 specs; docs in both locales. make check exit 0 (frontend 2110, backend 4632); docs:build && docs:verify passed; base project exit 0 (88 unused module keys)."
+        },
+        {
+            "id": "feat-464",
+            "name": "Migrate the four lists to usePagedList",
+            "status": "done",
+            "prs": ["#1299"],
+            "evidence": "AdminUsers, AdminHistoryOnline, audit log and active sessions on usePagedList (usePagedList: error cleared at read start, reset()); existing assertions kept, new AdminHistoryOnlineView spec. make check exit 0 (frontend 2117, backend 4632); test:e2e mock 278 passed. LOC of the four 1080 -> 905, core 418: the net-LOC criterion is not met yet."
         }
     ]
 }
