@@ -2916,6 +2916,13 @@
             "status": "done",
             "prs": ["#1306"],
             "evidence": "mockContract(api, contract, data, options): path and method from the contract, answer typed by ResponseOf (Wire unbrands ids); the fixed answers of admin, notification and page-scroll specs use it; 7 specs of the helper. make check exit 0 (frontend 2168, backend 4632); test:e2e 279 passed; base project e2e 246 passed / 11 skipped. ESLint rule against new hand-written page.route not added (documented)."
+        },
+        {
+            "id": "feat-471",
+            "name": "Tutorial, frontend-screen skill, gen:screen",
+            "status": "done",
+            "prs": ["#1307"],
+            "evidence": "pnpm gen:screen (pair of gen:resource): view on usePagedList/UiDataTable/useApiForm, route, en/uk/pl texts, unit and mock e2e specs, --remove; tutorial in both locales, skill, references; 12 generator tests. gen:resource + gen:screen on the tree: make check exit 0 (frontend 2174, backend 4643), test:e2e 280 passed; base project: typecheck, lint, generated specs pass. No live spec."
         }
     ]
 }
