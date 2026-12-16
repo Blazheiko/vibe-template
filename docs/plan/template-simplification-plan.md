@@ -514,14 +514,17 @@ error reporters, образ PostgreSQL у збереженому `.env`, дер�
 
 ### Ф6. Будівельні блоки фронтенду
 
+**Task list** (порядок, рішення, критерії по фічах `feat-462…471`): [template-simplification-f6-tasks.md](./template-simplification-f6-tasks.md).
+
 - `useApiQuery(contract, input)` і `usePagedList(contract)` (курсор, «ще», refresh, abort, захист
-  від застарілої відповіді) — або адаптер над `@tanstack/vue-query`. Рішення зафіксувати в ADR.
-  Перевести AdminUsers, AdminAuditLog, AdminHistoryOnline, `useActiveSessions`; прибрати
-  `utils/resource-state.ts`.
+  від застарілої відповіді) (рішення прийнято: свої тонкі composables, без `@tanstack/vue-query`; ADR 0010).
+  Перевести AdminUsers, AdminAuditLog, AdminHistoryOnline, `useActiveSessions`; вивести з використання
+  `createResource` (`utils/resource-state.ts` видаляється або лишається малою утилітою за двох споживачів —
+  [task list Ф6](./template-simplification-f6-tasks.md), feat-465).
 - `useApiForm(contract)`: submit, busy, помилка верхнього рівня, помилки полів із відповіді →
   `UiField`.
 - `UiDataTable`: колонки, порожній стан і стан завантаження, слот рядка, «ще».
-- `utils/api.ts` (524 рядки): composables викликають `callApi(contract)` напряму, файл-фасад прибрати
+- `utils/api.ts` (532 рядки): composables викликають `callApi(contract)` напряму, файл-фасад прибрати
   або розбити по фічах.
 - Адмінка: маршрути генеруються з `ADMIN_PAGES` (або label/icon у `route.meta`), рядки винести в
   i18n.
@@ -530,7 +533,7 @@ error reporters, образ PostgreSQL у збереженому `.env`, дер�
 - Туторіал «Додати екран» (обидві локалі) + skill `frontend-screen`; генератор
   `pnpm gen:screen <name>`.
 
-**Приймання:** новий екран «список + редагування» — ≤ 5 файлів; 4 перелічені екрани без ручної
+**Приймання:** новий екран «список + редагування» — ≤ 5 логічних частин; 4 перелічені екрани без ручної
 пагінації; `i18n:check` у `make check`.
 
 ### Ф7. Полегшити тест-матрицю та інфраструктуру фронтенду
@@ -640,8 +643,8 @@ jobs `e2e` / `e2e-live` у `ci.yml`. Одна фіча, а не фаза.
 3. **Ф5:** ~~черга на PG (`jobs` + `SKIP LOCKED`) чи Redis (BullMQ)?~~ Вирішено (2026-12-12): PG —
    `enqueue` у транзакції можливий лише в тій самій БД; деталі — ADR у `feat-448` і
    [task list Ф5](./template-simplification-f5-tasks.md).
-4. **Ф6:** свій `useApiQuery` чи `@tanstack/vue-query`? Залежить від того, наскільки
-   нестандартна обробка помилок у `base-api.ts`.
+4. **Ф6:** ~~свій `useApiQuery` чи `@tanstack/vue-query`?~~ Вирішено (2026-12-16): свої тонкі
+   composables без нової залежності; ADR 0010 у `feat-462`, деталі — [task list Ф6](./template-simplification-f6-tasks.md).
 5. **Ф1:** чи лишати двомовну документацію обов'язковою для фіч шаблону (не для нових апок)?
 
 ## Чого не робимо
