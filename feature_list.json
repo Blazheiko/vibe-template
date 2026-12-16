@@ -32,7 +32,7 @@
             "owner": "",
             "branch": "fix/feat-460-flaky-tests",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         }
     ]

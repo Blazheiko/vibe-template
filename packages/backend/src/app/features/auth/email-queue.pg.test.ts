@@ -127,6 +127,14 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
              WHERE status = 'pending'`,
         )
     }
+    /** Makes only the pending jobs of one name due: the others keep their `run_at`. */
+    const makeDue = async (name: string): Promise<void> => {
+        await pool.query(
+            `UPDATE jobs SET run_at = (clock_timestamp() AT TIME ZONE 'UTC') - interval '1 second'
+             WHERE status = 'pending' AND name = $1`,
+            [name],
+        )
+    }
     const postpone = async (name: string): Promise<void> => {
         await pool.query(
             `UPDATE jobs SET run_at = (clock_timestamp() AT TIME ZONE 'UTC') + interval '1 hour'
@@ -351,9 +359,11 @@ describeIf(hasPg)('mails through the queue on PostgreSQL', async () => {
         await workerFor().runOnce() // request #1: token #1 and mail job #1
         await postpone('email.password-reset')
         await passwordResetService.requestPasswordReset(user.email ?? '', { ipAddress: '1.1.1.1' })
-        await makeAllDue()
-        await workerFor().runOnce() // request #2: token #2 (retires #1) and mail job #2
-        // Request #2 first, mail job #1 later: put #1 back in front.
+        // Only the request is due: were mail job #1 due too, the claim order (run_at, set per row
+        // by clock_timestamp()) could send it before token #1 is retired.
+        await makeDue('auth.password-reset-request')
+        expect((await workerFor().runOnce()).claimed).toBe(1) // request #2: token #2 (retires #1), mail job #2
+        // Request #2 done, then both mail jobs: #1 is stale, #2 is sent.
         await drain()
 
         const mails = await jobs('email.password-reset')
