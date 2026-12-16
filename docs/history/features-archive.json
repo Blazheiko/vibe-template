@@ -2923,6 +2923,13 @@
             "status": "done",
             "prs": ["#1307"],
             "evidence": "pnpm gen:screen (pair of gen:resource): view on usePagedList/UiDataTable/useApiForm, route, en/uk/pl texts, unit and mock e2e specs, --remove; tutorial in both locales, skill, references; 12 generator tests. gen:resource + gen:screen on the tree: make check exit 0 (frontend 2174, backend 4643), test:e2e 280 passed; base project: typecheck, lint, generated specs pass. No live spec."
+        },
+        {
+            "id": "feat-472",
+            "name": "Keep F6 screens consistent through refreshes and failed actions",
+            "status": "done",
+            "prs": ["#1310"],
+            "evidence": "make check exit 0 (frontend 2172, backend 4632); frontend e2e 279 passed; generated screens (unit, mock, live CRUD) passed in base and full projects."
         }
     ]
 }
