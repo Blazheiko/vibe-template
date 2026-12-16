@@ -29,10 +29,10 @@
             "id": "feat-457",
             "name": "Single production-mode definition",
             "description": "Replace the raw appConfig.env reads (logger, doc-routes policy) with isProductionLike, reject contradictory APP_ENV/NODE_ENV/APP_IS_PRODUCTION combinations at start (explicit local exception), add the env matrix test and docs. План: docs/plan/review-p1-production-csrf-tests.md.",
-            "owner": "",
+            "owner": "claude",
             "branch": "fix/feat-457-production-mode",
             "dependencies": ["feat-459"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
