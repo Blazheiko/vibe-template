@@ -69,12 +69,6 @@ jobs:
               run: .github/scripts/profiles.sh check "$RUNNER_TEMP/project"
             - name: Cold-start budget
               run: .github/scripts/profiles.sh cold-start "$RUNNER_TEMP/project"
-            - uses: ./.github/actions/playwright-browsers
-              with:
-                  browsers: chromium
-                  cache-name: chromium
-            - name: Frontend e2e (mock)
-              run: .github/scripts/profiles.sh e2e "$RUNNER_TEMP/project"
             - name: Services
               run: |
                   .github/scripts/profiles.sh services "$RUNNER_TEMP/project"
@@ -89,6 +83,14 @@ jobs:
               run: .github/scripts/profiles.sh landing "$RUNNER_TEMP/project"
             - name: Names
               run: .github/scripts/profiles.sh names "$RUNNER_TEMP/project"
+            # Last: the browser and the dev servers of the suite must not share the runner with the
+            # timing-sensitive PG and Redis suites above.
+            - uses: ./.github/actions/playwright-browsers
+              with:
+                  browsers: chromium
+                  cache-name: chromium
+            - name: Frontend e2e (mock)
+              run: .github/scripts/profiles.sh e2e "$RUNNER_TEMP/project"
 
     # A base project with a seeded database gets the modules of full: `requires` refused first;
     # the pgvector matrix of an external database on a clone (cases 1 and 2 refused, case 3
