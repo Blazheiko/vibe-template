@@ -25,8 +25,15 @@ Document the generator, daily workflow and architecture in Ukrainian and English
 
 ## Evidence of Completion
 
-(to fill)
+- `make check` exit 0 on the branch head: landing 103, frontend 2071 (150 files), backend 4593 (330 files), shared 257 tests, 0 failed.
+- `pnpm docs:build && pnpm docs:verify`: all checks passed (both locales, twins, sidebar, links).
+- PG and Redis suites not run: no code, schema or migration changed (documentation only).
+- Golden path by hand, two paths, each in a temporary project outside the checkout (ports of PostgreSQL, Redis, S3 and Mailpit moved because another project held the defaults; containers and volumes removed after):
+    - Make: `make new-project NAME=acme-make PROFILE=base`, `make first-run` (exit 0), `make dev`; `/api/ping` 200, frontend 200, curl scenario from the quick start: login, `main/init` with the user, logout, `401` after logout.
+    - pnpm: `pnpm new-project --name acme-pnpm --profile base`, `pnpm install`, `node scripts/env-init.mjs`, `pnpm build:shared`, `pnpm services:up`, `db:create`, `db:migrate`, `db:seed --demo`, `pnpm dev`; `/api/ping` 200, through the Vite proxy 200, the same login, logout, `401`.
+    - The checkout was clean after both runs (`git status`).
 
 ## Notes for Next Session
 
-(to fill)
+- P1 items of the architecture review (production-mode consistency, CSRF policy for cookie sessions, executed and skipped test counts in the summary) are code changes; they are not registered yet. The status table in `docs/plan/template-architecture-security-dx-review.md` names them.
+- `make new-project` prints `make setup, make services-up, …` as next steps while the guides use `make first-run`; both work.
