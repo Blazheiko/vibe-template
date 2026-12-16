@@ -39,10 +39,10 @@
             "id": "feat-469",
             "name": "Split utils/api.ts",
             "description": "Thin wrappers removed, wrappers with logic moved to their owners, session/CSRF policy kept in domain APIs; module manifests and frontend/shared index pages (both locales) updated. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-469-api-facade-split",
             "dependencies": ["feat-464", "feat-465", "feat-466", "feat-468"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
