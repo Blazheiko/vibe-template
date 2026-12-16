@@ -19,6 +19,13 @@ const ws = vi.hoisted(() => ({
     resumeReconnect: vi.fn(),
 }))
 vi.mock('@/utils/api', () => ({ accountApi: api }))
+// The list reads through usePagedList, so `callApi` is the seam: `api.listSessions` gets the cursor.
+vi.mock('@/utils/api-client', () => ({
+    callApi: (_contract: unknown, input?: { query?: { cursor?: string } }) =>
+        input?.query?.cursor === undefined
+            ? api.listSessions()
+            : api.listSessions(input.query.cursor),
+}))
 vi.mock('@/composables/useWebSocketConnection', () => ({ useWebSocketConnection: () => ws }))
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: 'UTC' }) }))
 

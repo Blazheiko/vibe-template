@@ -24,7 +24,7 @@ const {
     loading,
     loadingMore,
     error,
-    load,
+    loadMore,
     apply,
     reset,
 } = useAuditLogQuery(() => {
@@ -223,7 +223,7 @@ async function copyRequestId(requestId: string): Promise<void> {
                     variant="primary"
                     data-testid="audit-load-more"
                     :loading="loadingMore"
-                    @click="load(false)"
+                    @click="loadMore()"
                 >
                     {{
                         loadingMore

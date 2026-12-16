@@ -13,11 +13,9 @@ import {
     type AuditGroup,
     type AuditTargetType,
 } from 'shared/audit'
+import { adminContracts } from 'shared/contracts'
 import type { AdminAuditEventsQueryInput } from 'shared/schemas'
-import type { AuditEvent } from 'shared/responses'
-import { adminAuditEventsApi } from '@/utils/api'
-import { isInvalidCursor } from '@/utils/cursor-page'
-import { getResponseMessage } from '@/utils/response-normalizer'
+import { usePagedList } from '@/composables/usePagedList'
 import { useUserStore } from '@/stores/user'
 
 /** The filters of the audit log, as the form edits them and the query string keeps them. */
@@ -111,11 +109,6 @@ export function useAuditLogQuery(onNewList: () => void) {
     }
 
     const form = ref<Filters>(filtersFromQuery(route.query))
-    const items = ref<AuditEvent[]>([])
-    const nextCursor = ref<string | null>(null)
-    const loading = ref(false)
-    const loadingMore = ref(false)
-    const error = ref<string | null>(null)
 
     /** A `datetime-local` value (local time, no zone) as ISO 8601, or the ISO value as it is. */
     const toIso = (value: string): string | undefined => {
@@ -125,7 +118,7 @@ export function useAuditLogQuery(onNewList: () => void) {
     }
 
     // A value outside the catalog (a hand-edited URL) is dropped, not cast and sent.
-    const queryOf = (filters: Filters, cursor?: string): AdminAuditEventsQueryInput => {
+    const queryOf = (filters: Filters): Omit<AdminAuditEventsQueryInput, 'cursor'> => {
         const actions = filters.action.filter(isAuditAction)
         const { group, targetType } = filters
         return {
@@ -140,51 +133,18 @@ export function useAuditLogQuery(onNewList: () => void) {
             ...(filters.requestId.trim() !== '' && { requestId: filters.requestId.trim() }),
             ...(toIso(filters.from) !== undefined && { from: toIso(filters.from) }),
             ...(toIso(filters.to) !== undefined && { to: toIso(filters.to) }),
-            ...(cursor !== undefined && { cursor }),
         }
     }
 
-    // Every first page starts a new generation. An answer of an older one (a "Load
-    // more" sent before the filters changed, a first page overtaken by the next) is dropped: it would
-    // append events of the old filters to the new list and replace its cursor.
-    let generation = 0
-
-    async function load(reset: boolean): Promise<void> {
-        // One "load more" at a time; a second one would ask for the same cursor and
-        // append its page twice. A first page (reset) always goes: it starts a new generation.
-        if (!reset && (loading.value || loadingMore.value)) return
-        if (reset) {
-            generation += 1
-            loading.value = true
-            loadingMore.value = false
-        } else {
-            loadingMore.value = true
-        }
-        const mine = generation
-        error.value = null
-        const filters = filtersFromQuery(route.query)
-        const cursor = reset ? undefined : (nextCursor.value ?? undefined)
-        const res = await adminAuditEventsApi.list(queryOf(filters, cursor))
-        if (mine !== generation) return
-        loading.value = false
-        loadingMore.value = false
-        // A cursor the server no longer reads (a release in between): the first page again.
-        if (!reset && isInvalidCursor(res)) {
-            void load(true)
-            return
-        }
-        if (res.data?.status === 'success') {
-            items.value = reset ? res.data.items : [...items.value, ...res.data.items]
-            nextCursor.value = res.data.nextCursor
-            return
-        }
-        // A failed next page keeps what is shown.
-        if (reset) {
-            items.value = []
-            nextCursor.value = null
-        }
-        error.value = getResponseMessage(res.data, res.error?.message ?? t('auditLog.states.error'))
-    }
+    // The pages: the filters are the query string, so a change of the URL reads the first page
+    // again, and the answer of an older read (a "Load more" sent before the filters changed) is
+    // dropped instead of appending events of the old filters to the new list.
+    const list = usePagedList(
+        adminContracts.auditEvents,
+        () => ({ query: queryOf(filtersFromQuery(route.query)) }),
+        { fallbackMessage: t('auditLog.states.error') },
+    )
+    const error = computed(() => list.error.value?.message ?? null)
 
     function apply(): void {
         const query: Record<string, string | string[]> = {}
@@ -206,7 +166,6 @@ export function useAuditLogQuery(onNewList: () => void) {
         (query) => {
             form.value = filtersFromQuery(query)
             onNewList()
-            void load(true)
         },
         { immediate: true },
     )
@@ -224,26 +183,22 @@ export function useAuditLogQuery(onNewList: () => void) {
         return next
     }
 
-    // A change of audit.read changes what the page may show. The events
-    // read under the old rights go at once, an answer still in flight is dropped (a new generation),
-    // and the first page is read again; after losing audit.read, with the filters the account scope
-    // allows (the backend would refuse the others).
+    // A change of audit.read changes what the page may show. The events read under the old rights
+    // go at once, an answer still in flight is dropped, and the first page is read again; after
+    // losing audit.read, with the filters the account scope allows (the backend would refuse the
+    // others).
     watch(canReadAll, (all) => {
-        generation += 1
-        items.value = []
-        nextCursor.value = null
-        loading.value = false
-        loadingMore.value = false
+        list.reset()
         onNewList()
         if (!all) {
             const query = accountScopeQuery(route.query)
             if (JSON.stringify(query) !== JSON.stringify(route.query)) {
-                // The route watcher reads the first page.
+                // The change of the URL reads the first page.
                 void router.replace({ query })
                 return
             }
         }
-        void load(true)
+        void list.reload()
     })
 
     return {
@@ -252,12 +207,12 @@ export function useAuditLogQuery(onNewList: () => void) {
         visibleActions,
         visibleTargetTypes,
         form,
-        items,
-        nextCursor,
-        loading,
-        loadingMore,
+        items: list.items,
+        nextCursor: list.nextCursor,
+        loading: list.loading,
+        loadingMore: list.loadingMore,
         error,
-        load,
+        loadMore: list.loadMore,
         apply,
         reset,
     }

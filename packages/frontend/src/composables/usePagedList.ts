@@ -31,6 +31,8 @@ import {
  * | `enabled` turns false              | the request in flight is aborted                      |
  * | a new selection                    | the `extras` of the old one are cleared               |
  * | a next page repeats a row          | the row is shown once (by its `id`)                   |
+ * | a read starts                      | the error of the last one is cleared                  |
+ * | `reset()`                          | in-flight request aborted, nothing shown              |
  */
 
 type PageOf<C extends AnyContract> = SuccessOf<ResponseOf<C>>
@@ -70,6 +72,8 @@ export interface UsePagedListReturn<C extends AnyContract> {
     error: ShallowRef<QueryError | null>
     reload: (options?: { quiet?: boolean }) => Promise<void>
     loadMore: () => Promise<void>
+    /** Aborts what is in flight and shows nothing: no items, no extras, no cursor, no error. */
+    reset: () => void
 }
 
 const keyOf = (item: unknown): string | undefined => {
@@ -141,6 +145,7 @@ export function usePagedList<C extends AnyContract>(
         const request = slot.begin()
         loadingMore.value = false
         loading.value = !quiet
+        error.value = null
         const response = await callContract(contract, withCursor(null), request.signal)
         if (!request.isCurrent()) return
         loading.value = false
@@ -167,6 +172,7 @@ export function usePagedList<C extends AnyContract>(
         if (cursor === null || loading.value || loadingMore.value || !enabled()) return
         const request = slot.begin()
         loadingMore.value = true
+        error.value = null
         const response = await callContract(contract, withCursor(cursor), request.signal)
         if (!request.isCurrent()) return
         loadingMore.value = false
@@ -205,6 +211,12 @@ export function usePagedList<C extends AnyContract>(
         loadingMore.value = false
     }
 
+    const reset = (): void => {
+        stop()
+        clear()
+        error.value = null
+    }
+
     watch(
         () => [toValue(input), enabled()] as const,
         ([, on]) => {
@@ -227,5 +239,6 @@ export function usePagedList<C extends AnyContract>(
         error,
         reload,
         loadMore,
+        reset,
     }
 }

@@ -284,4 +284,37 @@ describe('usePagedList', () => {
         await list.reload()
         expect(list.items.value).toHaveLength(1)
     })
+
+    it('clears the error of the last read when the next one starts', async () => {
+        callApi.mockResolvedValueOnce(page(['a'], 'c1')).mockResolvedValueOnce(failure(500))
+        const next = defer<unknown>()
+        callApi.mockReturnValueOnce(next.promise)
+        const { list } = setup()
+        await vi.waitFor(() => {
+            expect(list.items.value).toHaveLength(1)
+        })
+        await list.loadMore()
+        expect(list.error.value).not.toBeNull()
+        const again = list.loadMore()
+        expect(list.error.value).toBeNull()
+        next.resolve(page(['b'], null))
+        await again
+    })
+
+    it('shows nothing and drops the answer in flight after reset()', async () => {
+        const late = defer<unknown>()
+        callApi.mockResolvedValueOnce(page(['a'], 'c1')).mockReturnValueOnce(late.promise)
+        const { list } = setup()
+        await vi.waitFor(() => {
+            expect(list.items.value).toHaveLength(1)
+        })
+        const more = list.loadMore()
+        list.reset()
+        late.resolve(page(['stale'], null))
+        await more
+        expect(list.items.value).toEqual([])
+        expect(list.hasMore.value).toBe(false)
+        expect(list.loadingMore.value).toBe(false)
+        expect(list.loaded.value).toBe(false)
+    })
 })
