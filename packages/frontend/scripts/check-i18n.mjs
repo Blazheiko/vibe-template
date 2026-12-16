@@ -48,6 +48,22 @@ export const DYNAMIC_EXCEPTIONS = [
         reason: 'the key is `notifications.kinds.<kind>.title|body`, covered by notification-kinds.spec.ts',
     },
     {
+        file: 'src/components/admin/MfaResetDialog.vue',
+        reason: 'the key comes from the REASONS table of key literals in the file',
+    },
+    {
+        file: 'src/components/admin/RoleChangeDialog.vue',
+        reason: 'the keys come from role-options.ts: `roleLabelKey`, `roleChangeErrorKey`, `disabledReasonKey`',
+    },
+    {
+        file: 'src/views/admin/AdminLayout.vue',
+        reason: 'the key is the `labelKey` of an entry of ADMIN_PAGES (admin-pages.ts)',
+    },
+    {
+        file: 'src/views/admin/AdminUsersView.vue',
+        reason: 'the key is `roleLabelKey(role)` (role-options.ts)',
+    },
+    {
         file: 'src/utils/error-text.ts',
         reason: 'the key is `errors.code.*` / `errors.reason.*`, covered by error-text.spec.ts',
     },
@@ -85,6 +101,10 @@ export const UNUSED_EXCEPTIONS = [
     {
         prefix: 'errors.reason.',
         reason: 'read by error-text.ts through the error reason (error-text.spec.ts lists every reason)',
+    },
+    {
+        prefix: 'admin.roles.',
+        reason: 'read through `roleLabelKey(role)` (role-options.ts)',
     },
     {
         prefix: 'notifications.kinds.',

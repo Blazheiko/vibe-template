@@ -3,15 +3,15 @@ import { redirectWithoutUrlToken } from '@/utils/one-time-url-token'
 import { createScrollRestore, watchContentOf } from '@/router/scroll-restore'
 import type { RouteRecordRaw } from 'vue-router'
 import Login from '@/views/Login.vue'
-import { adminRedirect } from '@/views/admin/admin-pages'
+import { ADMIN_ROUTES, adminRedirect } from '@/views/admin/admin-pages'
 import { recoveryGuardTarget } from '@/utils/navigation-target'
 import { useUserStore, waitForApp } from '@/stores/user'
 // @module-imports
-import { supportModuleAdminRoutes, supportModuleRoutes } from '@/modules/support'
+import { supportModuleRoutes } from '@/modules/support'
 import { oauthModuleRoutes } from '@/modules/oauth'
 
 // Every page except Login is a lazy chunk, so a cold /login loads only the sign-in
-// page. A module (src/modules/<name>) adds its pages at the `router` and `admin-routes` slots. A chunk that fails to load is recovered by utils/preload-recovery.ts.
+// page. A module (src/modules/<name>) adds its pages at the `router` slot, and its admin pages at the `admin-pages` slot of views/admin/admin-pages.ts. A chunk that fails to load is recovered by utils/preload-recovery.ts.
 // Do not call a store outside a navigation guard
 // const userStore = useUserStore()
 const routes: RouteRecordRaw[] = [
@@ -111,34 +111,8 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/admin/AdminLayout.vue'),
         // `/admin` itself goes to the first page the role may see (the guard below).
         meta: { requiresAuth: true, requiresStaff: true, ownScroll: true },
-        children: [
-            // @module-slot admin-routes
-            ...supportModuleAdminRoutes,
-            {
-                path: 'users',
-                name: 'AdminUsers',
-                component: () => import('@/views/admin/AdminUsersView.vue'),
-                meta: { permission: 'users.read' },
-            },
-            {
-                path: 'user-online',
-                name: 'AdminUserOnline',
-                component: () => import('@/views/admin/AdminUserOnlineView.vue'),
-                meta: { permission: 'users.read' },
-            },
-            {
-                path: 'history-online',
-                name: 'AdminHistoryOnline',
-                component: () => import('@/views/admin/AdminHistoryOnlineView.vue'),
-                meta: { permission: 'users.sensitive.read' },
-            },
-            {
-                path: 'audit-log',
-                name: 'AdminAuditLog',
-                component: () => import('@/views/admin/AdminAuditLogView.vue'),
-                meta: { permission: 'audit.read.account' },
-            },
-        ],
+        // One child per page of ADMIN_PAGES (views/admin/admin-pages.ts).
+        children: ADMIN_ROUTES,
     },
     // The e2e scroll fixture, only in the mock e2e build (playwright.config.ts).
     // The condition is a build-time constant, so the normal build drops the route and its chunk.

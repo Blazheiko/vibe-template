@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
 export interface AdminFilters {
     userId: string
     dateFrom: string
@@ -19,18 +21,20 @@ defineProps<{
 const filters = defineModel<AdminFilters>({ required: true })
 
 defineEmits<{ submit: []; reset: [] }>()
+
+const { t } = useI18n()
 </script>
 
 <template>
     <form class="filters-card" @submit.prevent="$emit('submit')">
         <div class="filters-grid">
             <div class="form-field">
-                <label class="form-label">User ID</label>
+                <label class="form-label">{{ t('admin.filters.userId') }}</label>
                 <input
                     v-model="filters.userId"
                     class="form-input"
                     inputmode="numeric"
-                    placeholder="e.g. 123"
+                    :placeholder="t('admin.filters.userIdPlaceholder')"
                 />
             </div>
 
@@ -47,10 +51,10 @@ defineEmits<{ submit: []; reset: [] }>()
 
         <div class="filters-actions">
             <button class="btn btn--primary" type="submit" :disabled="loading || busy">
-                {{ loading ? 'Loading...' : 'Apply' }}
+                {{ loading ? t('admin.filters.loading') : t('admin.filters.apply') }}
             </button>
             <button class="btn" type="button" :disabled="loading || busy" @click="$emit('reset')">
-                Reset
+                {{ t('admin.filters.reset') }}
             </button>
         </div>
     </form>

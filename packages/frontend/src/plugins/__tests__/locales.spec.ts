@@ -59,12 +59,28 @@ describe('the locale files', () => {
             ([path, text]) => translations[code][path] === text,
         )
         // The example phone number, email and the code mask are the same in every language, and
-        // so are the palette names, proper names.
+        // so are the palette names, proper names and the technical column names of the admin
+        // lists (ID, Email, User Agent, IP); Polish also spells "Administrator", "Online" and
+        // "Offline" as English does.
+        const polishAlso =
+            code === 'pl'
+                ? ['admin.roles.admin', 'admin.userDetail.online', 'admin.userDetail.offline']
+                : []
         expect(same.map(([path]) => path).sort()).toEqual(
             [
                 'auth.phonePlaceholder',
                 'auth.verificationCodePlaceholder',
                 'auth.emailPlaceholder',
+                'admin.users.columns.id',
+                'admin.users.columns.email',
+                'admin.history.columns.email',
+                'admin.online.columns.id',
+                'admin.online.columns.email',
+                'admin.userDetail.id',
+                'admin.userDetail.email',
+                'admin.userDetail.userAgent',
+                'admin.userDetail.ip',
+                ...polishAlso,
                 ...COLOR_THEMES.map((theme) => `account.settings.paletteNames.${theme}`),
             ].sort(),
         )

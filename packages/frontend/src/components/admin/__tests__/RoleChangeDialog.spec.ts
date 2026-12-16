@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { i18nEn } from '@/__tests__/i18n'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const setRole = vi.hoisted(() => vi.fn())
@@ -21,7 +22,7 @@ const mountDialog = (actorRole: 'admin' | 'user_admin' = 'user_admin') =>
     mount(RoleChangeDialog, {
         props: { open: true, actorRole, target },
         // The modal overlay is teleported to <body>; kept in the wrapper here.
-        global: { stubs: { teleport: true } },
+        global: { plugins: [i18nEn()], stubs: { teleport: true } },
         attachTo: document.body,
     })
 

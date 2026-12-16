@@ -6,6 +6,7 @@ import type { AdminUserListItem } from 'shared/responses'
 
 import { useUserStore } from '@/stores/user'
 import { asEntityId, asIsoDateTime, testUser } from '../../../__tests__/brands'
+import { i18nEn } from '../../../__tests__/i18n'
 
 // feat-242 (review 2026-11-21): the users list keeps the answer of the current filters only, and a
 // role change refreshes the selection of the role filter.
@@ -56,7 +57,7 @@ const mountView = async () => {
     })
     const wrapper = mount(AdminUsersView, {
         global: {
-            plugins: [router],
+            plugins: [router, i18nEn()],
             stubs: { RoleChangeDialog: true, AdminUserDetailModal: true },
         },
     })

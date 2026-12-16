@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Role } from 'shared/access'
 import UiModal from '@/components/ui/UiModal.vue'
 import { withReauth } from '@/composables/useReauth'
@@ -7,8 +8,8 @@ import { useEventBus } from '@/utils/event-bus'
 import { adminContracts } from 'shared/contracts'
 import { useApiForm } from '@/composables/useApiForm'
 import {
-    ROLE_LABELS,
-    roleChangeErrorText,
+    roleChangeErrorKey,
+    roleLabelKey,
     roleOptionsFor,
     type RoleTarget,
 } from '@/views/admin/role-options'
@@ -27,6 +28,7 @@ const emit = defineEmits<{
     changed: [role: Role]
 }>()
 
+const { t } = useI18n()
 const eventBus = useEventBus()
 const selected = ref<Role | null>(null)
 const {
@@ -35,7 +37,7 @@ const {
     submit,
     reset,
 } = useApiForm(adminContracts.setUserRole, {
-    errorText: (failure) => roleChangeErrorText(failure.transportCode, failure.reason),
+    errorText: (failure) => t(roleChangeErrorKey(failure.transportCode, failure.reason)),
 })
 
 const options = computed(() =>
@@ -82,38 +84,44 @@ async function save() {
 
 <template>
     <!-- The frame and keyboard are UiModal's; the title stays in the content. -->
-    <UiModal v-if="open && target !== null" title="Change role" size="sm" @close="close">
+    <UiModal
+        v-if="open && target !== null"
+        :title="t('admin.roleDialog.title')"
+        size="sm"
+        @close="close"
+    >
         <template #header />
         <template #default="{ titleId }">
-            <h2 :id="titleId" class="role-modal__title">Change role</h2>
+            <h2 :id="titleId" class="role-modal__title">{{ t('admin.roleDialog.title') }}</h2>
             <p class="role-modal__who">
-                {{ target.name }} · now <strong>{{ ROLE_LABELS[target.role] }}</strong>
+                {{ target.name }} · {{ t('admin.roleDialog.now') }}
+                <strong>{{ t(roleLabelKey(target.role)) }}</strong>
             </p>
             <fieldset class="role-modal__options">
-                <legend class="role-modal__legend">New role</legend>
+                <legend class="role-modal__legend">{{ t('admin.roleDialog.newRole') }}</legend>
                 <label
                     v-for="option in options"
                     :key="option.role"
                     class="role-modal__option"
-                    :class="{ 'is-disabled': option.disabledReason !== null }"
+                    :class="{ 'is-disabled': option.disabledReasonKey !== null }"
                 >
                     <input
                         v-model="selected"
                         type="radio"
                         name="role"
                         :value="option.role"
-                        :disabled="option.disabledReason !== null || saving"
+                        :disabled="option.disabledReasonKey !== null || saving"
                     />
-                    <span>{{ option.label }}</span>
-                    <small v-if="option.disabledReason !== null">
-                        {{ option.disabledReason }}
+                    <span>{{ t(roleLabelKey(option.role)) }}</span>
+                    <small v-if="option.disabledReasonKey !== null">
+                        {{ t(option.disabledReasonKey) }}
                     </small>
                 </label>
             </fieldset>
             <p v-if="error !== null" class="role-modal__error" role="alert">{{ error }}</p>
             <div class="role-modal__actions">
                 <button type="button" class="role-modal__btn" :disabled="saving" @click="close">
-                    Cancel
+                    {{ t('admin.roleDialog.cancel') }}
                 </button>
                 <button
                     type="button"
@@ -121,7 +129,7 @@ async function save() {
                     :disabled="selected === null || saving"
                     @click="save"
                 >
-                    {{ saving ? 'Saving...' : 'Change role' }}
+                    {{ saving ? t('admin.roleDialog.saving') : t('admin.roleDialog.title') }}
                 </button>
             </div>
         </template>

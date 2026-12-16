@@ -1,8 +1,12 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { moduleInstalled } from '@/__tests__/modules'
 
-import { adminPagesFor, adminRedirect } from '../admin-pages'
+import en from '@/locales/en'
+import pl from '@/locales/pl'
+import uk from '@/locales/uk'
+import router from '@/router'
+import { ADMIN_PAGES, ADMIN_ROUTES, adminPagesFor, adminRedirect } from '../admin-pages'
 
 /** The knowledge-base page of the support module, while it is installed. */
 const KB = moduleInstalled('support') ? ['/admin/knowledge-base'] : []
@@ -63,5 +67,59 @@ describe('admin pages by role', () => {
             '/dashboard',
         )
         expect(adminRedirect('/admin/users', 'users.read', 'admin', null)).toBeNull()
+    })
+})
+
+// feat-468: the routes under /admin are built from the one list of pages.
+describe('admin routes from ADMIN_PAGES', () => {
+    it('has one child route per page, with the name, the path and the permission of the page', () => {
+        expect(ADMIN_ROUTES.map((route) => route.name)).toEqual(
+            ADMIN_PAGES.map((page) => page.name),
+        )
+        for (const page of ADMIN_PAGES) {
+            const route = ADMIN_ROUTES.find((candidate) => candidate.name === page.name)
+            expect(`/admin/${route?.path ?? ''}`).toBe(page.path)
+            expect(route?.meta).toEqual({ permission: page.permission })
+            expect(route?.component).toBe(page.component)
+        }
+    })
+
+    it('has no two pages with the same name or path', () => {
+        expect(new Set(ADMIN_PAGES.map((page) => page.name)).size).toBe(ADMIN_PAGES.length)
+        expect(new Set(ADMIN_PAGES.map((page) => page.path)).size).toBe(ADMIN_PAGES.length)
+    })
+
+    it('keeps the route names the links and the tests use', () => {
+        const names = ADMIN_PAGES.map((page) => page.name)
+        expect(names).toEqual(
+            expect.arrayContaining([
+                'AdminUsers',
+                'AdminUserOnline',
+                'AdminHistoryOnline',
+                'AdminAuditLog',
+            ]),
+        )
+        if (moduleInstalled('support')) expect(names).toContain('AdminKnowledgeBase')
+        else expect(names).not.toContain('AdminKnowledgeBase')
+    })
+
+    it('registers every page in the router under /admin, and the knowledge base only with its module', () => {
+        const admin = router.getRoutes().filter((route) => route.path.startsWith('/admin/'))
+        expect(admin.map((route) => route.path).sort()).toEqual(
+            ADMIN_PAGES.map((page) => page.path).sort(),
+        )
+        expect(admin.some((route) => route.name === 'AdminKnowledgeBase')).toBe(
+            moduleInstalled('support'),
+        )
+    })
+
+    it('names every page in every language', () => {
+        for (const page of ADMIN_PAGES) {
+            const [, group, name] = page.labelKey.split('.')
+            for (const locale of [en, uk, pl]) {
+                const pages = locale.admin[group as 'pages'] as Record<string, string>
+                expect(pages[name ?? ''], `${page.labelKey}`).toBeTruthy()
+            }
+        }
     })
 })

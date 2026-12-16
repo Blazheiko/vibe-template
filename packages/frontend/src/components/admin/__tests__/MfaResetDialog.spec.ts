@@ -1,6 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { i18nEn } from '@/__tests__/i18n'
+
 const reset = vi.hoisted(() => vi.fn())
 // The dialog sends through useApiForm, so `callApi` is the seam: `reset` gets the id and the reason.
 vi.mock('@/utils/api-client', () => ({
@@ -36,7 +38,7 @@ const reauthRequired = {
 const mountDialog = () =>
     mount(MfaResetDialog, {
         props: { open: true, target },
-        global: { stubs: { teleport: true } },
+        global: { plugins: [i18nEn()], stubs: { teleport: true } },
         attachTo: document.body,
     })
 const confirm = async (wrapper: ReturnType<typeof mountDialog>, why = 'Lost the phone') => {

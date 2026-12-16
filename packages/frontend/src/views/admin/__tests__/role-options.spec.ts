@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 
-import { canChangeRoleOf, roleChangeErrorText, roleOptionsFor } from '../role-options'
+import en from '@/locales/en'
+import pl from '@/locales/pl'
+import uk from '@/locales/uk'
+import { canChangeRoleOf, roleChangeErrorKey, roleOptionsFor } from '../role-options'
 
 // The dialog offers what the delegation policy allows.
 const target = (role: Parameters<typeof roleOptionsFor>[1]['role'], emailVerified = true) => ({
@@ -27,9 +30,9 @@ describe('role options', () => {
 
     it('disables the staff roles for an account without a verified email', () => {
         const options = roleOptionsFor('admin', target('kb_editor', false))
-        expect(options.find((option) => option.role === 'user')?.disabledReason).toBeNull()
-        expect(options.find((option) => option.role === 'admin')?.disabledReason).toBe(
-            'Needs a verified email',
+        expect(options.find((option) => option.role === 'user')?.disabledReasonKey).toBeNull()
+        expect(options.find((option) => option.role === 'admin')?.disabledReasonKey).toBe(
+            'admin.roleDialog.needsVerifiedEmail',
         )
     })
 
@@ -43,17 +46,33 @@ describe('role options', () => {
     })
 
     it.each([
-        [409, 'last_admin', 'The last administrator keeps the role.'],
-        [409, 'identity_unverified', 'A staff role needs a verified email.'],
-        [404, undefined, 'The user no longer exists.'],
-        [403, undefined, 'You may not change this role.'],
-        [
-            409,
-            'mfa_not_enrolled',
-            'A staff role needs two-step sign-in: the user sets it up in the account first.',
-        ],
-        [500, undefined, 'The role could not be changed.'],
-    ])('says what a %i %s means', (status, reason, text) => {
-        expect(roleChangeErrorText(status, reason)).toBe(text)
+        [409, 'last_admin', 'lastAdmin'],
+        [409, 'identity_unverified', 'identityUnverified'],
+        [404, undefined, 'notFound'],
+        [403, undefined, 'forbidden'],
+        [409, 'mfa_not_enrolled', 'mfaNotEnrolled'],
+        [429, undefined, 'tooMany'],
+        [500, undefined, 'generic'],
+    ])('names the text of a %i %s refusal', (status, reason, name) => {
+        expect(roleChangeErrorKey(status, reason)).toBe(`admin.roleDialog.errors.${name}`)
+    })
+
+    it('has a text, in every language, for every key it names', () => {
+        const keys = [
+            'lastAdmin',
+            'identityUnverified',
+            'mfaNotEnrolled',
+            'notFound',
+            'forbidden',
+            'tooMany',
+            'generic',
+        ]
+        for (const locale of [en, uk, pl]) {
+            for (const name of keys) {
+                expect(
+                    locale.admin.roleDialog.errors[name as keyof typeof en.admin.roleDialog.errors],
+                ).toBeTruthy()
+            }
+        }
     })
 })

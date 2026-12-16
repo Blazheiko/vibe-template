@@ -123,7 +123,7 @@ const emailToConfirm = computed(() =>
                 <ul class="dashboard__admin-pages">
                     <li v-for="page in adminPages" :key="page.path">
                         <RouterLink :to="page.path" class="dashboard__admin-link">
-                            {{ page.label }}
+                            {{ t(page.labelKey) }}
                             <UiIcon name="chevron-right" :size="16" />
                         </RouterLink>
                     </li>
