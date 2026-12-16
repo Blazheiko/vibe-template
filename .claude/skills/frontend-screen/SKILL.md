@@ -39,8 +39,8 @@ Code style: 4 spaces, single quotes, no semicolons, 100 columns; Prettier format
 
 ## Step 1: The resource
 
-The generator needs the contract files of the resource, `shared/src/features/<name>/contract.ts` and
-`schemas.ts`. When they do not exist, the backend comes first: the `backend-feature` skill (or
+The generator needs the contract files of the resource, the `contract` and `schemas` files of
+`shared/src/features/<name>/`. When they do not exist, the backend comes first: the `backend-feature` skill (or
 `pnpm gen:resource <name>`). Ask only what the request does not answer: the name (the plural in
 kebab-case, `--singular` when it is not the plural without `-s`), and whether the standard resource
 (a `title` and a `body`) is what the user wants; the generator supports that one.
