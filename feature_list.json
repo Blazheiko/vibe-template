@@ -34,6 +34,106 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-462",
+            "name": "ADR 0010 + useApiQuery and usePagedList",
+            "description": "ADR 0010 (own thin composables, no @tanstack/vue-query), useApiQuery and usePagedList with the behaviour table (abort, stale response, invalid_cursor retry, extras merge, structured error). Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-462-frontend-data-layer",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-463",
+            "name": "i18n:check in make check",
+            "description": "pnpm --filter frontend i18n:check: missing keys, parameter mismatch and missing static keys are errors, unused keys a warning, dynamic keys explicit exceptions; works in base and full. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-463-i18n-check",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-464",
+            "name": "Migrate the four lists to usePagedList",
+            "description": "AdminUsers, AdminAuditLog, AdminHistoryOnline and useActiveSessions on usePagedList; behaviour assertions kept, mock points may change; notifications and support chat stay specialised. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-464-paged-lists",
+            "dependencies": ["feat-462"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-467",
+            "name": "UiDataTable",
+            "description": "Display-only table component (columns, slots, loading, empty, load more, a11y), used by the three admin lists. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-467-ui-data-table",
+            "dependencies": ["feat-464"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-466",
+            "name": "useApiForm",
+            "description": "useApiForm(contract) with busy, formError, fieldErrors (details.issues), submit with an around hook (reauth stays outside); pilot: RoleChangeDialog and MfaResetDialog. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-466-api-form",
+            "dependencies": ["feat-462"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-465",
+            "name": "Retire createResource",
+            "description": "Regression tests for createResource guarantees, then stores/push and stores/support off it; resource-state.ts removed or kept as a small utility with two consumers. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-465-resource-state-exit",
+            "dependencies": ["feat-462", "feat-464"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-468",
+            "name": "Admin routes from ADMIN_PAGES + i18n strings",
+            "description": "Admin routes built from ADMIN_PAGES (modules' two slots merged, route names and meta.permission kept), page labels and screen strings in the three locales. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-468-admin-pages-i18n",
+            "dependencies": ["feat-463", "feat-467"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-469",
+            "name": "Split utils/api.ts",
+            "description": "Thin wrappers removed, wrappers with logic moved to their owners, session/CSRF policy kept in domain APIs; module manifests and frontend/shared index pages (both locales) updated. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-469-api-facade-split",
+            "dependencies": ["feat-464", "feat-465", "feat-466", "feat-468"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-470",
+            "name": "mockContract for mock-e2e",
+            "description": "mockContract(page, contract, data) typed by the contract (no runtime schemas); heaviest page.route specs migrated. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-470-mock-contract",
+            "dependencies": ["feat-428", "feat-469"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-471",
+            "name": "Tutorial, frontend-screen skill, gen:screen",
+            "description": "adding-a-screen tutorial (both locales), frontend-screen skill, pnpm gen:screen paired with gen:resource, end-to-end generation test (mock and live) in base and full. Task list: docs/plan/template-simplification-f6-tasks.md.",
+            "owner": "",
+            "branch": "feat/feat-471-screen-generator",
+            "dependencies": ["feat-463", "feat-466", "feat-467", "feat-468", "feat-470"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
