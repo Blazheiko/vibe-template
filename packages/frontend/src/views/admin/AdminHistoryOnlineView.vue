@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
-import UiButton from '@/components/ui/UiButton.vue'
+import UiDataTable, { type UiDataTableColumn } from '@/components/ui/UiDataTable.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useAdminUserDetailModal } from '@/composables/useAdminUserDetailModal'
 import { adminContracts } from 'shared/contracts'
@@ -17,6 +17,19 @@ interface HistoryFilters {
 }
 
 const PAGE_LIMIT = 100
+
+const COLUMNS: readonly UiDataTableColumn[] = [
+    { key: 'userId', label: 'User ID', class: 'cell-id' },
+    { key: 'name', label: 'Name' },
+    { key: 'email', label: 'Email', class: 'cell-email' },
+    { key: 'appType', label: 'App Type' },
+    { key: 'connectedAt', label: 'Connected At', class: 'cell-nowrap' },
+    { key: 'disconnectedAt', label: 'Disconnected At', class: 'cell-nowrap' },
+    { key: 'connectionDurationMs', label: 'Duration', class: 'cell-nowrap' },
+    { key: 'closeCode', label: 'Close Code' },
+    { key: 'isFirstConnection', label: 'First' },
+    { key: 'isLastConnection', label: 'Last' },
+]
 
 // The filters of the form, and the ones the list reads: they meet on "Search".
 const filters = ref<HistoryFilters>({ userId: '', dateFrom: '', dateTo: '' })
@@ -104,77 +117,49 @@ function formatAppType(appType: 'web' | 'pwa' | null): string {
             @reset="resetFilters"
         />
 
-        <div v-if="loading" class="admin-page__state">Loading history...</div>
-        <div v-else-if="error !== null && records.length === 0" class="admin-page__state">
+        <div v-if="!loading && error !== null && records.length === 0" class="admin-page__state">
             {{ error }}
         </div>
 
-        <div v-else class="table-wrap">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>User ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>App Type</th>
-                        <th>Connected At</th>
-                        <th>Disconnected At</th>
-                        <th>Duration</th>
-                        <th>Close Code</th>
-                        <th>First</th>
-                        <th>Last</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="record in records"
-                        :key="record.id"
-                        class="admin-table__row"
-                        @click="openUserModal(record.userId)"
-                    >
-                        <td class="cell-id">{{ record.userId }}</td>
-                        <td>{{ record.name }}</td>
-                        <td class="cell-email">{{ record.email }}</td>
-                        <td>
-                            <UiBadge>{{ formatAppType(record.appType) }}</UiBadge>
-                        </td>
-                        <td class="cell-nowrap">{{ formatDate(record.connectedAt) }}</td>
-                        <td class="cell-nowrap">{{ formatDate(record.disconnectedAt) }}</td>
-                        <td class="cell-nowrap">
-                            {{ formatDuration(record.connectionDurationMs, record.disconnectedAt) }}
-                        </td>
-                        <td>{{ record.closeCode ?? '—' }}</td>
-                        <td>
-                            <UiBadge :tone="record.isFirstConnection ? 'success' : 'neutral'">
-                                {{ record.isFirstConnection ? 'Yes' : 'No' }}
-                            </UiBadge>
-                        </td>
-                        <td>
-                            <UiBadge v-if="record.isLastConnection === null">—</UiBadge>
-                            <UiBadge v-else :tone="record.isLastConnection ? 'success' : 'neutral'">
-                                {{ record.isLastConnection ? 'Yes' : 'No' }}
-                            </UiBadge>
-                        </td>
-                    </tr>
-                    <tr v-if="records.length === 0">
-                        <td colspan="10" class="empty-row">No history found</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <div
-                v-if="error !== null && records.length > 0"
-                class="admin-page__state admin-history__inline"
-            >
-                {{ error }}
-            </div>
-
-            <div v-if="hasMore" class="load-more-wrap">
-                <UiButton variant="primary" :loading="loadingMore" @click="list.loadMore()">
-                    {{ loadingMore ? 'Loading...' : 'Load more' }}
-                </UiButton>
-            </div>
-        </div>
+        <UiDataTable
+            v-else
+            :columns="COLUMNS"
+            :rows="records"
+            :row-key="(record) => record.id"
+            :loading="loading"
+            loading-label="Loading history..."
+            empty-title="No history found"
+            clickable
+            :has-more="hasMore"
+            :loading-more="loadingMore"
+            test-id="history"
+            @row-click="(record) => openUserModal(record.userId)"
+            @load-more="list.loadMore()"
+        >
+            <template #cell-appType="{ row }">
+                <UiBadge>{{ formatAppType(row.appType) }}</UiBadge>
+            </template>
+            <template #cell-connectedAt="{ row }">{{ formatDate(row.connectedAt) }}</template>
+            <template #cell-disconnectedAt="{ row }">{{ formatDate(row.disconnectedAt) }}</template>
+            <template #cell-connectionDurationMs="{ row }">
+                {{ formatDuration(row.connectionDurationMs, row.disconnectedAt) }}
+            </template>
+            <template #cell-closeCode="{ row }">{{ row.closeCode ?? '—' }}</template>
+            <template #cell-isFirstConnection="{ row }">
+                <UiBadge :tone="row.isFirstConnection ? 'success' : 'neutral'">
+                    {{ row.isFirstConnection ? 'Yes' : 'No' }}
+                </UiBadge>
+            </template>
+            <template #cell-isLastConnection="{ row }">
+                <UiBadge v-if="row.isLastConnection === null">—</UiBadge>
+                <UiBadge v-else :tone="row.isLastConnection ? 'success' : 'neutral'">
+                    {{ row.isLastConnection ? 'Yes' : 'No' }}
+                </UiBadge>
+            </template>
+            <template v-if="error !== null" #footer>
+                <div class="admin-page__state admin-history__inline">{{ error }}</div>
+            </template>
+        </UiDataTable>
 
         <AdminUserDetailModal
             :open="isModalOpen"

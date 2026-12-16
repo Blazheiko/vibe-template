@@ -8,6 +8,7 @@ import { useUserStore } from '@/stores/user'
 import { ROLE_LABELS, ROLE_TONES, canChangeRoleOf } from '@/views/admin/role-options'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiDataTable, { type UiDataTableColumn } from '@/components/ui/UiDataTable.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import AdminFilterBar from '@/components/admin/AdminFilterBar.vue'
 import AdminUserDetailModal from '@/components/admin/AdminUserDetailModal.vue'
@@ -23,6 +24,15 @@ interface UserFilters {
 }
 
 const PAGE_LIMIT = 100
+
+const COLUMNS: readonly UiDataTableColumn[] = [
+    { key: 'id', label: 'ID', class: 'cell-id' },
+    { key: 'name', label: 'Name' },
+    { key: 'email', label: 'Email', class: 'cell-email' },
+    { key: 'registeredAt', label: 'Registered At', class: 'cell-nowrap' },
+    { key: 'role', label: 'Role', class: 'cell-role' },
+    { key: 'actions', label: 'Actions', hideLabel: true },
+]
 
 // The filters of the form, and the ones the list reads: they meet on "Search" (the role select
 // applies at once).
@@ -173,91 +183,60 @@ const { formatDateTime: formatDate } = useDateFormat()
             {{ notice ?? '' }}
         </div>
 
-        <div v-if="loading" class="admin-page__state">Loading users...</div>
-        <div v-else-if="error !== null && users.length === 0" class="admin-page__state">
+        <div v-if="!loading && error !== null && users.length === 0" class="admin-page__state">
             {{ error }}
         </div>
 
-        <div v-else class="table-wrap">
-            <table class="admin-table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Registered At</th>
-                        <th>Role</th>
-                        <th><span class="visually-hidden">Actions</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr
-                        v-for="user in users"
-                        :key="user.id"
-                        class="admin-table__row"
-                        :class="{ 'admin-table__row--static': !canOpenDetail }"
-                        @click="openDetail(user.id)"
+        <UiDataTable
+            v-else
+            :columns="COLUMNS"
+            :rows="users"
+            :row-key="(user) => user.id"
+            :loading="loading"
+            loading-label="Loading users..."
+            empty-title="No users found"
+            :clickable="canOpenDetail"
+            :has-more="hasMore"
+            :loading-more="loadingMore"
+            test-id="users"
+            @row-click="(user) => openDetail(user.id)"
+            @load-more="list.loadMore()"
+        >
+            <template #cell-registeredAt="{ row }">{{ formatDate(row.registeredAt) }}</template>
+            <template #cell-role="{ row }">
+                <UiBadge :tone="ROLE_TONES[row.role]">{{ ROLE_LABELS[row.role] }}</UiBadge>
+            </template>
+            <template #cell-actions="{ row }">
+                <div class="cell-actions">
+                    <UiButton
+                        v-if="mayChangeRole(row)"
+                        size="sm"
+                        class="role-btn"
+                        @click.stop="roleTarget = row"
                     >
-                        <td class="cell-id">{{ user.id }}</td>
-                        <td>{{ user.name }}</td>
-                        <td class="cell-email">{{ user.email }}</td>
-                        <td class="cell-nowrap">{{ formatDate(user.registeredAt) }}</td>
-                        <td class="cell-role">
-                            <UiBadge :tone="ROLE_TONES[user.role]">
-                                {{ ROLE_LABELS[user.role] }}
-                            </UiBadge>
-                        </td>
-                        <td>
-                            <div class="cell-actions">
-                                <UiButton
-                                    v-if="mayChangeRole(user)"
-                                    size="sm"
-                                    class="role-btn"
-                                    @click.stop="roleTarget = user"
-                                >
-                                    Change role
-                                </UiButton>
-                                <UiButton
-                                    v-if="mayResetMfa(user)"
-                                    size="sm"
-                                    class="role-btn"
-                                    data-testid="mfa-reset"
-                                    @click.stop="mfaTarget = user"
-                                >
-                                    Reset 2FA
-                                </UiButton>
-                                <!-- What was done to this account, in the audit log. -->
-                                <router-link
-                                    v-if="canReadLog"
-                                    class="audit-link"
-                                    :to="{
-                                        path: '/admin/audit-log',
-                                        query: { targetUserId: user.id },
-                                    }"
-                                    @click.stop
-                                >
-                                    Log
-                                </router-link>
-                            </div>
-                        </td>
-                    </tr>
-                    <tr v-if="users.length === 0">
-                        <td colspan="6" class="empty-row">No users found</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <div v-if="hasMore" class="load-more-wrap">
-                <UiButton
-                    variant="primary"
-                    class="load-more-btn"
-                    :loading="loadingMore"
-                    @click="list.loadMore()"
-                >
-                    {{ loadingMore ? 'Loading...' : 'Load more' }}
-                </UiButton>
-            </div>
-        </div>
+                        Change role
+                    </UiButton>
+                    <UiButton
+                        v-if="mayResetMfa(row)"
+                        size="sm"
+                        class="role-btn"
+                        data-testid="mfa-reset"
+                        @click.stop="mfaTarget = row"
+                    >
+                        Reset 2FA
+                    </UiButton>
+                    <!-- What was done to this account, in the audit log. -->
+                    <router-link
+                        v-if="canReadLog"
+                        class="audit-link"
+                        :to="{ path: '/admin/audit-log', query: { targetUserId: row.id } }"
+                        @click.stop
+                    >
+                        Log
+                    </router-link>
+                </div>
+            </template>
+        </UiDataTable>
 
         <AdminUserDetailModal
             :open="isModalOpen"

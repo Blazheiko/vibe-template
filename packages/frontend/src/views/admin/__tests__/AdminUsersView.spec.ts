@@ -153,7 +153,7 @@ describe('AdminUsersView', () => {
         await flushPromises()
 
         const old = held()
-        await wrapper.find('.load-more-btn').trigger('click')
+        await wrapper.find('[data-testid="users-load-more"]').trigger('click')
         const reread = held()
         await wrapper.findAll('.role-btn')[0]?.trigger('click')
         wrapper.findComponent({ name: 'RoleChangeDialog' }).vm.$emit('changed', 'user')
@@ -182,12 +182,12 @@ describe('AdminUsersView', () => {
             error: { code: 'bad_request', transportCode: 400, message: 'Invalid cursor' },
         })
         api.list.mockResolvedValueOnce(page([user('3'), user('2')], 2))
-        await wrapper.find('.load-more-btn').trigger('click')
+        await wrapper.find('[data-testid="users-load-more"]').trigger('click')
         await flushPromises()
 
         expect(api.list).toHaveBeenLastCalledWith(expect.not.objectContaining({ cursor: 'stale' }))
         expect(ids(wrapper)).toEqual(['3', '2'])
-        expect(wrapper.find('.load-more-btn').exists()).toBe(false)
+        expect(wrapper.find('[data-testid="users-load-more"]').exists()).toBe(false)
     })
 
     it('without a role filter the row shows its new role', async () => {
@@ -219,8 +219,8 @@ describe('AdminUsersView', () => {
         const notice = wrapper.get('[data-testid="mfa-reset-notice"]')
         expect(notice.element).toBe(region.element)
         expect(notice.text()).toBe('Second factors reset')
-        expect(wrapper.find('.table-wrap [data-testid="mfa-reset-notice"]').exists()).toBe(false)
-        const card = wrapper.get('.table-wrap').element
+        expect(wrapper.find('.ui-data-table [data-testid="mfa-reset-notice"]').exists()).toBe(false)
+        const card = wrapper.get('.ui-data-table').element
         expect(
             notice.element.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy()
