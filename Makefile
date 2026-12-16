@@ -23,7 +23,7 @@ ENV_FILE := packages/backend/.env
 
 .PHONY: help setup first-run init doctor install env build-shared new-project template-add \
 	dev dev-backend dev-frontend dev-landing dev-doc-routes prod-local prod-smoke start \
-	check check-fast check-static verify-makefile verify-compose verify-modules verify-skills check-bundle-graph check-cold-start check-migration-drift typecheck lint lint-fix format format-check \
+	check check-fast check-static verify-makefile verify-compose verify-modules verify-skills check-bundle-graph check-cold-start check-i18n check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
 	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys queue-keys queue-retry \
@@ -101,7 +101,7 @@ check: check-static test ## Everything the CI quality job checks: check-static a
 check-fast: ## Fast inner loop: format, lint, typecheck and tests of what changed since origin/dev (ARGS=--dry-run)
 	@node scripts/check-fast.mjs $(ARGS)
 
-check-static: build-shared verify-makefile verify-compose verify-modules verify-skills format-check typecheck lint check-bundle-graph check-cold-start check-migration-drift ## make check without the unit tests (CI runs them with coverage)
+check-static: build-shared verify-makefile verify-compose verify-modules verify-skills format-check typecheck lint check-bundle-graph check-cold-start check-i18n check-migration-drift ## make check without the unit tests (CI runs them with coverage)
 
 verify-makefile: ## Check that Makefile targets are described and call existing scripts
 	@node scripts/verify-makefile.mjs
@@ -120,6 +120,9 @@ check-bundle-graph: ## Frontend bundle carries no validation schema (ADR 0005)
 
 check-cold-start: ## Frontend /login cold start stays within its gzip budget
 	$(PNPM) check:cold-start
+
+check-i18n: ## Locales agree with en and with the keys the frontend reads (unused keys warn)
+	$(PNPM) check:i18n
 
 check-migration-drift: ## Drizzle schema matches the migration snapshots (no DB needed)
 	$(PNPM) check:migration-drift
