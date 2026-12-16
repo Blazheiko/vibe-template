@@ -107,7 +107,7 @@ Details are on the [Frontend](/en/frontend/) page.
 The template does not impose a subject area: the "notes" in the tutorial are just an example. For your own resource:
 
 1. **Backend.** Follow the steps in [How to add a feature](/en/backend/adding-a-feature): schemas in `shared` → table and migration → repository → transformer → service → controller → route.
-2. **Frontend.** Add a page in `src/views/`, a route in `src/router/index.ts` and a method in `src/utils/api.ts`. Import request and response types from `shared/schemas` and `shared/responses`, then a contract change on the backend will light up the frontend at `pnpm typecheck` (see the [example](/en/#what-it-looks-like-in-practice)).
+2. **Frontend.** Add a page in `src/views/`, a route in `src/router/index.ts` and a method in `src/endpoints/<domain>.ts`. Import request and response types from `shared/schemas` and `shared/responses`, then a contract change on the backend will light up the frontend at `pnpm typecheck` (see the [example](/en/#what-it-looks-like-in-practice)).
 3. **Real-time, if needed.** An event from the server — [WebSocket: send an event](/en/backend/websocket#in-brief-by-example-send-an-event-from-the-server).
 
 ## 4. Choose integrations

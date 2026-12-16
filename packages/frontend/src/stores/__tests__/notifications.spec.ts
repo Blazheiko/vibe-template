@@ -26,7 +26,7 @@ const api = vi.hoisted(() => ({
     markRead: vi.fn(),
     readAll: vi.fn(),
 }))
-vi.mock('@/utils/api', () => ({ notificationsApi: api }))
+vi.mock('@/endpoints', () => ({ notificationsApi: api }))
 
 const user = ref<{ id: string } | null>({ id: '7' })
 vi.mock('@/stores/user', () => ({

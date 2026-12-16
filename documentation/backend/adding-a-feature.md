@@ -503,7 +503,7 @@ import { noteRoutes } from '#app/features/notes/routes.js'
 **Виклик з фронтенду.** Фронтенд викликає маршрути лише через [`callApi`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api-client.ts) (прямі `baseApi.http`/`baseApi.upload` поза `utils/api-client.ts` забороняє ESLint). Контракт він імпортує як значення, а схеми — лише як типи; неправильне тіло чи зайве поле — помилка компіляції у фронтенді. Це код інтерфейсу, він не входить у лік файлів фічі вище, і генератор його не пише:
 
 ```ts
-// packages/frontend/src/utils/api.ts
+// packages/frontend/src/endpoints/notes.ts
 import type { CreateNoteInput } from 'shared/features/notes/schemas'
 import { noteContracts } from 'shared/features/notes/contract'
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { authApi } from '@/utils/api'
+import { authApi } from '@/endpoints'
 import { classifyIdentifier, isInternationalPhone } from '@/utils/auth-identifiers'
 import { passwordFieldMessage } from '@/utils/validate-password'
 import { useAuthRequest } from '@/composables/useAuthRequest'

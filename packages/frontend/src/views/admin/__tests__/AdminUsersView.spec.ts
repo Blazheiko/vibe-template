@@ -16,7 +16,7 @@ const api = vi.hoisted(() => ({ list: vi.fn() }))
 vi.mock('@/utils/api-client', () => ({
     callApi: (_contract: unknown, input?: { query?: unknown }) => api.list(input?.query),
 }))
-vi.mock('@/utils/api', () => ({ adminOnlineUsersApi: { getById: vi.fn() } }))
+vi.mock('@/endpoints', () => ({ adminOnlineUsersApi: { getById: vi.fn() } }))
 vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: 'UTC' }) }))
 
 const { default: AdminUsersView } = await import('../AdminUsersView.vue')

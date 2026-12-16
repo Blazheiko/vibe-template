@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
     deleteSubscription: vi.fn(),
     getSubscriptions: vi.fn(),
 }))
-vi.mock('@/utils/api', () => ({ pushSubscriptionApi: api }))
+vi.mock('@/modules/push/api', () => ({ pushSubscriptionApi: api }))
 
 const VAPID = 'B'.repeat(87)
 

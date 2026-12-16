@@ -7,7 +7,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useSignInAgain } from '@/composables/useSignInAgain'
 import { useDateFormat } from '@/composables/useDateFormat'
-import { authApi } from '@/utils/api'
+import { authApi } from '@/endpoints'
 import { oauthProviderLabel } from '@/utils/oauth-provider-label'
 import { getErrorReason, getResponseMessage, hasResponseError } from '@/utils/response-normalizer'
 

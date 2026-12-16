@@ -130,11 +130,13 @@ export default defineConfigWithVueTs(
                         {
                             group: [
                                 '@/stores/*',
-                                '@/utils/api',
+                                '@/endpoints',
+                                '@/endpoints/*',
                                 '@/utils/api-*',
                                 // The same through a relative path.
                                 '**/stores/*',
-                                '**/utils/api',
+                                '**/src/endpoints',
+                                '**/src/endpoints/*',
                                 '**/utils/api-*',
                                 'shared',
                                 'shared/*',

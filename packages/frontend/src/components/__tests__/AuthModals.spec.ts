@@ -35,7 +35,7 @@ const {
     sessionCheckMock: vi.fn(),
 }))
 
-vi.mock('@/utils/api', () => ({
+vi.mock('@/endpoints', () => ({
     authApi: {
         getOAuthProviders: vi.fn().mockResolvedValue({ data: null, error: null }),
         getAuthMethods: getAuthMethodsMock,

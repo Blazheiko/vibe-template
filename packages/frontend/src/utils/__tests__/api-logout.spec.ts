@@ -38,7 +38,7 @@ describe('api.logout', () => {
     })
 
     it('sends the push endpoint it is given', async () => {
-        const { authApi } = await import('../api')
+        const { authApi } = await import('@/endpoints')
 
         await authApi.logout('https://fcm.googleapis.com/fcm/send/x')
 
@@ -49,7 +49,7 @@ describe('api.logout', () => {
     })
 
     it('sends an empty body without one', async () => {
-        const { authApi } = await import('../api')
+        const { authApi } = await import('@/endpoints')
 
         await authApi.logout(null)
 

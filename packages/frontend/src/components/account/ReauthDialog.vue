@@ -6,7 +6,7 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { usePasskey } from '@/composables/usePasskeys'
 import { reauthState, type ReauthProof } from '@/composables/useReauth'
-import { authApi } from '@/utils/api'
+import { authApi } from '@/endpoints'
 import { getErrorReason } from '@/utils/response-normalizer'
 
 // The one dialog that confirms it is the user

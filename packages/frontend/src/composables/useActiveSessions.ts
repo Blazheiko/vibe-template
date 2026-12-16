@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { accountContracts } from 'shared/contracts'
-import { accountApi } from '@/utils/api'
+import { accountApi } from '@/endpoints'
 import { usePagedList } from '@/composables/usePagedList'
 import { useEventBus } from '@/utils/event-bus'
 import { useWebSocketConnection } from '@/composables/useWebSocketConnection'

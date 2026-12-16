@@ -12,7 +12,7 @@ import {
 import { useBroadcastHandler } from '@/composables/useBroadcastHandler'
 import { reportValidationFailure } from '@/utils/ws-validation-report'
 import { useEventBus } from '@/utils/event-bus'
-import { mainApi } from '@/utils/api'
+import { mainApi } from '@/endpoints'
 import { getCurrentAppType } from '@/utils/app-type'
 import { errorReporter } from '@/utils/error-reporter'
 import {

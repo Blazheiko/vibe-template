@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { authApi } from '@/utils/api'
+import { authApi } from '@/endpoints'
 import { clearUrlToken, readUrlToken } from '@/utils/one-time-url-token'
 import { getResponseMessage, hasErrorCode, hasResponseError } from '@/utils/response-normalizer'
 import { ErrorCode } from 'shared/errors'

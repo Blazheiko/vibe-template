@@ -248,7 +248,7 @@ sequenceDiagram
 1. **Схеми й типи відповіді** у `packages/shared` (`schemas/…`, `responses/…`): форма тіла і відповіді.
 2. **Контракт** у `shared/src/contracts/<група>.ts`: `contract<Тіло, Query, Відповідь>()(метод, шлях)`.
 3. **Маршрут** у `app/features/<name>/routes.ts` фічі: `defineRoute({ contract, schemas, handler })` називає схеми, що перевіряють цей контракт (компілятор звіряє їх з ним), контролер, middleware і ліміти.
-4. **Таблиця маршрутів і виклик на фронтенді**: маршрути фічі додаються в `http-routes.ts`, а фронтенд викликає їх через `callApi(контракт, …)` у `api.ts`.
+4. **Таблиця маршрутів і виклик на фронтенді**: маршрути фічі додаються в `http-routes.ts`, а фронтенд викликає їх через `callApi(контракт, …)` у `src/endpoints/`.
 
 Повний покроковий приклад із сервісом, репозиторієм і тестами — у розділі [Додавання фічі](/backend/adding-a-feature). Усі правила маршрутизації — у розділі [Маршрутизація](/backend/routing).
 
@@ -292,7 +292,7 @@ export type LoginInput = typeof LoginInputSchema.infer // тип виведен�
 
 - **маршрут** `POST /api/auth/login` перевіряє тіло запиту: `schemas: { body: LoginInputSchema }` у [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts) поруч з контрактом `authContracts.login`, а контракт сам звірений з типом схеми;
 - **контролер** отримує вже типізовані дані: `login(context: HttpContext<LoginInput>)`;
-- **фронтенд** надсилає запит того самого типу: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` у [`api.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/api.ts).
+- **фронтенд** надсилає запит того самого типу: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` у [`api/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/endpoints/auth.ts).
 
 Що це дає: перейменуйте в схемі `identifier` на `login` і запустіть `pnpm typecheck` (він сам збирає `shared`). Помилки з'являться з обох боків одразу (вивід скорочено):
 

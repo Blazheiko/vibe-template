@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue'
-import { adminOnlineUsersApi } from '@/utils/api'
+import { adminOnlineUsersApi } from '@/endpoints'
 import { useUserStore } from '@/stores/user'
 import type { AdminOnlineUserDetail } from 'shared/responses'
 
