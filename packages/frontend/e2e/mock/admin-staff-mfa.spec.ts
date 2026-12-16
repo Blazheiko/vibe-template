@@ -78,10 +78,10 @@ test.describe('the staff MFA rule in the admin area', () => {
     })
 
     test('403 mfa_required: the section asks to set up a factor', async ({ page, api }) => {
-        await api.answer('admin/knowledge-base*', 403, REFUSED('mfa_required'))
+        await api.answer('admin/users?*', 403, REFUSED('mfa_required'))
         await api.answer('account/mfa', 200, MFA_STATUS(false))
 
-        await page.goto('/admin/knowledge-base')
+        await page.goto('/admin/users')
 
         await expect(page).toHaveURL(/\/account\?reason=mfa_required#security$/)
         await expect(page.getByTestId('staff-mfa-notice')).toContainText(

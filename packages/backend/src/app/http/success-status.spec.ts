@@ -1,3 +1,4 @@
+import { moduleInstalled } from '../../test-support/modules.js'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -152,6 +153,8 @@ function operationStatuses(method: string, contractPath: string): string[] {
 const declaring = recorded.filter((route) => route.successStatus !== undefined)
 const keyOf = ({ method, path: route }: RecordedRoute): string => `${method} ${route}`
 
+const MODULES_WITH_STATUS = ['oauth', 'support']
+
 describe('success statuses other than 200', () => {
     it('the recorded routes declare what the route table serializes', () => {
         const fromHelpers = declaring
@@ -164,7 +167,8 @@ describe('success statuses other than 200', () => {
                     `${route.method} ${route.contractPath ?? route.url} ${String(route.successStatus)}`,
             )
             .sort()
-        expect(fromHelpers.length).toBeGreaterThan(0)
+        // The oauth and support modules declare these routes: a base project has none.
+        expect(fromHelpers.length > 0).toBe(MODULES_WITH_STATUS.some(moduleInstalled))
         expect(fromHelpers).toEqual(fromDoc)
     })
 
@@ -230,10 +234,13 @@ describe('success statuses other than 200', () => {
         expect(others).toEqual([])
     })
 
-    it('a redirect has a Location header and no body schema', () => {
-        const redirect =
-            document.paths['/api/auth/oauth/{provider}/callback']?.get?.responses['302']
-        expect(redirect?.headers?.['Location']).toBeDefined()
-        expect(redirect?.content).toBeUndefined()
-    })
+    it.runIf(moduleInstalled('oauth'))(
+        'a redirect has a Location header and no body schema',
+        () => {
+            const redirect =
+                document.paths['/api/auth/oauth/{provider}/callback']?.get?.responses['302']
+            expect(redirect?.headers?.['Location']).toBeDefined()
+            expect(redirect?.content).toBeUndefined()
+        },
+    )
 })

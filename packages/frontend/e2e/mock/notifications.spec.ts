@@ -1,3 +1,4 @@
+import { moduleInstalled, notInstalled } from './modules.js'
 import { scrollY, wheel, windowOverflows } from './scroll-helpers.js'
 import { expect, sessionUser, test } from './support.js'
 
@@ -119,6 +120,10 @@ test.describe('notification center', () => {
         page,
         api,
     }) => {
+        test.skip(
+            !moduleInstalled('push'),
+            notInstalled('push', 'push is a channel of the push module'),
+        )
         // The PUT is answered with the matrix after the change, as the server does: an answer
         // with the old matrix would tick the box again before the click is checked.
         const answer = { status: 'success', preferences: MATRIX }

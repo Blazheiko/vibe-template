@@ -1,3 +1,4 @@
+import { moduleInstalled, notInstalled } from './modules.js'
 import { clickWhereItIs, expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
@@ -173,6 +174,10 @@ test.describe('page scrolling', () => {
             page,
             api,
         }) => {
+            test.skip(
+                !moduleInstalled('support'),
+                notInstalled('support', 'the page it leaves for is the support chat'),
+            )
             await page.setViewportSize({ width: 1280, height: 800 })
             api.setSession(USER)
             await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
@@ -205,6 +210,10 @@ test.describe('page scrolling', () => {
             page,
             api,
         }) => {
+            test.skip(
+                !moduleInstalled('support'),
+                notInstalled('support', 'the support chat is the support module'),
+            )
             await page.setViewportSize(viewport)
             api.setSession(USER)
             const data = Array.from({ length: 30 }, (_, index) => ({
@@ -438,7 +447,6 @@ test.describe('the notification history scrolls with the page', () => {
         await serve(page, state)
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.
-        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
@@ -484,7 +492,6 @@ test.describe('the notification history scrolls with the page', () => {
         })
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.
-        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')
@@ -531,7 +538,6 @@ test.describe('the notification history scrolls with the page', () => {
         })
         await page.goto('/notifications')
         // The same row on screen after rows were inserted above it.
-        // eslint-disable-next-line playwright/no-skipped-test -- feat-350 Р5: a documented engine limit, not a broken test
         test.skip(!(await hasScrollAnchoring(page)), NO_ANCHORING)
         await page.getByTestId('notifications-more').click()
         const target = page.getByTestId('notification-68')

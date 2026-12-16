@@ -11,6 +11,12 @@
 #                                             pnpm install; the template's git status unchanged
 #   profiles.sh check <dir>                   make check in the project, check-cold-start aside
 #   profiles.sh cold-start <dir>              make check-cold-start in the project
+#   profiles.sh e2e <dir>                     the mock e2e suite of the frontend in the project
+#                                             (Chromium must be installed: the workflow does it
+#                                             with ./.github/actions/playwright-browsers): the specs
+#                                             of the base ask which modules are installed, so `base`
+#                                             and `full` both pass; a skipped spec is counted, and
+#                                             none fails the step
 #   profiles.sh services <dir>                PostgreSQL (the project's POSTGRES_IMAGE) and Redis
 #                                             by the project's compose file
 #   profiles.sh database <dir>                db:create, db:migrate, db:seed --demo
@@ -230,6 +236,11 @@ cmd_check() {
 cmd_cold_start() {
     say "make check-cold-start ($1)"
     (cd "$1" && make check-cold-start)
+}
+
+cmd_e2e() {
+    say "frontend e2e (mock) ($1)"
+    (cd "$1" && pnpm --filter frontend test:e2e)
 }
 
 cmd_services() {
@@ -552,6 +563,7 @@ case "$command" in
 new) cmd_new "$@" ;;
 check) cmd_check "$@" ;;
 cold-start) cmd_cold_start "$@" ;;
+e2e) cmd_e2e "$@" ;;
 services) cmd_services "$@" ;;
 database) cmd_database "$@" ;;
 app) cmd_app "$@" ;;

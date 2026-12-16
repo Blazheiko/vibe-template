@@ -1,3 +1,4 @@
+import { moduleInstalled } from '../../test-support/modules.js'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { HttpContext, routeList } from '#vendor/types/types.js'
@@ -119,10 +120,15 @@ describe('web routes in http-routes.ts', () => {
     const EFFECTFUL_GET: Readonly<Record<string, string>> = {
         'get api/main/update-ws-token':
             'issues a short-lived WebSocket token for the caller; no stored data changes for anyone else',
-        'get api/auth/oauth/:provider/redirect':
-            'stores the OAuth state and redirects to the provider; the provider requires a GET',
-        'get api/auth/oauth/:provider/callback':
-            'the provider redirects the browser here with a GET; the state it stored is checked',
+        // The routes of the oauth module: a base project has none.
+        ...(moduleInstalled('oauth')
+            ? {
+                  'get api/auth/oauth/:provider/redirect':
+                      'stores the OAuth state and redirects to the provider; the provider requires a GET',
+                  'get api/auth/oauth/:provider/callback':
+                      'the provider redirects the browser here with a GET; the state it stored is checked',
+              }
+            : {}),
     }
 
     it('a safe-method route with an action name is listed with its reason', () => {

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { initAnswer, sessionUser } from './mock/fixtures.js'
+import { moduleInstalled, notInstalled } from './mock/modules.js'
 
 const IPHONE_VIEWPORT = { width: 390, height: 844 }
 
@@ -48,6 +49,10 @@ test.describe('mobile layout regression', () => {
     })
 
     test('support input stays visible above bottom browser UI', async ({ page }) => {
+        test.skip(
+            !moduleInstalled('support'),
+            notInstalled('support', 'the support chat is the support module'),
+        )
         await page.route('**/api/main/init', async (route) => {
             await route.fulfill({
                 status: 200,

@@ -2902,6 +2902,13 @@
             "status": "done",
             "prs": ["#1304"],
             "evidence": "utils/api.ts gone: base domains in src/endpoints/<domain>.ts, module APIs in modules/push/api.ts and modules/support/api.ts, dead exports removed, ~65 importers and mocks follow; thin delegating wrappers kept on purpose (documented). make check exit 0 (frontend 2161, backend 4632); test:e2e 278 passed; docs:build && docs:verify passed; base project vitest ok; /login 144.7 of 147.5 KB."
+        },
+        {
+            "id": "feat-428",
+            "name": "Profile base: test:e2e green",
+            "status": "done",
+            "prs": ["#1305"],
+            "evidence": "Mock e2e specs ask which modules are installed (moduleInstalled / notInstalled); two backend route specs made module-aware; profiles.sh e2e + last step in profiles.yml (base and full). Base project e2e 246 passed / 11 skipped / 0 failed (was 40 failed); make check exit 0 (frontend 2161, backend 4632); profiles workflow run by hand: base and full green, add failed on the unrelated logout-all.redis flake."
         }
     ]
 }
