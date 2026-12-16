@@ -92,7 +92,6 @@ export const UNUSED_EXCEPTIONS = [
     },
 ]
 
-const KEY = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+$/
 const CALL = /(?:(?<![\w$.])\$?|(?<=\bi18n\.global\.)|(?<=\bi18n\.))(?:t|te|tm)\(\s*/g
 const KEYPATH = /\bkeypath=(["'])([^"']+)\1/g
 // A string that looks like a key, found on its own: a lexer that pairs quotes would be thrown off by
