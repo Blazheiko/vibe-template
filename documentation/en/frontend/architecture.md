@@ -44,6 +44,7 @@ All paths in this table start at `packages/frontend/src/`.
 | Share state across pages                                      | `stores/` for Pinia stores                                                                                                                            |
 | Reuse Vue logic such as language selection                    | `composables/` for functions such as [useLocale](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useLocale.ts) |
 | Add an HTTP API call                                          | Find the [contract](/en/shared/) and use `callApi` in `src/endpoints/<domain>.ts`                                                                     |
+| Add a screen over a generated resource                        | `pnpm gen:screen <name>` after `pnpm gen:resource <name>`: [Adding a screen](/en/frontend/adding-a-screen)                                            |
 | Add or change interface text                                  | `locales/` (`en.ts`, `uk.ts`, `pl.ts`)                                                                                                                |
 | Add an optional feature that the `base` profile can leave out | `modules/<name>/`, for example `modules/push`                                                                                                         |
 

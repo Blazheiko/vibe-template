@@ -1036,6 +1036,7 @@ const uk: typeof en = {
             support_budget_exceeded: 'Денний ліміт відповідей вичерпано. Спробуйте завтра.',
         },
     },
+    // @gen-screen:locales
 }
 
 export default uk

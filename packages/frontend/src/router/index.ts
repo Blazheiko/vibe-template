@@ -106,6 +106,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/AiPolicy.vue'),
         meta: { public: true },
     },
+    // @gen-screen:routes
     {
         path: '/admin',
         component: () => import('@/views/admin/AdminLayout.vue'),

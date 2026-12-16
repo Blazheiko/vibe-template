@@ -1047,6 +1047,7 @@ const pl: typeof en = {
             support_budget_exceeded: 'Dzienny limit odpowiedzi został osiągnięty. Spróbuj jutro.',
         },
     },
+    // @gen-screen:locales
 }
 
 export default pl

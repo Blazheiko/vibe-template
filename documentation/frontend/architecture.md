@@ -44,6 +44,7 @@ flowchart TD
 | Поділитися станом між сторінками                                   | `stores/` для сховища Pinia                                                                                                                           |
 | Повторно використати логіку Vue, наприклад вибір мови              | `composables/` для функцій на кшталт [useLocale](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useLocale.ts) |
 | Додати виклик HTTP API                                             | Знайдіть [контракт](/shared/) і використайте `callApi` у `src/endpoints/<домен>.ts`                                                                   |
+| Додати екран над згенерованим ресурсом                             | `pnpm gen:screen <назва>` після `pnpm gen:resource <назва>`: [Додати екран](/frontend/adding-a-screen)                                                |
 | Додати або змінити текст інтерфейсу                                | `locales/` (`en.ts`, `uk.ts`, `pl.ts`)                                                                                                                |
 | Додати необов’язкову можливість, яку профіль `base` може не мати   | `modules/<name>/`, наприклад `modules/push`                                                                                                           |
 
