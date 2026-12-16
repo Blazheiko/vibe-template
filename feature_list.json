@@ -24,6 +24,16 @@
             "dependencies": ["feat-426"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-456",
+            "name": "Guides follow the generator's next steps",
+            "description": "make new-project prints the steps one by one (make setup, services-up, db-create db-migrate, db-seed, dev) while the quick start only says make first-run. Make the guides say that first-run runs exactly those steps, in both locales. Documentation only; the generator is not changed.",
+            "owner": "Blazheiko",
+            "branch": "docs/feat-456-generator-next-steps",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
