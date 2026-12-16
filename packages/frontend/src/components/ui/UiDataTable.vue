@@ -77,7 +77,9 @@ const idOf = (suffix: string): string | undefined =>
 
 const valueOf = (row: T, key: string): string => {
     const value = (row as Record<string, unknown>)[key]
-    return value === null || value === undefined ? '' : String(value)
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+        ? String(value)
+        : ''
 }
 
 function open(row: T): void {
