@@ -26,7 +26,7 @@ ENV_FILE := packages/backend/.env
 	check check-fast check-static verify-makefile verify-compose verify-modules verify-skills check-bundle-graph check-cold-start check-i18n check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
 	services-up services-down \
-	db-create db-migrate db-generate gen-resource db-seed db-studio user-role user-mfa-reset mfa-keys queue-keys queue-retry \
+	db-create db-migrate db-generate gen-resource gen-screen db-seed db-studio user-role user-mfa-reset mfa-keys queue-keys queue-retry \
 	app-build app-up app-down app-seed app-logs \
 	docs-dev docs-build docs-preview docs-verify openapi \
 	build build-landing preview-landing pwa-images clean
@@ -186,6 +186,9 @@ db-generate: ## Generate a migration from the schema
 
 gen-resource: ## Generate an owner-scoped CRUD feature (ARGS=<name>, or ARGS="--remove <name>")
 	$(PNPM) gen:resource $(ARGS)
+
+gen-screen: ## Generate the frontend screen of a generated resource (ARGS=<name>, or ARGS="--remove <name>")
+	$(PNPM) gen:screen $(ARGS)
 
 db-seed: ## Seed reference data (ARGS=--demo for demo accounts)
 	$(PNPM) --filter backend db:seed $(ARGS)

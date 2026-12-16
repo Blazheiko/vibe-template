@@ -97,26 +97,27 @@ sidebar:
 
 ## Сервіси, база даних і Docker
 
-| Ціль             | pnpm-скрипт              | Що робить                                                                                                                                            |
-| ---------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `services-up`    | `services:up`            | PostgreSQL, Redis, S3 і Mailpit з `docker-compose.yml`, чекає на healthy; `ARGS="redis s3 mailpit"` — лише вказані                                   |
-| `services-down`  | `services:down`          | зупиняє сервіси й застосунок, дані лишаються у volumes                                                                                               |
-| `db-create`      | `backend db:create`      | створює БД (розширення ставлять міграції модулів)                                                                                                    |
-| `db-migrate`     | `backend db:migrate`     | застосовує міграції Drizzle                                                                                                                          |
-| `db-generate`    | `backend db:generate`    | генерує міграцію зі схеми                                                                                                                            |
-| `gen-resource`   | `gen:resource`           | генерує CRUD-фічу записів користувача: `ARGS=<name>`, `ARGS="--remove <name>"` прибирає ще не злиту ([Генератор ресурсу](/backend/gen-resource))     |
-| `db-seed`        | `backend db:seed`        | початкові дані; `ARGS=--demo` додає demo-акаунти                                                                                                     |
-| `db-studio`      | `backend db:studio`      | Drizzle Studio                                                                                                                                       |
-| `user-role`      | `backend user:set-role`  | дає користувачу роль: `ARGS="--email <email> --role <role>"` ([Скрипти](/reference/scripts#backend))                                                 |
-| `user-mfa-reset` | `backend user:mfa-reset` | скидає другі фактори користувача: `ARGS='--email <email> --reason "<чому>"'` ([Двоетапний вхід](/backend/mfa#персонал))                              |
-| `mfa-keys`       | `backend mfa:keys`       | генерує, обертає або перевіряє `MFA_ENCRYPTION_KEYS`: `ARGS="--rotate --write"` / `ARGS=--check` ([Ключі шифрування](/backend/mfa#ключі-шифрування)) |
-| `queue-keys`     | `backend queue:keys`     | генерує, обертає або перевіряє ключі черги: `ARGS=--write` / `ARGS="--rotate --write"` / `ARGS=--check` ([Ключі](/backend/queue#ключі))              |
-| `queue-retry`    | `backend queue:retry`    | повертає `dead`-задачу черги в `pending`: `ARGS=<id>` ([Черга задач](/backend/queue#ручнии-повтор-і-retention))                                      |
-| `app-build`      | `app:build`              | збирає образи `vibe-template:local` і `vibe-template-landing:local`                                                                                  |
-| `app-up`         | `app:up`                 | сервіси, міграції й застосунок у compose                                                                                                             |
-| `app-down`       | `app:down`               | зупиняє й видаляє лише контейнери `app`, `migrate` і `landing`, сервіси працюють далі                                                                |
-| `app-seed`       | `app:seed`               | seed з demo-акаунтами в compose                                                                                                                      |
-| `app-logs`       | `app:logs`               | логи застосунку й лендінгу                                                                                                                           |
+| Ціль             | pnpm-скрипт              | Що робить                                                                                                                                             |
+| ---------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `services-up`    | `services:up`            | PostgreSQL, Redis, S3 і Mailpit з `docker-compose.yml`, чекає на healthy; `ARGS="redis s3 mailpit"` — лише вказані                                    |
+| `services-down`  | `services:down`          | зупиняє сервіси й застосунок, дані лишаються у volumes                                                                                                |
+| `db-create`      | `backend db:create`      | створює БД (розширення ставлять міграції модулів)                                                                                                     |
+| `db-migrate`     | `backend db:migrate`     | застосовує міграції Drizzle                                                                                                                           |
+| `db-generate`    | `backend db:generate`    | генерує міграцію зі схеми                                                                                                                             |
+| `gen-resource`   | `gen:resource`           | генерує CRUD-фічу записів користувача: `ARGS=<name>`, `ARGS="--remove <name>"` прибирає ще не злиту ([Генератор ресурсу](/backend/gen-resource))      |
+| `gen-screen`     | `gen:screen`             | генерує екран фронтенду для згенерованого ресурсу: `ARGS=<назва>`, `ARGS="--remove <назва>"` забирає його ([Додати екран](/frontend/adding-a-screen)) |
+| `db-seed`        | `backend db:seed`        | початкові дані; `ARGS=--demo` додає demo-акаунти                                                                                                      |
+| `db-studio`      | `backend db:studio`      | Drizzle Studio                                                                                                                                        |
+| `user-role`      | `backend user:set-role`  | дає користувачу роль: `ARGS="--email <email> --role <role>"` ([Скрипти](/reference/scripts#backend))                                                  |
+| `user-mfa-reset` | `backend user:mfa-reset` | скидає другі фактори користувача: `ARGS='--email <email> --reason "<чому>"'` ([Двоетапний вхід](/backend/mfa#персонал))                               |
+| `mfa-keys`       | `backend mfa:keys`       | генерує, обертає або перевіряє `MFA_ENCRYPTION_KEYS`: `ARGS="--rotate --write"` / `ARGS=--check` ([Ключі шифрування](/backend/mfa#ключі-шифрування))  |
+| `queue-keys`     | `backend queue:keys`     | генерує, обертає або перевіряє ключі черги: `ARGS=--write` / `ARGS="--rotate --write"` / `ARGS=--check` ([Ключі](/backend/queue#ключі))               |
+| `queue-retry`    | `backend queue:retry`    | повертає `dead`-задачу черги в `pending`: `ARGS=<id>` ([Черга задач](/backend/queue#ручнии-повтор-і-retention))                                       |
+| `app-build`      | `app:build`              | збирає образи `vibe-template:local` і `vibe-template-landing:local`                                                                                   |
+| `app-up`         | `app:up`                 | сервіси, міграції й застосунок у compose                                                                                                              |
+| `app-down`       | `app:down`               | зупиняє й видаляє лише контейнери `app`, `migrate` і `landing`, сервіси працюють далі                                                                 |
+| `app-seed`       | `app:seed`               | seed з demo-акаунтами в compose                                                                                                                       |
+| `app-logs`       | `app:logs`               | логи застосунку й лендінгу                                                                                                                            |
 
 Ланцюжок для чистої машини: `make first-run`, потім `make dev` (вручну: `make setup`, `make services-up db-create db-migrate`, `make db-seed ARGS=--demo`, `make dev`). Цілі в одному виклику `make` виконуються по черзі зліва направо. Те саме через pnpm: `pnpm install`, `pnpm build:shared`, `pnpm services:up`, `pnpm --filter backend db:create`, `pnpm --filter backend db:migrate`, `pnpm dev`.
 

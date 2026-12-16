@@ -25,15 +25,5 @@
             "status": "not-started",
             "evidence": ""
         },
-        {
-            "id": "feat-471",
-            "name": "Tutorial, frontend-screen skill, gen:screen",
-            "description": "adding-a-screen tutorial (both locales), frontend-screen skill, pnpm gen:screen paired with gen:resource, end-to-end generation test (mock and live) in base and full. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
-            "branch": "feat/feat-471-screen-generator",
-            "dependencies": ["feat-463", "feat-466", "feat-467", "feat-468", "feat-470"],
-            "status": "not-started",
-            "evidence": ""
-        }
-    ]
+]
 }

@@ -1042,4 +1042,5 @@ export default {
                 'The daily limit of answers is reached. Please try again tomorrow.',
         } satisfies ErrorReasonTexts,
     },
+    // @gen-screen:locales
 }

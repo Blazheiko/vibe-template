@@ -105,6 +105,7 @@ After `make env`, `packages/backend/.env` is ready for a local run; what the val
 | `db-migrate`     | `backend db:migrate`     | applies Drizzle migrations                                                                                                                                     |
 | `db-generate`    | `backend db:generate`    | generates a migration from the schema                                                                                                                          |
 | `gen-resource`   | `gen:resource`           | generates an owner-scoped CRUD feature: `ARGS=<name>`, `ARGS="--remove <name>"` takes back one not yet merged ([Resource generator](/en/backend/gen-resource)) |
+| `gen-screen`     | `gen:screen`             | generates the frontend screen of a generated resource: `ARGS=<name>`, `ARGS="--remove <name>"` takes it back ([Adding a screen](/en/frontend/adding-a-screen)) |
 | `db-seed`        | `backend db:seed`        | initial data; `ARGS=--demo` adds demo accounts                                                                                                                 |
 | `db-studio`      | `backend db:studio`      | Drizzle Studio                                                                                                                                                 |
 | `user-role`      | `backend user:set-role`  | gives a user a role: `ARGS="--email <email> --role <role>"` ([Scripts](/en/reference/scripts#backend))                                                         |
