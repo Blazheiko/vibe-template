@@ -2867,6 +2867,13 @@
             "status": "done",
             "prs": ["#1299"],
             "evidence": "AdminUsers, AdminHistoryOnline, audit log and active sessions on usePagedList (usePagedList: error cleared at read start, reset()); existing assertions kept, new AdminHistoryOnlineView spec. make check exit 0 (frontend 2117, backend 4632); test:e2e mock 278 passed. LOC of the four 1080 -> 905, core 418: the net-LOC criterion is not met yet."
+        },
+        {
+            "id": "feat-467",
+            "name": "UiDataTable",
+            "status": "done",
+            "prs": ["#1300"],
+            "evidence": "Display-only UiDataTable (columns, cell/row/footer slots, skeleton, empty, load more, clickable rows) used by the users, history and audit lists; 9 specs. make check exit 0 (frontend 2126, backend 4632); test:e2e mock 278 passed. Three views 834 -> 787 lines, component 238."
         }
     ]
 }
