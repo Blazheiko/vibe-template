@@ -45,9 +45,11 @@ type BodyPart<C> = [BodyOf<C>] extends [undefined] ? { body?: undefined } : { bo
 export type CallInput<C> = ParamsPart<C> & QueryPart<C> & BodyPart<C>
 
 /** The input may be left out only when nothing in it is required. */
-type InputArgs<C, TRest extends unknown[]> = [RequiredKeys<CallInput<C>>] extends [never]
-    ? [input?: CallInput<C>, ...rest: TRest]
-    : [input: CallInput<C>, ...rest: TRest]
+export type InputArgs<C, TRest extends unknown[], Input = CallInput<C>> = [
+    RequiredKeys<CallInput<C>>,
+] extends [never]
+    ? [input?: Input, ...rest: TRest]
+    : [input: Input, ...rest: TRest]
 
 /**
  * A navigation contract is never fetched (see `contractUrl`), and a WS contract goes over the

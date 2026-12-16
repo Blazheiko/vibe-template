@@ -140,6 +140,25 @@ describe('usePagedList', () => {
         expect(list.error.value).toBeNull()
     })
 
+    it('cannot cancel a quiet refresh with a stale cursor and uses the new cursor afterwards', async () => {
+        const fresh = defer<unknown>()
+        callApi
+            .mockResolvedValueOnce(page(['deleted'], 'old'))
+            .mockReturnValueOnce(fresh.promise)
+            .mockResolvedValueOnce(page(['older'], null))
+        const { list } = setup(undefined, { immediate: false })
+        await list.reload()
+        const reading = list.reload({ quiet: true })
+        expect(list.loading.value).toBe(false)
+        await list.loadMore()
+        expect(callApi).toHaveBeenCalledTimes(2)
+        fresh.resolve(page(['new'], 'fresh'))
+        await reading
+        await list.loadMore()
+        expect(callApi.mock.calls[2]?.[1]).toEqual({ query: { cursor: 'fresh' } })
+        expect(list.items.value).toEqual([session('new'), session('older')])
+    })
+
     it('sends one request for a double loadMore()', async () => {
         const next = defer<unknown>()
         callApi.mockResolvedValueOnce(page(['a'], 'c1')).mockReturnValueOnce(next.promise)

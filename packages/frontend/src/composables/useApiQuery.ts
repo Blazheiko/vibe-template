@@ -2,7 +2,7 @@ import { getCurrentScope, onScopeDispose, shallowRef, toValue, watch } from 'vue
 import type { MaybeRefOrGetter, ShallowRef } from 'vue'
 import type { AnyContract, ResponseOf } from 'shared/contracts'
 
-import { callApi, type CallInput } from '@/utils/api-client'
+import { callApi, type CallInput, type InputArgs } from '@/utils/api-client'
 import type { ApiResponse } from '@/utils/api-error'
 import {
     getErrorReason,
@@ -79,6 +79,15 @@ export const createRequestSlot = (): RequestSlot => {
     }
 }
 
+export type HttpContract = AnyContract & { readonly kind?: 'json' | 'multipart' }
+
+/** Match callApi's required arguments, allowing a getter or ref for reactive reads. */
+export type ReadArgs<C, Options, Input = CallInput<C>> = InputArgs<
+    C,
+    [options?: Options],
+    MaybeRefOrGetter<Input>
+>
+
 type Untyped = (
     contract: AnyContract,
     input: unknown,
@@ -89,7 +98,7 @@ type Untyped = (
  * `callApi` for a contract known only as a type parameter. The cast is the single place where
  * the generic input meets the overloads of `callApi`; callers hold the typed input.
  */
-export const callContract = <C extends AnyContract>(
+export const callContract = <C extends HttpContract>(
     contract: C,
     input: unknown,
     signal: AbortSignal,
@@ -127,10 +136,9 @@ export interface UseApiQueryReturn<C extends AnyContract> {
  * leaves no answer of the old input on screen. `refresh()` is the quiet read: a failure keeps
  * the answer shown.
  */
-export function useApiQuery<C extends AnyContract>(
+export function useApiQuery<C extends HttpContract>(
     contract: C,
-    input?: MaybeRefOrGetter<CallInput<C> | undefined>,
-    options: UseApiQueryOptions = {},
+    ...[input, options = {}]: ReadArgs<C, UseApiQueryOptions>
 ): UseApiQueryReturn<C> {
     const data = shallowRef<SuccessOf<ResponseOf<C>> | null>(null)
     const error = shallowRef<QueryError | null>(null)

@@ -1,4 +1,5 @@
 import process from 'node:process'
+import { normalizeApiPrefix } from 'shared/api-prefix'
 import type { PlaywrightTestConfig } from '@playwright/test'
 
 /**
@@ -13,6 +14,7 @@ import type { PlaywrightTestConfig } from '@playwright/test'
 // base from a developer's .env would make the browser enforce CORS on the faked answers).
 // Its own port, its own output directory: the dev/preview server of the other projects is not
 // touched.
+export const MOCK_API_PREFIX = normalizeApiPrefix(process.env.API_PATH_PREFIX)
 export const MOCK_PORT = 4174
 export const MOCK_ORIGIN = `http://localhost:${String(MOCK_PORT)}`
 
@@ -94,6 +96,7 @@ export const MOCK_SERVER = {
         `pnpm exec vite preview --outDir dist-e2e-mock --port ${String(MOCK_PORT)} --strictPort`,
     port: MOCK_PORT,
     env: {
+        API_PATH_PREFIX: MOCK_API_PREFIX,
         VITE_BASE_URL: MOCK_ORIGIN,
         VITE_SENTRY_ENABLED: 'false',
         // The scroll fixture page `/__e2e/scroll` (e2e/mock/query-scroll.spec.ts).

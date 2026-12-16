@@ -88,11 +88,11 @@ function open(row: T): void {
 </script>
 
 <template>
-    <div class="ui-data-table" :aria-busy="loading || undefined">
+    <div class="ui-data-table" :aria-busy="loading || loadingMore || undefined">
         <table class="ui-data-table__table">
             <thead>
                 <tr>
-                    <th v-for="column in columns" :key="column.key">
+                    <th v-for="column in columns" :key="column.key" scope="col">
                         <span v-if="column.hideLabel" class="visually-hidden">{{
                             column.label
                         }}</span>

@@ -28,6 +28,7 @@ describe('UiDataTable', () => {
     it('shows the column headers and the field of every row in its cell', () => {
         const wrapper = make()
         expect(wrapper.findAll('th').map((th) => th.text())).toEqual(['ID', 'Name', 'Note'])
+        expect(wrapper.findAll('th').every((th) => th.attributes('scope') === 'col')).toBe(true)
         const cells = wrapper
             .findAll('tbody tr')
             .map((tr) => tr.findAll('td').map((td) => td.text()))
@@ -106,6 +107,7 @@ describe('UiDataTable', () => {
         expect(wrapper.emitted('loadMore')).toHaveLength(1)
 
         await wrapper.setProps({ loadingMore: true })
+        expect(wrapper.attributes('aria-busy')).toBe('true')
         expect(wrapper.get('[data-testid="users-load-more"]').text()).toBe('Loading...')
         expect(wrapper.get('[data-testid="users-load-more"]').attributes('aria-busy')).toBe('true')
 
