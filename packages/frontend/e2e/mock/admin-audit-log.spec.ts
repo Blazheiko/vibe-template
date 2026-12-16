@@ -1,3 +1,6 @@
+import { adminContracts } from 'shared/contracts'
+import type { AuditEvent } from 'shared/responses'
+import { mockContract, type Wire } from './mock-contract.js'
 import { expect, sessionUser, test } from './support.js'
 
 // The audit log page against a mocked API: the filters go into the address and the
@@ -5,7 +8,7 @@ import { expect, sessionUser, test } from './support.js'
 
 const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
 
-const event = (id: string, title: string) => ({
+const event = (id: string, title: string): Wire<AuditEvent> => ({
     id,
     occurredAt: '2026-11-20T10:00:00.000000Z',
     action: 'kb.article.updated',
@@ -34,11 +37,12 @@ test('the audit log filters, opens a row and loads the next page', async ({ page
         const url = new URL(request.url())
         if (url.pathname === '/api/admin/audit-events') requests.push(url)
     })
-    await api.answer('admin/audit-events*', 200, {
-        status: 'success',
-        items: [event('2', 'Second')],
-        nextCursor: 'cursor-1',
-    })
+    await mockContract(
+        api,
+        adminContracts.auditEvents,
+        { status: 'success', items: [event('2', 'Second')], nextCursor: 'cursor-1' },
+        { query: 'optional' },
+    )
 
     await page.goto('/admin/audit-log')
     await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible()
@@ -59,11 +63,12 @@ test('the audit log filters, opens a row and loads the next page', async ({ page
     await expect(page.getByRole('cell', { name: 'Second after', exact: true })).toBeVisible()
 
     // The next page, after the cursor of this one.
-    await api.answer('admin/audit-events*', 200, {
-        status: 'success',
-        items: [event('1', 'First')],
-        nextCursor: null,
-    })
+    await mockContract(
+        api,
+        adminContracts.auditEvents,
+        { status: 'success', items: [event('1', 'First')], nextCursor: null },
+        { query: 'optional' },
+    )
     await page.getByRole('button', { name: 'Load more' }).click()
     await expect(page.getByRole('row').filter({ hasText: 'Article updated' })).toHaveCount(2)
     expect(requests.at(-1)?.searchParams.get('cursor')).toBe('cursor-1')

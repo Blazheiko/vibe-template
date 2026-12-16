@@ -1,3 +1,5 @@
+import { knowledgeBaseContracts } from 'shared/contracts'
+import { mockContract } from './mock-contract.js'
 import { expect, sessionUser, test } from './support.js'
 
 // The knowledge base page asks with the app's ConfirmDialog, not window.confirm().
@@ -24,8 +26,13 @@ test.describe('knowledge base: delete an article', () => {
         api.ignoreOtherRequests()
         api.setSession(ADMIN)
         // Registered first, so the more specific answers below take their paths.
-        await api.answer('admin/knowledge-base*', 200, { status: 'ok', data: [ARTICLE], total: 1 })
-        await api.answer('admin/knowledge-base/init-status', 200, { status: 'ok' })
+        await mockContract(
+            api,
+            knowledgeBaseContracts.list,
+            { status: 'ok', data: [ARTICLE], total: 1 },
+            { query: 'optional' },
+        )
+        await mockContract(api, knowledgeBaseContracts.initStatus, { status: 'ok' })
         await page.goto('/admin/knowledge-base')
         await expect(page.getByText(ARTICLE.title)).toBeVisible()
     })
@@ -45,7 +52,12 @@ test.describe('knowledge base: delete an article', () => {
         page,
         api,
     }) => {
-        await api.answer('admin/knowledge-base/kb1', 200, { status: 'ok' }, { delayMs: 800 })
+        await mockContract(
+            api,
+            knowledgeBaseContracts.remove,
+            { status: 'ok' },
+            { params: { id: 'kb1' }, delayMs: 800 },
+        )
         await page.getByRole('button', { name: 'Delete', exact: true }).click()
         const dialog = page.getByRole('alertdialog', { name: 'Delete the article?' })
         await dialog.getByRole('button', { name: 'Delete' }).click()
@@ -69,7 +81,7 @@ test.describe('knowledge base: delete an article', () => {
     })
 
     test('a new article is created with what the form says', async ({ page, api }) => {
-        await api.answer('admin/knowledge-base', 200, {
+        await mockContract(api, knowledgeBaseContracts.create, {
             status: 'ok',
             data: { ...ARTICLE, id: 'kb2', title: 'Two-step sign-in' },
         })
@@ -90,10 +102,12 @@ test.describe('knowledge base: delete an article', () => {
     })
 
     test('an edit sends the changed article', async ({ page, api }) => {
-        await api.answer('admin/knowledge-base/kb1', 200, {
-            status: 'ok',
-            data: { ...ARTICLE, title: 'Resetting a forgotten password' },
-        })
+        await mockContract(
+            api,
+            knowledgeBaseContracts.update,
+            { status: 'ok', data: { ...ARTICLE, title: 'Resetting a forgotten password' } },
+            { params: { id: 'kb1' } },
+        )
         await page.getByRole('button', { name: 'Edit', exact: true }).click()
         const title = page.getByPlaceholder('Article title')
         await expect(title).toHaveValue(ARTICLE.title)

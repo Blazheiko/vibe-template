@@ -1,3 +1,6 @@
+import { adminContracts, authContracts, mfaContracts, passkeyContracts } from 'shared/contracts'
+import type { CanonicalErrorResponse, MfaStatusResponse } from 'shared/responses'
+import { mockContract, type Wire } from './mock-contract.js'
 import { expect, sessionUser, test } from './support.js'
 import type { Page } from '@playwright/test'
 
@@ -9,13 +12,16 @@ import { anchorTop, topOf } from './scroll-helpers.js'
 // section, which says what to do.
 
 const ADMIN = sessionUser({ id: '1', name: 'Admin', email: 'admin@example.test', role: 'admin' })
-const REFUSED = (reason: string) => ({
+const REFUSED = (reason: string): Wire<CanonicalErrorResponse> => ({
     status: 'error',
     code: 'forbidden',
     message: 'Access denied',
     reason,
 })
-const MFA_STATUS = (totp: boolean, staffFactor: 'any' | 'passkey' = 'any') => ({
+const MFA_STATUS = (
+    totp: boolean,
+    staffFactor: 'any' | 'passkey' = 'any',
+): Wire<MfaStatusResponse> => ({
     status: 'success',
     totp: { enabled: totp, createdAt: totp ? '2026-11-01T10:00:00.000Z' : null },
     passkeys: 0,
@@ -43,8 +49,8 @@ test.describe('the staff MFA rule in the admin area', () => {
         api.setSession(ADMIN)
         await serveAccount(api)
         // MFA_STATUS has no passkey.
-        await api.answer('account/passkeys', 200, { status: 'success', passkeys: [] })
-        await api.answer('auth/sign-in-methods', 200, {
+        await mockContract(api, passkeyContracts.list, { status: 'success', passkeys: [] })
+        await mockContract(api, authContracts.signInMethods, {
             status: 'success',
             hasPassword: true,
             methods: [],
@@ -56,8 +62,11 @@ test.describe('the staff MFA rule in the admin area', () => {
         page,
         api,
     }) => {
-        await api.answer('admin/users?*', 403, REFUSED('mfa_session_required'))
-        await api.answer('account/mfa', 200, MFA_STATUS(true))
+        await mockContract(api, adminContracts.users, REFUSED('mfa_session_required'), {
+            status: 403,
+            query: true,
+        })
+        await mockContract(api, mfaContracts.status, MFA_STATUS(true))
 
         await page.goto('/admin/users')
 
@@ -78,8 +87,11 @@ test.describe('the staff MFA rule in the admin area', () => {
     })
 
     test('403 mfa_required: the section asks to set up a factor', async ({ page, api }) => {
-        await api.answer('admin/users?*', 403, REFUSED('mfa_required'))
-        await api.answer('account/mfa', 200, MFA_STATUS(false))
+        await mockContract(api, adminContracts.users, REFUSED('mfa_required'), {
+            status: 403,
+            query: true,
+        })
+        await mockContract(api, mfaContracts.status, MFA_STATUS(false))
 
         await page.goto('/admin/users')
 
@@ -92,7 +104,7 @@ test.describe('the staff MFA rule in the admin area', () => {
     })
 
     test('the address of the explanation opens at the security section', async ({ page, api }) => {
-        await api.answer('account/mfa', 200, MFA_STATUS(false))
+        await mockContract(api, mfaContracts.status, MFA_STATUS(false))
 
         await page.goto('/account?reason=mfa_required#security')
 
@@ -107,8 +119,11 @@ test.describe('the staff MFA rule in the admin area', () => {
         page,
         api,
     }) => {
-        await api.answer('admin/users?*', 403, REFUSED('mfa_required'))
-        await api.answer('account/mfa', 200, MFA_STATUS(true, 'passkey'))
+        await mockContract(api, adminContracts.users, REFUSED('mfa_required'), {
+            status: 403,
+            query: true,
+        })
+        await mockContract(api, mfaContracts.status, MFA_STATUS(true, 'passkey'))
 
         await page.goto('/admin/users')
 

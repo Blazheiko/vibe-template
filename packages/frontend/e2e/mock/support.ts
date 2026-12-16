@@ -41,14 +41,14 @@ export interface Api {
     /** The calls to one path, as `/api/<path>`. */
     callsTo: (path: string) => Recorded[]
     /**
-     * Answer `/api/<path>` with a status and a JSON body, optionally after a delay and with a
-     * hook that runs when the request arrives.
+     * Answer `/api/<path>` with a status and a JSON body, optionally after a delay, with a hook
+     * that runs when the request arrives and for one method only (`mockContract` gives it).
      */
     answer: (
         path: string,
         status: number,
         body: unknown,
-        options?: { delayMs?: number; onRequest?: () => void },
+        options?: { delayMs?: number; onRequest?: () => void; method?: string },
     ) => Promise<void>
     /** From now on `main/init` says this user is signed in (null: nobody). */
     setSession: (user: SessionUser | null) => void
@@ -176,6 +176,14 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             callsTo: (path) => calls.filter((call) => call.path === `/api/${path}`),
             answer: async (path, status, body, options = {}) => {
                 await page.route(`**/api/${path}`, async (route: Route) => {
+                    // Another method on the path is not this answer's: the handler before it takes it.
+                    if (
+                        options.method !== undefined &&
+                        route.request().method() !== options.method
+                    ) {
+                        await route.fallback()
+                        return
+                    }
                     calls.push(recordOf(route.request()))
                     options.onRequest?.()
                     if (options.delayMs !== undefined) {
