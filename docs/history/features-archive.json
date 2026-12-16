@@ -2818,6 +2818,13 @@
             "status": "done",
             "prs": ["#1289"],
             "evidence": "Docs only, both locales: new-project, getting-started and pnpm say that make first-run runs the steps make new-project prints, with the pnpm mapping. make check exit 0 (backend 4593, frontend 2071, landing 103, shared 257); docs:build && docs:verify passed."
+        },
+        {
+            "id": "feat-459",
+            "name": "Executed and skipped test counts",
+            "status": "done",
+            "prs": ["#1291"],
+            "evidence": "scripts/test-summary.mjs prints executed/skipped/failed for test-pg and test-redis; REQUIRE=1 set in pg-tests/redis-tests. make check exit 0; test-pg 797/0/0, test-redis 259/0/0; workflow runs 49742395527, 49742399940 green, failure scenario 49743043648 red as intended; docs:build && docs:verify passed."
         }
     ]
 }
