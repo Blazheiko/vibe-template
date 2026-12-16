@@ -2846,6 +2846,13 @@
             "status": "done",
             "prs": [],
             "evidence": "Only the email-queue.pg skipped_stale race fixed (claim order of request #2 vs mail #1; 50 runs under CPU load, 0 failures); the upload-limits 400 not reproduced, moved to feat-461. make check exit 0; test-pg 797/0/0."
+        },
+        {
+            "id": "feat-462",
+            "name": "ADR 0010 + useApiQuery and usePagedList",
+            "status": "done",
+            "prs": ["#1297"],
+            "evidence": "ADR 0010 (own composables, no vue-query); useApiQuery and usePagedList with 23 specs, one per line of the behaviour table; unused by screens until feat-464. make check exit 0 (frontend 2094, backend 4632), /login 143.5 of 147.5 KB; one backend load timeout on the first run, clean on the second."
         }
     ]
 }
