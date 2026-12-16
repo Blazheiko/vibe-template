@@ -36,16 +36,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-469",
-            "name": "Split utils/api.ts",
-            "description": "Thin wrappers removed, wrappers with logic moved to their owners, session/CSRF policy kept in domain APIs; module manifests and frontend/shared index pages (both locales) updated. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "Blazheiko",
-            "branch": "feat/feat-469-api-facade-split",
-            "dependencies": ["feat-464", "feat-465", "feat-466", "feat-468"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-470",
             "name": "mockContract for mock-e2e",
             "description": "mockContract(page, contract, data) typed by the contract (no runtime schemas); heaviest page.route specs migrated. Task list: docs/plan/template-simplification-f6-tasks.md.",

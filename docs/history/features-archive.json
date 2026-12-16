@@ -2895,6 +2895,13 @@
             "status": "done",
             "prs": ["#1303"],
             "evidence": "ADMIN_PAGES carries name, labelKey and a lazy component; ADMIN_ROUTES builds the /admin children; the support module's admin-routes slot is gone; the admin screens, user detail and role / MFA-reset dialogs moved to admin.* in en/uk/pl (795 keys). make check exit 0 (frontend 2163, backend 4632); test:e2e mock 278 passed; docs:build && docs:verify passed; /login 145.4 of 147.5 KB."
+        },
+        {
+            "id": "feat-469",
+            "name": "Split utils/api.ts",
+            "status": "done",
+            "prs": ["#1304"],
+            "evidence": "utils/api.ts gone: base domains in src/endpoints/<domain>.ts, module APIs in modules/push/api.ts and modules/support/api.ts, dead exports removed, ~65 importers and mocks follow; thin delegating wrappers kept on purpose (documented). make check exit 0 (frontend 2161, backend 4632); test:e2e 278 passed; docs:build && docs:verify passed; base project vitest ok; /login 144.7 of 147.5 KB."
         }
     ]
 }
