@@ -1,3 +1,6 @@
+import { authContracts, notificationContracts } from 'shared/contracts'
+import type { NotificationItem, NotificationPreferencesResponse } from 'shared/responses'
+import { mockContract, type Wire } from './mock-contract.js'
 import { moduleInstalled, notInstalled } from './modules.js'
 import { scrollY, wheel, windowOverflows } from './scroll-helpers.js'
 import { expect, sessionUser, test } from './support.js'
@@ -7,22 +10,38 @@ import { expect, sessionUser, test } from './support.js'
 
 const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 
-const item = (id: string, over: Record<string, unknown> = {}) => ({
+type SignIn = Extract<Wire<NotificationItem>, { kind: 'security.new_sign_in' }>
+type SupportReply = Extract<Wire<NotificationItem>, { kind: 'support.reply' }>
+
+const now = (): string => new Date(Date.now() - 60_000).toISOString()
+
+const item = (id: string, over: Partial<Pick<SignIn, 'params'>> = {}): SignIn => ({
     id,
     kind: 'security.new_sign_in',
     category: 'security',
     params: { device: 'Firefox on Linux' },
     link: '/account#sessions',
-    createdAt: new Date(Date.now() - 60_000).toISOString(),
+    createdAt: now(),
     readAt: null,
     ...over,
 })
 
-const MATRIX = [
-    { category: 'security', channel: 'push', enabled: true, locked: false },
-    { category: 'security', channel: 'email', enabled: true, locked: true },
-    { category: 'support', channel: 'push', enabled: true, locked: false },
-]
+const supportReply = (id: string): SupportReply => ({
+    id,
+    kind: 'support.reply',
+    category: 'support',
+    params: {},
+    link: '/support',
+    createdAt: now(),
+    readAt: null,
+})
+
+const MATRIX: Extract<Wire<NotificationPreferencesResponse>, { status: 'success' }>['preferences'] =
+    [
+        { category: 'security', channel: 'push', enabled: true, locked: false },
+        { category: 'security', channel: 'email', enabled: true, locked: true },
+        { category: 'support', channel: 'push', enabled: true, locked: false },
+    ]
 
 test.describe('notification center', () => {
     test.use({ locale: 'en-GB' })
@@ -30,28 +49,28 @@ test.describe('notification center', () => {
     test.beforeEach(async ({ api }) => {
         api.ignoreOtherRequests()
         api.setSession(USER)
-        await api.answer('auth/sign-in-methods', 200, {
+        await mockContract(api, authContracts.signInMethods, {
             status: 'success',
             hasPassword: true,
             methods: [],
         })
         // Registered first, so the more specific answers below take their paths.
-        await api.answer('notifications**', 200, {
+        await mockContract(
+            api,
+            notificationContracts.list,
+            {
+                status: 'success',
+                items: [item('12'), supportReply('7')],
+                nextCursor: null,
+                unreadCount: 2,
+            },
+            { query: 'optional' },
+        )
+        await mockContract(api, notificationContracts.unreadCount, {
             status: 'success',
-            items: [
-                item('12'),
-                item('7', {
-                    kind: 'support.reply',
-                    category: 'support',
-                    params: {},
-                    link: '/support',
-                }),
-            ],
-            nextCursor: null,
             unreadCount: 2,
         })
-        await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 2 })
-        await api.answer('notifications/preferences', 200, {
+        await mockContract(api, notificationContracts.getPreferences, {
             status: 'success',
             preferences: MATRIX,
         })
@@ -71,7 +90,10 @@ test.describe('notification center', () => {
     })
 
     test('"mark all as read" sends the newest id shown', async ({ page, api }) => {
-        await api.answer('notifications/read-all', 200, { status: 'success', unreadCount: 0 })
+        await mockContract(api, notificationContracts.readAll, {
+            status: 'success',
+            unreadCount: 0,
+        })
 
         await page.goto('/account')
         await page.getByTestId('notification-bell').click()
@@ -85,11 +107,12 @@ test.describe('notification center', () => {
     })
 
     test('opening a notification marks it read and goes to its link', async ({ page, api }) => {
-        await api.answer('notifications/12/read', 200, {
-            status: 'success',
-            link: '/account#sessions',
-            unreadCount: 1,
-        })
+        await mockContract(
+            api,
+            notificationContracts.markRead,
+            { status: 'success', link: '/account#sessions', unreadCount: 1 },
+            { params: { id: '12' } },
+        )
 
         await page.goto('/notifications')
         await page.getByTestId('notification-12').click()
@@ -102,11 +125,12 @@ test.describe('notification center', () => {
         page,
         api,
     }) => {
-        await api.answer('notifications/99/read', 404, {
-            status: 'error',
-            code: 'not_found',
-            message: 'Notification not found',
-        })
+        await mockContract(
+            api,
+            notificationContracts.markRead,
+            { status: 'error', code: 'not_found', message: 'Notification not found' },
+            { status: 404, params: { id: '99' } },
+        )
 
         await page.goto('/notifications/99/open')
 
@@ -164,12 +188,12 @@ test.describe('notification center', () => {
 
         test('a long history scrolls down to "show more"', async ({ page, api }) => {
             const many = Array.from({ length: 20 }, (_, index) => item(String(100 - index)))
-            await api.answer('notifications**', 200, {
-                status: 'success',
-                items: many,
-                nextCursor: '81',
-                unreadCount: 20,
-            })
+            await mockContract(
+                api,
+                notificationContracts.list,
+                { status: 'success', items: many, nextCursor: '81', unreadCount: 20 },
+                { query: 'optional' },
+            )
 
             await page.goto('/notifications')
             const more = page.getByTestId('notifications-more')

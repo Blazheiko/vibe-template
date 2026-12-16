@@ -1,3 +1,5 @@
+import { notificationContracts, supportContracts } from 'shared/contracts'
+import { mockContract } from './mock-contract.js'
 import { moduleInstalled, notInstalled } from './modules.js'
 import { clickWhereItIs, expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 import type { Locator, Page, Route } from '@playwright/test'
@@ -181,11 +183,12 @@ test.describe('page scrolling', () => {
             await page.setViewportSize({ width: 1280, height: 800 })
             api.setSession(USER)
             await serveAccount(api, { delayMs: ACCOUNT_DATA_DELAY_MS })
-            await api.answer('support/chat/history**', 200, {
-                status: 'success',
-                items: [],
-                nextCursor: null,
-            })
+            await mockContract(
+                api,
+                supportContracts.history,
+                { status: 'success', items: [], nextCursor: null },
+                { query: 'optional' },
+            )
             await page.goto('/account')
             await accountLoaded(page)
             await scroll(page)
@@ -218,16 +221,17 @@ test.describe('page scrolling', () => {
             api.setSession(USER)
             const data = Array.from({ length: 30 }, (_, index) => ({
                 id: String(index + 1),
-                role: index % 2 === 0 ? 'user' : 'assistant',
+                role: index % 2 === 0 ? ('user' as const) : ('assistant' as const),
                 content: `Message number ${String(index + 1)} with some words to fill a line.`,
                 screenshots: null,
                 createdAt: '2026-11-20T10:00:00.000Z',
             }))
-            await api.answer('support/chat/history**', 200, {
-                status: 'success',
-                items: data,
-                nextCursor: null,
-            })
+            await mockContract(
+                api,
+                supportContracts.history,
+                { status: 'success', items: data, nextCursor: null },
+                { query: 'optional' },
+            )
             await page.goto('/support')
             await expect(page.getByText('Message number 30')).toBeVisible()
 
@@ -330,12 +334,17 @@ test.describe('the notification history scrolls with the page', () => {
         api.ignoreOtherRequests()
         api.setSession(USER)
         await serveAccount(api)
-        await api.answer('notifications/unread-count', 200, { status: 'success', unreadCount: 3 })
-        await api.answer('notifications/*/read', 200, {
+        await mockContract(api, notificationContracts.unreadCount, {
             status: 'success',
-            link: '/account',
-            unreadCount: 2,
+            unreadCount: 3,
         })
+        // Any notification: the path of the contract with a glob in place of its id.
+        await mockContract(
+            api,
+            notificationContracts.markRead,
+            { status: 'success', link: '/account', unreadCount: 2 },
+            { params: { id: '*' } },
+        )
     })
 
     test('the window scrolls, "show more" is reachable and keeps the position', async ({
