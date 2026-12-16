@@ -37,6 +37,23 @@ flowchart TD
 3. The [backend route](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/routes.ts) checks the session. A valid session returns user data. A `401` response is expected when the server confirms the visitor is signed out.
 4. A signed-out visitor opening a protected page goes to the sign-in form. Public pages remain accessible. In a regular signed-in session the frontend opens a WebSocket once it receives the connection URL and token.
 
+## Where to put new code
+
+Start from what you want to add. All backend paths start at `packages/backend/src/`.
+
+| You want to add                                                 | Put it in                                                                                                             | Example                                                                                                               |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| A business domain with its own table and endpoints              | `app/features/<name>/`: repository, service, controller, transformer, `routes.ts`, `index.ts`, tests                  | [notifications](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/features/notifications) |
+| The request and response types of that domain                   | `packages/shared/src/features/<name>/`: `contract.ts` and `schemas.ts`. Older domains use `contracts/` and `schemas/` | [shared contracts](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/contracts)                |
+| Code that several features use (users, sessions, audit log)     | `app/shared/<domain>/`                                                                                                | [app/shared](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/shared)                    |
+| A capability the `base` profile can leave out (AI, OAuth, push) | `app/modules/<name>/` with a `module.json` manifest. Base code asks it through `app/ports/`                           | [app/modules](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/modules)                  |
+| A periodic task (clean-up, retention)                           | `jobs.ts` of a feature, registered in `app/scheduler/jobs/`                                                           | [Scheduler](/en/backend/scheduler)                                                                                    |
+| Work done once in the background (send an email, retry)         | a job type in `app/queue/jobs/`                                                                                       | [Job queue](/en/backend/queue)                                                                                        |
+| A mechanism of the server itself (routing, validation, engine)  | `vendor/`. It imports nothing from `app/`; a test enforces that                                                       | [Backend architecture](/en/backend/architecture#the-vendor-app-boundary)                                              |
+| A page, a component, a store or a Vue helper                    | `packages/frontend/src/`: `views/`, `components/`, `stores/`, `composables/`                                          | [Frontend architecture](/en/frontend/architecture#where-to-change-the-code)                                           |
+
+Run `pnpm gen:resource <name>` to generate a feature with its table, migration, shared contract and tests; the [tutorial](/en/backend/adding-a-feature) walks through the result. If you are unsure between `app/features`, `app/shared` and `app/modules`, ask two questions. Does one domain own the code? Then it is a feature. Do several features need it? Then it is `app/shared`. Can a product do without it? Then it is a module.
+
 ## Try it in the browser
 
 After [getting started](/en/guide/getting-started), open your browser’s developer tools, select **Network** and filter by `main/init`. Reload the page and check the request method and status. Compare the results before and after signing in. If the request is missing, check that you opened the app on port `5173`. Port `5175` serves the landing page.
