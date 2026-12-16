@@ -39,10 +39,10 @@
             "id": "feat-468",
             "name": "Admin routes from ADMIN_PAGES + i18n strings",
             "description": "Admin routes built from ADMIN_PAGES (modules' two slots merged, route names and meta.permission kept), page labels and screen strings in the three locales. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-468-admin-pages-i18n",
             "dependencies": ["feat-463", "feat-467"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
