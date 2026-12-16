@@ -69,6 +69,12 @@ jobs:
               run: .github/scripts/profiles.sh check "$RUNNER_TEMP/project"
             - name: Cold-start budget
               run: .github/scripts/profiles.sh cold-start "$RUNNER_TEMP/project"
+            - uses: ./.github/actions/playwright-browsers
+              with:
+                  browsers: chromium
+                  cache-name: chromium
+            - name: Frontend e2e (mock)
+              run: .github/scripts/profiles.sh e2e "$RUNNER_TEMP/project"
             - name: Services
               run: |
                   .github/scripts/profiles.sh services "$RUNNER_TEMP/project"
