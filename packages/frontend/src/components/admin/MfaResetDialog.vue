@@ -2,9 +2,9 @@
 import { ref, watch } from 'vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { withReauth } from '@/composables/useReauth'
-import { adminUsersApi } from '@/utils/api'
+import { adminContracts } from 'shared/contracts'
+import { useApiForm } from '@/composables/useApiForm'
 import { useEventBus } from '@/utils/event-bus'
-import { getErrorReason } from '@/utils/response-normalizer'
 
 // An administrator resets the second factors
 // of another account. The change asks the admin to confirm it is them (step-up); the server
@@ -19,8 +19,6 @@ const emit = defineEmits<{ close: []; done: [message: string] }>()
 
 const eventBus = useEventBus()
 const reason = ref('')
-const saving = ref(false)
-const error = ref<string | null>(null)
 
 const REASONS: Readonly<Partial<Record<string, string>>> = {
     last_sign_in_method:
@@ -29,12 +27,24 @@ const REASONS: Readonly<Partial<Record<string, string>>> = {
     recovery_session: 'Finish recovering your own account first.',
 }
 
+const {
+    busy: saving,
+    formError: error,
+    submit,
+    reset,
+} = useApiForm(adminContracts.resetUserMfa, {
+    errorText: (failure) =>
+        REASONS[failure.reason ?? ''] ??
+        (failure.transportCode === 403
+            ? 'You cannot reset this account (your own factors: use a recovery code).'
+            : 'Could not reset two-step sign-in. Try again.'),
+})
+
 watch(
     () => [props.open, props.target?.id] as const,
     () => {
         reason.value = ''
-        error.value = null
-        saving.value = false
+        reset()
     },
 )
 
@@ -46,28 +56,28 @@ async function confirm() {
     const target = props.target
     const why = reason.value.trim()
     if (target === null || saving.value || why.length < 3) return
-    saving.value = true
-    error.value = null
-    const outcome = await withReauth(() => adminUsersApi.resetMfa(target.id, why))
-    saving.value = false
-    if (outcome.signInAgain) {
+    const flags = { signInAgain: false }
+    const result = await submit(
+        { params: { id: target.id }, body: { reason: why } },
+        {
+            around: async (run) => {
+                const outcome = await withReauth(run)
+                flags.signInAgain = outcome.signInAgain
+                return outcome.response
+            },
+        },
+    )
+    if (flags.signInAgain) {
+        reset()
         eventBus.emit('sign_in_again', '/admin/users')
         return
     }
-    const res = outcome.response
-    if (res.data?.status === 'success') {
+    if (result.status === 'success') {
         emit(
             'done',
             `Two-step sign-in of ${target.name} was reset; their sessions were signed out.`,
         )
-        return
     }
-    const known = REASONS[getErrorReason(res.data) ?? '']
-    error.value =
-        known ??
-        (res.error?.transportCode === 403
-            ? 'You cannot reset this account (your own factors: use a recovery code).'
-            : 'Could not reset two-step sign-in. Try again.')
 }
 </script>
 

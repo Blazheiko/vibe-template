@@ -4,8 +4,8 @@ import type { Role } from 'shared/access'
 import UiModal from '@/components/ui/UiModal.vue'
 import { withReauth } from '@/composables/useReauth'
 import { useEventBus } from '@/utils/event-bus'
-import { adminUsersApi } from '@/utils/api'
-import { getErrorReason } from '@/utils/response-normalizer'
+import { adminContracts } from 'shared/contracts'
+import { useApiForm } from '@/composables/useApiForm'
 import {
     ROLE_LABELS,
     roleChangeErrorText,
@@ -29,8 +29,14 @@ const emit = defineEmits<{
 
 const eventBus = useEventBus()
 const selected = ref<Role | null>(null)
-const saving = ref(false)
-const error = ref<string | null>(null)
+const {
+    busy: saving,
+    formError: error,
+    submit,
+    reset,
+} = useApiForm(adminContracts.setUserRole, {
+    errorText: (failure) => roleChangeErrorText(failure.transportCode, failure.reason),
+})
 
 const options = computed(() =>
     props.target === null ? [] : roleOptionsFor(props.actorRole, props.target),
@@ -40,8 +46,7 @@ watch(
     () => [props.open, props.target?.id] as const,
     () => {
         selected.value = null
-        error.value = null
-        saving.value = false
+        reset()
     },
 )
 
@@ -53,21 +58,25 @@ async function save() {
     const target = props.target
     const role = selected.value
     if (target === null || role === null || saving.value) return
-    saving.value = true
-    error.value = null
-    // The change asks the admin to confirm it is them (step-up dialog).
-    const outcome = await withReauth(() => adminUsersApi.setRole(target.id, role))
-    saving.value = false
-    if (outcome.signInAgain) {
+    // The change asks the admin to confirm it is them (step-up dialog); the form stays busy
+    // meanwhile.
+    const flags = { signInAgain: false }
+    const result = await submit(
+        { params: { id: target.id }, body: { role } },
+        {
+            around: async (run) => {
+                const outcome = await withReauth(run)
+                flags.signInAgain = outcome.signInAgain
+                return outcome.response
+            },
+        },
+    )
+    if (flags.signInAgain) {
+        reset()
         eventBus.emit('sign_in_again', '/admin/users')
         return
     }
-    const res = outcome.response
-    if (res.data?.status === 'success') {
-        emit('changed', res.data.user.role)
-        return
-    }
-    error.value = roleChangeErrorText(res.error?.transportCode ?? 0, getErrorReason(res.data))
+    if (result.status === 'success') emit('changed', result.data.user.role)
 }
 </script>
 

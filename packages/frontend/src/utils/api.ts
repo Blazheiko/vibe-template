@@ -1,5 +1,4 @@
 import type { ApiResponse } from './api-error'
-import type { Role } from 'shared/access'
 import type { Cursor } from 'shared/brand'
 import { callApi } from './api-client'
 import type {
@@ -500,12 +499,6 @@ export const adminUsersApi = {
         callApi(adminContracts.users, {
             query: { ...params, userId: params?.userId?.trim() },
         }),
-    // Changes the role of a user; the server applies the delegation policy.
-    setRole: (id: string, role: Role) =>
-        callApi(adminContracts.setUserRole, { params: { id }, body: { role } }),
-    // Resets the second factors of another account (users.mfa.reset).
-    resetMfa: (id: string, reason: string) =>
-        callApi(adminContracts.resetUserMfa, { params: { id }, body: { reason } }),
 }
 
 export const adminOnlineUsersApi = {
