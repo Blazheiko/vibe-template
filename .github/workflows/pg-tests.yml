@@ -24,6 +24,7 @@ on:
             - 'pnpm-lock.yaml'
             - '.nvmrc'
             - '.github/workflows/pg-tests.yml'
+            - 'scripts/test-summary.mjs'
             - '.github/actions/**'
     push:
         branches: [main]
@@ -87,4 +88,7 @@ jobs:
 
             - run: pnpm --filter shared build
 
-            - run: pnpm --filter backend test:pg
+            # REQUIRE=1: a run that executed no test (no PG_TEST_URL) fails (scripts/test-summary.mjs).
+            - run: pnpm test:pg
+              env:
+                  REQUIRE: '1'

@@ -68,7 +68,7 @@ Recorded under **Evidence of Completion** in `progress.md` and repeated in the P
   `make test-pg` / `make test-redis` for backend DB or Redis code;
   `pnpm docs:build && pnpm docs:verify` for documentation;
 - PG and Redis suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a
-  green `pnpm test` proves nothing: record the executed and skipped counts;
+  green `pnpm test` proves nothing: record the `test-summary:` line that `make test-pg` / `make test-redis` print (executed, skipped, failed; `SKIPPED, NOT VERIFIED` means the suite did not run);
 - the golden path checked by hand, described.
 
 ## Finishing

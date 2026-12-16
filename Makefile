@@ -152,10 +152,10 @@ test-e2e-landing: ## Build the landing and run its Playwright smoke tests
 	$(PNPM) --filter landing test:e2e $(ARGS)
 
 test-pg: ## Backend PostgreSQL integration tests (needs services-up)
-	$(PNPM) --filter backend test:pg $(ARGS)
+	$(PNPM) test:pg $(ARGS)
 
 test-redis: ## Backend Redis integration tests (needs services-up)
-	$(PNPM) --filter backend test:redis $(ARGS)
+	$(PNPM) test:redis $(ARGS)
 
 coverage: ## Backend, frontend and shared tests with coverage thresholds, as in CI
 	$(PNPM) --filter backend test:coverage

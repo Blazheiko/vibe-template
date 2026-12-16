@@ -16,6 +16,7 @@ on:
       - "pnpm-lock.yaml"
       - ".nvmrc"
       - ".github/workflows/redis-tests.yml"
+      - "scripts/test-summary.mjs"
       - ".github/actions/**"
   push:
     branches: [main]
@@ -50,4 +51,7 @@ jobs:
 
       - run: pnpm --filter shared build
 
-      - run: pnpm --filter backend test:redis
+      # REQUIRE=1: a run that executed no test (no REDIS_TEST_URL) fails (scripts/test-summary.mjs).
+      - run: pnpm test:redis
+        env:
+          REQUIRE: "1"

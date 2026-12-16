@@ -83,14 +83,14 @@ sidebar:
 
 ## Тести
 
-| Ціль               | pnpm-скрипт                                  | Примітка                                        |
-| ------------------ | -------------------------------------------- | ----------------------------------------------- |
-| `test`             | `test` (або `--filter <PKG> test`)           | unit-тести всіх пакетів чи одного               |
-| `test-e2e`         | `--filter frontend test:e2e`                 | Playwright                                      |
-| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | збирає лендінг і запускає його Playwright smoke |
-| `test-pg`          | `--filter backend test:pg`                   | PostgreSQL (`PG_TEST_URL`)                      |
-| `test-redis`       | `--filter backend test:redis`                | Redis (`REDIS_TEST_URL`)                        |
-| `coverage`         | `test:coverage` у backend, frontend і shared | як кроки Coverage у CI, перевіряє пороги        |
+| Ціль               | pnpm-скрипт                                  | Примітка                                                        |
+| ------------------ | -------------------------------------------- | --------------------------------------------------------------- |
+| `test`             | `test` (або `--filter <PKG> test`)           | unit-тести всіх пакетів чи одного                               |
+| `test-e2e`         | `--filter frontend test:e2e`                 | Playwright                                                      |
+| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | збирає лендінг і запускає його Playwright smoke                 |
+| `test-pg`          | `test:pg`                                    | PostgreSQL (`PG_TEST_URL`), підсумок `scripts/test-summary.mjs` |
+| `test-redis`       | `test:redis`                                 | Redis (`REDIS_TEST_URL`), підсумок `scripts/test-summary.mjs`   |
+| `coverage`         | `test:coverage` у backend, frontend і shared | як кроки Coverage у CI, перевіряє пороги                        |
 
 `make check` запускає модульні тести. Інтеграційні тести запускайте окремо. `make services-up` запускає сервіси, але тестам ще потрібно вказати, до яких серверів підключатися. Без відповідної адреси з таблиці тести буде **пропущено**. Частині тестів PostgreSQL потрібні обидві адреси. Скористайтеся [інструкцією з налаштування тестової бази](/backend/testing) і перевірте кількість пропущених тестів у рядку `skipped`.
 

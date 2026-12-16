@@ -11,7 +11,7 @@ This repository works in **solo mode**: one feature per owner at a time, one PR 
 - Never discard, stash or overwrite changes you did not make; use a `git worktree` when the tree is dirty.
 - Run `./init.sh` before changing code; do not build on a red baseline.
 - State files: `feature-state/<feat-id>/progress.md` on the feature branch, removed in its last commit (together with the archive move).
-- Done = `make check` clean, plus by scope `pnpm --filter frontend test:e2e` (UI), `make test-e2e-landing`, `make test-pg` / `make test-redis` (with executed and skipped counts: the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`), `pnpm docs:build && pnpm docs:verify`; the golden path checked by hand. Evidence goes in `progress.md` and the PR description.
+- Done = `make check` clean, plus by scope `pnpm --filter frontend test:e2e` (UI), `make test-e2e-landing`, `make test-pg` / `make test-redis` (the `test-summary:` line these print, with executed and skipped counts: the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`), `pnpm docs:build && pnpm docs:verify`; the golden path checked by hand. Evidence goes in `progress.md` and the PR description.
 
 ## Branches and CI
 
