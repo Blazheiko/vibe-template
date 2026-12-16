@@ -114,6 +114,8 @@ make db-seed ARGS=--demo   # the demo admin signs in with a TOTP from the seed
 make dev
 ```
 
+These are the steps the generator prints at the end. `make first-run` runs all of them except `make dev` in one go: `make setup`, `make services-up`, `make db-create`, `make db-migrate` and `make db-seed ARGS=--demo`. The [quick start](/en/guide/getting-started) uses it. Without Make, see [Run with pnpm](/en/guide/pnpm).
+
 A module left out by the profile can be added later: [`pnpm template:add`](/en/guide/template-add). Then [Your project on the template](/en/guide/your-project): the texts, the icons, your own domain.
 
 ::: info Note: AI in a `base` project

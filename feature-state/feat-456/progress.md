@@ -11,4 +11,7 @@
 
 ## Evidence of Completion
 
-(to fill)
+- `make check` exit 0: landing 103, frontend 2071, backend 4593, shared 257 tests, 0 failed.
+- `pnpm docs:build && pnpm docs:verify`: all checks passed.
+- PG and Redis suites not run: documentation only.
+- Golden path: the sequence the guides now name (`make setup`, `services-up`, `db-create db-migrate`, `db-seed --demo`) is what `first-run` in the Makefile runs; both setup paths were run end to end in feat-453 (#1288).

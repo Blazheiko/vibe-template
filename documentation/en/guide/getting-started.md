@@ -43,7 +43,7 @@ make first-run
 make dev
 ```
 
-`make first-run` installs the new project's dependencies, starts the services and creates the database and demo accounts. Once `make dev` starts the servers, open `http://localhost:5173`. Leave the terminal running.
+`make first-run` installs the new project's dependencies, starts the services and creates the database and demo accounts. It runs the steps that `make new-project` prints at the end (`make setup`, `make services-up`, `make db-create db-migrate`, `make db-seed ARGS=--demo`), so you do not type them one by one. Once `make dev` starts the servers, open `http://localhost:5173`. Leave the terminal running.
 
 **Can you see the sign-in page?** Continue with [step 5](#_5-health-check) in a second terminal or [sign in](#sign-in) now. Steps 2–4 explain how to set up and run the app manually. You can skip them for now.
 
