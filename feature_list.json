@@ -39,10 +39,10 @@
             "id": "feat-466",
             "name": "useApiForm",
             "description": "useApiForm(contract) with busy, formError, fieldErrors (details.issues), submit with an around hook (reauth stays outside); pilot: RoleChangeDialog and MfaResetDialog. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-466-api-form",
             "dependencies": ["feat-462"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
