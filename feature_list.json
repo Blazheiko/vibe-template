@@ -29,10 +29,10 @@
             "id": "feat-470",
             "name": "mockContract for mock-e2e",
             "description": "mockContract(page, contract, data) typed by the contract (no runtime schemas); heaviest page.route specs migrated. Task list: docs/plan/template-simplification-f6-tasks.md.",
-            "owner": "",
+            "owner": "Blazheiko",
             "branch": "feat/feat-470-mock-contract",
             "dependencies": ["feat-428", "feat-469"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
