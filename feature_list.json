@@ -24,16 +24,6 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-478",
-            "name": "Security floors for vite 6, semver 6 and css-what",
-            "description": "Five open Dependabot alerts on dev-only tooling: #28 vite 6.4.5 (vitepress 1.6.4 and @vitejs/plugin-vue 5; fixed 6.4.6), #25 semver 6.3.1 (vite-plugin-vue-devtools > vite-plugin-vue-inspector > @babel/core; fixed 6.3.2), #22-24 css-what 6.2.2 (documentation node-html-parser 9.0.6 > css-select 5; fixed 8.1.0). Raise the vitepress>vite overrides to ^6.4.6, add a semver@>=6 <6.3.2 floor, bump node-html-parser to 9.0.22 (css-select 7, css-what 8), record the reasons in //pnpm.overrides.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-478-dev-tool-security-floors",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
