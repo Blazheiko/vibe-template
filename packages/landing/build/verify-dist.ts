@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { LOCALE_PATHS, LOCALES, pageFile, type PageId } from '../src/routes'
-import { productionProblem, type LandingUrls } from './urls'
+import { LOCALE_PATHS, LOCALES, pageFile, type PageId } from '../src/routes.ts'
+import { productionProblem, type LandingUrls } from './urls.ts'
 
 /**
  * Checks the built dist/ against the address contract. Runs at the end of every `vite build`

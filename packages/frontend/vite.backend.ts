@@ -8,7 +8,7 @@ import {
     assertSameApiPrefix,
     resolveDevBackend,
     type DevBackend,
-} from '../shared/src/dev-backend/index'
+} from '../shared/src/dev-backend/index.ts'
 
 /**
  * The local backend this dev server proxies to, from the backend's own PORT, HOST and

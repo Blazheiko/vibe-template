@@ -1,4 +1,4 @@
-import { LOCALE_PATHS, LOCALES } from '../src/routes'
+import { LOCALE_PATHS, LOCALES } from '../src/routes.ts'
 
 /** sitemap.xml: one <loc> per locale page. The xmlns is the protocol's identifier, not a link. */
 export function sitemapXml(siteUrl: string): string {

@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 
-import { BROWSER_TARGETS } from './vite.targets'
+import { BROWSER_TARGETS } from './vite.targets.ts'
 
 /**
  * `/theme-boot.js`, the first frame without a palette or mode flash.
@@ -71,7 +71,7 @@ export async function buildThemeBootModule({ sharedSource = false } = {}): Promi
             target: BROWSER_TARGETS,
             minify: true,
             modulePreload: false,
-            rollupOptions: {
+            rolldownOptions: {
                 input: ENTRY,
                 // Only the entry runs code; an imported module counts only for what it
                 // exports (shared/enums would otherwise bring its language tables along).

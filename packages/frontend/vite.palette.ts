@@ -1,6 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 // The source, not the `shared/enums` package: see the comment on the import in vite.product.ts.
-import { COLOR_THEMES, DEFAULT_COLOR_THEME, type ColorTheme } from '../shared/src/enums/preferences'
+import {
+    COLOR_THEMES,
+    DEFAULT_COLOR_THEME,
+    type ColorTheme,
+} from '../shared/src/enums/preferences.ts'
 
 /**
  * The palettes of src/styles.css as plain values, for the files a browser or an OS reads before

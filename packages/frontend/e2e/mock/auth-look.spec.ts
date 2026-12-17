@@ -1,6 +1,6 @@
 import { moduleInstalled, notInstalled } from './modules.js'
 import type { Page } from '@playwright/test'
-import { expect, openLogin, openRegister, test } from './support.js'
+import { expect, hexRgb, openLogin, openRegister, test } from './support.js'
 
 // feat-299 (stories 18–20, 60): the sign-in page follows the landing (page on --surface-0, the
 // card on --surface-1, a filled main button and a neutral second one), and the auth modals have
@@ -11,10 +11,9 @@ import { expect, openLogin, openRegister, test } from './support.js'
 /** A custom property of <html> as the browser resolves it, as `rgb(…)`. */
 async function tokenRgb(page: Page, name: string): Promise<string> {
     const hex = await page.evaluate<string>(
-        `getComputedStyle(document.documentElement).getPropertyValue('${name}').trim()`,
+        `getComputedStyle(document.documentElement).getPropertyValue('${name}')`,
     )
-    expect(hex, name).toMatch(/^#[0-9a-f]{6}$/i)
-    return `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
+    return hexRgb(hex)
 }
 
 for (const mode of ['light', 'dark'] as const) {

@@ -4,7 +4,7 @@ import process from 'node:process'
 import type { ConfigEnv, Plugin } from 'vite'
 
 // A Vite config reads `shared` by path, not through shared/dist; json.ts has no imports.
-import { parseJson } from '../shared/src/utils/json'
+import { parseJson } from '../shared/src/utils/json.ts'
 
 /**
  * The release mark of a build, `BUILD_TIMESTAMP`.
