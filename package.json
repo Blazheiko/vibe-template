@@ -70,10 +70,11 @@
     },
     "//pnpm.overrides": {
         "@typescript-eslint/*": "Keep every @typescript-eslint package on the typescript-eslint line that supports TypeScript 6 (AGENTS.md, toolchain notes); move together with typescript-eslint.",
-        "vitepress>vite, @vitejs/plugin-vue@5>vite": "Security floor: vitepress 1.6 pulls a vulnerable vite 5 (2026-10-31). Remove once vitepress depends on a fixed vite; review 2027-03.",
+        "vitepress>vite, @vitejs/plugin-vue@5>vite": "Security floor: vitepress 1.6 pulls a vulnerable vite 5 (2026-10-31; raised to 6.4.6 2026-12-17, dev server RCE). Remove once vitepress depends on a fixed vite; review 2027-03.",
         "postcss-selector-parser@<6.1.5": "Security floor for a transitive dependency (2026-10-31); review 2027-03.",
         "minimatch@<11.0.8, glob@>=9 <14.0.6": "Security floors for transitive dependencies (2026-10-31, raised 2026-12-03); review 2027-03.",
         "cross-spawn@>=7 <7.1.0, ws@>=8 <8.23.0": "Security floors for transitive dependencies (2026-12-03); review 2027-03.",
+        "semver@>=6 <6.3.2, semver@>=7 <7.8.6": "Security floors (ReDoS in range parsing, 2026-12-17): semver 6 through @babel/core 7 (vite-plugin-vue-devtools), semver 7 through typescript-eslint and other tooling. Review 2027-03.",
         "hono@<4.13.16, @hono/node-server@>=2.0.0 <2.1.6": "Security floors: both come only through @mistralai/mistralai and @modelcontextprotocol/sdk (2026-11-13). Remove with the AI module or once those SDKs pull fixed versions; review 2027-03."
     },
     "pnpm": {
@@ -85,12 +86,14 @@
             "@typescript-eslint/typescript-estree": "^8.72.1",
             "@typescript-eslint/project-service": "^8.72.1",
             "@typescript-eslint/tsconfig-utils": "^8.72.1",
-            "vitepress>vite": "^6.4.5",
-            "@vitejs/plugin-vue@5>vite": "^6.4.5",
+            "vitepress>vite": "^6.4.6",
+            "@vitejs/plugin-vue@5>vite": "^6.4.6",
             "postcss-selector-parser@<6.1.5": "^6.1.5",
             "minimatch@<11.0.8": "^11.0.8",
             "glob@>=9 <14.0.6": "^14.0.6",
             "cross-spawn@>=7 <7.1.0": "^7.1.0",
+            "semver@>=6 <6.3.2": "^6.3.2",
+            "semver@>=7 <7.8.6": "^7.8.6",
             "ws@>=8 <8.23.0": "^8.23.0",
             "hono@<4.13.16": "^4.13.16",
             "@hono/node-server@>=2.0.0 <2.1.6": "^2.1.6"
