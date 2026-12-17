@@ -89,11 +89,16 @@ export const APP_SERVER = {
     timeout: 300 * 1000,
 }
 
-/** The faked-API build of the mock projects. */
+/**
+ * The faked-API build of the mock projects. It is a second instance of this project beside
+ * APP_SERVER (on CI both run `vite build` and `vite preview` at once), with its own outDir and
+ * port, so it passes `--bypass-lock`: Vite refuses a second build or preview of the same root,
+ * config and mode otherwise. APP_SERVER keeps the lock.
+ */
 export const MOCK_SERVER = {
     command:
-        'pnpm exec vite build --outDir dist-e2e-mock --emptyOutDir && ' +
-        `pnpm exec vite preview --outDir dist-e2e-mock --port ${String(MOCK_PORT)} --strictPort`,
+        'pnpm exec vite build --bypass-lock --outDir dist-e2e-mock --emptyOutDir && ' +
+        `pnpm exec vite preview --bypass-lock --outDir dist-e2e-mock --port ${String(MOCK_PORT)} --strictPort`,
     port: MOCK_PORT,
     env: {
         API_PATH_PREFIX: MOCK_API_PREFIX,
