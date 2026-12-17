@@ -13,7 +13,8 @@ feat-473.
 - **Long sections in `references/`,** loaded only on the branch that needs them.
 - **Base profile only.** Examples, paths, `make` targets and `pnpm` scripts come from the `base`
   profile; anything else is a placeholder (`app/modules/<name>/`), or `make verify-skills` fails in
-  a `PROFILE=base` project.
+  a `PROFILE=base` project. What only the template has (`make new-project`, the module profiles) is
+  written without backticks, so the check skips it.
   A file that exists only after a generator runs is a placeholder too (`features/<name>/schemas.ts`).
 - **Description:** no angle brackets, at most 1024 characters, triggers written as actions ("add",
   "create"). A question only reads: no branch, no status, no commit.
