@@ -2930,6 +2930,13 @@
             "status": "done",
             "prs": ["#1310"],
             "evidence": "make check exit 0 (frontend 2172, backend 4632); frontend e2e 279 passed; generated screens (unit, mock, live CRUD) passed in base and full projects."
+        },
+        {
+            "id": "feat-473",
+            "name": "Project skills from the skills plan",
+            "status": "done",
+            "prs": ["#1314"],
+            "evidence": "Six skills, feature-registry scripts (next-id, finish), skill rules in docs/agents/skills.md. make check exit 0 (frontend 2172, backend 4632, scripts 281); docs:build + docs:verify passed; base project verify-skills ok."
         }
     ]
 }

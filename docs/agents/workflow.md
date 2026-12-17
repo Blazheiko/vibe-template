@@ -40,7 +40,7 @@ merged state. A finished feature leaves it (see Finishing). Fields: `id` (`feat-
     - `blocked`: read the blocker in `progress.md` on the branch and report it; resume once it
       is resolved;
     - no matching feature: do not expand scope. If the request asks for the work, it becomes a
-      new feature (next free id) in its own PR; otherwise propose it.
+      new feature (next free id: `make feature-next-id`) in its own PR; otherwise propose it.
 3. **Start a feature:** branch from `origin/dev` (the name in `branch`, e.g.
    `chore/feat-360-dev-commands`). The first commit sets the row to `in_progress` (or adds it) and
    creates `feature-state/<feat-id>/progress.md`.
@@ -77,7 +77,7 @@ Recorded under **Evidence of Completion** in `progress.md` and repeated in the P
 2. The last commit of the branch moves the row out of `feature_list.json` into
    `docs/history/features-archive.json` as `{ id, name, status: "done", prs, evidence }`
    (`evidence`: the PR and one line of check results with counts) and deletes
-   `feature-state/<feat-id>/`. The full evidence stays in the PR and in the history of
+   `feature-state/<feat-id>/`: `make feature-finish ARGS="<feat-id> --pr '#<n>' --evidence '<line>'"`. The full evidence stays in the PR and in the history of
    `progress.md`.
 3. If someone reviews, they review before that commit; the row may say `review` meanwhile.
    Review comments are addressed on the branch, no new scope.

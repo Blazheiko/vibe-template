@@ -36,7 +36,7 @@ The root `Makefile` is the entry point (`make help`). Targets only delegate to p
 ## Skills and domain docs
 
 - Shared skills live in `.claude/skills/<name>/SKILL.md` (long sections in `references/`) and are versioned (the rest of `.claude/` is ignored); personal skills belong in `~/.claude/skills/`. `make verify-skills` (in `make check`) fails on a path a skill names that does not exist; a skill names only what the base profile has, or a placeholder.
-- `.claude/skills/backend-feature` scaffolds a backend resource (source of truth: `documentation/en/backend/adding-a-feature.md`); `.claude/skills/scheduled-job` adds a scheduler job ("Adding a job" in `documentation/en/backend/scheduler.md`). A change to the layering or route patterns, or to the scheduler contract, updates the page (both locales) and the skill in the same PR.
+- The skills and the rules for writing one: `docs/agents/skills.md`. Each names its source of truth (`backend-feature`: `documentation/en/backend/adding-a-feature.md`; `scheduled-job`: "Adding a job" in `documentation/en/backend/scheduler.md`); a change to the pattern a skill describes (layering, routes, the scheduler contract, the registry scripts) updates the page (both locales) and the skill in the same PR.
 - Terms: `GLOSSARY.md`; decisions: `docs/adr/`; issue tracking: `docs/agents/issue-tracker.md`.
 
 ## Toolchain notes

@@ -1,73 +1,49 @@
 # Які скіли можна додати
 
-**Статус:** рекомендації (2026-12-14), без записів у `feature_list.json`. Кожен скіл — кандидат на
-окремий `feat-XXX`. Висновки взято з аудиту `.claude/skills/` на `dev` @ `9d2065eb`. Виправлення
-двох наявних скілів і перевірка `make verify-skills` зроблені окремо: feat-454, PR #1281.
+**Статус:** виконано в feat-473 (2026-12-17): скіли `docs-page`, `feature-workflow`,
+`plan-to-features`, `db-migration`, `env-variable`, `template-module`, файл
+`frontend-screen/references/custom-view.md`, скрипт `scripts/feature-registry.mjs`
+(`make feature-next-id`, `make feature-finish`), правила й перелік скілів у `docs/agents/skills.md`.
+Не зроблено: перевірка команд у `make verify-skills` (розділ «Інструменти для скілів»,
+зареєстровано як feat-474) і пункти «Можливі пізніше». Рекомендації — від 2026-12-14, переглянуто
+2026-12-17 на `dev` @ `147aa2e6`.
 
 ## Навіщо
 
-Зараз у проєкті два скіли, `backend-feature` і `scheduled-job`. Решта повторюваної роботи
-агентів спирається лише на AGENTS.md і документацію. Серед останніх 300 комітів близько 40 — це
-«Mark feat-XXX done» або «review fixes», тобто процесні кроки, які щоразу виконують з нуля.
-Найчастіше помилки виникають на тих самих перевірках: `docs:verify` (сторінка без двійника чи
-`sidebar`), граф бандла (ADR 0005), бюджет cold-start і drift міграцій.
+Зараз у проєкті чотири скіли: `backend-feature`, `scheduled-job`, `background-job` і
+`frontend-screen`. Решта повторюваної роботи агентів спирається лише на AGENTS.md і документацію.
+Найчастіше помилки виникають на тих самих перевірках: `docs:verify` (сторінку не оновлено в обох
+локалях, немає двійника чи `sidebar`), граф бандла (ADR 0005), бюджет cold-start і drift міграцій.
+Друге джерело помилок — механічні кроки процесу: наступний вільний id фічі й перенесення рядка в
+архів в останньому коміті.
 
 ## Правила для кожного нового скіла
 
-Перевірено на feat-454, тому їх варто тримати для всіх скілів:
-
-- **Скіл тонкий.** Він посилається на документ-джерело правди і містить чекліст «Готово, коли…»,
-  як `scheduled-job`. Якщо скіл розходиться з документом чи кодом, правий код, а скіл
-  повідомляє, що він застарів.
-- **Довгі розділи — у `references/`.** Їх завантажують лише тоді, коли вони потрібні.
-- **Лише те, що є в профілі `base`.** Зразки й шляхи беруться тільки з базового профілю; решта
-  пишеться через плейсхолдер (`app/modules/<name>/`). `make verify-skills` у
-  `PROFILE=base`-проєкті інакше впаде.
-- **Для файлів, що з'являються лише після генерації, — плейсхолдер:** `features/<name>/schemas.ts`,
-  а не `schemas.ts`.
-- **`description` без `<`/`>`, до 1024 символів.** Тригери в ньому — дії («додай», «створи»).
-  Питання тільки читають: жодної гілки, статусу чи коміту.
-- **Писати за `mattpocock-skills:writing-for-agents`.** Зміна патерну, який описує скіл, оновлює
-  скіл у тому самому PR.
+Перенесено в `docs/agents/skills.md` (feat-473): там вони єдине джерело правди.
 
 ## Рекомендовані скіли
 
 Ранжування — за частотою роботи і ціною помилки.
 
-### 1. `feature-workflow` — старт і фініш фічі (пріоритет: високий)
+### 1. `docs-page` — двомовна документація (пріоритет: високий)
 
-**Тригери:** «почни feat-XXX», «візьми наступну фічу», «заверши фічу», «відкрий PR».
-
-**Джерело правди:** `docs/agents/workflow.md`; для кількох власників —
-`docs/agents/team-mode.md`.
-
-**Кроки:**
-
-1. Перевірити дерево (`git status`); якщо воно брудне, працювати в `git worktree`.
-2. `git fetch`; прочитати `origin/dev:feature_list.json` і відкриті PR (`gh pr list --base dev`).
-3. Визначити наступний вільний id: він має бути більшим за всі id у `feature_list.json`,
-   `docs/history/features-archive.json` і відкритих PR.
-4. Гілка від `origin/dev`. Перший коміт додає рядок зі статусом `in_progress` і
-   `feature-state/<feat-id>/progress.md`.
-5. `./init.sh` — на червоному baseline не будувати.
-6. Definition of Done за обсягом змін: `make check`; e2e для UI; `make test-pg` /
-   `make test-redis` з кількістю виконаних і пропущених тестів; `pnpm docs:build && pnpm docs:verify`.
-7. PR у `dev` з доказами в описі.
-8. Останній коміт переносить рядок в архів (`{ id, name, status, prs, evidence }`) і видаляє
-   `feature-state/<feat-id>/`. Merge commit.
-
-**Готово, коли:** у `feature_list.json` не лишилося рядка фічі, в архіві є запис із PR, а
-`feature-state/<feat-id>/` видалено. На `dev` зараз такий стан пропущено для feat-453.
-
-### 2. `docs-page` — двомовна сторінка документації (пріоритет: високий)
-
-**Тригери:** «додай сторінку документації», «задокументуй X», зміна публічної поведінки бекенду
-(маршрут, env, middleware, міграція, схема БД).
+**Тригери:** «додай сторінку документації», «задокументуй X», «онови документацію»; зміна публічної
+поведінки бекенду (маршрут, env, middleware, міграція, схема БД).
 
 **Джерело правди:** розділ Documentation в AGENTS.md, `documentation/scripts/verify-dist.mjs`
 (`TWINS`), `documentation/.vitepress/config.ts` (групи sidebar).
 
-**Кроки:**
+**Основний сценарій — оновлення наявної сторінки**, бо він трапляється частіше за нову. Скіл
+містить таблицю «змінив → онови», обидві локалі:
+
+| Зміна                     | Сторінка                                            |
+| ------------------------- | --------------------------------------------------- |
+| змінна оточення           | `documentation/backend/configuration.md`            |
+| міграція, схема БД        | `documentation/backend/database.md`                 |
+| middleware                | `documentation/backend/middlewares.md`              |
+| маршрут, поведінка домену | сторінка домену в `documentation/backend/<name>.md` |
+
+**Кроки для нової сторінки:**
 
 1. Створити дві сторінки: `documentation/<path>.md` (українська) і `documentation/en/<path>.md`
    (англійська). Посилання в `en/` починаються з `/en`.
@@ -81,27 +57,93 @@
 **Готово, коли:** `docs:verify` проходить (h1, текст, пункт sidebar і двійник), а обидві локалі
 змінено в одному PR.
 
-### 3. `frontend-view` — сторінка Vue SPA (пріоритет: високий)
+**У тій самій фічі:** перенести «Правила для кожного нового скіла» з цього плану в
+`.claude/skills/README.md` (або в розділ Skills в AGENTS.md) і оновити перелік скілів в AGENTS.md:
+зараз там названо лише `backend-feature` і `scheduled-job`.
 
-**Тригери:** «додай сторінку», «новий екран», «покажи X у UI».
+### 2. `feature-workflow` — скрипти старту й фінішу фічі плюс тонкий скіл (пріоритет: високий)
 
-**Джерело правди:** `documentation/en/frontend/architecture.md` (розділ «Where to change the code»),
-ADR 0005, `packages/frontend/src/router/index.ts`.
+**Тригери:** «почни feat-XXX», «заверши фічу», «відкрий PR фічі».
+
+**Джерело правди:** `docs/agents/workflow.md`; для кількох власників —
+`docs/agents/team-mode.md`. Скіл не повторює їх, а посилається.
+
+**Що зробити кодом** (основна цінність пункту):
+
+- `make feature-next-id`: наступний вільний id, більший за всі id у `feature_list.json`,
+  `docs/history/features-archive.json` і відкритих PR (через `gh pr list`);
+- `make feature-finish ID=<feat-id> PR=<number>`: переносить рядок із `feature_list.json` в архів як
+  `{ id, name, status, prs, evidence }` і видаляє `feature-state/<feat-id>/`;
+- шаблон `progress.md` і опису PR з місцями під рядки `test-summary:` з `make test-pg` /
+  `make test-redis` і під ручну перевірку golden path.
+
+Скрипти — з тестами поруч, як решта `scripts/*.mjs`, і з цілями в `Makefile` (`make verify-makefile`).
+
+**Скіл (≈30 рядків):** посилання на `workflow.md`, три команди вище, нагадування про
+`make check-fast` під час роботи і `make check` перед PR, чекліст «Готово, коли…».
+
+**Обмеження:** тригер «візьми наступну фічу» лише показує кандидатів (`not-started`, залежності
+`done`) і питає, яку взяти: `workflow.md` забороняє починати фічу з власної ініціативи.
+
+**Готово, коли:** у `feature_list.json` не лишилося рядка фічі, в архіві є запис із PR, а
+`feature-state/<feat-id>/` видалено.
+
+### 3. `plan-to-features` — реєстрація фіч з плану (пріоритет: високий)
+
+**Тригери:** «зареєструй фічі з плану», «заведи фічі для docs/plan/…».
+
+**Джерело правди:** розділ «The registry» у `docs/agents/workflow.md`.
 
 **Кроки:**
 
-1. Компонент сторінки в `views/` (PascalCase), елементи — в `components/`, спільний стан — у
-   `stores/`, логіка — у `composables/useName.ts`.
-2. Маршрут у `router/index.ts` з лінивим імпортом, щоб не зламати бюджет cold-start для `/login`.
-3. Дані — через `callApi(<contract>, …)`, а типи відповіді — через `import type`. Схеми валідації
-   не потрапляють у бандл: це перевіряє `check-bundle-graph`.
-4. Тексти — у `locales/`.
-5. Unit-тест поруч із кодом; e2e у `packages/frontend/e2e/` для видимої поведінки.
-6. Запустити `make check` і `pnpm --filter frontend test:e2e`. Для PR потрібні скріншоти.
+1. Id — через `make feature-next-id` з №2 (діапазон підряд).
+2. Рядки `not-started`: `description` посилається на план, `dependencies` — лише на id з цього
+   діапазону або на `done` в архіві.
+3. Один PR у `dev`, у плані — таблиця id → крок.
 
-**Готово, коли:** проходять `check-bundle-graph`, `check-cold-start` та e2e, а скріншоти є в PR.
+**Готово, коли:** id не перетинаються з архівом і відкритими PR, кожна залежність існує.
 
-### 4. `template-module` — опціональний модуль шаблону (пріоритет: середній)
+Залежить від №2 (скрипт id).
+
+### 4. `db-migration` — зміна наявної таблиці (пріоритет: середній, вище за №5–№7)
+
+**Тригери:** «додай колонку в наявну таблицю», «зміни таблицю», «потрібен індекс». Новий ресурс —
+це `backend-feature`, і обидва описи називають цю межу.
+
+**Джерело правди:** `documentation/en/backend/database.md` (розділи «adding a column» і «How to
+change the schema»), розділ Toolchain notes в AGENTS.md (drizzle `1.0.0-rc.5`, міграції у форматі
+«папка на міграцію»).
+
+**Кроки:**
+
+1. Змінити `packages/backend/src/database/schema.ts`; зв'язки — через `defineRelations`.
+2. Запустити `make db-generate ARGS="--name <change>"`. Міграції, що вже є на `dev`, ніколи не
+   редагувати; міграцію своєї ще не злитої гілки можна згенерувати заново.
+3. Колонка `NOT NULL` на таблиці з даними: default або backfill у SQL міграції.
+4. Оновити шари: repository → transformer (allow-list полів) → схеми відповіді в `shared`;
+   branded id для нових посилань.
+5. Запустити `make check-migration-drift` і `make test-pg` (з кількістю виконаних і пропущених).
+6. Оновити `documentation/backend/database.md` та сторінку домену в обох локалях (№1).
+
+**Готово, коли:** drift чистий, PG-тести виконано (а не пропущено), документацію оновлено.
+
+### 5. `env-variable` — нова змінна оточення (пріоритет: середній)
+
+**Тригери:** «додай змінну оточення», «зроби X налаштовуваним через env».
+
+**Джерело правди:** `packages/backend/.env.example`, `documentation/en/backend/configuration.md`.
+
+**Кроки:**
+
+1. Змінна в `packages/backend/.env.example` з безпечним значенням або плейсхолдером.
+2. Схема конфігурації бекенду (валідація і значення за замовчуванням).
+3. Якщо змінна потрібна в контейнері — compose-файли; `make verify-compose` має лишитися зеленим.
+4. Якщо змінна належить модулю — поле `env` у його маніфесті (`modules/<name>/module.json`).
+5. Сторінка `configuration.md` в обох локалях (№1).
+
+**Готово, коли:** `make check` зелений, а змінна описана в `.env.example` і документації.
+
+### 6. `template-module` — опціональний модуль шаблону (пріоритет: середній)
 
 **Тригери:** «зроби X опціональним модулем», «новий модуль», «винеси X в модуль».
 
@@ -115,50 +157,52 @@ ADR 0005, `packages/frontend/src/router/index.ts`.
    `edits` (базовий текст, що згадує модуль: `with` → `without`), `env`, `packages`, `migrations`,
    `docs`, `inBase`, `requires`.
 3. Додати модуль у потрібний профіль у `modules/profiles.json`.
-4. Запустити `make verify-modules`. Потім створити `PROFILE=base`-проєкт
-   (`node scripts/new-project.mjs --profile base --no-lockfile`) і пройти в ньому `make check`
-   та `make verify-skills`.
+4. Запустити `make verify-modules`. Потім створити `base`-проєкт
+   (`make new-project NAME=<name> PROFILE=base`) і пройти в ньому `make check` та
+   `make verify-skills`.
 
 **Готово, коли:** `strip` і `add` повертають дерево байт у байт, а `base`-проєкт зелений.
 
-### 5. `release` — релізний PR `dev` → `main` (пріоритет: середній)
+### 7. Сторінка без ресурсу — `references/` у `frontend-screen` (пріоритет: середній)
 
-**Тригери:** «зроби реліз», «релізний PR», «злий dev у main».
+Окремий скіл `frontend-view` не потрібен: CRUD-екрани генерує `frontend-screen`, а два скіли з
+тригером «додай сторінку» конфліктуватимуть. Без покриття лишаються сторінки, що не є CRUD
+(дашборд, налаштування, статична сторінка). Для них — файл
+`.claude/skills/frontend-screen/references/custom-view.md`, на який SKILL.md посилається.
 
-**Джерело правди:** розділ «Branches and CI» в AGENTS.md.
+**Джерело правди:** `documentation/en/frontend/architecture.md` (розділ «Where to change the code»),
+ADR 0005, `packages/frontend/src/router/index.ts`.
 
-**Кроки:**
+**Зміст:**
 
-1. Створити PR `dev` → `main` (`gh pr create --base main --head dev`).
-2. Стежити за CI: `quality` і `e2e` обов'язкові; `pg-tests`, `redis-tests`, `e2e-extra`,
-   `docker-images`, `docs` запускаються за шляхами.
-3. Збій виправляти через `dev`, а не в `main`.
-4. Після мерджу: `git switch dev && git merge --ff-only origin/main && git push`.
-5. PR від Dependabot, злитий прямо в `main`, одразу зливати назад у `dev`.
+1. Компонент сторінки в `views/` (PascalCase), елементи — в `components/`, спільний стан — у
+   `stores/`, логіка — у `composables/useName.ts`.
+2. Маршрут у `router/index.ts` з лінивим імпортом, щоб не зламати бюджет cold-start для `/login`.
+3. Дані — через data layer (`useApiQuery`, `useApiForm`), типи відповіді — через `import type`.
+   Схеми валідації не потрапляють у бандл: це перевіряє `check-bundle-graph`.
+4. Тексти — у `locales/` (`i18n:check`).
+5. Unit-тест поруч із кодом; e2e у `packages/frontend/e2e/` для видимої поведінки; скріншоти в PR.
 
-**Готово, коли:** CI зелений, PR злито, а `dev` перемотано на `origin/main`.
+**Готово, коли:** проходять `check-bundle-graph`, `check-cold-start` та e2e.
 
-**Обмеження:** злиття в `main` — лише з явного дозволу власника на кожен реліз.
+## Інструменти для скілів
 
-### 6. `db-migration` — зміна наявної таблиці (пріоритет: середній)
+- **`make verify-skills` перевіряє і команди.** Зараз він перевіряє лише шляхи. Варто додати
+  перевірку, що названі в скілах `make <target>` існують у `Makefile`, а `pnpm <script>` — у
+  `package.json` відповідного пакета. Інакше перейменування цілі (`db-generate`,
+  `check-migration-drift`, `verify-modules`) ніхто не помітить. Окрема невелика фіча, бажано
+  перед №2–№5.
 
-**Тригери:** «додай колонку», «зміни таблицю», «потрібен індекс».
-
-**Джерело правди:** `documentation/en/backend/database.md`, розділ Toolchain notes в AGENTS.md
-(drizzle `1.0.0-rc.5`, міграції у форматі «папка на міграцію»).
-
-**Кроки:**
-
-1. Змінити `packages/backend/src/database/schema.ts`; зв'язки — через `defineRelations`.
-2. Запустити `make db-generate ARGS="--name <change>"`. Застосовані міграції ніколи не редагувати.
-3. Оновити шари: repository → transformer (allow-list полів) → схеми відповіді в `shared`.
-4. Запустити `make check-migration-drift` і `make test-pg` (з кількістю виконаних і пропущених).
-5. Оновити `documentation/backend/database.md` та сторінку домену в обох локалях.
-
-**Готово, коли:** drift чистий, PG-тести виконано (а не пропущено), документацію оновлено.
+| Крок                                                                                 | Фіча     |
+| ------------------------------------------------------------------------------------ | -------- |
+| Перевірка команд (`make`, `pnpm`) і груп sidebar скіла `docs-page` у `verify-skills` | feat-474 |
 
 ## Можливі пізніше
 
+- **`release`** — релізний PR `dev` → `main`. Процес займає кілька рядків у розділі «Branches and
+  CI» в AGENTS.md і відбувається рідко, а тригер «злий dev у main» ризикований. Якщо релізи
+  почастішають — скрипт `make release-pr`, який відкриває PR і стежить за CI, без кроку злиття:
+  злиття в `main` лише з явного дозволу власника на кожен реліз.
 - **`ws-route`** — окремий скіл для WebSocket-маршруту в наявній фічі. Зараз це
   `backend-feature/references/websocket.md`; варто винести, якщо WS-маршрути додаватимуть без нової
   фічі.
@@ -167,6 +211,11 @@ ADR 0005, `packages/frontend/src/router/index.ts`.
 
 ## Порядок
 
-Спершу №1, №2 і №3: вони покривають найчастішу роботу й найчастіші падіння перевірок. №4–№6 —
-коли з'явиться відповідна задача. Кожен скіл додається окремою фічею, а `make verify-skills`
-перевіряє його шляхи.
+1. №1 `docs-page` разом із перенесенням правил і оновленням переліку скілів в AGENTS.md.
+2. Перевірка команд у `make verify-skills`.
+3. №2 `feature-workflow` (скрипти, потім скіл), одразу за ним №3 `plan-to-features`.
+4. №4 `db-migration`, №5 `env-variable`.
+5. №7 `references/custom-view.md` у `frontend-screen`.
+6. №6 `template-module` — коли з'явиться задача на модуль.
+
+Кожен пункт додається окремою фічею, а `make verify-skills` перевіряє його шляхи.
