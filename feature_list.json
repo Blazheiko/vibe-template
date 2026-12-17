@@ -24,6 +24,16 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-477",
+            "name": "e2e mock server bypasses the Vite 8 command lock",
+            "description": "Release PR #1323 (Vite 8, feat-476): `e2e` and `browsers` fail on CI before any test. Vite 8 refuses a second `vite preview` (and `vite build`) of the same root, config and mode (`vite:command-lock`: \"Found another Vite preview process for this project\"). On CI playwright.shared.ts starts the app preview (4173) and the mock build + preview (dist-e2e-mock, its own port) side by side; locally the app runs on `vite dev`, so the lock never met. The mock server is a deliberate second instance: --bypass-lock on its build and preview.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-477-vite-preview-lock",
+            "dependencies": ["feat-476"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
