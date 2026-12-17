@@ -1,11 +1,12 @@
 ---
 name: scheduled-job
 description: >
-    Adds a background job to the backend scheduler (engine in vendor/scheduler, jobs in
+    Adds a periodic job to the backend scheduler (engine in vendor/scheduler, jobs in
     app/scheduler/jobs or a feature's jobs.ts): a clean-up, retention or other periodic work run by
     defineJob on a schedule. Use it when the user wants something to run on a schedule, every N
-    minutes or daily, a periodic purge or retention, a cron-like task, or a new entry in
-    app/scheduler/jobs.
+    minutes, hourly or daily (also "in the background every hour"), a periodic purge or retention,
+    a cron-like task, or a new entry in app/scheduler/jobs. Work run once after an event is the
+    background-job skill.
 ---
 
 # Scheduled job
