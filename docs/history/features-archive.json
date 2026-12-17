@@ -2937,6 +2937,13 @@
             "status": "done",
             "prs": ["#1314"],
             "evidence": "Six skills, feature-registry scripts (next-id, finish), skill rules in docs/agents/skills.md. make check exit 0 (frontend 2172, backend 4632, scripts 281); docs:build + docs:verify passed; base project verify-skills ok."
+        },
+        {
+            "id": "feat-474",
+            "name": "verify-skills checks commands and sidebar groups",
+            "status": "done",
+            "prs": ["#1318"],
+            "evidence": "PR #1318: make check exit 0 (shared 177, landing 103, frontend 2172, backend 4632, docs 51, scripts 287); docs:build+verify ok; base-profile make check exit 0 (verify-skills ok)"
         }
     ]
 }
