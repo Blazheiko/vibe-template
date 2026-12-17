@@ -4,8 +4,9 @@
 `plan-to-features`, `db-migration`, `env-variable`, `template-module`, файл
 `frontend-screen/references/custom-view.md`, скрипт `scripts/feature-registry.mjs`
 (`make feature-next-id`, `make feature-finish`), правила й перелік скілів у `docs/agents/skills.md`.
-Не зроблено: перевірка команд у `make verify-skills` (розділ «Інструменти для скілів») і пункти
-«Можливі пізніше». Рекомендації — від 2026-12-14, переглянуто 2026-12-17 на `dev` @ `147aa2e6`.
+Не зроблено: перевірка команд у `make verify-skills` (розділ «Інструменти для скілів»,
+зареєстровано як feat-474) і пункти «Можливі пізніше». Рекомендації — від 2026-12-14, переглянуто
+2026-12-17 на `dev` @ `147aa2e6`.
 
 ## Навіщо
 
@@ -191,6 +192,10 @@ ADR 0005, `packages/frontend/src/router/index.ts`.
   `package.json` відповідного пакета. Інакше перейменування цілі (`db-generate`,
   `check-migration-drift`, `verify-modules`) ніхто не помітить. Окрема невелика фіча, бажано
   перед №2–№5.
+
+| Крок                                                                                 | Фіча     |
+| ------------------------------------------------------------------------------------ | -------- |
+| Перевірка команд (`make`, `pnpm`) і груп sidebar скіла `docs-page` у `verify-skills` | feat-474 |
 
 ## Можливі пізніше
 
