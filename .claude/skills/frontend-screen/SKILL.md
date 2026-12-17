@@ -7,8 +7,9 @@ description: >
     the texts in the three locales, a unit spec and a mock e2e spec, then shapes the screen to the
     request (columns, fields, menu entry, translations). Use it when the user asks to add, build or
     create a screen, page, list, table or CRUD UI for a resource ("add a page for X", "I need a UI
-    for Y"). A question about how screens are built ("how do I add a screen?") is answered from the
-    tutorial without generating anything or starting a feature.
+    for Y"), and for a page without a resource (a dashboard, a settings or static page). A question
+    about how screens are built ("how do I add a screen?") is answered from the tutorial without
+    generating anything or starting a feature.
 ---
 
 # Frontend screen
@@ -36,6 +37,9 @@ Code style: 4 spaces, single quotes, no semicolons, 100 columns; Prettier format
   in `feature_list.json` to `in_progress` and adds `feature-state/<feat-id>/progress.md`
   (`docs/agents/workflow.md`). Not on `main` or `dev`.
 - The Ukrainian and English pages change together when a public page changes.
+
+A page that is not the list-and-form of a resource (a dashboard, a settings or static page) skips
+the generator: follow [references/custom-view.md](references/custom-view.md) instead of steps 1–3.
 
 ## Step 1: The resource
 

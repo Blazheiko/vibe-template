@@ -21,7 +21,7 @@ PROFILE ?=
 DIR ?=
 ENV_FILE := packages/backend/.env
 
-.PHONY: help setup first-run init doctor install env build-shared new-project template-add \
+.PHONY: help setup first-run init doctor install env build-shared new-project template-add feature-next-id feature-finish \
 	dev dev-backend dev-frontend dev-landing dev-doc-routes prod-local prod-smoke start \
 	check check-fast check-static verify-makefile verify-compose verify-modules verify-skills check-bundle-graph check-cold-start check-i18n check-migration-drift typecheck lint lint-fix format format-check \
 	test test-e2e test-e2e-landing test-pg test-redis coverage \
@@ -67,6 +67,12 @@ new-project: ## Create a project from this template in its own directory (NAME=<
 
 template-add: ## Add template modules to this project from its template version in .template.json (ARGS="<module…> [--from <template checkout>]")
 	$(PNPM) template:add $(ARGS)
+
+feature-next-id: ## Next free feature id from the registry, archive, branches and open PRs (ARGS="--count <n>" or --offline)
+	$(PNPM) feature:next-id $(ARGS)
+
+feature-finish: ## Last commit of a feature: row to the archive, feature-state removed (ARGS="<feat-id> --pr <#n> --evidence '<line>'")
+	$(PNPM) feature:finish $(ARGS)
 
 ##@ Development
 

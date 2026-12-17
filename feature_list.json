@@ -24,6 +24,16 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-473",
+            "name": "Project skills from the skills plan",
+            "description": "docs/plan/project-skills-recommendations.md: skills docs-page, feature-workflow, plan-to-features, db-migration, env-variable, template-module; frontend-screen/references/custom-view.md; scripts/feature-registry.mjs (make feature-next-id, make feature-finish) with tests; skill rules and list in docs/agents/skills.md. Not in scope: command check in verify-skills, release/ws-route/permission skills.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-473-project-skills",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
