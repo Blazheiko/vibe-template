@@ -1,4 +1,4 @@
-import { LOCALES, type Locale } from './content/types'
+import { LOCALES, type Locale } from './content/types.ts'
 
 // Routes only, no texts: build/ (part of the Vite config) imports this module, and a config
 // dependency restarts the dev server on change. Texts stay in pages.ts, under HMR.

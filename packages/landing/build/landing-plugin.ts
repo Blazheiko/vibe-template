@@ -3,10 +3,10 @@ import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin, ResolvedConfig, ViteDevServer } from 'vite'
-import { LOCALES, matchPath, pageFile, type PageId } from '../src/routes'
-import { robotsTxt, sitemapXml } from './site-files'
-import type { LandingUrls } from './urls'
-import { verifyDist } from './verify-dist'
+import { LOCALES, matchPath, pageFile, type PageId } from '../src/routes.ts'
+import { robotsTxt, sitemapXml } from './site-files.ts'
+import type { LandingUrls } from './urls.ts'
+import { verifyDist } from './verify-dist.ts'
 
 /**
  * The two ways src/entry-server.ts renders pages:

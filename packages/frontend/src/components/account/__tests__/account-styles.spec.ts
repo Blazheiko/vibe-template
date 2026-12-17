@@ -57,7 +57,11 @@ describe('account section parts (feat-306)', () => {
 
     it('space a message from what comes before it', () => {
         const css = readFileSync(join(DIR, 'account-sections.css'), 'utf8')
-        expect(css).toMatch(/\* \+ \.form-message\s*\{\s*margin-top:\s*var\(--space-3\);/)
+        expect(css).toMatch(
+            /\.form-message:not\(:first-child\)\s*\{\s*margin-top:\s*var\(--space-3\);/,
+        )
+        // Scoped CSS drops a leading `*` and leaves `+ .x[data-v-…]`, which the build refuses.
+        expect(css).not.toMatch(/^\s*\*\s*[+~>]/m)
         expect(css).toMatch(/\.status-warning\s*\{\s*color:\s*var\(--warning-text\);/)
     })
 })

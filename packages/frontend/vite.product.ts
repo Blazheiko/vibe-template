@@ -5,10 +5,10 @@ import type { Plugin } from 'vite'
 // of the last `shared` build. A relative import is bundled into the config, and Vite restarts the
 // dev server when the file changes, so index.html, manifest.json and robots.txt follow an edit
 // without rebuilding `shared`. ESLint forbids `shared/*` in Vite configs.
-import { PRODUCT, type ProductInfo } from '../shared/src/product/index'
-import { DEFAULT_COLOR_THEME } from '../shared/src/enums/preferences'
-import { paletteOf, readPalettes, STYLES_CSS_URL } from './vite.palette'
-import { THEME_BOOT_FILE } from './vite.theme-boot'
+import { PRODUCT, type ProductInfo } from '../shared/src/product/index.ts'
+import { DEFAULT_COLOR_THEME } from '../shared/src/enums/preferences.ts'
+import { paletteOf, readPalettes, STYLES_CSS_URL } from './vite.palette.ts'
+import { THEME_BOOT_FILE } from './vite.theme-boot.ts'
 
 /**
  * Puts the product name and texts from `shared/product` into the files a browser reads before any

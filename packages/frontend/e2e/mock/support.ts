@@ -264,3 +264,20 @@ export async function clickWhereItIs(page: Page, locator: Locator): Promise<void
     expect(box, 'the control has a position').not.toBeNull()
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2)
 }
+
+/**
+ * A hex colour as six lower-case digits. The production CSS minifier writes `#ffffff` as `#fff`,
+ * so a custom property read from the page comes in either form; anything else fails the test.
+ */
+export function longHex(hex: string): string {
+    const value = hex.trim().toLowerCase()
+    if (/^#[0-9a-f]{6}$/.test(value)) return value
+    expect(value, 'a hex colour').toMatch(/^#[0-9a-f]{3}$/)
+    return value.replace(/[0-9a-f]/g, (digit) => digit + digit)
+}
+
+/** A hex colour (three or six digits) as the `rgb(…)` that computed styles report. */
+export const hexRgb = (hex: string): string => {
+    const long = longHex(hex)
+    return `rgb(${[1, 3, 5].map((i) => parseInt(long.slice(i, i + 2), 16)).join(', ')})`
+}

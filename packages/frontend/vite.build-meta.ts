@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite'
 
 // Source, not the package: see the note in vite.product.ts.
-import { DEFAULT_API_PREFIX, normalizeApiPrefix } from '../shared/src/api-prefix/index'
+import { DEFAULT_API_PREFIX, normalizeApiPrefix } from '../shared/src/api-prefix/index.ts'
 
 /**
  * Writes `build-meta.json` next to index.html: the API prefix this bundle was built for.

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { parseEnv } from 'node:util'
-import { resolveLandingUrls, type LandingUrls } from './urls'
+import { resolveLandingUrls, type LandingUrls } from './urls.ts'
 
 const BACKEND_ENV_FILE = fileURLToPath(new URL('../../backend/.env', import.meta.url))
 

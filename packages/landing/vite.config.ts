@@ -2,8 +2,8 @@ import { fileURLToPath, URL } from 'node:url'
 
 import { defaultClientConditions, defaultServerConditions, defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { landing } from './build/landing-plugin'
-import { loadLandingUrls } from './build/load-urls'
+import { landing } from './build/landing-plugin.ts'
+import { loadLandingUrls } from './build/load-urls.ts'
 
 // https://vite.dev/config/
 export default defineConfig(({ command, isSsrBuild }) => {
