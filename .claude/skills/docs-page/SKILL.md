@@ -3,7 +3,8 @@ name: docs-page
 description: >
     Writes or updates the bilingual public documentation (VitePress, documentation/ in Ukrainian and
     documentation/en/ in English) so that pnpm docs:verify passes. Use it when the user asks to add,
-    write or update a documentation page, to document something, and whenever a change touches
+    write or update a documentation page, to document something (a variable, a route, a command or
+    a behaviour, even without the word page), and whenever a change touches
     public backend behaviour (a route, an env variable, a middleware, a migration, the DB schema),
     whose page changes in the same PR.
 ---

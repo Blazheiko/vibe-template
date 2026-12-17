@@ -3,14 +3,15 @@ name: backend-feature
 description: >
     Adds a new backend feature (resource, endpoint group, API domain) in the feature form of this
     project: runs pnpm gen:resource to generate the table, the drizzle-kit migration, the row id,
-    the backend feature folder app/features/NAME/ (repository, transformer, service, controller,
-    routes, index, specs, PG test), the shared feature folder shared/src/features/NAME/
-    (contract.ts, schemas.ts), the route registration and a documentation stub, then customises
-    the generated code to the requested resource (columns, rules, access, extra routes). Use it
-    when the user asks to add, build or create a new resource, endpoint, domain or API feature on
-    the backend ("add X feature", "create Y endpoint", "I need an API for Z"). A question about how
-    features are built ("how do I add X?") is answered from the tutorial without generating
-    anything or starting a feature.
+    the backend feature folder app/features/NAME/, the shared feature folder
+    shared/src/features/NAME/ (contract.ts, schemas.ts), the route registration and a documentation
+    stub, then customises the generated code to the request (columns, rules, access, extra routes).
+    Use it when the user asks to add, build or create a new resource, endpoint, domain or API
+    feature on the backend ("add X feature", "create Y endpoint", "I need an API for Z"), also a
+    new table with its endpoints inside an existing domain (tags for notes), and to add a route to
+    an existing feature (no generator). A column on a table that exists, even with its route, is the
+    db-migration skill. A question about how features are built ("how do I add X?") is answered
+    from the tutorial without generating anything or starting a feature.
 ---
 
 # Backend feature
@@ -166,6 +167,19 @@ handler: fromResult(Controller.x), description })`. Per route: `rateLimit`, `max
 - **A navigation route** (redirect, file): `navigationContract`.
 - **Periodic work** (a purge, a retention): a scheduler job over a service method — the
   `scheduled-job` skill.
+
+## An extra route in an existing feature
+
+No generator: the feature folder exists. Step 0 applies (a feature row, the route's docs page).
+
+1. **Contract and schemas**: the route in `shared/src/features/<name>/contract.ts`, its input and
+   response schemas next to it (tutorial Steps 1, 2 and 8; "Recipe: validation for a new route" in
+   `documentation/en/backend/validation.md`).
+2. **Service, controller, route**: a service method that returns `AppResult`, a controller method,
+   the route in the feature's `routes.ts` in the group its access needs (tutorial Steps 6–8,
+   Step 4 above). Done: `route-contracts.spec.ts` passes.
+3. **Tests and docs**: the service test (tutorial Step 9), the route on the feature's page in both
+   locales (the `docs-page` skill). Done: Step 6 below.
 
 ## Step 5: WebSocket routes (if requested)
 

@@ -4,8 +4,8 @@ description: >
     Starts, resumes and finishes a feat-XXX feature of this repository in solo mode: the next free
     id, the branch from origin/dev, the registry row and feature-state progress.md, the Definition of
     Done evidence, the PR to dev and the last commit that moves the row to the archive. Use it when
-    the user asks to start, take, continue or finish a feature, or to open its PR. Registering the
-    features of a plan is the plan-to-features skill.
+    the user asks to start, take, continue or finish a feature, to add one new feature to the
+    registry, or to open its PR. Registering the features of a plan is the plan-to-features skill.
 ---
 
 # Feature workflow
@@ -27,6 +27,10 @@ mechanical steps; if the two disagree, the workflow page wins: tell the user the
 
     It reads the registry, the archive (working tree and `origin/dev`), the remote branches and the
     open PRs, so the id it prints is free. Done: the id is printed without a warning.
+
+    Registering one feature without starting it: a `not-started` row with every field of the
+    `schema` (`owner: ""`, a `branch` named after the id), in its own PR to `dev`, like
+    `plan-to-features` without the plan.
 
 2. **Branch and first commit.** A clean tree (someone else's changes: a `git worktree`), a branch
    from `origin/dev`, a first commit that sets the row to `in_progress` (or adds it) and adds

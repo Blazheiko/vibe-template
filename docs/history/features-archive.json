@@ -2944,6 +2944,13 @@
             "status": "done",
             "prs": ["#1318"],
             "evidence": "PR #1318: make check exit 0 (shared 177, landing 103, frontend 2172, backend 4632, docs 51, scripts 287); docs:build+verify ok; base-profile make check exit 0 (verify-skills ok)"
+        },
+        {
+            "id": "feat-475",
+            "name": "Skill descriptions: triggers found by the trigger check",
+            "status": "done",
+            "prs": ["#1320"],
+            "evidence": "PR #1320: trigger re-run 20/20 x3 (five misses now 3/3); make check exit 0 (shared 177, landing 103, frontend 2172, backend 4632, docs 51, scripts 287); base verify-skills ok"
         }
     ]
 }
