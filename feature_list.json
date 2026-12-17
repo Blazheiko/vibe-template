@@ -24,16 +24,6 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-474",
-            "name": "verify-skills checks commands and sidebar groups",
-            "description": "Step \"Перевірка команд у make verify-skills\" of docs/plan/project-skills-recommendations.md (section \"Інструменти для скілів\"). scripts/verify-skills.mjs checks only paths today. Add: every `make <target>` a skill names exists in the root Makefile; every `pnpm <script>` (and `pnpm --filter <pkg> <script>`) exists in package.json of the root or that package; the sidebar group ids listed in .claude/skills/docs-page/SKILL.md match the ids of sidebarGroups in documentation/.vitepress/config.ts. Failure cases covered in scripts/verify-skills.test.mjs; fix any skill the new check flags. Evidence includes a full make check in the base profile (feat-473 ran only verify-skills, verify-makefile and the script tests there).",
-            "owner": "claude (for Blazheiko)",
-            "branch": "chore/feat-474-verify-skills-commands",
-            "dependencies": [],
-            "status": "review",
-            "evidence": ""
         }
     ]
 }
