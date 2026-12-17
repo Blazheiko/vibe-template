@@ -8,8 +8,9 @@
 }
 
 /* A message is not pressed against the button or field above it. In .profile-form the
-   grid gap spaces it already. */
-* + .form-message {
+   grid gap spaces it already (the rule below comes later at the same specificity). Not
+   `* + .form-message`: scoped CSS drops the `*` and leaves an empty selector. */
+.form-message:not(:first-child) {
     margin-top: var(--space-3);
 }
 

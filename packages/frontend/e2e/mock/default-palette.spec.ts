@@ -1,6 +1,6 @@
 import { moduleInstalled, notInstalled } from './modules.js'
 import type { Page } from '@playwright/test'
-import { expect, NO_PREFERENCES, sessionUser, test } from './support.js'
+import { expect, hexRgb as rgb, longHex, NO_PREFERENCES, sessionUser, test } from './support.js'
 
 // Ocean until somebody picks a palette; the colours a browser reads before
 // any CSS come from that palette of styles.css. No colour is written here: the expected values
@@ -10,14 +10,13 @@ import { expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 const NO_SIGN_IN_METHODS = { status: 'success', hasPassword: true, methods: [] }
 
-/** A custom property of <html> as the browser resolves it, lower case. */
-const htmlToken = (page: Page, name: string): Promise<string> =>
-    page.evaluate<string>(
-        `getComputedStyle(document.documentElement).getPropertyValue('${name}').trim().toLowerCase()`,
+/** A colour custom property of <html> as the browser resolves it, as six-digit hex. */
+const htmlToken = async (page: Page, name: string): Promise<string> =>
+    longHex(
+        await page.evaluate<string>(
+            `getComputedStyle(document.documentElement).getPropertyValue('${name}')`,
+        ),
     )
-
-const rgb = (hex: string): string =>
-    `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
 
 test.describe('the default palette', () => {
     test.use({ locale: 'en-GB' })

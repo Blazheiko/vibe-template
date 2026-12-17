@@ -2951,6 +2951,20 @@
             "status": "done",
             "prs": ["#1320"],
             "evidence": "PR #1320: trigger re-run 20/20 x3 (five misses now 3/3); make check exit 0 (shared 177, landing 103, frontend 2172, backend 4632, docs 51, scripts 287); base verify-skills ok"
+        },
+        {
+            "id": "feat-476",
+            "name": "Vite 8 for frontend, landing and backend tests",
+            "status": "done",
+            "prs": ["#1322"],
+            "evidence": "#1322: vite 8.4.4; make check green (frontend 2172, backend 4632, landing 103, shared 177, docs 51, scripts 287), frontend e2e 279, landing e2e 36, stale-build 1, sentry 9, docs verify; csp/security/live left to release CI"
+        },
+        {
+            "id": "feat-477",
+            "name": "e2e mock server bypasses the Vite 8 command lock",
+            "status": "done",
+            "prs": ["#1324"],
+            "evidence": "#1324: mock e2e server --bypass-lock (Vite 8 command lock); CI=1 test:e2e reproduced then 279 passed, browsers webkit pass (local Firefox does not launch), make check green (frontend 2172, backend 4632)"
         }
     ]
 }

@@ -1,18 +1,17 @@
 import type { Page } from '@playwright/test'
-import { expect, openLogin, openRegister, test } from './support.js'
+import { expect, hexRgb as rgb, longHex, openLogin, openRegister, test } from './support.js'
 
 // The auth modal takes its text colours from the contrast tokens. The primary
 // button has --on-accent (white in light mode, dark in dark mode), the outline button and the
 // links have --accent-text, also on hover. The ratios themselves are src/__tests__/contrast.spec.ts.
 
-/** A custom property of <html> as the browser resolves it (var() substituted), lower case. */
-const htmlToken = (page: Page, name: string): Promise<string> =>
-    page.evaluate<string>(
-        `getComputedStyle(document.documentElement).getPropertyValue('${name}').trim().toLowerCase()`,
+/** A colour custom property of <html> as the browser resolves it (var() substituted), as six-digit hex. */
+const htmlToken = async (page: Page, name: string): Promise<string> =>
+    longHex(
+        await page.evaluate<string>(
+            `getComputedStyle(document.documentElement).getPropertyValue('${name}')`,
+        ),
     )
-
-const rgb = (hex: string): string =>
-    `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
 
 /** The class list of <html> in each mode: `.dark-theme` only in dark mode. */
 const MODE_CLASS = { light: /^(?!.*\bdark-theme\b)/, dark: /\bdark-theme\b/ } as const
