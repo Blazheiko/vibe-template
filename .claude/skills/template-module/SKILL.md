@@ -42,7 +42,7 @@ Each step is done when its check holds.
 5. **Byte for byte.** `node scripts/modules.mjs strip <name> --root <copy>` then
    `add <name> --from <template> --root <copy>` gives the tree back; add the module to the
    round-trip list of the template's modules test (scripts/modules.test.mjs). Done: `pnpm test:scripts` passes.
-6. **Base project.** `make new-project NAME=<scratch-name> PROFILE=base DIR=<scratch dir>`, then in
-   it `make check` (which runs `make verify-skills`). Done: green; record it in `feature-state/<feat-id>/progress.md`.
+6. **Base project.** In the template, make new-project NAME=scratch-name PROFILE=base DIR=scratch-dir
+   (a target of the template's Makefile only), then in it `make check` (which runs `make verify-skills`). Done: green; record it in `feature-state/<feat-id>/progress.md`.
 7. **Docs**, both locales: the module list in `modules.md`, the module's own page, listed in its
    manifest's `docs` (the `docs-page` skill). Done: `pnpm docs:build && pnpm docs:verify` passes.
