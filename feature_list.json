@@ -24,16 +24,6 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-475",
-            "name": "Skill descriptions: triggers found by the trigger check",
-            "description": "A trigger check of the project skills (claude -p, 2026-12-17) found phrasings that call no skill: a new table with endpoints inside an existing domain (backend-feature), adding one feature to the registry (feature-workflow), cleanup \"in the background every hour\" (scheduled-job, whose description began with \"Adds a background job\"), documenting a variable without the word page (docs-page), a new route in an existing feature (no skill). Small additions to those descriptions and a short backend-feature section for an extra route in an existing feature; re-run the same queries.",
-            "owner": "claude (for Blazheiko)",
-            "branch": "chore/feat-475-skill-triggers",
-            "dependencies": [],
-            "status": "review",
-            "evidence": ""
         }
     ]
 }
