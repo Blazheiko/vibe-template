@@ -24,6 +24,16 @@
             "dependencies": [],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-476",
+            "name": "Vite 8 for frontend, landing and backend tests",
+            "description": "Move packages/frontend, packages/landing and packages/backend from vite ^7.3.8 to ^8 (supersedes Dependabot PR #1317, whose CI failed). Vite 8 deprecates the esbuild option (lint no-deprecated in vite.config.ts and vite.sw.config.ts: move to oxc), minifies CSS with lightningcss (rejects a nested rule starting with a combinator, `+ .form-message`), and warns about extensionless imports for the native config loader. VitePress keeps its own vite. Check plugin-vue, vite-plugin-vue-devtools and vitest compatibility, bundle graph and cold-start budget.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-476-vite-8",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
