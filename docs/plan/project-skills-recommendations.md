@@ -4,8 +4,8 @@
 `plan-to-features`, `db-migration`, `env-variable`, `template-module`, файл
 `frontend-screen/references/custom-view.md`, скрипт `scripts/feature-registry.mjs`
 (`make feature-next-id`, `make feature-finish`), правила й перелік скілів у `docs/agents/skills.md`.
-Не зроблено: перевірка команд у `make verify-skills` (розділ «Інструменти для скілів»,
-зареєстровано як feat-474) і пункти «Можливі пізніше». Рекомендації — від 2026-12-14, переглянуто
+Перевірку команд у `make verify-skills` (розділ «Інструменти для скілів») зроблено в feat-474.
+Не зроблено: пункти «Можливі пізніше». Рекомендації — від 2026-12-14, переглянуто
 2026-12-17 на `dev` @ `147aa2e6`.
 
 ## Навіщо

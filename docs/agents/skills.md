@@ -11,8 +11,9 @@ feat-473.
   (`pnpm gen:resource`, `pnpm gen:screen`, `make feature-next-id`); the skill calls it. A skill links
   to the rules of `docs/agents/` and `AGENTS.md` rather than restating them.
 - **Long sections in `references/`,** loaded only on the branch that needs them.
-- **Base profile only.** Examples and paths come from the `base` profile; anything else is a
-  placeholder (`app/modules/<name>/`), or `make verify-skills` fails in a `PROFILE=base` project.
+- **Base profile only.** Examples, paths, `make` targets and `pnpm` scripts come from the `base`
+  profile; anything else is a placeholder (`app/modules/<name>/`), or `make verify-skills` fails in
+  a `PROFILE=base` project.
   A file that exists only after a generator runs is a placeholder too (`features/<name>/schemas.ts`).
 - **Description:** no angle brackets, at most 1024 characters, triggers written as actions ("add",
   "create"). A question only reads: no branch, no status, no commit.

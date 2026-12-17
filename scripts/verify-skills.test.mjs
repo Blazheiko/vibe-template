@@ -7,9 +7,14 @@ import { dirname, join } from 'node:path'
 
 import {
     codeSpansOf,
+    commandTextsOf,
+    commandsOf,
     frontmatterProblems,
+    listedSidebarGroupsOf,
+    makeTargetsOf,
     relativeLinksOf,
     resolveSpan,
+    sidebarGroupIdsOf,
     verifySkills,
 } from './verify-skills.mjs'
 
@@ -160,6 +165,109 @@ test('a missing path, a broken link, a reference file and a missing SKILL.md are
                 '.claude/skills/demo/SKILL.md:9: link references/none.md does not exist',
                 '.claude/skills/demo/references/r.md:1: `scripts/old.mjs` does not exist',
                 '.claude/skills/empty: no SKILL.md',
+            ]),
+    )
+})
+
+test('commands come from spans and shell fences, a fence comment only when it is a command', () => {
+    const text = [
+        'Use it to make something configurable; run `make check`.',
+        '```bash',
+        'pnpm gen:resource <name>   # make gen-resource ARGS="<name>"',
+        'node x.mjs                 # make sure it runs',
+        '```',
+        '```ts',
+        'const make = `make nothing`',
+        '```',
+    ].join('\n')
+    assert.deepEqual(commandTextsOf(text), [
+        { text: 'make check', line: 1 },
+        { text: 'pnpm gen:resource <name>  ', line: 3 },
+        { text: 'make gen-resource ARGS="<name>"', line: 3 },
+        { text: 'node x.mjs                ', line: 4 },
+    ])
+})
+
+test('make targets and pnpm scripts of a command', () => {
+    assert.deepEqual(commandsOf('make db-create db-migrate'), [
+        { tool: 'make', name: 'db-create' },
+        { tool: 'make', name: 'db-migrate' },
+    ])
+    assert.deepEqual(commandsOf('make test PKG=backend'), [{ tool: 'make', name: 'test' }])
+    assert.deepEqual(commandsOf('make -n check'), [{ tool: 'make', name: 'check' }])
+    assert.deepEqual(commandsOf('make <target>'), [])
+    assert.deepEqual(commandsOf('pnpm docs:build && pnpm docs:verify'), [
+        { tool: 'pnpm', name: 'docs:build', pkg: { kind: 'root' } },
+        { tool: 'pnpm', name: 'docs:verify', pkg: { kind: 'root' } },
+    ])
+    assert.deepEqual(commandsOf('pnpm --filter frontend test:e2e'), [
+        { tool: 'pnpm', name: 'test:e2e', pkg: { kind: 'name', value: 'frontend' } },
+    ])
+    assert.deepEqual(commandsOf('pnpm -C packages/backend run db:seed'), [
+        { tool: 'pnpm', name: 'db:seed', pkg: { kind: 'dir', value: 'packages/backend' } },
+    ])
+    for (const command of [
+        'pnpm install',
+        'pnpm exec tsc',
+        'pnpm -r test',
+        "pnpm --filter '!backend' test",
+        'pnpm <script>',
+    ]) {
+        assert.deepEqual(commandsOf(command), [], command)
+    }
+})
+
+test('Makefile targets, not variables or special targets', () => {
+    const makefile = 'PNPM := pnpm\nX ?= 1\n.PHONY: a\na b: ## two\n\t$(PNPM) x\nc:\n'
+    assert.deepEqual([...makeTargetsOf(makefile)], ['a', 'b', 'c'])
+})
+
+test('sidebar group ids of the config and of a skill', () => {
+    const config = `const sidebarGroups = (s) => [\n    { id: 'guide', roots: [] },\n    {\n        id: 'reference',\n    },\n]\nconst other = { id: 'x' }\n`
+    assert.deepEqual(sidebarGroupIdsOf(config), ['guide', 'reference'])
+    assert.equal(sidebarGroupIdsOf('export default {}'), null)
+    assert.deepEqual(
+        listedSidebarGroupsOf('a\n`group` is an `id` of `sidebarGroups` (`guide`,\n`reference`)'),
+        [{ ids: ['guide', 'reference'], line: 2 }],
+    )
+})
+
+const MAKEFILE = 'check: ## all\n\tpnpm check\n'
+const ROOT_PACKAGE = JSON.stringify({ name: 'root', scripts: { 'docs:build': 'x' } })
+const FRONTEND_PACKAGE = JSON.stringify({ name: 'frontend', scripts: { 'test:e2e': 'x' } })
+const CONFIG = "const sidebarGroups = () => [\n    { id: 'guide' },\n    { id: 'reference' },\n]\n"
+
+test('a tree whose skills run existing targets and scripts and list the groups passes', () => {
+    withTree(
+        {
+            Makefile: MAKEFILE,
+            'package.json': ROOT_PACKAGE,
+            'packages/frontend/package.json': FRONTEND_PACKAGE,
+            'documentation/.vitepress/config.ts': CONFIG,
+            '.claude/skills/demo/SKILL.md': `${SKILL}\n\`make check\`, \`pnpm docs:build\`, \`pnpm --filter frontend test:e2e\`, \`sidebarGroups\` (\`guide\`, \`reference\`).\n`,
+        },
+        (root) => assert.deepEqual(verifySkills(root), []),
+    )
+})
+
+test('a missing target, script, package and a stale group list are reported', () => {
+    withTree(
+        {
+            Makefile: MAKEFILE,
+            'package.json': ROOT_PACKAGE,
+            'packages/frontend/package.json': FRONTEND_PACKAGE,
+            'documentation/.vitepress/config.ts': CONFIG,
+            '.claude/skills/demo/SKILL.md': `${SKILL}\n\`make db-gen\`\n\`pnpm docs:old\`\n\`pnpm --filter frontend e2e\`\n\`pnpm --filter gone test\`\n\`sidebarGroups\` (\`guide\`)\n`,
+            '.claude/skills/demo/references/r.md': '```bash\nmake check-all\n```\n',
+        },
+        (root) =>
+            assert.deepEqual(verifySkills(root), [
+                '.claude/skills/demo/SKILL.md:9: make db-gen: no target db-gen in the Makefile',
+                '.claude/skills/demo/SKILL.md:10: pnpm docs:old: no script docs:old in package.json',
+                '.claude/skills/demo/SKILL.md:11: pnpm --filter frontend e2e: no script e2e in packages/frontend/package.json',
+                '.claude/skills/demo/SKILL.md:12: pnpm --filter gone test: no such package',
+                '.claude/skills/demo/SKILL.md:13: sidebarGroups lists guide; documentation/.vitepress/config.ts has guide, reference',
+                '.claude/skills/demo/references/r.md:2: make check-all: no target check-all in the Makefile',
             ]),
     )
 })

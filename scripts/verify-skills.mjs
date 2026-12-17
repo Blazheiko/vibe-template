@@ -4,7 +4,14 @@
 //   hyphens, at most 64 characters), or its `description` is empty, longer than 1024 characters
 //   or holds an angle bracket;
 // - a repository path in backticks in a skill's markdown does not exist;
-// - a relative markdown link of a skill names a file that does not exist.
+// - a relative markdown link of a skill names a file that does not exist;
+// - a `make <target>` a skill gives as a command is not a target of the root Makefile;
+// - a `pnpm <script>` (`pnpm --filter <package> <script>`, `pnpm -C <dir> <script>`) is not a
+//   script of the root package.json or of that package;
+// - the group ids a skill lists after `sidebarGroups` are not the ids of `sidebarGroups` in
+//   documentation/.vitepress/config.ts.
+//
+// Commands are read from backticked spans and shell fences, never from prose.
 //
 // A backticked span is a path when it has no space and no placeholder (`<`, `*`, `…`, `{`, `$`)
 // and either names a file (`route-contracts.spec.ts`: some file of the tree has that name) or
@@ -115,6 +122,153 @@ export function resolveSpan(span, { exists, fileNames, topLevel }) {
     )
 }
 
+/** Fenced blocks whose lines are shell commands. */
+const SHELL_FENCE = /^\s*```(bash|sh|shell|zsh|console)?\s*$/
+/** pnpm's own commands: what follows them is not a script of a package. */
+const PNPM_BUILTINS = new Set([
+    'add',
+    'audit',
+    'config',
+    'create',
+    'dlx',
+    'env',
+    'exec',
+    'i',
+    'import',
+    'init',
+    'install',
+    'link',
+    'list',
+    'ls',
+    'outdated',
+    'pack',
+    'prune',
+    'publish',
+    'rebuild',
+    'remove',
+    'rm',
+    'store',
+    'un',
+    'uninstall',
+    'unlink',
+    'up',
+    'update',
+    'why',
+])
+/** pnpm options that take a value as the next word. */
+const PNPM_VALUE_OPTIONS = new Set(['--filter', '-F', '-C', '--dir', '--workspace-concurrency'])
+const WORD = /^[a-z0-9][\w:.-]*$/
+/** A fence comment that is a command: `# make gen-resource …`, `# pnpm --filter …`, not `# make sure`. */
+const COMMAND_COMMENT = /^(make|pnpm)\s+(-|[a-z0-9]+[-:])/
+
+/**
+ * The shell text of `text` a skill gives as commands, with line numbers: the backticked spans
+ * outside fences and the lines of shell fences (a `#` comment only when it is a command whose
+ * first word is an option or holds `-` or `:`: `# make gen-resource ARGS=…`). Prose is not read, so
+ * "make something configurable" is not a command.
+ */
+export function commandTextsOf(text) {
+    const texts = []
+    let fence = null
+    text.split('\n').forEach((line, index) => {
+        if (/^\s*```/.test(line)) {
+            fence = fence === null ? (SHELL_FENCE.test(line) ? 'shell' : 'other') : null
+            return
+        }
+        if (fence === 'shell') {
+            const [code, comment] = line.split(/(?:^|\s)#\s*/, 2)
+            texts.push({ text: code, line: index + 1 })
+            if (COMMAND_COMMENT.test(comment ?? '')) texts.push({ text: comment, line: index + 1 })
+        } else if (fence === null) {
+            for (const match of line.matchAll(/`([^`]+)`/g)) {
+                texts.push({ text: match[1], line: index + 1 })
+            }
+        }
+    })
+    return texts
+}
+
+/**
+ * The `make` targets and `pnpm` scripts that `command` runs. A target or script with a
+ * placeholder (`make <target>`) is not returned. `pnpm -r` and a filter that is not one package
+ * name (`'!backend'`, `./packages/*`) run in several packages: their script is not returned.
+ */
+export function commandsOf(command) {
+    const found = []
+    for (const part of command.split(/&&|\|\||[;|]/)) {
+        const words = part.trim().split(/\s+/)
+        const start = words.findIndex((word) => word === 'make' || word === 'pnpm')
+        if (start === -1) continue
+        const rest = words.slice(start + 1)
+        if (words[start] === 'make') {
+            for (const word of rest) {
+                if (word.startsWith('-') || word.includes('=')) continue
+                if (!WORD.test(word)) break
+                found.push({ tool: 'make', name: word })
+            }
+            continue
+        }
+        let pkg = { kind: 'root' }
+        let i = 0
+        for (; i < rest.length && rest[i].startsWith('-'); i++) {
+            const [option, inline] = rest[i].split('=')
+            const value = inline ?? (PNPM_VALUE_OPTIONS.has(option) ? rest[++i] : undefined)
+            if (option === '-r' || option === '--recursive') pkg = { kind: 'many' }
+            else if (option === '--filter' || option === '-F') {
+                pkg =
+                    /^[\w@/.-]+$/.test(value ?? '') &&
+                    !value.includes('*') &&
+                    !value.startsWith('.')
+                        ? { kind: 'name', value }
+                        : { kind: 'many' }
+            } else if (option === '-C' || option === '--dir') pkg = { kind: 'dir', value }
+        }
+        let script = rest[i]
+        if (script === 'run') script = rest[i + 1]
+        if (script === undefined || PNPM_BUILTINS.has(script) || !WORD.test(script)) continue
+        if (pkg.kind === 'many') continue
+        found.push({ tool: 'pnpm', name: script, pkg })
+    }
+    return found
+}
+
+/** The targets a Makefile defines: the names left of `:` on its rule lines. */
+export function makeTargetsOf(text) {
+    const targets = new Set()
+    for (const line of text.split('\n')) {
+        const rule = /^([\w.%/-]+(?:[ \t]+[\w.%/-]+)*)[ \t]*:(?![:=])/.exec(line)
+        if (rule === null) continue
+        for (const target of rule[1].split(/\s+/)) {
+            if (!target.startsWith('.')) targets.add(target)
+        }
+    }
+    return targets
+}
+
+/** The `id`s of `sidebarGroups` in the text of documentation/.vitepress/config.ts. */
+export function sidebarGroupIdsOf(configText) {
+    const start = configText.indexOf('const sidebarGroups')
+    if (start === -1) return null
+    const end = configText.indexOf('\n]', start)
+    const body = configText.slice(start, end === -1 ? undefined : end)
+    return [...body.matchAll(/\bid:\s*'([\w-]+)'/g)].map((match) => match[1])
+}
+
+/**
+ * The group ids a skill lists after `sidebarGroups` (`` `sidebarGroups` (`a`, `b`) ``), with
+ * the line of the list.
+ */
+export function listedSidebarGroupsOf(text) {
+    const lists = []
+    for (const match of text.matchAll(/`sidebarGroups`\s*\(([^)]*)\)/g)) {
+        lists.push({
+            ids: [...match[1].matchAll(/`([^`]+)`/g)].map((id) => id[1]),
+            line: text.slice(0, match.index).split('\n').length,
+        })
+    }
+    return lists
+}
+
 /** Why the frontmatter of `skillFile` (text of .claude/skills/<folder>/SKILL.md) is wrong. */
 export function frontmatterProblems(text, folder) {
     const at = `${SKILLS_DIR}/${folder}/SKILL.md`
@@ -142,6 +296,56 @@ export function frontmatterProblems(text, folder) {
     return problems
 }
 
+/** A package.json under `root` (`dir` repository-relative), or null when there is none. */
+function readPackage(root, dir) {
+    const file = join(root, dir, 'package.json')
+    return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+}
+
+/** The packages a command can name: the root, `-C <dir>` and `--filter <name>`. */
+function packagesOf(root) {
+    const root_ = readPackage(root, '')
+    const byName = new Map()
+    const packagesDir = join(root, 'packages')
+    if (existsSync(packagesDir)) {
+        for (const entry of readdirSync(packagesDir, { withFileTypes: true })) {
+            const dir = `packages/${entry.name}`
+            const json = entry.isDirectory() ? readPackage(root, dir) : null
+            if (json?.name !== undefined) byName.set(json.name, { dir, json })
+        }
+    }
+    if (root_?.name !== undefined) byName.set(root_.name, { dir: '', json: root_ })
+    return {
+        resolve(pkg) {
+            if (pkg.kind === 'root') return { dir: '', json: root_ }
+            if (pkg.kind === 'name') return byName.get(pkg.value) ?? { dir: null, json: null }
+            const dir = posix.normalize(pkg.value ?? '').replace(/\/+$/, '')
+            return { dir, json: readPackage(root, dir) }
+        },
+    }
+}
+
+/** Why `command` (a make target or a pnpm script a skill runs) does not exist; null when it does. */
+function commandProblem(command, { makeTargets, packages }) {
+    if (command.tool === 'make') {
+        return makeTargets.has(command.name)
+            ? null
+            : `make ${command.name}: no target ${command.name} in the Makefile`
+    }
+    const where =
+        command.pkg.kind === 'name'
+            ? `--filter ${command.pkg.value} `
+            : command.pkg.kind === 'dir'
+              ? `-C ${command.pkg.value} `
+              : ''
+    const { dir, json } = packages.resolve(command.pkg)
+    if (json === null) return `pnpm ${where}${command.name}: no such package`
+    const file = dir === '' ? 'package.json' : `${dir}/package.json`
+    return json.scripts?.[command.name] === undefined
+        ? `pnpm ${where}${command.name}: no script ${command.name} in ${file}`
+        : null
+}
+
 /** Every problem of the skills under `root`; empty when they are sound. */
 export function verifySkills(root = REPO_ROOT) {
     const skillsRoot = join(root, SKILLS_DIR)
@@ -166,6 +370,17 @@ export function verifySkills(root = REPO_ROOT) {
             ),
         ]),
     }
+    const makefile = join(root, 'Makefile')
+    const commandContext = {
+        makeTargets: existsSync(makefile)
+            ? makeTargetsOf(readFileSync(makefile, 'utf8'))
+            : new Set(),
+        packages: packagesOf(root),
+    }
+    const configFile = join(root, 'documentation/.vitepress/config.ts')
+    const sidebarIds = existsSync(configFile)
+        ? sidebarGroupIdsOf(readFileSync(configFile, 'utf8'))
+        : null
     const problems = []
     const skillFolders = readdirSync(skillsRoot, { withFileTypes: true }).sort((a, b) =>
         a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
@@ -190,6 +405,21 @@ export function verifySkills(root = REPO_ROOT) {
                     problems.push(`${file}:${span.line}: \`${span.text}\` does not exist`)
                 }
             }
+            for (const piece of commandTextsOf(text)) {
+                for (const command of commandsOf(piece.text)) {
+                    const problem = commandProblem(command, commandContext)
+                    if (problem !== null) problems.push(`${file}:${piece.line}: ${problem}`)
+                }
+            }
+            for (const list of listedSidebarGroupsOf(text)) {
+                const expected = sidebarIds ?? []
+                if (list.ids.join(',') !== expected.join(',')) {
+                    problems.push(
+                        `${file}:${list.line}: sidebarGroups lists ${list.ids.join(', ')}; ` +
+                            `documentation/.vitepress/config.ts has ${expected.join(', ') || 'none'}`,
+                    )
+                }
+            }
             for (const link of relativeLinksOf(text)) {
                 const target = posix.normalize(posix.join(posix.dirname(file), link.target))
                 if (!context.exists(target.replace(/\/+$/, ''))) {
@@ -205,7 +435,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const problems = verifySkills()
     if (problems.length > 0) {
         console.error(`verify-skills: ${problems.length} problem(s)\n${problems.join('\n')}`)
-        console.error('Fix the skill, or the path it names (documentation/en/reference/make.md).')
+        console.error(
+            'Fix the skill, or the path, target or script it names (documentation/en/reference/make.md).',
+        )
         process.exit(1)
     }
     console.log('verify-skills: ok')

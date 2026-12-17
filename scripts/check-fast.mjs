@@ -70,8 +70,14 @@ export function planChecks(existing, deleted = []) {
     ) {
         steps.push({ name: 'compose', command: ['node', 'scripts/verify-compose.mjs'] })
     }
-    // A skill names paths of the whole tree: a deleted file may be one of them.
-    if (deleted.length > 0 || all.some((p) => p.startsWith('.claude/skills/'))) {
+    // A skill names paths of the whole tree (a deleted file may be one of them), make targets,
+    // pnpm scripts and the sidebar groups of the docs config.
+    const skillInputs = (p) =>
+        p.startsWith('.claude/skills/') ||
+        p === 'Makefile' ||
+        /^(packages\/[^/]+\/)?package\.json$/.test(p) ||
+        p === 'documentation/.vitepress/config.ts'
+    if (deleted.length > 0 || all.some(skillInputs)) {
         steps.push({ name: 'skills', command: ['node', 'scripts/verify-skills.mjs'] })
     }
     if (fullFormat) {

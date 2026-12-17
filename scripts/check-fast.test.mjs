@@ -75,10 +75,11 @@ test('format and lint get only the files they handle', () => {
 })
 
 test('repository checks follow their inputs', () => {
-    assert.deepEqual(names(['Makefile']), ['Makefile'])
+    assert.deepEqual(names(['Makefile']), ['Makefile', 'skills'])
     assert.deepEqual(names(['docker-compose.yml']), ['compose'])
     assert.deepEqual(names(['.claude/skills/demo/SKILL.md']), ['skills', 'format'])
     assert.ok(names(['packages/backend/.env.example']).includes('compose'))
+    assert.ok(names(['packages/frontend/package.json']).includes('skills'))
     assert.ok(names(['scripts/doctor.sh']).includes('test scripts'))
     assert.ok(names(['packages/backend/src/database/schema.ts']).includes('migration drift'))
     assert.ok(!names(['packages/backend/src/app/x.ts']).includes('migration drift'))
@@ -87,6 +88,7 @@ test('repository checks follow their inputs', () => {
 test('a docs page is formatted only; the docs config is typechecked and tested', () => {
     assert.deepEqual(names(['documentation/en/guide/workflow.md']), ['format'])
     assert.deepEqual(names(['documentation/.vitepress/config.ts']), [
+        'skills',
         'format',
         'lint',
         'typecheck documentation',

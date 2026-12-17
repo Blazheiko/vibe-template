@@ -118,7 +118,7 @@ verify-compose: ## Check that compose runs the app with the API prefix the image
 verify-modules: ## Check the module manifests and profiles against the tree (modules/)
 	$(PNPM) modules:check
 
-verify-skills: ## Check that the project skills (.claude/skills) name paths that exist
+verify-skills: ## Check that the project skills (.claude/skills) name paths, make targets and pnpm scripts that exist
 	$(PNPM) skills:check
 
 check-bundle-graph: ## Frontend bundle carries no validation schema (ADR 0005)
