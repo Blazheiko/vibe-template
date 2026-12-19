@@ -95,7 +95,7 @@ export const CreateNoteInputSchema = type({
 export type CreateNoteInput = typeof CreateNoteInputSchema.infer
 ```
 
-Бекенд імпортує його як `shared/features/notes/schemas`; в index нічого не додається. Генератор пише ще `UpdateNoteInputSchema` (усі поля необов'язкові, `body: null` очищує текст) для `PATCH`.
+Бекенд імпортує його як `shared/features/notes/schemas`; в index нічого не додається. Генератор пише ще `UpdateNoteInputSchema` для `PATCH`: `revision` обов'язкова (та, яку прочитав клієнт, див. [Оптимістичне блокування](/backend/gen-resource#оптимістичне-блокування)), решта полів необов'язкові, `body: null` очищує текст.
 
 **Після `gen:resource`:** змінюйте поля та їхні межі разом із колонками кроку 3; `'+': 'reject'` лишайте.
 
@@ -107,6 +107,8 @@ export type CreateNoteInput = typeof CreateNoteInputSchema.infer
 /** One note as the client gets it: every field is listed (an allow-list). */
 export const NoteSchema = type({
     id: EntityIdSchema,
+    /** Starts at 1 and grows with every change; PATCH and DELETE send it back. */
+    revision: 'number.integer >= 1',
     title: 'string',
     body: 'string | null',
     createdAt: IsoDateTimeSchema,
@@ -138,7 +140,7 @@ export const NoteResponseSchema = type.or(
 export type NoteResponse = WithCanonicalError<typeof NoteResponseSchema.infer>
 ```
 
-Генератор пише ще `DeleteNoteResponseSchema` (`{ status, id }`). Id — `EntityIdSchema` (на дроті це рядок), дати — `IsoDateTimeSchema`.
+Генератор пише ще `DeleteNoteResponseSchema` (`{ status, id }`) і `RemoveNoteQuerySchema` (`?revision=` для `DELETE`). `revision` є в кожному рядку, який отримує клієнт: він надсилає її назад зі зміною чи видаленням. Id — `EntityIdSchema` (на дроті це рядок), дати — `IsoDateTimeSchema`.
 
 Список — курсорна сторінка ([Пагінація](/backend/repositories#pagination)): `ListNotesQuerySchema` приймає `cursor` (`nextCursor` попередньої сторінки) і `limit`, а `cursorPageSchema(NoteSchema)` відповідає `{ status, items, nextCursor }`; список із додатковими полями передає їх другим аргументом (`cursorPageSchema(NoteSchema, { total: 'number' })`).
 
@@ -163,6 +165,8 @@ export const notes = pgTable(
             .references(() => users.id, { onDelete: 'cascade' }),
         title: varchar('title', { length: 200 }).notNull(),
         body: text('body'),
+        // Optimistic locking: every update adds one, and a write names the revision it read.
+        revision: integer('revision').notNull().default(1),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at')
             .notNull()
@@ -173,7 +177,7 @@ export const notes = pgTable(
 )
 ```
 
-Індекс обслуговує запит списку: рядки одного користувача, найновіший id першим. `$onUpdate` ставить `updated_at` за кожного оновлення через Drizzle.
+Індекс обслуговує запит списку: рядки одного користувача, найновіший id першим. `$onUpdate` ставить `updated_at` за кожного оновлення через Drizzle; `revision` починається з 1, і репозиторій додає одиницю за кожного оновлення.
 
 ::: warning Часовий пояс
 Колонка `timestamp` без часового поясу: Drizzle пише й читає JS `Date` як UTC, а `now()` береться в часовому поясі сесії PostgreSQL. Тому всі з'єднання застосунку й `db:seed` відкриваються з `TimeZone=UTC` ([`pool-options.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/pool-options.ts)), і `created_at` не зсувається, навіть якщо сервер PostgreSQL налаштований на інший пояс. Прямий SQL-клієнт (psql тощо) бачить значення в UTC лише якщо сам встановить `SET TimeZone = 'UTC'`.
@@ -193,6 +197,7 @@ CREATE TABLE "notes" (
 	"user_id" bigint NOT NULL,
 	"title" varchar(200) NOT NULL,
 	"body" text,
+	"revision" integer DEFAULT 1 NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
@@ -256,7 +261,7 @@ export const noteRepository: INoteRepository = {
 }
 ```
 
-`executor = db` дає сервісу змогу виконати запис у транзакції (`withTransactionResult`). Генератор пише ще `findForUser`, `update` і `delete`, кожен з `userId`, і `note-repository.pg.test.ts`, який запускає їх на PostgreSQL (`make test-pg`); власника нотаток він створює фабрикою `createFactories` ([Фабрики тестових даних](/backend/testing#фабрики-тестових-даних)), а не ручною вставкою в `users`.
+`executor = db` дає сервісу змогу виконати запис у транзакції (`withTransactionResult`). Генератор пише ще `findForUser`, `update` і `delete`, кожен з `userId`; `update(userId, id, revision, data)` і `delete(userId, id, revision)` ще й називають `revision`, яку прочитав клієнт, і не зачіпають рядка, якщо вона змінилася, а `update` ставить `revision = revision + 1` у тому самому `UPDATE` ([Оптимістичне блокування](/backend/gen-resource#оптимістичне-блокування)), і `note-repository.pg.test.ts`, який запускає їх на PostgreSQL (`make test-pg`); власника нотаток він створює фабрикою `createFactories` ([Фабрики тестових даних](/backend/testing#фабрики-тестових-даних)), а не ручною вставкою в `users`.
 
 Service і transformer фічі імпортують його відносним шляхом (`./note-repository.js`). Поза фічею його не імпортує ніхто: інша фіча дістається до `notes` лише через її `index.ts`, а `index.ts` не експортує repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts)).
 
@@ -280,6 +285,7 @@ export const noteTransformer = {
     serialize(row: NoteRow): Note {
         return {
             id: toEntityId(row.id),
+            revision: row.revision,
             title: row.title,
             body: row.body,
             createdAt: toIsoDateTime(row.createdAt),
@@ -355,7 +361,7 @@ export const noteService = {
 }
 ```
 
-Згенеровані `get`, `update` і `remove` відповідають `Result.err(noteNotFound())` (404) на рядок іншого користувача, а `update` — `400` на тіло, яке не називає жодного поля.
+Згенеровані `get`, `update` і `remove` відповідають `Result.err(noteNotFound())` (404) на рядок іншого користувача, а `update` — `400` на тіло, яке не називає жодного поля. Коли `update` чи `remove` не зачепили жодного рядка, сервіс читає рядок користувача: він є, отже `revision` застаріла (`409` з `reason: "stale_revision"`, `noteStale()`), або його немає (`404`).
 
 Список читає `limit + 1` рядків після позиції курсора й відрізає сторінку `takePage`: зайвий рядок лише каже, що є ще. Курсор, якого список не видавав (сміття, курсор іншого списку, старий формат), — `400 bad_request` з `reason: invalid_cursor`.
 
@@ -496,7 +502,7 @@ import { noteRoutes } from '#app/features/notes/routes.js'
 
 Імена middleware типізовані: маршрут і його група приймають лише імена HTTP-ядра (`HttpMiddlewareName`), тож описка, дозвіл поза каталогом чи ім'я `ws_can:` в HTTP-маршруті не пройдуть `tsc`. Так само `queryArrays`: лише ключі query контракту ([Маршрутизація](/backend/routing#доступ-і-обмеження)).
 
-Згенерована фіча має ще три маршрути: `get` (`'get'`, `'/notes/:noteId'`), `update` (`'patch'`, тип тіла й схема `body`) і `remove` (`'delete'`, без тіла, бо `DELETE` тіло не читає: [Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту)). Маршрут прибирають разом у контракті, `routes.ts`, контролері, сервісі та їхніх тестах (`route-contracts.spec.ts` перевіряє, що кожен контракт має рівно один маршрут).
+Згенерована фіча має ще три маршрути: `get` (`'get'`, `'/notes/:noteId'`), `update` (`'patch'`, тип тіла й схема `body`) і `remove` (`'delete'`, без тіла, бо `DELETE` тіло не читає: [Методи і тіло запиту](/backend/routing#методи-і-тіло-запиту); його `revision` — у запиті `?revision=`, `RemoveNoteQuerySchema`). Маршрут прибирають разом у контракті, `routes.ts`, контролері, сервісі та їхніх тестах (`route-contracts.spec.ts` перевіряє, що кожен контракт має рівно один маршрут).
 
 **Після `gen:resource`:** для маршруту додайте `rateLimit` (у створення його немає), `maxBodySize` для тіла понад типові 100 КБ JSON або дозвіл; приберіть маршрути, яких ресурсу не треба.
 
@@ -542,6 +548,7 @@ const row = {
     userId: USER,
     title: 'Title',
     body: null,
+    revision: 1,
     createdAt: new Date('2026-10-25T10:00:00.000Z'),
     updatedAt: new Date('2026-10-25T10:00:00.000Z'),
 }
@@ -578,7 +585,7 @@ describe('noteService', () => {
 })
 ```
 
-Transformer тут не мокається, тож тест перевіряє реальну серіалізацію (`5n` → `"5"`). Спец може приводити до бренду (`5n as NoteId`): `local/no-brand-cast` на тестах не працює. Згенерований спец покриває ще «не знайдено», порожнє оновлення й видалення.
+Transformer тут не мокається, тож тест перевіряє реальну серіалізацію (`5n` → `"5"`). Спец може приводити до бренду (`5n as NoteId`): `local/no-brand-cast` на тестах не працює. Згенерований спец покриває ще «не знайдено», застарілу `revision` (`409`), порожнє оновлення й видалення; `note-repository.pg.test.ts` запускає на PostgreSQL гонку двох змін з одного читання.
 
 ## Крок 10. Перевірка
 
@@ -626,6 +633,7 @@ curl -s -b cookies.txt -H "$O" -H 'content-type: application/json' -H "x-csrf-to
 {
     "item": {
         "id": "1",
+        "revision": 1,
         "title": "Купити молоко",
         "body": "2 літри",
         "createdAt": "2026-12-08T16:41:30.999Z",
@@ -648,6 +656,7 @@ curl -s -b cookies.txt $B/notes
     "items": [
         {
             "id": "2",
+            "revision": 1,
             "title": "Подзвонити",
             "body": null,
             "createdAt": "2026-12-08T16:41:31.020Z",
@@ -655,6 +664,7 @@ curl -s -b cookies.txt $B/notes
         },
         {
             "id": "1",
+            "revision": 1,
             "title": "Купити молоко",
             "body": "2 літри",
             "createdAt": "2026-12-08T16:41:30.999Z",

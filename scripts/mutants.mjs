@@ -17,6 +17,11 @@
 // never counts as a kill. PostgreSQL and Redis suites run only with PG_TEST_URL / REDIS_TEST_URL
 // in the environment; without them their targets are skipped and the mutant is NOT_VERIFIED.
 //
+// A mutant of a generator template (`generate`) runs the generator first in each pass, so its
+// checks see the code the generator writes: the control pass generates from the unmodified
+// template, the mutated pass from the mutated one; what a generator wrote is removed after each
+// pass.
+//
 // Not part of `make check`: `make mutants` / `pnpm mutants`.
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -30,7 +35,7 @@ import { stripVTControlCharacters } from 'node:util'
  * @typedef {{ file: string, name: string }} Target
  * @typedef {{ tsc?: boolean, lint?: boolean, unit?: string[], pg?: string[] }} Checks
  * @typedef {{ id: string, category: string, description: string, module?: string, file: string,
- *   edits: Edit[], checks: Checks, targets: Target[] }} Mutant
+ *   edits: Edit[], generate?: string[][], checks: Checks, targets: Target[] }} Mutant
  */
 
 export const STATUSES = ['KILLED', 'SURVIVED', 'INVALID', 'TIMEOUT', 'NOT_VERIFIED']
@@ -70,6 +75,19 @@ export function validateCatalogue(mutants) {
                     errors.push(`${where}: an edit must change its search text`)
                 }
             }
+        }
+        if (
+            mutant?.generate !== undefined &&
+            (!Array.isArray(mutant.generate) ||
+                mutant.generate.length === 0 ||
+                !mutant.generate.every(
+                    (command) =>
+                        Array.isArray(command) &&
+                        command.length > 0 &&
+                        command.every((arg) => typeof arg === 'string' && arg !== ''),
+                ))
+        ) {
+            errors.push(`${where}: generate is a list of commands, each a non-empty argv`)
         }
         const checks = mutant?.checks ?? {}
         const suites = [...(checks.unit ?? []), ...(checks.pg ?? [])]
@@ -468,6 +486,29 @@ const firstErrorLine = (text, pattern) => {
 async function runCheck(kind, mutant, context) {
     const { tree, env, timeoutMs, logDir, phase } = context
     const log = join(logDir, `${mutant.id}.${phase}.${kind}.log`)
+    if (kind === 'gen') {
+        // The generators of the mutant, in order: a failure (the mutated template writes code the
+        // generator itself refuses) ends the pass like a failed tsc.
+        for (const [command, ...args] of mutant.generate) {
+            const result = await run(command, args, { cwd: tree, env, timeoutMs, log })
+            if (result.code !== 0 || result.timedOut) {
+                return {
+                    check: 'gen',
+                    ok: false,
+                    timedOut: result.timedOut,
+                    detail: `${command} ${args.join(' ')}: ${lastLines(result.output, 3)}`,
+                    command: mutant.generate.map((argv) => argv.join(' ')).join(' && '),
+                }
+            }
+        }
+        return {
+            check: 'gen',
+            ok: true,
+            timedOut: false,
+            detail: '',
+            command: mutant.generate.map((argv) => argv.join(' ')).join(' && '),
+        }
+    }
     if (kind === 'tsc') {
         const args = ['--filter', 'backend', 'typecheck']
         const result = await run('pnpm', args, { cwd: tree, env, timeoutMs, log })
@@ -547,12 +588,14 @@ async function runCheck(kind, mutant, context) {
     return { check: kind, ok, timedOut: false, detail, command, targets: read.targets }
 }
 
-const checkOrder = (mutant) =>
-    ['tsc', 'lint', 'unit', 'pg'].filter((kind) =>
+const checkOrder = (mutant) => [
+    ...(mutant.generate === undefined ? [] : ['gen']),
+    ...['tsc', 'lint', 'unit', 'pg'].filter((kind) =>
         kind === 'tsc' || kind === 'lint'
             ? mutant.checks[kind] === true
             : (mutant.checks[kind] ?? []).length > 0,
-    )
+    ),
+]
 
 /**
  * Runs the checks of a pass in order. The control pass stops at any failure; the mutated pass at
@@ -562,9 +605,10 @@ async function runPass(mutant, context) {
     const results = []
     for (const kind of checkOrder(mutant)) {
         // The unmodified tree is the same for every mutant of a run: its typecheck and the lint
-        // of a file are run once. Test runs are never reused (their targets differ).
+        // of a file are run once. Test runs are never reused (their targets differ), nor the
+        // typecheck of a tree with generated code in it.
         const key =
-            kind === 'tsc'
+            kind === 'tsc' && mutant.generate === undefined
                 ? 'tsc'
                 : kind === 'lint'
                   ? `lint ${editedFiles(mutant).join(' ')}`
@@ -584,6 +628,26 @@ function git(args, cwd) {
     const result = spawnSync('git', args, { cwd, encoding: 'utf8' })
     if (result.status !== 0) throw new Error(`git ${args.join(' ')}: ${result.stderr.trim()}`)
     return result.stdout.trim()
+}
+
+/** The untracked paths of the tree, a new folder as one entry (`git ls-files --directory`). */
+const untrackedPaths = (tree) =>
+    git(['ls-files', '--others', '--exclude-standard', '--directory'], tree)
+        .split('\n')
+        .filter(Boolean)
+
+/**
+ * Removes what the generators of a pass wrote: the tracked files they edited (but `keep`, the
+ * mutated files `restore` puts back) go back to HEAD, the paths they added (not in `before`) go.
+ */
+function removeGenerated(tree, before, keep) {
+    const edited = git(['diff', '--name-only'], tree)
+        .split('\n')
+        .filter((file) => file !== '' && !keep.includes(file))
+    if (edited.length > 0) git(['checkout', '--', ...edited], tree)
+    for (const path of untrackedPaths(tree)) {
+        if (!before.has(path)) rmSync(join(tree, path), { recursive: true, force: true })
+    }
 }
 
 function restore(tree, files) {
@@ -626,7 +690,13 @@ async function runMutant(mutant, context) {
     const apply = applyEdits(contents, mutant.edits, mutant.file)
     if (!apply.ok) return finish(decideStatus({ apply }), '—', [])
 
-    const controlResults = await runPass(mutant, { ...context, phase: 'control' })
+    const before = new Set(untrackedPaths(tree))
+    let controlResults
+    try {
+        controlResults = await runPass(mutant, { ...context, phase: 'control' })
+    } finally {
+        if (mutant.generate !== undefined) removeGenerated(tree, before, [])
+    }
     const control = summarizePass(controlResults)
     const commands = controlResults.map((result) => result.command)
     const controlGreen = control.failedAt === undefined && control.missing.length === 0
@@ -654,6 +724,7 @@ async function runMutant(mutant, context) {
         const verdict = decideStatus({ apply, control, mutated: summarizePass(mutatedResults) })
         return finish(verdict, controlLabel, commands)
     } finally {
+        if (mutant.generate !== undefined) removeGenerated(tree, before, files)
         restore(tree, files)
     }
 }

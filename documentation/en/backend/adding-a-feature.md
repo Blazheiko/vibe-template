@@ -95,7 +95,7 @@ export const CreateNoteInputSchema = type({
 export type CreateNoteInput = typeof CreateNoteInputSchema.infer
 ```
 
-The backend imports it as `shared/features/notes/schemas`; nothing is added to an index. The generator also writes `UpdateNoteInputSchema` (every field optional, `body: null` clears the body) for `PATCH`.
+The backend imports it as `shared/features/notes/schemas`; nothing is added to an index. The generator also writes `UpdateNoteInputSchema` for `PATCH`: `revision` required (the one the client read, see [Optimistic locking](/en/backend/gen-resource#optimistic-locking)), every other field optional, `body: null` clears the body.
 
 **After `gen:resource`:** change the fields and their bounds together with the columns of step 3; keep `'+': 'reject'`.
 
@@ -107,6 +107,8 @@ Responses are built as `type.or(<success>, CanonicalErrorResponseSchema)`, see [
 /** One note as the client gets it: every field is listed (an allow-list). */
 export const NoteSchema = type({
     id: EntityIdSchema,
+    /** Starts at 1 and grows with every change; PATCH and DELETE send it back. */
+    revision: 'number.integer >= 1',
     title: 'string',
     body: 'string | null',
     createdAt: IsoDateTimeSchema,
@@ -138,7 +140,7 @@ export const NoteResponseSchema = type.or(
 export type NoteResponse = WithCanonicalError<typeof NoteResponseSchema.infer>
 ```
 
-The generator also writes `DeleteNoteResponseSchema` (`{ status, id }`). Ids are `EntityIdSchema` (a string on the wire), dates `IsoDateTimeSchema`.
+The generator also writes `DeleteNoteResponseSchema` (`{ status, id }`) and `RemoveNoteQuerySchema` (`?revision=` of `DELETE`). `revision` is in every row the client gets: it sends it back with a change or a delete. Ids are `EntityIdSchema` (a string on the wire), dates `IsoDateTimeSchema`.
 
 The list is a cursor page ([Pagination](/en/backend/repositories#pagination)): `ListNotesQuerySchema` takes `cursor` (the `nextCursor` of the previous page) and `limit`, and `cursorPageSchema(NoteSchema)` answers `{ status, items, nextCursor }`; a list that needs more fields passes them as the second argument (`cursorPageSchema(NoteSchema, { total: 'number' })`).
 
@@ -163,6 +165,8 @@ export const notes = pgTable(
             .references(() => users.id, { onDelete: 'cascade' }),
         title: varchar('title', { length: 200 }).notNull(),
         body: text('body'),
+        // Optimistic locking: every update adds one, and a write names the revision it read.
+        revision: integer('revision').notNull().default(1),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at')
             .notNull()
@@ -173,7 +177,7 @@ export const notes = pgTable(
 )
 ```
 
-The index serves the list query: the rows of one user, newest id first. `$onUpdate` sets `updated_at` on every Drizzle update.
+The index serves the list query: the rows of one user, newest id first. `$onUpdate` sets `updated_at` on every Drizzle update; `revision` starts at 1 and the repository adds one with every update.
 
 ::: warning Time zone
 A `timestamp` column without a time zone: Drizzle writes and reads a JS `Date` as UTC, while `now()` is evaluated in the PostgreSQL session's time zone. That is why all application connections and `db:seed` are opened with `TimeZone=UTC` ([`pool-options.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/pool-options.ts)), and `created_at` does not shift even if the PostgreSQL server is configured with a different zone. A direct SQL client (psql etc.) sees values in UTC only if it sets `SET TimeZone = 'UTC'` itself.
@@ -193,6 +197,7 @@ CREATE TABLE "notes" (
 	"user_id" bigint NOT NULL,
 	"title" varchar(200) NOT NULL,
 	"body" text,
+	"revision" integer DEFAULT 1 NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL
 );
@@ -256,7 +261,7 @@ export const noteRepository: INoteRepository = {
 }
 ```
 
-`executor = db` lets a service run the write inside a transaction (`withTransactionResult`). The generator also writes `findForUser`, `update` and `delete`, each scoped by `userId`, and `note-repository.pg.test.ts`, which runs them on PostgreSQL (`make test-pg`); it creates the owner of the notes with the `createFactories` factory ([Test data factories](/en/backend/testing#test-data-factories)), not a manual insert into `users`.
+`executor = db` lets a service run the write inside a transaction (`withTransactionResult`). The generator also writes `findForUser`, `update` and `delete`, each scoped by `userId`; `update(userId, id, revision, data)` and `delete(userId, id, revision)` also name the revision the client read and match nothing when it moved on, and `update` sets `revision = revision + 1` in the same `UPDATE` ([Optimistic locking](/en/backend/gen-resource#optimistic-locking)), and `note-repository.pg.test.ts`, which runs them on PostgreSQL (`make test-pg`); it creates the owner of the notes with the `createFactories` factory ([Test data factories](/en/backend/testing#test-data-factories)), not a manual insert into `users`.
 
 The service and the transformer of the feature import it by a relative path (`./note-repository.js`). Nothing outside the feature does: another feature reaches `notes` only through its `index.ts`, and `index.ts` exports no repository ([`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts)).
 
@@ -280,6 +285,7 @@ export const noteTransformer = {
     serialize(row: NoteRow): Note {
         return {
             id: toEntityId(row.id),
+            revision: row.revision,
             title: row.title,
             body: row.body,
             createdAt: toIsoDateTime(row.createdAt),
@@ -355,7 +361,7 @@ export const noteService = {
 }
 ```
 
-The generated `get`, `update` and `remove` answer `Result.err(noteNotFound())` (404) for a row of another user, and `update` answers `400` for a body that names no field.
+The generated `get`, `update` and `remove` answer `Result.err(noteNotFound())` (404) for a row of another user, and `update` answers `400` for a body that names no field. When `update` or `remove` match no row, the service reads the row of the user: it is there, so the revision is stale (`409` with `reason: "stale_revision"`, `noteStale()`), or it is not (`404`).
 
 The list reads `limit + 1` rows after the position of the cursor and cuts the page with `takePage`: the extra row only says that more follow. A cursor the list did not make (garbage, another list, an older format) is `400 bad_request` with reason `invalid_cursor`.
 
@@ -496,7 +502,7 @@ The route does not write `url`, `method`, `validator` or `ResponseSchema`: `defi
 
 Middleware names are typed: the route and its group accept only the names of the HTTP kernel (`HttpMiddlewareName`), so a typo, a permission outside the catalog or a `ws_can:` name in an HTTP route fails `tsc`. The same holds for `queryArrays`: only keys of the contract's query ([Routing](/en/backend/routing#access-and-limits)).
 
-The generated feature has the other three routes: `get` (`'get'`, `'/notes/:noteId'`), `update` (`'patch'`, a body type and a `body` schema) and `remove` (`'delete'`, no body, because `DELETE` does not read one: [Methods and request body](/en/backend/routing#methods-and-request-body)). Removing a route removes it in the contract, `routes.ts`, the controller, the service and their tests together (`route-contracts.spec.ts` checks that every contract has exactly one route).
+The generated feature has the other three routes: `get` (`'get'`, `'/notes/:noteId'`), `update` (`'patch'`, a body type and a `body` schema) and `remove` (`'delete'`, no body, because `DELETE` does not read one: [Methods and request body](/en/backend/routing#methods-and-request-body); its revision is the query `?revision=`, `RemoveNoteQuerySchema`). Removing a route removes it in the contract, `routes.ts`, the controller, the service and their tests together (`route-contracts.spec.ts` checks that every contract has exactly one route).
 
 **After `gen:resource`:** per route, add a `rateLimit` (create has none), a `maxBodySize` for a body over the 100 KB JSON default, or a permission; drop the routes the resource does not need.
 
@@ -542,6 +548,7 @@ const row = {
     userId: USER,
     title: 'Title',
     body: null,
+    revision: 1,
     createdAt: new Date('2026-10-25T10:00:00.000Z'),
     updatedAt: new Date('2026-10-25T10:00:00.000Z'),
 }
@@ -578,7 +585,7 @@ describe('noteService', () => {
 })
 ```
 
-The transformer is not mocked here, so the test checks the real serialization (`5n` → `"5"`). A spec may cast to a brand (`5n as NoteId`): `local/no-brand-cast` does not run on tests. The generated spec also covers not found, an empty update and delete.
+The transformer is not mocked here, so the test checks the real serialization (`5n` → `"5"`). A spec may cast to a brand (`5n as NoteId`): `local/no-brand-cast` does not run on tests. The generated spec also covers not found, a stale revision (`409`), an empty update and delete; `note-repository.pg.test.ts` races two changes from the same read on PostgreSQL.
 
 ## Step 10. Verification
 
@@ -626,6 +633,7 @@ curl -s -b cookies.txt -H "$O" -H 'content-type: application/json' -H "x-csrf-to
 {
     "item": {
         "id": "1",
+        "revision": 1,
         "title": "Buy milk",
         "body": "2 liters",
         "createdAt": "2026-12-08T16:41:30.999Z",
@@ -648,6 +656,7 @@ curl -s -b cookies.txt $B/notes
     "items": [
         {
             "id": "2",
+            "revision": 1,
             "title": "Call",
             "body": null,
             "createdAt": "2026-12-08T16:41:31.020Z",
@@ -655,6 +664,7 @@ curl -s -b cookies.txt $B/notes
         },
         {
             "id": "1",
+            "revision": 1,
             "title": "Buy milk",
             "body": "2 liters",
             "createdAt": "2026-12-08T16:41:30.999Z",

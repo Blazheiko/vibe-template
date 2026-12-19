@@ -96,7 +96,17 @@ Change the layers together; each generated test shows what its layer owns.
 - **Row ids** (ADR 0007): declared once in `database/ids.ts` (`defineRowId`, done by the generator);
   outside text becomes an id only through `<One>Id.parse(raw)` (a path, a query) — a cast
   (`as NoteId`) fails `local/no-brand-cast` outside `app/shared/domain` and tests. Repository and service
-  methods take the owner first: `(userId, id, data)`.
+  methods take the owner first: `(userId, id, data)`; a write guarded by the revision
+  `(userId, id, revision, data)`.
+- **Optimistic locking** (generated; `documentation/en/backend/gen-resource.md`, "Optimistic
+  locking"): the table has `revision integer not null default 1`, every row the client gets carries
+  it, `PATCH` names it in the body, `DELETE` as `?revision=`. The repository's `update` writes
+  `WHERE id AND user_id AND revision` and sets ``revision: sql`${t.revision} + 1` `` in the same
+  `UPDATE`; `delete` names the revision too. When nothing matched, the service reads the owner's row
+  (`missingOrStale`): there → `conflict(…, 'stale_revision')` (409), gone or foreign → `notFound`
+  (404). Keep the revision condition in every new write of the row; a new write path gets the same
+  PG tests (a race of two writes from one read with `waitForLockWaiters`, a stale write, a foreign
+  row). Never answer 409 for a row of another user.
 - **Schemas** (`packages/shared/src/features/<name>/schemas.ts`, one file, imported as
   `shared/features/<name>/schemas`; no index to edit): request schemas — ArkType from
   `@arktype/type`, bounds equal to the columns, `'+': 'reject'`; a body route that reads nothing uses
