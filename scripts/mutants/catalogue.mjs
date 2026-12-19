@@ -410,11 +410,18 @@ export const MUTANTS = [
             tsc: true,
             lint: true,
             unit: ['src/app/features/admin/admin-user-service.spec.ts'],
+            // Over HTTP the route's ResponseSchema refuses an undeclared key (strict outside
+            // production, stripped in production).
+            pg: ['src/app/features/admin/admin-user-role-http.pg.test.ts'],
         },
         targets: [
             {
                 file: 'src/app/features/admin/admin-user-service.spec.ts',
                 name: 'maps rows to the response shape',
+            },
+            {
+                file: 'src/app/features/admin/admin-user-role-http.pg.test.ts',
+                name: 'pages the admin user list and the connection history by cursor',
             },
         ],
     },
