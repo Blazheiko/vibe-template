@@ -62,6 +62,12 @@ export interface Api {
     setSession: (user: SessionUser | null) => void
     /** Let requests nobody answered through with an empty 200 instead of failing the test. */
     ignoreOtherRequests: () => void
+    /**
+     * Another tab of the same browser: its \`main/init\` answers the session of \`setSession\`,
+     * every other request an empty 200. The test answers its own paths on it with \`tab.route\`
+     * (its calls are not in \`calls\`).
+     */
+    newTab: () => Promise<Page>
 }
 
 const recordOf = (request: Request): Recorded => {
@@ -180,6 +186,26 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             },
             ignoreOtherRequests: () => {
                 lenient = true
+            },
+            newTab: async () => {
+                const tab = await page.context().newPage()
+                await tab.route(`**/${apiPrefix}/**`, async (route: Route) => {
+                    await route.fulfill({
+                        status: 200,
+                        contentType: 'application/json',
+                        body: JSON.stringify({ status: 'success' }),
+                    })
+                })
+                await tab.route(`**/${apiPrefix}/main/init`, async (route: Route) => {
+                    await route.fulfill({
+                        status: session === null ? 401 : 200,
+                        contentType: 'application/json',
+                        body: JSON.stringify(
+                            session === null ? INIT_ANONYMOUS : initAnswer(session),
+                        ),
+                    })
+                })
+                return tab
             },
             callsTo: (path) => calls.filter((call) => call.path === `/${apiPrefix}/${path}`),
             answer: async (path, status, body, options = {}) => {

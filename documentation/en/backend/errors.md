@@ -99,6 +99,7 @@ The frontend gets the text through [`errorText(t, answer)`](https://github.com/B
 | `invalid_cursor`             | `query`         | 400 `bad_request`         | the cursor is malformed, from another list or an older format            |
 | `invalid_range`              | `query`         | 400 `bad_request`         | `from` is not before `to`                                                |
 | `invalid_up_to`              | `query`         | 400 `bad_request`         | `upTo` is not a notification id                                          |
+| `stale_revision`             | `record`        | 409 `conflict`            | the `revision` of the row is stale: it changed after it was read         |
 | `channel_locked`             | `notifications` | 400 `bad_request`         | the channel is locked on                                                 |
 | `channel_unavailable`        | `notifications` | 400 `bad_request`         | the channel is not offered for the category                              |
 | `push_endpoint_not_allowed`  | `push`          | 400 `bad_request`         | the push service is not allow-listed                                     |

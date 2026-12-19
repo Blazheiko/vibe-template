@@ -934,3 +934,84 @@ test('a local name like the table is not a use, and OS junk in a folder is not a
         rmSync(root, { recursive: true, force: true })
     }
 })
+
+test('guards every change and delete with the revision the client read', async () => {
+    const root = fixture()
+    try {
+        await generate({ root, name: 'probe-widgets', migration: false, log: silent })
+        const feature = 'packages/backend/src/app/features/probe-widgets'
+        const shared = 'packages/shared/src/features/probe-widgets'
+
+        // The table counts the changes of a row.
+        assert.match(
+            read(root, 'packages/backend/src/database/schema.ts'),
+            /^ {8}revision: integer\('revision'\)\.notNull\(\)\.default\(1\),$/m,
+        )
+        // UPDATE and DELETE name the revision next to the id and the owner; UPDATE adds one to it
+        // in the same statement.
+        const repository = withoutComments(read(root, `${feature}/probe-widget-repository.ts`))
+        const guarded =
+            /eq\(probeWidgets\.id, id\),\s*eq\(probeWidgets\.userId, userId\),\s*eq\(probeWidgets\.revision, revision\),?\s*\)/g
+        assert.equal(repository.match(guarded)?.length, 2)
+        assert.match(
+            repository,
+            /\.update\(probeWidgets\)\s*\.set\(\{ \.\.\.data, revision: sql`\$\{probeWidgets\.revision\} \+ 1` \}\)/,
+        )
+        assert.match(repository, /\.delete\(probeWidgets\)\s*\.where\(\s*and\(/)
+
+        // The contracts carry it: in every row, required in PATCH, in the query of DELETE.
+        const schemas = read(root, `${shared}/schemas.ts`)
+        assert.match(
+            schemas,
+            /UpdateProbeWidgetInputSchema = type\(\{\n {4}revision: 'number\.integer >= 1',/,
+        )
+        assert.match(
+            schemas,
+            /ProbeWidgetSchema = type\(\{[^}]*\n {4}revision: 'number\.integer >= 1',/,
+        )
+        assert.match(
+            schemas,
+            /RemoveProbeWidgetQuerySchema = type\(\{\n {4}revision: PositiveIntFromString,/,
+        )
+        assert.match(
+            read(root, `${shared}/contract.ts`),
+            /remove: contract<\s*undefined,\s*RemoveProbeWidgetQueryInput,\s*DeleteProbeWidgetResponse,?\s*>/,
+        )
+        assert.match(
+            read(root, `${feature}/routes.ts`),
+            /schemas: \{\s*query: RemoveProbeWidgetQuerySchema,\s*response: DeleteProbeWidgetResponseSchema,?\s*\}/,
+        )
+        assert.match(
+            read(root, `${feature}/probe-widget-controller.ts`),
+            /probeWidgetService\.remove\(\s*userId,\s*id,\s*context\.httpData\.query\.revision,?\s*\)/,
+        )
+
+        // A write that matched nothing is told apart by an owner-scoped read: 409 or 404.
+        const service = read(root, `${feature}/probe-widget-service.ts`)
+        assert.match(
+            service,
+            /conflict\(\s*'Probe widget was changed after it was read',\s*'stale_revision',?\s*\)/,
+        )
+        assert.match(
+            service,
+            /const row = await probeWidgetRepository\.findForUser\(userId, id\)\n {4}return row === undefined \? probeWidgetNotFound\(\) : probeWidgetStale\(\)/,
+        )
+        assert.equal(service.match(/await missingOrStale\(userId, id\)/g)?.length, 2)
+
+        // The generated tests cover the race, the stale delete and the foreign row.
+        const pg = read(root, `${feature}/probe-widget-repository.pg.test.ts`)
+        assert.match(pg, /lets exactly one of two concurrent changes from the same read win/)
+        assert.match(pg, /waitForLockWaiters\(\(query\) => pool\.query\(query\), 1\)/)
+        assert.match(pg, /refuses a change or a delete from an older read with 409/)
+        assert.match(pg, /answers 404, not 409, for a row of another user/)
+        assert.match(read(root, `${feature}/probe-widget-service.spec.ts`), /stale_revision/)
+        for (const page of [
+            'documentation/backend/probe-widgets.md',
+            'documentation/en/backend/probe-widgets.md',
+        ]) {
+            assert.match(read(root, page), /`revision`[\s\S]*"stale_revision"/, page)
+        }
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})

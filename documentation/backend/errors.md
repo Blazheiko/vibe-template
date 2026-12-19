@@ -43,67 +43,68 @@ sidebar:
 
 ## Таблиця кодів
 
-| `reason`                     | Група           | Статус і `code`           | Коли                                                  |
-| ---------------------------- | --------------- | ------------------------- | ----------------------------------------------------- |
-| `origin_mismatch`            | `csrf`          | 403 `csrf_invalid`        | Origin/Referer не з дозволених                        |
-| `token_mismatch`             | `csrf`          | 403 `csrf_invalid`        | CSRF-токен не збігся; клієнт бере свіжий і повторює   |
-| `fetch_site_cross_site`      | `csrf`          | 403 `csrf_invalid`        | `Sec-Fetch-Site: cross-site`                          |
-| `fetch_site_invalid`         | `csrf`          | 403 `csrf_invalid`        | невідоме значення `Sec-Fetch-Site`                    |
-| `session_revoked`            | `session`       | 401 `unauthorized`        | токен сесії змінився після допуску запиту             |
-| `session_expired`            | `session`       | WS 401 `unauthorized`     | сесії WS-з'єднання більше немає                       |
-| `current_session`            | `session`       | 409 `conflict`            | DELETE /account/sessions/:id для поточної сесії       |
-| `logout_retry`               | `session`       | 503 `service_unavailable` | запис сесії ще не видалено; вихід повторюється        |
-| `rate_limit_exceeded`        | `rateLimit`     | 429 `rate_limited`        | вичерпано ліміт IP, маршруту чи з'єднання             |
-| `rate_limit_check_failed`    | `rateLimit`     | 503 `service_unavailable` | лімітер недоступний                                   |
-| `resend_cooldown_active`     | `rateLimit`     | 429 `rate_limited`        | SMS-код надіслано щойно; `Retry-After`                |
-| `too_many_attempts`          | `rateLimit`     | 429 `rate_limited`        | вичерпано поштовий ліміт адреси чи акаунта            |
-| `token_required`             | `token`         | 400 `bad_request`         | посилання без токена                                  |
-| `invalid_token`              | `token`         | 400 `bad_request`         | токена не існує                                       |
-| `expired_token`              | `token`         | 400 `bad_request`         | термін дії токена минув                               |
-| `used_token`                 | `token`         | 400 `bad_request`         | токен уже використано                                 |
-| `passwords_mismatch`         | `credentials`   | 400 `bad_request`         | два нові паролі різні                                 |
-| `invalid_password`           | `credentials`   | 400 `bad_request`         | неправильний пароль підтвердження посилання           |
-| `password_required`          | `credentials`   | 403 `forbidden`           | посилання акаунта з паролем потребує пароля           |
-| `current_password_required`  | `credentials`   | 400 `bad_request`         | step-up потребує поточного пароля                     |
-| `current_password_incorrect` | `credentials`   | 400 `bad_request`         | поточний пароль неправильний                          |
-| `proof_unavailable`          | `credentials`   | 400 `bad_request`         | жоден із запитаних доказів недоступний                |
-| `email_changed`              | `credentials`   | 409 `conflict`            | адреса акаунта змінилася після листа                  |
-| `email_link_wrong_session`   | `credentials`   | 403 `forbidden`           | посилання відкрито в іншій сесії                      |
-| `no_pending_email`           | `credentials`   | 400 `bad_request`         | немає адреси для підтвердження                        |
-| `reauth_required`            | `mfa`           | 403 `forbidden`           | потрібен свіжий доказ; `details.proofs`               |
-| `sign_in_again_required`     | `mfa`           | 403 `forbidden`           | жоден доказ не підходить; увійти знову                |
-| `mfa_required`               | `mfa`           | 403 `forbidden`           | роль персоналу без потрібного фактора                 |
-| `mfa_session_required`       | `mfa`           | 403 `forbidden`           | сесія персоналу не відповідає вимозі MFA              |
-| `invalid_code`               | `mfa`           | 401 `unauthorized`        | неправильний код чи assertion                         |
-| `mfa_ticket_invalid`         | `mfa`           | 401 `unauthorized`        | квиток другого кроку зник чи вичерпаний               |
-| `mfa_ticket_used`            | `mfa`           | 401 `unauthorized`        | інший запит цього квитка завершив вхід                |
-| `mfa_attempt_expired`        | `mfa`           | 401 `unauthorized`        | спроба довша за резервацію; той самий код ще раз      |
-| `mfa_completion_pending`     | `mfa`           | 503 `service_unavailable` | вхід підтверджено, але не завершено                   |
-| `recovery_session`           | `mfa`           | 403 `forbidden`           | сесія відновлення на недозволеному маршруті           |
-| `recovery_contact_required`  | `mfa`           | 409 `conflict`            | спершу потрібна підтверджена пошта (чи телефон)       |
-| `mfa_required_for_role`      | `mfa`           | 409 `conflict`            | роль персоналу зберігає останній фактор               |
-| `mfa_not_enrolled`           | `mfa`           | 409 `conflict`            | роль персоналу лише для акаунта з фактором            |
-| `last_sign_in_method`        | `mfa`           | 409 `conflict`            | акаунт лишився б без способу входу                    |
-| `enrollment_not_found`       | `mfa`           | 400 `bad_request`         | налаштування TOTP/passkey не знайдено                 |
-| `enrollment_used`            | `mfa`           | 409 `conflict`            | реєстрацію passkey завершено іншим ключем             |
-| `passkey_exists`             | `mfa`           | 409 `conflict`            | ключ уже зареєстровано                                |
-| `passkey_limit`              | `mfa`           | 409 `conflict`            | максимум passkey                                      |
-| `oauth_link_revoked`         | `oauth`         | 400 `bad_request`         | спосіб входу видалено з акаунта                       |
-| `oauth_link_wrong_session`   | `oauth`         | 403 `forbidden`           | посилання відкрито в іншій сесії                      |
-| `oauth_already_linked`       | `oauth`         | 409 `conflict`            | акаунт провайдера прив'язано до іншого користувача    |
-| `oauth_cross_site_start`     | `oauth`         | 403 `forbidden`           | інший сайт почав вхід                                 |
-| `unknown_time_zone`          | `account`       | 400 `bad_request`         | невідомий IANA-пояс                                   |
-| `invalid_user_id`            | `admin`         | 400 `bad_request`         | некоректний id користувача                            |
-| `last_admin`                 | `admin`         | 409 `conflict`            | не лишилося б адміністратора                          |
-| `identity_unverified`        | `admin`         | 409 `conflict`            | роль персоналу потребує підтвердженої пошти           |
-| `invalid_cursor`             | `query`         | 400 `bad_request`         | курсор зіпсований, з іншого списку чи старого формату |
-| `invalid_range`              | `query`         | 400 `bad_request`         | `from` не раніше за `to`                              |
-| `invalid_up_to`              | `query`         | 400 `bad_request`         | `upTo` не є id сповіщення                             |
-| `channel_locked`             | `notifications` | 400 `bad_request`         | канал увімкнено примусово                             |
-| `channel_unavailable`        | `notifications` | 400 `bad_request`         | канал не пропонується для категорії                   |
-| `push_endpoint_not_allowed`  | `push`          | 400 `bad_request`         | push-сервіс не в allow-list                           |
-| `push_endpoint_too_long`     | `push`          | 400 `bad_request`         | endpoint довший, ніж зберігається                     |
-| `push_subscription_limit`    | `push`          | 409 `conflict`            | максимум push-підписок                                |
-| `support_rate_limited`       | `support`       | 429 `rate_limited`        | вичерпано ліміт повідомлень                           |
-| `support_busy`               | `support`       | 429 `rate_limited`        | відповідь на попереднє повідомлення ще пишеться       |
-| `support_budget_exceeded`    | `support`       | 429 `rate_limited`        | вичерпано денний бюджет AI                            |
+| `reason`                     | Група           | Статус і `code`           | Коли                                                    |
+| ---------------------------- | --------------- | ------------------------- | ------------------------------------------------------- |
+| `origin_mismatch`            | `csrf`          | 403 `csrf_invalid`        | Origin/Referer не з дозволених                          |
+| `token_mismatch`             | `csrf`          | 403 `csrf_invalid`        | CSRF-токен не збігся; клієнт бере свіжий і повторює     |
+| `fetch_site_cross_site`      | `csrf`          | 403 `csrf_invalid`        | `Sec-Fetch-Site: cross-site`                            |
+| `fetch_site_invalid`         | `csrf`          | 403 `csrf_invalid`        | невідоме значення `Sec-Fetch-Site`                      |
+| `session_revoked`            | `session`       | 401 `unauthorized`        | токен сесії змінився після допуску запиту               |
+| `session_expired`            | `session`       | WS 401 `unauthorized`     | сесії WS-з'єднання більше немає                         |
+| `current_session`            | `session`       | 409 `conflict`            | DELETE /account/sessions/:id для поточної сесії         |
+| `logout_retry`               | `session`       | 503 `service_unavailable` | запис сесії ще не видалено; вихід повторюється          |
+| `rate_limit_exceeded`        | `rateLimit`     | 429 `rate_limited`        | вичерпано ліміт IP, маршруту чи з'єднання               |
+| `rate_limit_check_failed`    | `rateLimit`     | 503 `service_unavailable` | лімітер недоступний                                     |
+| `resend_cooldown_active`     | `rateLimit`     | 429 `rate_limited`        | SMS-код надіслано щойно; `Retry-After`                  |
+| `too_many_attempts`          | `rateLimit`     | 429 `rate_limited`        | вичерпано поштовий ліміт адреси чи акаунта              |
+| `token_required`             | `token`         | 400 `bad_request`         | посилання без токена                                    |
+| `invalid_token`              | `token`         | 400 `bad_request`         | токена не існує                                         |
+| `expired_token`              | `token`         | 400 `bad_request`         | термін дії токена минув                                 |
+| `used_token`                 | `token`         | 400 `bad_request`         | токен уже використано                                   |
+| `passwords_mismatch`         | `credentials`   | 400 `bad_request`         | два нові паролі різні                                   |
+| `invalid_password`           | `credentials`   | 400 `bad_request`         | неправильний пароль підтвердження посилання             |
+| `password_required`          | `credentials`   | 403 `forbidden`           | посилання акаунта з паролем потребує пароля             |
+| `current_password_required`  | `credentials`   | 400 `bad_request`         | step-up потребує поточного пароля                       |
+| `current_password_incorrect` | `credentials`   | 400 `bad_request`         | поточний пароль неправильний                            |
+| `proof_unavailable`          | `credentials`   | 400 `bad_request`         | жоден із запитаних доказів недоступний                  |
+| `email_changed`              | `credentials`   | 409 `conflict`            | адреса акаунта змінилася після листа                    |
+| `email_link_wrong_session`   | `credentials`   | 403 `forbidden`           | посилання відкрито в іншій сесії                        |
+| `no_pending_email`           | `credentials`   | 400 `bad_request`         | немає адреси для підтвердження                          |
+| `reauth_required`            | `mfa`           | 403 `forbidden`           | потрібен свіжий доказ; `details.proofs`                 |
+| `sign_in_again_required`     | `mfa`           | 403 `forbidden`           | жоден доказ не підходить; увійти знову                  |
+| `mfa_required`               | `mfa`           | 403 `forbidden`           | роль персоналу без потрібного фактора                   |
+| `mfa_session_required`       | `mfa`           | 403 `forbidden`           | сесія персоналу не відповідає вимозі MFA                |
+| `invalid_code`               | `mfa`           | 401 `unauthorized`        | неправильний код чи assertion                           |
+| `mfa_ticket_invalid`         | `mfa`           | 401 `unauthorized`        | квиток другого кроку зник чи вичерпаний                 |
+| `mfa_ticket_used`            | `mfa`           | 401 `unauthorized`        | інший запит цього квитка завершив вхід                  |
+| `mfa_attempt_expired`        | `mfa`           | 401 `unauthorized`        | спроба довша за резервацію; той самий код ще раз        |
+| `mfa_completion_pending`     | `mfa`           | 503 `service_unavailable` | вхід підтверджено, але не завершено                     |
+| `recovery_session`           | `mfa`           | 403 `forbidden`           | сесія відновлення на недозволеному маршруті             |
+| `recovery_contact_required`  | `mfa`           | 409 `conflict`            | спершу потрібна підтверджена пошта (чи телефон)         |
+| `mfa_required_for_role`      | `mfa`           | 409 `conflict`            | роль персоналу зберігає останній фактор                 |
+| `mfa_not_enrolled`           | `mfa`           | 409 `conflict`            | роль персоналу лише для акаунта з фактором              |
+| `last_sign_in_method`        | `mfa`           | 409 `conflict`            | акаунт лишився б без способу входу                      |
+| `enrollment_not_found`       | `mfa`           | 400 `bad_request`         | налаштування TOTP/passkey не знайдено                   |
+| `enrollment_used`            | `mfa`           | 409 `conflict`            | реєстрацію passkey завершено іншим ключем               |
+| `passkey_exists`             | `mfa`           | 409 `conflict`            | ключ уже зареєстровано                                  |
+| `passkey_limit`              | `mfa`           | 409 `conflict`            | максимум passkey                                        |
+| `oauth_link_revoked`         | `oauth`         | 400 `bad_request`         | спосіб входу видалено з акаунта                         |
+| `oauth_link_wrong_session`   | `oauth`         | 403 `forbidden`           | посилання відкрито в іншій сесії                        |
+| `oauth_already_linked`       | `oauth`         | 409 `conflict`            | акаунт провайдера прив'язано до іншого користувача      |
+| `oauth_cross_site_start`     | `oauth`         | 403 `forbidden`           | інший сайт почав вхід                                   |
+| `unknown_time_zone`          | `account`       | 400 `bad_request`         | невідомий IANA-пояс                                     |
+| `invalid_user_id`            | `admin`         | 400 `bad_request`         | некоректний id користувача                              |
+| `last_admin`                 | `admin`         | 409 `conflict`            | не лишилося б адміністратора                            |
+| `identity_unverified`        | `admin`         | 409 `conflict`            | роль персоналу потребує підтвердженої пошти             |
+| `invalid_cursor`             | `query`         | 400 `bad_request`         | курсор зіпсований, з іншого списку чи старого формату   |
+| `invalid_range`              | `query`         | 400 `bad_request`         | `from` не раніше за `to`                                |
+| `invalid_up_to`              | `query`         | 400 `bad_request`         | `upTo` не є id сповіщення                               |
+| `stale_revision`             | `record`        | 409 `conflict`            | `revision` запису застаріла: його змінили після читання |
+| `channel_locked`             | `notifications` | 400 `bad_request`         | канал увімкнено примусово                               |
+| `channel_unavailable`        | `notifications` | 400 `bad_request`         | канал не пропонується для категорії                     |
+| `push_endpoint_not_allowed`  | `push`          | 400 `bad_request`         | push-сервіс не в allow-list                             |
+| `push_endpoint_too_long`     | `push`          | 400 `bad_request`         | endpoint довший, ніж зберігається                       |
+| `push_subscription_limit`    | `push`          | 409 `conflict`            | максимум push-підписок                                  |
+| `support_rate_limited`       | `support`       | 429 `rate_limited`        | вичерпано ліміт повідомлень                             |
+| `support_busy`               | `support`       | 429 `rate_limited`        | відповідь на попереднє повідомлення ще пишеться         |
+| `support_budget_exceeded`    | `support`       | 429 `rate_limited`        | вичерпано денний бюджет AI                              |

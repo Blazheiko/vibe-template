@@ -1034,6 +1034,8 @@ const pl: typeof en = {
             invalid_cursor: 'Lista się zmieniła. Odśwież ją.',
             invalid_range: 'Data początkowa musi być wcześniejsza niż końcowa.',
             invalid_up_to: 'Lista się zmieniła. Odśwież ją.',
+            stale_revision:
+                'Rekord został zmieniony po otwarciu. Otwórz go ponownie, aby zobaczyć aktualną wersję.',
             channel_locked: 'Tego kanału nie można wyłączyć.',
             channel_unavailable: 'Ten kanał nie jest dostępny dla tej kategorii.',
             push_endpoint_not_allowed:
