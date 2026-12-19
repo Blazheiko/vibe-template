@@ -10,14 +10,7 @@
             "status",
             "evidence"
         ],
-        "status_values": [
-            "not-started",
-            "in_progress",
-            "blocked",
-            "review",
-            "done",
-            "cancelled"
-        ],
+        "status_values": ["not-started", "in_progress", "blocked", "review", "done", "cancelled"],
         "notes": "owner = team member or agent name responsible. branch = git branch where feature-state/<feat-id>/ (progress.md and session-handoff.md) for this feature lives. Only the owner edits the feature's row; everyone else opens a PR to change it.",
         "archive": "Finished (done or cancelled) features are not kept here: the last commit of a feature moves its row to docs/history/features-archive.json as { id, name, status, prs, evidence } (one short line). The archive also indexes the features finished before 2026-12-07 (their full rows at the git tag history-2026-12). Only an archived entry with status done satisfies a dependency (cancelled never does); every archived id stays reserved: a new id is the next after the highest in both files and in open PRs."
     },
@@ -38,9 +31,7 @@
             "description": "Plan docs/quality/code-quality-gaps.md, stage 2 (P0 Lost update): generated tables get a revision counter, contracts carry revision, update()/delete() write with id+owner+revision and bump it atomically; 409 with a dedicated stale-record ErrorReason vs 404 for missing/foreign rows; gen:screen sends the revision and shows the reload message only for that reason, keeping input. Generated PG race tests, mock e2e with two tabs, generator tests, docs (both locales) and the backend-feature/frontend-screen skills. A version-condition mutant is KILLED.",
             "owner": "",
             "branch": "feat/feat-480-optimistic-locking-generators",
-            "dependencies": [
-                "feat-479"
-            ],
+            "dependencies": ["feat-479"],
             "status": "not-started",
             "evidence": ""
         },
@@ -50,9 +41,7 @@
             "description": "Plan docs/quality/code-quality-gaps.md, stage 3 (P1 Config validation): each env variable declares empty-value semantics (default, disable, error); env-reader accumulates errors for invalid or empty values; validate-runtime-config collects all groups and modules at once; groups (OAuth, VAPID, S3) are checked for completeness when activated; module variables only when the module is in the profile. Tests per semantics, configuration docs (both locales), .env.example.",
             "owner": "",
             "branch": "chore/feat-481-env-validation",
-            "dependencies": [
-                "feat-479"
-            ],
+            "dependencies": ["feat-479"],
             "status": "not-started",
             "evidence": ""
         },
@@ -62,9 +51,7 @@
             "description": "Plan docs/quality/code-quality-gaps.md, stage 4 (P1 TS/ESLint guard): enable the missing strict flags in frontend and landing where feasible (recorded exceptions with reasons otherwise); scripts/tsconfig-flags.test.mjs checks the effective compilerOptions of every tsconfig, an unknown tsconfig fails; a test over eslint --print-config checks key rules (no-explicit-any, no-unsafe-*, no-brand-cast) stay error. Weakening one fails make check and names it.",
             "owner": "",
             "branch": "chore/feat-482-tsconfig-eslint-guard",
-            "dependencies": [
-                "feat-479"
-            ],
+            "dependencies": ["feat-479"],
             "status": "not-started",
             "evidence": ""
         },
@@ -74,9 +61,7 @@
             "description": "Plan docs/quality/code-quality-gaps.md, stage 5 (P1 Unsafe casts): enable @typescript-eslint/no-unsafe-type-assertion, record current violations per file with counts in a ratchet that fails on a new file, a grown count or a stale entry; replace casts of external data (DB rows, Redis JSON, third-party responses) with ArkType parsing where touched.",
             "owner": "",
             "branch": "chore/feat-483-unsafe-assertion-ratchet",
-            "dependencies": [
-                "feat-482"
-            ],
+            "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
         },
@@ -86,9 +71,7 @@
             "description": "Plan docs/quality/code-quality-gaps.md, stage 6 (P2 Invariant map + property-based testing): a table of 15-20 critical invariants bound to symbols and test names, checked in make check; fast-check properties for pagination cursors, id/brand parsers, date windows, serialization round-trips and permission monotonicity, with found edge cases pinned by example tests.",
             "owner": "",
             "branch": "chore/feat-484-invariants-property-tests",
-            "dependencies": [
-                "feat-479"
-            ],
+            "dependencies": ["feat-479"],
             "status": "not-started",
             "evidence": ""
         },
@@ -98,9 +81,7 @@
             "description": "Plan docs/quality/code-quality-gaps.md, stage 7 (P2 e2e network checks + P3 UI test helpers): a shared Playwright helper with explicit expectations per action (request, status, UI result); double-click and API-error tests for key forms, stable in repeated runs; reusable helpers for tables, forms and confirmation dialogs where lookups repeat; role/label/testid queries over CSS selectors.",
             "owner": "",
             "branch": "chore/feat-485-e2e-network-ui-helpers",
-            "dependencies": [
-                "feat-479"
-            ],
+            "dependencies": ["feat-479"],
             "status": "not-started",
             "evidence": ""
         },
@@ -110,9 +91,7 @@
             "description": "Plan docs/quality/code-quality-gaps.md (P0 Mutation testing): the survived mutant route-csrf-avatar (csrf_guard removed from POST/DELETE /avatar passes every check). A rule over the whole HTTP route table in route-access.spec.ts: every cookie-session route with an unsafe method declares session_web and csrf_guard before auth_guard, exceptions listed with a reason; the partial /notifications and /account lists it subsumes go; the mutant targets the new test and is KILLED. session_web/csrf_guard stay explicit per group (no global wiring).",
             "owner": "claude",
             "branch": "fix/feat-486-csrf-route-rule",
-            "dependencies": [
-                "feat-479"
-            ],
+            "dependencies": ["feat-479"],
             "status": "in_progress",
             "evidence": ""
         }
