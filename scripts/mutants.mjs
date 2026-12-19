@@ -694,7 +694,7 @@ const HEADER = `# Доменні мутанти
 
 async function main(argv, env) {
     const options = parseArgs(argv)
-    const root = git(['rev-parse', '--show-toplevel'], fileURLToPath(new URL('.', import.meta.url)))
+    const root = fileURLToPath(new URL('..', import.meta.url))
     const { MUTANTS } = await import('./mutants/catalogue.mjs')
     const errors = validateCatalogue(MUTANTS)
     if (errors.length > 0) {
