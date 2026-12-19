@@ -2972,6 +2972,13 @@
             "status": "done",
             "prs": ["#1325"],
             "evidence": "#1325: vite 6.4.6, semver 6.3.2/7.8.6, css-what 8.1.0 (node-html-parser 9.0.22); pnpm audit clean, make check green (frontend 2172, backend 4632, landing 103), docs build + verify"
+        },
+        {
+            "id": "feat-479",
+            "name": "Domain mutants baseline",
+            "status": "done",
+            "prs": ["#1328"],
+            "evidence": "PR #1328: make check green (backend 4633, frontend 2172, scripts 311); make mutants 14: KILLED 13, SURVIVED 1 (route-csrf-avatar)"
         }
     ]
 }

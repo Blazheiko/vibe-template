@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-479",
-            "name": "Domain mutants baseline",
-            "description": "Plan docs/quality/code-quality-gaps.md, stage 1 (P0 Mutation testing): scripts/mutants.mjs applies 10-15 domain mutants (owner check, route permission, MFA step, one-time token reuse, split transaction, private field in a response) in a git worktree, runs a control pass on the original code first, checks via the Vitest JSON report that each mutant's target tests executed, records KILLED/SURVIVED/INVALID/TIMEOUT/NOT_VERIFIED with SHA, command, reason and duration in docs/quality/mutants.md. Not in make check. Each SURVIVED becomes its own task.",
-            "owner": "",
-            "branch": "chore/feat-479-domain-mutants",
-            "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-480",
             "name": "Optimistic locking in gen:resource and gen:screen",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 2 (P0 Lost update): generated tables get a revision counter, contracts carry revision, update()/delete() write with id+owner+revision and bump it atomically; 409 with a dedicated stale-record ErrorReason vs 404 for missing/foreign rows; gen:screen sends the revision and shows the reload message only for that reason, keeping input. Generated PG race tests, mock e2e with two tabs, generator tests, docs (both locales) and the backend-feature/frontend-screen skills. A version-condition mutant is KILLED.",

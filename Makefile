@@ -24,7 +24,7 @@ ENV_FILE := packages/backend/.env
 .PHONY: help setup first-run init doctor install env build-shared new-project template-add feature-next-id feature-finish \
 	dev dev-backend dev-frontend dev-landing dev-doc-routes prod-local prod-smoke start \
 	check check-fast check-static verify-makefile verify-compose verify-modules verify-skills check-bundle-graph check-cold-start check-i18n check-migration-drift typecheck lint lint-fix format format-check \
-	test test-e2e test-e2e-landing test-pg test-redis coverage \
+	test test-e2e test-e2e-landing test-pg test-redis coverage mutants \
 	services-up services-down \
 	db-create db-migrate db-generate gen-resource gen-screen db-seed db-studio user-role user-mfa-reset mfa-keys queue-keys queue-retry \
 	app-build app-up app-down app-seed app-logs \
@@ -170,6 +170,9 @@ coverage: ## Backend, frontend and shared tests with coverage thresholds, as in 
 	$(PNPM) --filter backend test:coverage
 	$(PNPM) --filter frontend test:coverage
 	$(PNPM) --filter shared test:coverage
+
+mutants: ## Domain mutants in a git worktree, result in docs/quality/mutants.md; not in make check (ARGS="--only <id>", "--list")
+	$(PNPM) mutants $(ARGS)
 
 ##@ Services (Docker Compose)
 

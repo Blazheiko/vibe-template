@@ -30,7 +30,7 @@ Some targets run a single script. For example, `make dev` runs `pnpm dev`. Other
 | `ARGS`   | extra arguments passed to the script unchanged           | `make db-seed ARGS=--demo`        |
 | `PNPM`   | a different command instead of `pnpm`, if needed         | `make check PNPM="corepack pnpm"` |
 
-`ARGS` is supported by the targets where it makes sense: `install`, `new-project`, `template-add`, `feature-next-id`, `feature-finish`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `queue-keys`, `queue-retry`, `app-build`. For example, `make test-e2e ARGS="--project=chromium"` or `make app-build ARGS=--no-cache`.
+`ARGS` is supported by the targets where it makes sense: `install`, `new-project`, `template-add`, `feature-next-id`, `feature-finish`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `mutants`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `queue-keys`, `queue-retry`, `app-build`. For example, `make test-e2e ARGS="--project=chromium"` or `make app-build ARGS=--no-cache`.
 
 ## Getting started
 
@@ -86,14 +86,15 @@ After `make env`, `packages/backend/.env` is ready for a local run; what the val
 
 ## Tests
 
-| Target             | pnpm script                                     | Note                                                              |
-| ------------------ | ----------------------------------------------- | ----------------------------------------------------------------- |
-| `test`             | `test` (or `--filter <PKG> test`)               | unit tests of all packages or one                                 |
-| `test-e2e`         | `--filter frontend test:e2e`                    | Playwright                                                        |
-| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e`    | builds the landing and runs its Playwright smoke tests            |
-| `test-pg`          | `test:pg`                                       | PostgreSQL (`PG_TEST_URL`), summary by `scripts/test-summary.mjs` |
-| `test-redis`       | `test:redis`                                    | Redis (`REDIS_TEST_URL`), summary by `scripts/test-summary.mjs`   |
-| `coverage`         | `test:coverage` in backend, frontend and shared | like the Coverage steps in CI, checks the thresholds              |
+| Target             | pnpm script                                     | Note                                                                                                                                                                                                                                             |
+| ------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `test`             | `test` (or `--filter <PKG> test`)               | unit tests of all packages or one                                                                                                                                                                                                                |
+| `test-e2e`         | `--filter frontend test:e2e`                    | Playwright                                                                                                                                                                                                                                       |
+| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e`    | builds the landing and runs its Playwright smoke tests                                                                                                                                                                                           |
+| `test-pg`          | `test:pg`                                       | PostgreSQL (`PG_TEST_URL`), summary by `scripts/test-summary.mjs`                                                                                                                                                                                |
+| `test-redis`       | `test:redis`                                    | Redis (`REDIS_TEST_URL`), summary by `scripts/test-summary.mjs`                                                                                                                                                                                  |
+| `coverage`         | `test:coverage` in backend, frontend and shared | like the Coverage steps in CI, checks the thresholds                                                                                                                                                                                             |
+| `mutants`          | `mutants`                                       | domain mutants in a `git worktree` ([`scripts/mutants.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/mutants.mjs)): a control pass, the mutation, a status for each; not part of `make check`, the PG mutants need both URLs |
 
 `make check` runs unit tests. Run the integration tests separately. `make services-up` starts the services, but you still need to tell the tests which servers to use. Without the URL in the table, the corresponding tests are **skipped**. Some PostgreSQL tests need both URLs. Follow the [test database setup](/en/backend/testing) and check the number of skipped tests in the output.
 
