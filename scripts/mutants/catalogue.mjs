@@ -306,6 +306,10 @@ export const MUTANTS = [
         },
         targets: [
             {
+                file: 'src/app/shared/auth/one-time-token.spec.ts',
+                name: 'locks, consumes, applies and retires the other tokens in that order, in one transaction',
+            },
+            {
                 file: TOKEN_RACE,
                 name: 'rolls the password and the token back when the request fails after the write',
             },
