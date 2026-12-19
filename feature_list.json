@@ -29,10 +29,10 @@
             "id": "feat-479",
             "name": "Domain mutants baseline",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 1 (P0 Mutation testing): scripts/mutants.mjs applies 10-15 domain mutants (owner check, route permission, MFA step, one-time token reuse, split transaction, private field in a response) in a git worktree, runs a control pass on the original code first, checks via the Vitest JSON report that each mutant's target tests executed, records KILLED/SURVIVED/INVALID/TIMEOUT/NOT_VERIFIED with SHA, command, reason and duration in docs/quality/mutants.md. Not in make check. Each SURVIVED becomes its own task.",
-            "owner": "",
+            "owner": "claude",
             "branch": "chore/feat-479-domain-mutants",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
