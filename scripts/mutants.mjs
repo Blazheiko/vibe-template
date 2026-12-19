@@ -125,6 +125,13 @@ export function applyEdits(contents, edits, defaultFile) {
     return { ok: true, contents: next }
 }
 
+/** The optional module a mutant needs and the tree lacks (`modules/<name>`), or null. */
+export function missingModule(mutant, root) {
+    return mutant.module !== undefined && !existsSync(join(root, 'modules', mutant.module))
+        ? mutant.module
+        : null
+}
+
 /** The files a mutant edits, in order, without repeats. */
 export function editedFiles(mutant) {
     return [...new Set(mutant.edits.map((edit) => edit.file ?? mutant.file))]
@@ -181,9 +188,22 @@ export function readVitestReport(report, targets, packageRoot) {
  */
 export function summarizePass(results) {
     const failedAt = results.find((result) => !result.ok)
+    const killedAt = results.find(isDecisiveFailure)
     const targets = results.flatMap((result) => result.targets ?? [])
     const missing = targets.filter((target) => !target.executed)
-    return { failedAt, missing }
+    return { failedAt, killedAt, missing }
+}
+
+/**
+ * A failure that decides a mutated pass: tsc or lint failing (they name the check), a hung
+ * command, or a test check in which at least one named target test failed. A test check that
+ * failed only outside its targets (another test, a load error, an exit without a failed test)
+ * decides nothing.
+ */
+export function isDecisiveFailure(result) {
+    if (result.ok) return false
+    if (result.timedOut === true || result.targets === undefined) return true
+    return result.targets.some((target) => target.failed)
 }
 
 /**
@@ -210,18 +230,16 @@ export function decideStatus({ apply, control, mutated, skipReason }) {
     }
     if (mutated === null)
         return { status: 'NOT_VERIFIED', check: '', reason: 'mutated pass did not run' }
+    const { killedAt } = mutated
+    if (killedAt !== undefined) {
+        const status = killedAt.timedOut === true ? 'TIMEOUT' : 'KILLED'
+        return { status, check: killedAt.check, reason: killedAt.detail ?? '' }
+    }
     if (mutated.failedAt !== undefined) {
-        if (mutated.failedAt.timedOut === true) {
-            return {
-                status: 'TIMEOUT',
-                check: mutated.failedAt.check,
-                reason: mutated.failedAt.detail ?? '',
-            }
-        }
         return {
-            status: 'KILLED',
-            check: mutated.failedAt.check,
-            reason: mutated.failedAt.detail ?? '',
+            status: 'NOT_VERIFIED',
+            check: '',
+            reason: `failed outside targets: ${mutated.failedAt.check}: ${mutated.failedAt.detail ?? ''}`,
         }
     }
     if (mutated.missing.length > 0) {
@@ -357,6 +375,39 @@ export function dataComment(results) {
 // ---------------------------------------------------------------------------------------------
 // Running
 
+// The process groups of the commands running now, and the clean-up of the worktree: an
+// interrupt stops the first and runs the second (the children are detached, so the terminal's
+// SIGINT never reaches them).
+const activeGroups = new Set()
+let activeCleanup = null
+
+/**
+ * Stops process groups: SIGTERM now, SIGKILL to the ones still there after `graceMs`. `kill` and
+ * `wait` are process.kill and a timer in use; tests pass fakes. Resolves after the SIGKILL round.
+ */
+export async function stopGroups(pids, { kill = process.kill, graceMs = 3000, wait } = {}) {
+    const send = (pid, signal) => {
+        try {
+            kill(-pid, signal)
+            return true
+        } catch {
+            return false
+        }
+    }
+    const alive = [...pids].filter((pid) => send(pid, 'SIGTERM'))
+    if (alive.length === 0) return []
+    await (wait ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))))(graceMs)
+    return alive.filter((pid) => send(pid, 'SIGKILL'))
+}
+
+function onInterrupt(signal) {
+    console.error(`mutants: ${signal}: stopping the running checks and removing the worktree`)
+    void stopGroups(activeGroups).finally(() => {
+        activeCleanup?.()
+        process.exit(signal === 'SIGINT' ? 130 : 143)
+    })
+}
+
 /** Runs a command in its own process group; kills the group on timeout. */
 function run(command, args, { cwd, env, timeoutMs, log }) {
     return new Promise((resolve) => {
@@ -367,6 +418,7 @@ function run(command, args, { cwd, env, timeoutMs, log }) {
             detached: true,
             stdio: ['ignore', 'pipe', 'pipe'],
         })
+        activeGroups.add(child.pid)
         let output = ''
         const collect = (chunk) => {
             output += chunk.toString()
@@ -384,6 +436,7 @@ function run(command, args, { cwd, env, timeoutMs, log }) {
             }
         }, timeoutMs)
         child.on('close', (code) => {
+            activeGroups.delete(child.pid)
             clearTimeout(timer)
             if (log !== undefined) writeFileSync(log, output)
             resolve({ code: code ?? 1, timedOut, output, durationMs: Date.now() - started })
@@ -495,8 +548,11 @@ const checkOrder = (mutant) =>
             : (mutant.checks[kind] ?? []).length > 0,
     )
 
-/** Runs the checks of a pass in order; stops at the first failure when `stopAtFailure`. */
-async function runPass(mutant, context, { stopAtFailure }) {
+/**
+ * Runs the checks of a pass in order. The control pass stops at any failure; the mutated pass at
+ * the first decisive one (a test failure outside the targets lets the later checks still run).
+ */
+async function runPass(mutant, context) {
     const results = []
     for (const kind of checkOrder(mutant)) {
         // The unmodified tree is the same for every mutant of a run: its typecheck and the lint
@@ -513,7 +569,7 @@ async function runPass(mutant, context, { stopAtFailure }) {
         if (context.phase === 'control' && key !== null && result.ok)
             context.controlCache.set(key, result)
         results.push(result)
-        if (!result.ok && stopAtFailure) break
+        if (context.phase === 'control' ? !result.ok : isDecisiveFailure(result)) break
     }
     return results
 }
@@ -549,8 +605,9 @@ async function runMutant(mutant, context) {
         commands,
         durationMs: Date.now() - started,
     })
-    if (mutant.module !== undefined && !existsSync(join(tree, 'modules', mutant.module))) {
-        const verdict = decideStatus({ skipReason: `module ${mutant.module} is not installed` })
+    const absent = missingModule(mutant, tree)
+    if (absent !== null) {
+        const verdict = decideStatus({ skipReason: `module ${absent} is not installed` })
         return finish(verdict, '—', [])
     }
     const contents = new Map(
@@ -563,11 +620,7 @@ async function runMutant(mutant, context) {
     const apply = applyEdits(contents, mutant.edits, mutant.file)
     if (!apply.ok) return finish(decideStatus({ apply }), '—', [])
 
-    const controlResults = await runPass(
-        mutant,
-        { ...context, phase: 'control' },
-        { stopAtFailure: true },
-    )
+    const controlResults = await runPass(mutant, { ...context, phase: 'control' })
     const control = summarizePass(controlResults)
     const commands = controlResults.map((result) => result.command)
     const controlGreen = control.failedAt === undefined && control.missing.length === 0
@@ -591,11 +644,7 @@ async function runMutant(mutant, context) {
                 commands,
             )
         }
-        const mutatedResults = await runPass(
-            mutant,
-            { ...context, phase: 'mutated' },
-            { stopAtFailure: true },
-        )
+        const mutatedResults = await runPass(mutant, { ...context, phase: 'mutated' })
         const verdict = decideStatus({ apply, control, mutated: summarizePass(mutatedResults) })
         return finish(verdict, controlLabel, commands)
     } finally {
@@ -614,7 +663,10 @@ function setupWorktree(root, sha, keep, timeoutMs) {
             return
         }
         spawnSync('git', ['worktree', 'remove', '--force', tree], { cwd: root })
+        spawnSync('git', ['worktree', 'prune'], { cwd: root })
+        activeCleanup = null
     }
+    activeCleanup = cleanup
     for (const [command, args] of [
         ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
         ['pnpm', ['--filter', 'shared', 'build']],
@@ -669,6 +721,8 @@ async function main(argv, env) {
             console.warn(`mutants: ${name} is not set: its suites skip (NOT_VERIFIED)`)
     }
     const timeoutMs = options.timeoutSeconds * 1000
+    process.once('SIGINT', onInterrupt)
+    process.once('SIGTERM', onInterrupt)
     const { tree, cleanup } = setupWorktree(root, sha, options.keep, timeoutMs)
     const logDir = mkdtempSync(join(tmpdir(), 'mutants-logs-'))
     const controlCache = new Map()

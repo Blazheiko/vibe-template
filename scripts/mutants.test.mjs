@@ -10,12 +10,15 @@ import {
     dataComment,
     decideStatus,
     editedFiles,
+    isDecisiveFailure,
+    missingModule,
     parseArgs,
     readPreviousResults,
     readVitestReport,
     renderSection,
     replaceSection,
     shorten,
+    stopGroups,
     REPORT_BEGIN,
     REPORT_END,
     summarizePass,
@@ -24,6 +27,9 @@ import {
 import { MUTANTS } from './mutants/catalogue.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+// A project made without an optional module (new-project, base profile) has none of its files:
+// its mutants are left out here as the runner leaves them out (NOT_VERIFIED).
+const installed = MUTANTS.filter((entry) => missingModule(entry, root) === null)
 
 const mutant = (overrides = {}) => ({
     id: 'owner-x',
@@ -43,7 +49,7 @@ describe('the catalogue', () => {
     })
 
     it('every edit applies exactly once to the current tree, so no mutant is INVALID', () => {
-        for (const entry of MUTANTS) {
+        for (const entry of installed) {
             const contents = new Map(
                 editedFiles(entry)
                     .filter((file) => existsSync(join(root, file)))
@@ -55,7 +61,7 @@ describe('the catalogue', () => {
     })
 
     it('every target test file exists', () => {
-        for (const entry of MUTANTS) {
+        for (const entry of installed) {
             for (const target of entry.targets) {
                 assert.ok(
                     existsSync(join(root, 'packages/backend', target.file)),
@@ -250,7 +256,12 @@ describe('decideStatus', () => {
     it('KILLED names the first failing check; TIMEOUT when it hung', () => {
         const killed = summarizePass([
             ok('tsc'),
-            { check: 'unit', ok: false, detail: 'test: x', targets: [executed] },
+            {
+                check: 'unit',
+                ok: false,
+                detail: 'test: x',
+                targets: [{ ...executed, failed: true }],
+            },
         ])
         assert.deepEqual(decideStatus({ apply, control: green, mutated: killed }), {
             status: 'KILLED',
@@ -259,6 +270,42 @@ describe('decideStatus', () => {
         })
         const hung = summarizePass([{ check: 'pg', ok: false, timedOut: true, detail: '600 s' }])
         assert.equal(decideStatus({ apply, control: green, mutated: hung }).status, 'TIMEOUT')
+    })
+
+    it('a test failure outside the targets is NOT_VERIFIED, not KILLED; a later target failure kills', () => {
+        const outside = { check: 'unit', ok: false, detail: 'test: other', targets: [executed] }
+        const loadError = { check: 'pg', ok: false, detail: 'no JSON report, exit 1', targets: [] }
+        for (const failure of [outside, loadError]) {
+            assert.equal(isDecisiveFailure(failure), false)
+            assert.deepEqual(
+                decideStatus({
+                    apply,
+                    control: green,
+                    mutated: summarizePass([ok('tsc'), failure]),
+                }),
+                {
+                    status: 'NOT_VERIFIED',
+                    check: '',
+                    reason: `failed outside targets: ${failure.check}: ${failure.detail}`,
+                },
+            )
+        }
+        const later = {
+            check: 'pg',
+            ok: false,
+            detail: 'test: t',
+            targets: [{ ...executed, failed: true }],
+        }
+        assert.deepEqual(
+            decideStatus({ apply, control: green, mutated: summarizePass([outside, later]) }),
+            {
+                status: 'KILLED',
+                check: 'pg',
+                reason: 'test: t',
+            },
+        )
+        assert.equal(isDecisiveFailure({ check: 'tsc', ok: false }), true)
+        assert.equal(isDecisiveFailure({ check: 'lint', ok: true }), false)
     })
 
     it('a green mutated pass is SURVIVED only when its targets executed', () => {
@@ -276,6 +323,55 @@ describe('decideStatus', () => {
             check: '',
             reason: 'module push is not installed',
         })
+    })
+})
+
+describe('missingModule', () => {
+    it('names an optional module the tree lacks, null for one present or none', () => {
+        assert.equal(missingModule(mutant({ module: 'no-such-module' }), root), 'no-such-module')
+        assert.equal(missingModule(mutant(), root), null)
+        assert.equal(
+            missingModule(mutant({ module: 'push' }), join(root, 'modules', 'push')),
+            'push',
+        )
+    })
+})
+
+describe('stopGroups', () => {
+    it('sends SIGTERM to each group, then SIGKILL after the grace period to the ones still there', async () => {
+        const sent = []
+        const gone = new Set([2])
+        const kill = (pid, signal) => {
+            sent.push([pid, signal])
+            if (gone.has(-pid)) throw new Error('ESRCH')
+            if (signal === 'SIGTERM' && pid === -3) gone.add(3)
+        }
+        const waited = []
+        const killed = await stopGroups([1, 2, 3], {
+            kill,
+            graceMs: 50,
+            wait: async (ms) => {
+                waited.push(ms)
+            },
+        })
+        assert.deepEqual(waited, [50])
+        assert.deepEqual(killed, [1])
+        assert.deepEqual(sent, [
+            [-1, 'SIGTERM'],
+            [-2, 'SIGTERM'],
+            [-3, 'SIGTERM'],
+            [-1, 'SIGKILL'],
+            [-3, 'SIGKILL'],
+        ])
+    })
+
+    it('waits for nothing when no group is left', async () => {
+        const killed = await stopGroups([], {
+            wait: () => {
+                throw new Error('should not wait')
+            },
+        })
+        assert.deepEqual(killed, [])
     })
 })
 

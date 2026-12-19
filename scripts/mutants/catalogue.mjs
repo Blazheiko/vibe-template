@@ -409,19 +409,18 @@ export const MUTANTS = [
         checks: {
             tsc: true,
             lint: true,
+            // The unit spec alone: over HTTP the route's ResponseSchema refuses the undeclared key
+            // too (strict outside production), but that needs PostgreSQL.
             unit: ['src/app/features/admin/admin-user-service.spec.ts'],
-            // Over HTTP the route's ResponseSchema refuses an undeclared key (strict outside
-            // production, stripped in production).
-            pg: ['src/app/features/admin/admin-user-role-http.pg.test.ts'],
         },
         targets: [
             {
                 file: 'src/app/features/admin/admin-user-service.spec.ts',
-                name: 'maps rows to the response shape',
+                name: 'a column the list does not name never reaches the answer',
             },
             {
-                file: 'src/app/features/admin/admin-user-role-http.pg.test.ts',
-                name: 'pages the admin user list and the connection history by cursor',
+                file: 'src/app/features/admin/admin-user-service.spec.ts',
+                name: 'maps rows to the response shape',
             },
         ],
     },

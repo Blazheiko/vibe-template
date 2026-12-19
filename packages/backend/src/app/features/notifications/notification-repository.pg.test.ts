@@ -152,9 +152,12 @@ describeIf(hasPg)('notification repositories on PostgreSQL', async () => {
     it('markAllUpTo marks every id <= upTo, older pages too, and none above', async () => {
         const user = await newUser()
         const other = await newUser()
-        const ids = await addMany(user, 15)
+        // Another user's unread row with an id below upTo: the user filter alone keeps it unread.
+        const early = await addMany(user, 6)
         const foreign = await add(other)
+        const ids = [...early, ...(await addMany(user, 9))]
         const upTo = ids[11]!
+        expect(foreign < upTo).toBe(true)
 
         expect(await notificationRepository.markAllUpTo(user, upTo)).toBe(12)
         for (const id of ids.slice(0, 12)) expect(await readAtOf(id)).toBeInstanceOf(Date)

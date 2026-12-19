@@ -63,7 +63,8 @@ describe('adminUserService.listUsers', () => {
             role: 'kb_editor',
             limit: 11,
         })
-        expect(result).toEqual({
+        // Strict: a key the answer does not declare fails even with an undefined value.
+        expect(result).toStrictEqual({
             items: [
                 {
                     id: '5',
@@ -85,6 +86,22 @@ describe('adminUserService.listUsers', () => {
             total: 2,
             nextCursor: null,
         })
+    })
+
+    it('a column the list does not name never reaches the answer', async () => {
+        listAdminUsers.mockResolvedValue({
+            items: [{ ...row(7), phone: '+380501234567', password: 'hash', sessionToken: 'token' }],
+            total: 1,
+        })
+        const [item] = (await pageOf({ userId: uid(1) })).items
+        expect(Object.keys(item ?? {}).sort()).toEqual([
+            'email',
+            'emailVerified',
+            'id',
+            'name',
+            'registeredAt',
+            'role',
+        ])
     })
 
     // The extra row is the sign of a next page and is not part of this one.
