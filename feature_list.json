@@ -29,10 +29,10 @@
             "id": "feat-480",
             "name": "Optimistic locking in gen:resource and gen:screen",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 2 (P0 Lost update): generated tables get a revision counter, contracts carry revision, update()/delete() write with id+owner+revision and bump it atomically; 409 with a dedicated stale-record ErrorReason vs 404 for missing/foreign rows; gen:screen sends the revision and shows the reload message only for that reason, keeping input. Generated PG race tests, mock e2e with two tabs, generator tests, docs (both locales) and the backend-feature/frontend-screen skills. A version-condition mutant is KILLED.",
-            "owner": "",
+            "owner": "claude",
             "branch": "feat/feat-480-optimistic-locking-generators",
             "dependencies": ["feat-479"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
