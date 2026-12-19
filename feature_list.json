@@ -49,10 +49,10 @@
             "id": "feat-482",
             "name": "Guard TypeScript flags and ESLint rules",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 4 (P1 TS/ESLint guard): enable the missing strict flags in frontend and landing where feasible (recorded exceptions with reasons otherwise); scripts/tsconfig-flags.test.mjs checks the effective compilerOptions of every tsconfig, an unknown tsconfig fails; a test over eslint --print-config checks key rules (no-explicit-any, no-unsafe-*, no-brand-cast) stay error. Weakening one fails make check and names it.",
-            "owner": "",
+            "owner": "claude",
             "branch": "chore/feat-482-tsconfig-eslint-guard",
             "dependencies": ["feat-479"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
