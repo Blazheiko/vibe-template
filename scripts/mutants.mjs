@@ -380,6 +380,7 @@ export function dataComment(results) {
 // SIGINT never reaches them).
 const activeGroups = new Set()
 let activeCleanup = null
+let interrupting = false
 
 /**
  * Stops process groups: SIGTERM now, SIGKILL to the ones still there after `graceMs`. `kill` and
@@ -401,6 +402,9 @@ export async function stopGroups(pids, { kill = process.kill, graceMs = 3000, wa
 }
 
 function onInterrupt(signal) {
+    // From here no command starts and none reports back: the run must not go on to write a
+    // report or exit 0 while the groups are being stopped.
+    interrupting = true
     console.error(`mutants: ${signal}: stopping the running checks and removing the worktree`)
     void stopGroups(activeGroups).finally(() => {
         activeCleanup?.()
@@ -411,6 +415,7 @@ function onInterrupt(signal) {
 /** Runs a command in its own process group; kills the group on timeout. */
 function run(command, args, { cwd, env, timeoutMs, log }) {
     return new Promise((resolve) => {
+        if (interrupting) return
         const started = Date.now()
         const child = spawn(command, args, {
             cwd,
@@ -438,6 +443,7 @@ function run(command, args, { cwd, env, timeoutMs, log }) {
         child.on('close', (code) => {
             activeGroups.delete(child.pid)
             clearTimeout(timer)
+            if (interrupting) return
             if (log !== undefined) writeFileSync(log, output)
             resolve({ code: code ?? 1, timedOut, output, durationMs: Date.now() - started })
         })
