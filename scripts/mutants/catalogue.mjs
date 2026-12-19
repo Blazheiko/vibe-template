@@ -220,6 +220,10 @@ export const MUTANTS = [
                 replace: '',
             },
             {
+                search: 'async function staffMfaRefusal(context: HttpContext, userId: UserId)',
+                replace: 'async function staffMfaRefusal(_context: HttpContext, userId: UserId)',
+            },
+            {
                 search: 'import { staffPolicy, staffSessionMeets } from',
                 replace: 'import { staffPolicy } from',
             },
@@ -384,6 +388,12 @@ export const MUTANTS = [
         description: 'the admin user list (users.read) answers the phone number of every user',
         file: 'packages/backend/src/app/features/admin/admin-user-service.ts',
         edits: [
+            {
+                file: 'packages/backend/src/app/shared/user/user-repository.ts',
+                search: 'export interface AdminUserListRow {\n    id: UserId\n    name: string\n    email: string | null\n',
+                replace:
+                    'export interface AdminUserListRow {\n    id: UserId\n    name: string\n    email: string | null\n    phone: string | null\n',
+            },
             {
                 file: 'packages/backend/src/app/shared/user/user-repository.ts',
                 search: '                email: users.email,\n                createdAt: users.createdAt,\n                role: users.role,\n',

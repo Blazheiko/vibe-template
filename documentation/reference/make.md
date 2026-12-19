@@ -30,7 +30,7 @@ sidebar:
 | `ARGS` | додаткові аргументи, які передаються скрипту без змін | `make db-seed ARGS=--demo`        |
 | `PNPM` | інша команда замість `pnpm`, якщо потрібно            | `make check PNPM="corepack pnpm"` |
 
-`ARGS` підтримують цілі, яким це має сенс: `install`, `new-project`, `template-add`, `feature-next-id`, `feature-finish`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `queue-keys`, `queue-retry`, `app-build`. Наприклад, `make test-e2e ARGS="--project=chromium"` або `make app-build ARGS=--no-cache`.
+`ARGS` підтримують цілі, яким це має сенс: `install`, `new-project`, `template-add`, `feature-next-id`, `feature-finish`, `prod-local`, `check-fast`, `test`, `test-e2e`, `test-e2e-landing`, `test-pg`, `test-redis`, `mutants`, `services-up`, `db-generate`, `gen-resource`, `db-seed`, `user-role`, `user-mfa-reset`, `mfa-keys`, `queue-keys`, `queue-retry`, `app-build`. Наприклад, `make test-e2e ARGS="--project=chromium"` або `make app-build ARGS=--no-cache`.
 
 ## Старт
 
@@ -86,14 +86,15 @@ sidebar:
 
 ## Тести
 
-| Ціль               | pnpm-скрипт                                  | Примітка                                                        |
-| ------------------ | -------------------------------------------- | --------------------------------------------------------------- |
-| `test`             | `test` (або `--filter <PKG> test`)           | unit-тести всіх пакетів чи одного                               |
-| `test-e2e`         | `--filter frontend test:e2e`                 | Playwright                                                      |
-| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | збирає лендінг і запускає його Playwright smoke                 |
-| `test-pg`          | `test:pg`                                    | PostgreSQL (`PG_TEST_URL`), підсумок `scripts/test-summary.mjs` |
-| `test-redis`       | `test:redis`                                 | Redis (`REDIS_TEST_URL`), підсумок `scripts/test-summary.mjs`   |
-| `coverage`         | `test:coverage` у backend, frontend і shared | як кроки Coverage у CI, перевіряє пороги                        |
+| Ціль               | pnpm-скрипт                                  | Примітка                                                                                                                                                                                                                                         |
+| ------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `test`             | `test` (або `--filter <PKG> test`)           | unit-тести всіх пакетів чи одного                                                                                                                                                                                                                |
+| `test-e2e`         | `--filter frontend test:e2e`                 | Playwright                                                                                                                                                                                                                                       |
+| `test-e2e-landing` | `build:landing`, `--filter landing test:e2e` | збирає лендінг і запускає його Playwright smoke                                                                                                                                                                                                  |
+| `test-pg`          | `test:pg`                                    | PostgreSQL (`PG_TEST_URL`), підсумок `scripts/test-summary.mjs`                                                                                                                                                                                  |
+| `test-redis`       | `test:redis`                                 | Redis (`REDIS_TEST_URL`), підсумок `scripts/test-summary.mjs`                                                                                                                                                                                    |
+| `coverage`         | `test:coverage` у backend, frontend і shared | як кроки Coverage у CI, перевіряє пороги                                                                                                                                                                                                         |
+| `mutants`          | `mutants`                                    | доменні мутанти в `git worktree` ([`scripts/mutants.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/mutants.mjs)): контрольний прогін, мутація, статус кожного; не входить у `make check`, PG-мутантам потрібні обидві адреси |
 
 `make check` запускає модульні тести. Інтеграційні тести запускайте окремо. `make services-up` запускає сервіси, але тестам ще потрібно вказати, до яких серверів підключатися. Без відповідної адреси з таблиці тести буде **пропущено**. Частині тестів PostgreSQL потрібні обидві адреси. Скористайтеся [інструкцією з налаштування тестової бази](/backend/testing) і перевірте кількість пропущених тестів у рядку `skipped`.
 

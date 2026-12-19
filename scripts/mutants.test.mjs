@@ -15,6 +15,7 @@ import {
     readVitestReport,
     renderSection,
     replaceSection,
+    shorten,
     REPORT_BEGIN,
     REPORT_END,
     summarizePass,
@@ -321,6 +322,11 @@ describe('the report', () => {
         assert.ok(section.indexOf('| `a` |') < section.indexOf('| `b` |'))
         assert.match(section, /a \\\| b/)
         assert.match(section, /`01234567`/)
+    })
+
+    it('shortens a long reason for the table cell', () => {
+        assert.equal(shorten('short'), 'short')
+        assert.equal(shorten('x'.repeat(200), 10), `${'x'.repeat(9)}…`)
     })
 
     it('replaces only the generated section, or appends it', () => {

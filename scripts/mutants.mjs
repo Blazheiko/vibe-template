@@ -280,6 +280,11 @@ export function parseArgs(argv) {
 const cell = (text) => String(text).replaceAll('|', '\\|').replaceAll('\n', ' ')
 const code = (text) => (text === '' ? '' : `\`${cell(text).replaceAll('`', "'")}\``)
 
+/** A reason short enough for a table cell; the full text goes to the details list. */
+export function shorten(text, max = 160) {
+    return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`
+}
+
 /** The generated section: a summary and one row per mutant, in catalogue order. */
 export function renderSection(results, order) {
     const sorted = [...results].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
@@ -304,7 +309,7 @@ export function renderSection(results, order) {
                 code(result.sha.slice(0, 8)),
                 `${String(Math.round(result.durationMs / 1000))} s`,
                 result.control,
-                cell(result.reason),
+                cell(shorten(result.reason)),
                 '',
             ]
                 .join(' | ')
@@ -314,7 +319,7 @@ export function renderSection(results, order) {
         '<details><summary>Команди та опис мутантів</summary>',
         '',
         ...sorted.flatMap((result) => [
-            `- \`${result.id}\` (${result.date}): ${cell(result.description)}. Файли: ${result.files.map((file) => `\`${file}\``).join(', ')}. Команди: ${result.commands.map((command) => `\`${cell(command)}\``).join('; ')}.`,
+            `- \`${result.id}\` (${result.date}): ${cell(result.description)}. Причина повністю: ${cell(result.reason)}. Файли: ${result.files.map((file) => `\`${file}\``).join(', ')}. Команди: ${result.commands.map((command) => `\`${cell(command)}\``).join('; ')}.`,
         ]),
         '',
         '</details>',
