@@ -24,7 +24,14 @@ const monorepoRootDir = resolve(__dirname, '../..')
 // package so the root `pnpm lint` (cwd = repo root) sees the same files.
 // allowComponentTypeUnsafety: false keeps the no-unsafe-* rules on (the preset turns five of them
 // off for .ts and .vue by default); the one call they cannot type carries its disable comment.
-configureVueProject({ rootDir: __dirname, allowComponentTypeUnsafety: false })
+// The options live in module state shared with frontend's config, so every key it stores is set
+// explicitly in both configs: neither depends on which one loads first.
+configureVueProject({
+    rootDir: __dirname,
+    allowComponentTypeUnsafety: false,
+    tsSyntaxInTemplates: true,
+    scriptLangs: ['ts'],
+})
 
 export default defineConfigWithVueTs(
     // A disable directive that no longer suppresses anything (or names an unknown rule) fails.

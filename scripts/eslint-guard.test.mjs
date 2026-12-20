@@ -50,7 +50,11 @@ const JS_NO_CASTS = 'plain JS has no type casts'
 const relaxAll = (rules, reason) => Object.fromEntries(rules.map((rule) => [rule, reason]))
 
 /**
- * One representative file per layer. `extra`: rules required at `error` in that layer on top of
+ * One representative file per layer. Landing comes before frontend on purpose: both call
+ * configureVueProject of the same @vue/eslint-config-typescript instance, which keeps the options
+ * in module state, so a key landing sets and frontend leaves out would leak into frontend when one
+ * process loads landing first (an editor, `eslint packages/landing packages/frontend`). Resolving
+ * landing first here makes such a leak show as a stale frontend relaxation. `extra`: rules required at `error` in that layer on top of
  * KEY_RULES; `relaxed`: key rules that are not `error` there, each with its reason.
  */
 const LAYERS = [
@@ -104,6 +108,27 @@ const LAYERS = [
         },
     },
     {
+        layer: 'landing .ts',
+        file: 'packages/landing/build/urls.ts',
+        extra: [],
+        relaxed: {},
+    },
+    {
+        layer: 'landing .vue',
+        file: 'packages/landing/src/App.vue',
+        extra: [],
+        relaxed: {},
+    },
+    {
+        layer: 'landing test',
+        file: 'packages/landing/src/__tests__/render.spec.ts',
+        extra: ['vitest/no-focused-tests'],
+        relaxed: {
+            'local/no-brand-cast': TESTS_MAY_CAST,
+            'json-boundary/no-parse-cast': TESTS_PARSE_FIXTURES,
+        },
+    },
+    {
         layer: 'frontend .ts',
         file: 'packages/frontend/src/utils/base-api.ts',
         extra: [],
@@ -139,27 +164,6 @@ const LAYERS = [
         relaxed: {
             ...relaxAll(UNSAFE_RULES, FRONTEND_VUE_UNSAFE),
             '@typescript-eslint/strict-boolean-expressions': FRONTEND_STRICT_BOOLEAN,
-            'local/no-brand-cast': TESTS_MAY_CAST,
-            'json-boundary/no-parse-cast': TESTS_PARSE_FIXTURES,
-        },
-    },
-    {
-        layer: 'landing .ts',
-        file: 'packages/landing/build/urls.ts',
-        extra: [],
-        relaxed: {},
-    },
-    {
-        layer: 'landing .vue',
-        file: 'packages/landing/src/App.vue',
-        extra: [],
-        relaxed: {},
-    },
-    {
-        layer: 'landing test',
-        file: 'packages/landing/src/__tests__/render.spec.ts',
-        extra: ['vitest/no-focused-tests'],
-        relaxed: {
             'local/no-brand-cast': TESTS_MAY_CAST,
             'json-boundary/no-parse-cast': TESTS_PARSE_FIXTURES,
         },
