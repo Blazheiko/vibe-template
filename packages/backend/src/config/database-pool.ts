@@ -1,8 +1,16 @@
+import { DATABASE_ENV_SPEC } from '#config/database.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 
 // Settings of the main pg pool that are not connection settings. They live apart
-// from config/database.ts, which drizzle-kit loads without path aliases and which throws instead of
-// reporting a config error.
+// from config/database.ts, which drizzle-kit loads without path aliases, so it imports nothing
+// and its own semantics are declared here.
+declareEnv(DATABASE_ENV_SPEC)
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const DATABASE_POOL_ENV_SPEC = declareEnv({
+    DB_QUERY_TIMEOUT_MS: 'default',
+})
 
 export interface DatabasePoolConfig {
     /**
@@ -31,7 +39,7 @@ export const statementBoundMs = (config: Pick<DatabasePoolConfig, 'queryTimeoutM
 export const readDatabasePoolConfig = (
     env: NodeJS.ProcessEnv = process.env,
 ): DatabasePoolConfig => {
-    const reader = createEnvReader(env)
+    const reader = createEnvReader(env, DATABASE_POOL_ENV_SPEC)
     const queryTimeoutMs = reader.int('DB_QUERY_TIMEOUT_MS', 10_000, { min: 100, max: 600_000 })
     return { queryTimeoutMs, configError: reader.error }
 }

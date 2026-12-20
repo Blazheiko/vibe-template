@@ -2,8 +2,20 @@ import { env } from 'node:process'
 
 import appConfig from '#config/app.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 
-const reader = createEnvReader()
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const SENTRY_ENV_SPEC = declareEnv({
+    // Empty: no reporting.
+    SENTRY_DSN: 'disable',
+    SENTRY_ENABLED: 'default',
+    // Empty: APP_ENV.
+    SENTRY_ENVIRONMENT: 'default',
+    SENTRY_RELEASE: 'disable',
+    SENTRY_TRACES_SAMPLE_RATE: 'default',
+})
+
+const reader = createEnvReader(env, SENTRY_ENV_SPEC)
 
 // A typo here stops the startup instead of silently disabling tracing.
 export function parseTraceSampleRate(value: string | undefined): {
@@ -24,20 +36,19 @@ export function parseTraceSampleRate(value: string | undefined): {
     return { value: sampleRate, error: null }
 }
 
-const dsn = env['SENTRY_DSN']
-const hasDsn = typeof dsn === 'string' && dsn.trim() !== ''
+const dsn = reader.optional('SENTRY_DSN')
 
-const sampleRate = parseTraceSampleRate(env['SENTRY_TRACES_SAMPLE_RATE'])
-const enabled = reader.bool('SENTRY_ENABLED', true) && hasDsn
-const problems = [reader.error, sampleRate.error].filter((problem) => problem !== null)
+const sampleRate = parseTraceSampleRate(reader.optional('SENTRY_TRACES_SAMPLE_RATE'))
+reader.report(sampleRate.error)
+const enabled = reader.bool('SENTRY_ENABLED', true) && dsn !== undefined
 
 const config = Object.freeze({
-    dsn: hasDsn ? dsn : undefined,
+    dsn,
     enabled,
-    environment: env['SENTRY_ENVIRONMENT'] ?? appConfig.env,
-    release: env['SENTRY_RELEASE'],
+    environment: reader.optional('SENTRY_ENVIRONMENT') ?? appConfig.env,
+    release: reader.optional('SENTRY_RELEASE'),
     tracesSampleRate: sampleRate.value,
-    configError: problems.length > 0 ? problems.join('; ') : null,
+    configError: reader.error,
 })
 
 export default config

@@ -1,4 +1,10 @@
 import { env } from 'node:process'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const LOGGING_ENV_SPEC = declareEnv({
+    LOG_LEVEL: 'default',
+})
 
 // Pino level for the backend log. An invalid value keeps
 // `info` so the logger still works and validateRuntimeConfig() stops the start
