@@ -89,10 +89,10 @@
             "id": "feat-498",
             "name": "Docs: configuration and infra accurate, env templates complete",
             "description": "Step feat-498 of plan docs/plan/documentation-accuracy-plan.md: fix backend/configuration, database, deployment, observability, storage, testing, ai (both locales); add CSRF_ALLOW_INSECURE and OAUTH_FRONTEND_MFA_URL to .env.optional.example; env-semantics.spec.ts checks code -> templates too.",
-            "owner": "",
+            "owner": "claude-agent",
             "branch": "chore/feat-498-docs-config-infra",
             "dependencies": ["feat-494"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
