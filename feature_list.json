@@ -54,25 +54,6 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-490",
-            "name": "Mutant rerun after the code-quality stages",
-            "description": "Plan docs/quality/code-quality-gaps.md, \"Послідовність\": after the stages (feat-479…486) rerun the full mutant catalogue on dev and record the delta against the feat-479 baseline in docs/quality/mutants.md.",
-            "owner": "claude",
-            "branch": "chore/feat-490-mutant-rerun",
-            "dependencies": [
-                "feat-479",
-                "feat-480",
-                "feat-481",
-                "feat-482",
-                "feat-483",
-                "feat-484",
-                "feat-485",
-                "feat-486"
-            ],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
