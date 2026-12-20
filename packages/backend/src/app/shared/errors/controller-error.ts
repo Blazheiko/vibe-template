@@ -18,6 +18,7 @@ export const reportControllerError = (
     if (!context.signal.aborted) reportAppError(context.logger, error)
 }
 
+// #region map-controller-error
 export function mapControllerError(
     context: Pick<HttpContext<unknown, unknown>, 'responseData' | 'logger' | 'signal'>,
     error: AppError,
@@ -26,6 +27,7 @@ export function mapControllerError(
     reportControllerError(context, error)
     return appErrorToPayload(error)
 }
+// #endregion map-controller-error
 
 /** The WS counterpart: the status goes into the reply, the error body into `data`. */
 export function mapWsControllerError(

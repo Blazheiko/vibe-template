@@ -41,7 +41,7 @@ HTTP-контролер лежить у папці своєї фічі, `app/fea
 Контролер — це об'єкт за замовчуванням (`export default { ... }`) з async-методами. Контролер фічі має стрілкові властивості, які передаються в маршрут без `.bind` (`handler: CredentialsController.forgotPassword` у [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts)); WS-контролер так само, `handler: SupportWsController.chat` ([features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts)).
 
 ::: tip Числові id у шляху й query
-Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:articleId`, `userId`) читає конструктор його бренду з [`app/shared/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), і він приймає лише канонічний id рядка, тобто десяткові цифри без провідного нуля, від `1` до `9223372036854775807` (межа `bigint` PostgreSQL). Перевірку робить спільна функція [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts) (feat-262); тією самою функцією користуються схеми і фронтенд. Значення поза цим (`0`, `007`, `' 1'`, 30 цифр, `0x10`, `-5`) контролер відхиляє так само, як нечисловий id (`400` або `404`), а не доводить до запиту, де воно дало б `500` (feat-161). Поле id у схемі запиту ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) відхиляє такі значення ще до контролера, і це дає `422` `validation_failed`.
+Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:articleId`, `userId`) читає конструктор його бренду з [`app/shared/domain/ids.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/ids.ts) (`UserId.parse`, `PushSubscriptionId.parse`, `SupportArticleId.parse`…; ADR 0007), і він приймає лише канонічний id рядка, тобто десяткові цифри без провідного нуля, від `1` до `9223372036854775807` (межа `bigint` PostgreSQL). Перевірку робить спільна функція [`isValidEntityId`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts); тією самою функцією користуються схеми і фронтенд. Значення поза цим (`0`, `007`, `' 1'`, 30 цифр, `0x10`, `-5`) контролер відхиляє так само, як нечисловий id (`400` або `404`), а не доводить до запиту, де воно дало б `500`. Поле id у схемі запиту ([`EntityIdStringSchema`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brands/ids.ts)) відхиляє такі значення ще до контролера, і це дає `422` `validation_failed`.
 :::
 
 ## Контекст обробника
@@ -84,7 +84,7 @@ export interface WsContext<TPayload = unknown> {
 
 ## HttpContext докладно
 
-Контекст створюється для кожного запиту в [http-context.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/context/http-context.ts). Спочатку `session` і `auth` — заглушки (`getUserId()` → `null`, `login()` → `false`); реальні реалізації підставляє session-middleware: [session-handler.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/session-handler.ts) відновлює сесію запиту (`RequestSession`, [request-session.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/request-session.ts)) і прив'язує її методи до контексту. Тому на маршруті без session-middleware `auth.getUserId()` завжди повертає `null`.
+Контекст створюється для кожного запиту в [http-context.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/context/http-context.ts). Спочатку `session` і `auth` — заглушки (`getUserId()` → `null`, `login()` → `null`); реальні реалізації підставляє session-middleware: [session-handler.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/session-handler.ts) відновлює сесію запиту (`RequestSession`, [request-session.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/request-session.ts)) і прив'язує її методи до контексту. Тому на маршруті без session-middleware `auth.getUserId()` завжди повертає `null`.
 
 Крім полів нижче, є `requestId` (UUID запиту) і `signal` — `AbortSignal`, який спрацьовує, коли клієнт розірвав з'єднання до відповіді. Його варто передавати в довгі операції (`fetch`, LLM-виклики).
 
@@ -154,12 +154,14 @@ return null
 
 Серверна сесія в Redis ([redis-session-storage.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/redis-session-storage.ts)). Сесія існує завжди, навіть для анонімного користувача; cookie з її id ставить middleware. Анонімна сесія тримається в підписаній cookie і потрапляє в Redis при першому `updateSessionData`/`changeSessionData` ([Анонімна сесія](/backend/auth#анонімна-сесія)).
 
-| Поле / метод              | Опис                                                                                                                                                                       |
+| Член                      | Опис                                                                                                                                                                       |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sessionInfo`             | `{ id, data, createdAt, updatedAt? }` або `null`. `data: SessionData` містить `userId`, `userToken`, `wsToken`, `csrfToken` та ваші ключі.                                 |
 | `updateSessionData(data)` | **Зливає** `data` з поточними даними сесії (`{ ...old, ...data }`) і повертає оновлений `SessionInfo` (або `null`, якщо сесії вже немає).                                  |
-| `changeSessionData(data)` | **Замінює** дані сесії повністю. Обережно: можна стерти `userId`/`csrfToken`; майже завжди потрібен `updateSessionData`.                                                   |
+| `isStored()`              | Чи запис сесії ще є в Redis (вихід в іншій вкладці його видаляє). Сервіс питає це перед незворотним кроком: листом, SMS, записом у БД.                                     |
 | `destroySession()`        | Видаляє поточну сесію з Redis (для анонімної сесії в cookie нічого не робить). Для виходу користувача використовуйте `auth.logout()` — він ще й видає нову анонімну сесію. |
+
+Інші члени — `changeSessionData` (замінює дані повністю, тож може стерти `userId`/`csrfToken`), `consumeSessionData` (атомарно забирає одноразове значення), `updateSessionAuth` (єдиний спосіб змінити стан MFA `data.auth`) — описано коментарями в інтерфейсі `Session` у [types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts).
 
 ```ts
 const wsToken = context.session.sessionInfo?.data.wsToken
@@ -203,9 +205,9 @@ login: async (context: HttpContext<LoginInput>): Promise<LoginResponse> => {
 Сокет uWebSockets.js поточного з'єднання (`WebSocket<UserConnection>` + `id`). Потрібен, коли треба діяти з самим з'єднанням, а не просто відповісти:
 
 - `ws.subscribe(topic)` / `ws.unsubscribe(topic)` — підписка на pub/sub-канал (так робить [admin-ws-channel-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/admin-ws-channel-service.ts));
-- `ws.getUserData()` — дані з'єднання (`UserConnection`); `context.userData` — посилання на той самий об'єкт. На закритому сокеті `ws.getUserData()` кидає `Invalid access of closed uWS.WebSocket` (feat-107), тому в обробнику, особливо після `await`, читайте `context.userData`, отриманий ще до закриття; про закриття з'єднання сигналізує `context.signal`.
+- `ws.getUserData()` — дані з'єднання (`UserConnection`); `context.userData` — посилання на той самий об'єкт. На закритому сокеті `ws.getUserData()` кидає `Invalid access of closed uWS.WebSocket`, тому в обробнику, особливо після `await`, читайте `context.userData`, отриманий ще до закриття; про закриття з'єднання сигналізує `context.signal`.
 
-Відповідь на поточне повідомлення **не** відправляйте через `ws.send` — просто поверніть значення з методу. Розсилки іншим клієнтам робіть через сервіси `communication/` (broadcast).
+Відповідь на поточне повідомлення **не** відправляйте через `ws.send` — просто поверніть значення з методу. Розсилки іншим клієнтам робіть через `broadcastService` з [app/realtime/broadcast-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/broadcast-service.ts): він перевіряє подію за її схемою і доставляє користувачу, його вкладкам чи каналу.
 
 ### `wsData: WsData<TPayload>`
 
@@ -242,18 +244,18 @@ subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
 
 Дані з'єднання (те саме, що `ws.getUserData()`), зібрані під час upgrade ([types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts)):
 
-| Поле                       | Опис                                                                                                                                                                                                                                                            |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `userId`                   | `string \| undefined` — id користувача; для сервісів розбирайте його через `UserId.parse(userId)` (`UserId` або `null`).                                                                                                                                        |
-| `sessionId`, `userToken`   | Сесія, з якою відкрито з'єднання. Не логуйте їх і не віддавайте клієнту.                                                                                                                                                                                        |
-| `auth`                     | `SessionAuthState \| undefined` — стан MFA сесії (feat-247); його читає `ws_can:` для правила MFA персоналу, оновлює [ws-session-auth-sync.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-session-auth-sync.ts). |
-| `uuid`                     | Унікальний id з'єднання (один користувач може мати кілька вкладок).                                                                                                                                                                                             |
-| `role`                     | Роль із каталогу `shared/access` (`user`, `support_operator`, `kb_editor`, `user_admin`, `admin`); її оновлює [синхронізація ролі](/backend/websocket#синхронізація-ролі).                                                                                      |
-| `appType`                  | `'web' \| 'pwa'`.                                                                                                                                                                                                                                               |
-| `ip`, `ip2`, `userAgent`   | Дані клієнта.                                                                                                                                                                                                                                                   |
-| `isAdminChannelSubscribed` | Чи підписане з'єднання на адмін-канал.                                                                                                                                                                                                                          |
-| `adminChannelPaused`       | Адмін-канал призупинено після невдалого читання ролі; `ws_can:` відмовляє, доки наступне читання не вдасться.                                                                                                                                                   |
-| `timeStart`                | Час підключення (ms).                                                                                                                                                                                                                                           |
+| Поле                       | Опис                                                                                                                                                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `userId`                   | `string \| undefined` — id користувача; для сервісів розбирайте його через `UserId.parse(userId)` (`UserId` або `null`).                                                                                                                             |
+| `sessionId`, `userToken`   | Сесія, з якою відкрито з'єднання. Не логуйте їх і не віддавайте клієнту.                                                                                                                                                                             |
+| `auth`                     | `SessionAuthState \| undefined` — стан MFA сесії; його читає `ws_can:` для правила MFA персоналу, оновлює [ws-session-auth-sync.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-session-auth-sync.ts). |
+| `uuid`                     | Унікальний id з'єднання (один користувач може мати кілька вкладок).                                                                                                                                                                                  |
+| `role`                     | Роль із каталогу `shared/access` (`user`, `support_operator`, `kb_editor`, `user_admin`, `admin`); її оновлює [синхронізація ролі](/backend/websocket#синхронізація-ролі).                                                                           |
+| `appType`                  | `'web' \| 'pwa'`.                                                                                                                                                                                                                                    |
+| `ip`, `ip2`, `userAgent`   | Дані клієнта.                                                                                                                                                                                                                                        |
+| `isAdminChannelSubscribed` | Чи підписане з'єднання на адмін-канал.                                                                                                                                                                                                               |
+| `adminChannelPaused`       | Адмін-канал призупинено після невдалого читання ролі; `ws_can:` відмовляє, доки наступне читання не вдасться.                                                                                                                                        |
+| `timeStart`                | Час підключення (ms).                                                                                                                                                                                                                                |
 
 Тип допускає `null` і `userId: undefined`, тому перевіряйте перед використанням (як у [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)):
 
@@ -279,19 +281,14 @@ return { status: 'ok' }
 Помилки сервісу (`AppError`) перетворюються на канонічну відповідь однією функцією:
 
 ```ts
-export function mapControllerError(
-    context: Pick<HttpContext<unknown, unknown>, 'responseData' | 'logger' | 'signal'>,
-    error: AppError,
-): ReturnType<typeof appErrorToPayload> {
-    applyAppErrorStatus(context.responseData, error)
-    report(context, error)
-    return appErrorToPayload(error)
-}
+<!--@include: ../../packages/backend/src/app/shared/errors/controller-error.ts#map-controller-error-->
 ```
+
+Код — у [controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/controller-error.ts).
 
 `respond(context, result, toBody?)` — звичайний кінець методу поверх `mapControllerError`: помилка стає канонічним тілом, значення — тілом відповіді як є або через `toBody`. `respondWs` робить те саме для WS.
 
-[`applyAppErrorStatus`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/apply-service-status.ts) виставляє HTTP-статус за `_tag` (`BadRequest`→400, `Unauthorized`→401, `Forbidden`→403, `NotFound`→404, `Conflict`→409, `RateLimited`→429 + `Retry-After`, `Internal`→500 — таблиця в [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts)), а тіло має форму `{ status: 'error', message, code, reason? }` (`reason` — лише з каталогу, див. [Помилки й відповіді](/backend/errors)). Те саме тіло будує [`appErrorToPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/app-error-payload.ts) і для WS. WS-варіант `mapWsControllerError` з того ж [controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/controller-error.ts) пише статус рядком у відповідь (`'500'`), бо HTTP-статусу в WS немає.
+[`applyAppErrorStatus`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/apply-service-status.ts) виставляє HTTP-статус за `_tag` (`BadRequest`→400, `Unauthorized`→401, `Forbidden`→403, `NotFound`→404, `Conflict`→409, `RateLimited`→429 + `Retry-After`, `Internal`→500, `ServiceUnavailable`→503 + `Retry-After`, `UpstreamError`→502, `UpstreamTimeout`→504 — таблиця в [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts)), а тіло має форму `{ status: 'error', message, code, reason?, details? }` (`reason` — лише з каталогу, див. [Помилки й відповіді](/backend/errors)). Те саме тіло будує [`appErrorToPayload`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/app-error-payload.ts) і для WS. WS-варіант `mapWsControllerError` з того ж [controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/controller-error.ts) пише статус рядком у відповідь (`'500'`), бо HTTP-статусу в WS немає.
 
 **Логування 5xx.** Обидві функції викликають [`reportAppError`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/report-app-error.ts) через `context.logger`, тож запис має `requestId` і `userId`. Помилка зі статусом 500 і вище (`Internal`, `ServiceUnavailable`, `UpstreamError`, `UpstreamTimeout`) пишеться один раз як `error` з першопричиною (`cause`, якщо помилку створено з винятком) і потрапляє в Sentry. 4xx не логуються: це очікувані відповіді. Якщо клієнт уже відключився (`context.signal.aborted`), запис не пишеться, бо відповідь ніхто не читає. Сервісу не треба логувати помилку, яку він повертає контролеру: інакше в Sentry буде дві події. Контролер, який відповідає на помилку без `mapControllerError` (редирект OAuth callback), викликає `reportControllerError` з того ж модуля. Окремий `logger.info('<method> handler')` на початку методу не потрібен: маршрут і `requestId` уже є в контексті логера.
 
