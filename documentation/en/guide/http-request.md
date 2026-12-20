@@ -147,9 +147,7 @@ If the route has a `queryValidator`, the string after `?` is validated by the sc
 
 ### 4. Body
 
-The body is read only for `POST`, `PUT` and `PATCH`. The core checks the size and `Content-Type`, parses the JSON and runs the result through the route's `validator`, an arktype schema from the `shared` package:
-
-The body schema of this route ([update-profile.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/update-profile.ts)):
+The body is read only for `POST`, `PUT` and `PATCH`. The core checks the size and `Content-Type`, parses the JSON and runs the result through the route's `validator`, an arktype schema from the `shared` package. The body schema of this route ([update-profile.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/update-profile.ts)):
 
 ```ts
 <!--@include: ../../../packages/shared/src/schemas/account/update-profile.ts-->

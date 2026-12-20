@@ -147,9 +147,7 @@ flowchart TD
 
 ### 4. Тіло
 
-Тіло читається лише для `POST`, `PUT` і `PATCH`. Ядро перевіряє розмір і `Content-Type`, розбирає JSON і проганяє результат через `validator` маршруту — arktype-схему з пакета `shared`:
-
-Схема тіла цього маршруту ([update-profile.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/update-profile.ts)):
+Тіло читається лише для `POST`, `PUT` і `PATCH`. Ядро перевіряє розмір і `Content-Type`, розбирає JSON і проганяє результат через `validator` маршруту — arktype-схему з пакета `shared`. Схема тіла цього маршруту ([update-profile.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/update-profile.ts)):
 
 ```ts
 <!--@include: ../../packages/shared/src/schemas/account/update-profile.ts-->

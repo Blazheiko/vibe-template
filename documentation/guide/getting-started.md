@@ -69,6 +69,7 @@ admin TOTP: inserted (generated)
 user: inserted
 
 Ready. Start the app with: make dev (SPA http://localhost:5173, landing http://localhost:5175)
+Demo accounts: SEED_* in packages/backend/.env. Mail, S3, AI and more: .env.optional.example
 ```
 
 Збережіть рядок `secret` (або `otpauth`): демо-адмін входить з другим кроком — кодом із застосунку-автентифікатора (TOTP, одноразовий 6-значний код, що змінюється кожні 30 секунд). Додайте секрет у будь-який такий застосунок (Google Authenticator, 1Password, Aegis). Демо-користувач входить лише паролем. Чому так — [Двоетапний вхід (MFA)](/backend/mfa).
@@ -199,12 +200,12 @@ content-type: application/json
 
 Відкрийте DevTools → **Network** і оновіть сторінку.
 
-| Що знайти                    | Що там побачити                                                                                                                                                                                                             |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/auth/login`       | Тіло запиту з email і паролем. У відповіді `{"status":"success","user":{...},"wsUrl":...,"wsToken":...,"csrfToken":...}` і [заголовок](/reference/glossary#header-заголовок) `Set-Cookie: uapi=...; HttpOnly; SameSite=Lax` |
-| `GET /api/main/init`         | Запит при кожному завантаженні застосунку. Cookie `uapi` браузер надсилає сам. Відповідь — дані користувача, `wsUrl`, `wsToken`, новий `csrfToken`                                                                          |
-| `websocket` (фільтр **WS**)  | З'єднання `ws://127.0.0.1:3000/api/websocket` зі статусом `101`. На вкладці **Messages** видно повідомлення, якими обмінюються клієнт і сервер                                                                              |
-| будь-який `POST` після входу | Заголовок `x-csrf-token` — фронтенд додає його сам                                                                                                                                                                          |
+| Що знайти                    | Що там побачити                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/auth/login`       | Тіло запиту з `identifier` (email або телефон) і паролем. Для демо-користувача відповідь `{"status":"success","user":{...},"wsUrl":...,"wsToken":...,"csrfToken":...}` і [заголовок](/reference/glossary#header-заголовок) `Set-Cookie: uapi=...; HttpOnly; SameSite=Lax`. Для адміна з TOTP — `{"status":"mfa_required","methods":["totp",...]}`: сесію створює другий запит, `POST /api/auth/mfa/verify` з кодом |
+| `GET /api/main/init`         | Запит при кожному завантаженні застосунку. Cookie `uapi` браузер надсилає сам. Відповідь — дані користувача, `wsUrl`, `wsToken`, новий `csrfToken`                                                                                                                                                                                                                                                                 |
+| `websocket` (фільтр **WS**)  | З'єднання `ws://127.0.0.1:3000/api/websocket` зі статусом `101`. На вкладці **Messages** видно повідомлення, якими обмінюються клієнт і сервер                                                                                                                                                                                                                                                                     |
+| будь-який `POST` після входу | Заголовок `x-csrf-token` — фронтенд додає його сам                                                                                                                                                                                                                                                                                                                                                                 |
 
 Відповідь `GET /api/main/init` для залогіненого користувача (токени скорочено):
 
@@ -301,7 +302,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt $B/main/init
 
 **Що має з'явитися:** крок 1 відповідає JSON з `"status":"success"`, крок 2 — даними користувача (`"status":"ok"`), крок 4 друкує `401`.
 
-Тіло входу описує схема [`login.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts): `identifier` — email або телефон, `password` — пароль. Невідомі поля схема відхиляє: зі старим полем `email` замість `identifier` сервер відповість `422 validation_failed`.
+Тіло входу описує схема [`login.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts): `identifier` — email або телефон, `password` — пароль. Невідомі поля схема відхиляє: з невідомим полем, наприклад `email`, сервер відповість `422 validation_failed`.
 
 ## Усунення проблем
 
