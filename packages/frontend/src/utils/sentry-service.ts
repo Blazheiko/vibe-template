@@ -246,9 +246,7 @@ const buildInitOptions = (sdk: SentrySdk, replayModule: SentryReplay | null) => 
     const integrations: unknown[] = []
 
     integrations.push(
-        sdk.browserTracingIntegration({
-            router: boundRouter ?? undefined,
-        }),
+        sdk.browserTracingIntegration(boundRouter === null ? {} : { router: boundRouter }),
     )
 
     if (replayModule !== null) {
@@ -512,7 +510,7 @@ export const sentryService = {
 
     captureException(err: unknown, ctx?: SentryContext): void {
         if (isLoading()) {
-            keep({ kind: 'exception', err, ctx })
+            keep({ kind: 'exception', err, ...(ctx !== undefined && { ctx }) })
             return
         }
         if (!this.isEnabled() || Sentry === null) {
@@ -528,7 +526,7 @@ export const sentryService = {
 
     captureMessage(message: string, level: SentryLevel = 'info', ctx?: SentryContext): void {
         if (isLoading()) {
-            keep({ kind: 'message', message, level, ctx })
+            keep({ kind: 'message', message, level, ...(ctx !== undefined && { ctx }) })
             return
         }
         if (!this.isEnabled() || Sentry === null) {

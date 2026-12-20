@@ -99,6 +99,7 @@ sidebar:
 | `invalid_cursor`             | `query`         | 400 `bad_request`         | курсор зіпсований, з іншого списку чи старого формату |
 | `invalid_range`              | `query`         | 400 `bad_request`         | `from` не раніше за `to`                              |
 | `invalid_up_to`              | `query`         | 400 `bad_request`         | `upTo` не є id сповіщення                             |
+| `stale_revision`             | `record`        | 409 `conflict`            | `revision` застаріла: запис змінили після читання     |
 | `channel_locked`             | `notifications` | 400 `bad_request`         | канал увімкнено примусово                             |
 | `channel_unavailable`        | `notifications` | 400 `bad_request`         | канал не пропонується для категорії                   |
 | `push_endpoint_not_allowed`  | `push`          | 400 `bad_request`         | push-сервіс не в allow-list                           |

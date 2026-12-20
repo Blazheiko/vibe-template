@@ -130,6 +130,14 @@ export const ErrorReason = {
         /** 400: the `upTo` bound is not a valid notification id. */
         invalidUpTo: 'invalid_up_to',
     },
+    /** Writes guarded by the `revision` of a row (optimistic locking, `pnpm gen:resource`). */
+    record: {
+        /**
+         * 409: the row of the user exists, but its revision is not the one the request names:
+         * it was changed after the client read it. A missing or foreign row is a 404 instead.
+         */
+        staleRevision: 'stale_revision',
+    },
     notifications: {
         /** 400 for PUT /notifications/preferences: the channel is locked on for this kind. */
         channelLocked: 'channel_locked',

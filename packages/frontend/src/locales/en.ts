@@ -1030,6 +1030,8 @@ export default {
             invalid_cursor: 'The list has changed. Reload it.',
             invalid_range: 'The start date must be before the end date.',
             invalid_up_to: 'The list has changed. Reload it.',
+            stale_revision:
+                'This record was changed after you opened it. Open it again to see the latest version.',
             channel_locked: 'This channel cannot be turned off.',
             channel_unavailable: 'This channel is not available for this category.',
             push_endpoint_not_allowed: 'This browser push service is not supported.',

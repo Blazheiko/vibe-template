@@ -36,7 +36,7 @@ export default defineConfig({
     testIgnore: ['staff-passkey-mode.spec.ts', 'reauth-step-up.spec.ts'],
     timeout: 60 * 1000,
     expect: { timeout: 10 * 1000 },
-    forbidOnly: !!process.env.CI,
+    forbidOnly: !!process.env['CI'],
     // One worker: the mail sink is one inbox and the tests share one backend.
     workers: 1,
     retries: 0,

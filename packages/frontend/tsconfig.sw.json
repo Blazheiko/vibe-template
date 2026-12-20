@@ -11,6 +11,10 @@
         "noFallthroughCasesInSwitch": true,
         "noUnusedLocals": true,
         "noUnusedParameters": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "noUncheckedSideEffectImports": true,
+        "noPropertyAccessFromIndexSignature": true,
         "paths": {
             "@/*": ["./src/*"]
         }

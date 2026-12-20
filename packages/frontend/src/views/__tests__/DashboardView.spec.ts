@@ -131,7 +131,7 @@ describe('DashboardView', () => {
         expect(mountDashboard({ emailVerified: true }).find(reminder).exists()).toBe(false)
         setActivePinia(createPinia())
         expect(
-            mountDashboard({ email: undefined, phone: '+15551234567', emailVerified: false })
+            mountDashboard({ email: null, phone: '+15551234567', emailVerified: false })
                 .find(reminder)
                 .exists(),
         ).toBe(false)

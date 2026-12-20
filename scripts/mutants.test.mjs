@@ -25,6 +25,7 @@ import {
     validateCatalogue,
 } from './mutants.mjs'
 import { MUTANTS } from './mutants/catalogue.mjs'
+import { namesOf, renderFiles } from './gen-resource.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 // A project made without an optional module (new-project, base profile) has none of its files:
@@ -43,9 +44,10 @@ const mutant = (overrides = {}) => ({
 })
 
 describe('the catalogue', () => {
-    it('is well formed and has 10 to 15 mutants', () => {
+    it('is well formed and has 10 to 15 domain mutants, plus those of the generators', () => {
         assert.deepEqual(validateCatalogue(MUTANTS), [])
-        assert.ok(MUTANTS.length >= 10 && MUTANTS.length <= 15, String(MUTANTS.length))
+        const domain = MUTANTS.filter((entry) => entry.generate === undefined)
+        assert.ok(domain.length >= 10 && domain.length <= 15, String(domain.length))
     })
 
     it('every edit applies exactly once to the current tree, so no mutant is INVALID', () => {
@@ -60,8 +62,23 @@ describe('the catalogue', () => {
         }
     })
 
-    it('every target test file exists', () => {
+    it('every target test file exists, or is one the generator of the mutant writes', () => {
         for (const entry of installed) {
+            if (entry.generate !== undefined) {
+                const written = entry.generate.flatMap(([command, script, name]) => {
+                    assert.deepEqual([command, script], ['pnpm', 'gen:resource'], entry.id)
+                    return renderFiles(namesOf(name)).map((file) => file.path)
+                })
+                for (const target of entry.targets) {
+                    assert.ok(
+                        written.includes(`packages/backend/${target.file}`),
+                        `${entry.id}: ${target.file}`,
+                    )
+                    // Free in this tree, so the generator runs.
+                    assert.equal(existsSync(join(root, 'packages/backend', target.file)), false)
+                }
+                continue
+            }
             for (const target of entry.targets) {
                 assert.ok(
                     existsSync(join(root, 'packages/backend', target.file)),
@@ -73,6 +90,18 @@ describe('the catalogue', () => {
 })
 
 describe('validateCatalogue', () => {
+    it('takes `generate` as a list of argv lists, and nothing else', () => {
+        assert.deepEqual(
+            validateCatalogue([mutant({ generate: [['pnpm', 'gen:resource', 'x']] })]),
+            [],
+        )
+        for (const generate of [[], ['pnpm'], [[]], [['pnpm', '']], 'pnpm gen:resource x']) {
+            assert.deepEqual(validateCatalogue([mutant({ generate })]), [
+                'owner-x: generate is a list of commands, each a non-empty argv',
+            ])
+        }
+    })
+
     it('names a duplicate id, a missing field, an empty edit and a target outside the checks', () => {
         const errors = validateCatalogue([
             mutant(),

@@ -41,8 +41,8 @@ test.describe('the default palette', () => {
 
         const response = await page.request.get('/manifest.json')
         const manifest = (await response.json()) as Record<string, string>
-        expect(manifest.theme_color).toBe(accent)
-        expect(manifest.background_color).toBe(background)
+        expect(manifest['theme_color']).toBe(accent)
+        expect(manifest['background_color']).toBe(background)
     })
 
     test('an account with no palette (color_theme = NULL) sees ocean', async ({ page, api }) => {
