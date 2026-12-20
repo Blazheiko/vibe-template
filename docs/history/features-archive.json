@@ -3042,6 +3042,13 @@
             "status": "done",
             "prs": ["#1338"],
             "evidence": "PR #1338: reason required on every eslint-disable (independent check), public access API on the canonical catalog, exact route match in generated e2e, int4-safe revision, blank PGSQL_PASSWORD refused; make check green (backend 4720, scripts 361), test-pg 797, mutants revision-generated-* KILLED"
+        },
+        {
+            "id": "feat-492",
+            "name": "Directive guard without Git",
+            "status": "done",
+            "prs": ["#1339"],
+            "evidence": "PR #1339: directive guard lists linted files from disk (same 1692 files as git ls-files), passes with GIT_DIR=/nonexistent where the old code failed; make check green (backend 4720, frontend 2177, scripts 361)"
         }
     ]
 }
