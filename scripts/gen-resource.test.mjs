@@ -272,6 +272,7 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
                 'probe-widget-transformer.ts',
                 'index.ts',
                 'routes.ts',
+                'routes.spec.ts',
             ]
                 .map((file) => `${feature}/${file}`)
                 .sort(),
@@ -281,7 +282,7 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
             `${shared}/contract.ts`,
             `${shared}/schemas.ts`,
         ])
-        assert.equal(written.length, 13)
+        assert.equal(written.length, 14)
         assert.deepEqual(edited, EDITED)
         // No index of shared changes: the feature folder is imported by its path.
         for (const path of SHARED_INDEXES) assert.equal(read(root, path), before[path], path)
@@ -961,17 +962,32 @@ test('guards every change and delete with the revision the client read', async (
 
         // The contracts carry it: in every row, required in PATCH, in the query of DELETE.
         const schemas = read(root, `${shared}/schemas.ts`)
+        // Bounded by the int4 column: a larger number is a 422, never a database error (22003).
+        const INT4 = String.raw`'1 <= number\.integer <= 2147483647'`
         assert.match(
             schemas,
-            /UpdateProbeWidgetInputSchema = type\(\{\n {4}revision: 'number\.integer >= 1',/,
+            new RegExp(String.raw`UpdateProbeWidgetInputSchema = type\(\{\n {4}revision: ${INT4},`),
         )
         assert.match(
             schemas,
-            /ProbeWidgetSchema = type\(\{[^}]*\n {4}revision: 'number\.integer >= 1',/,
+            new RegExp(String.raw`ProbeWidgetSchema = type\(\{[^}]*\n {4}revision: ${INT4},`),
         )
         assert.match(
             schemas,
-            /RemoveProbeWidgetQuerySchema = type\(\{\n {4}revision: PositiveIntFromString,/,
+            new RegExp(
+                String.raw`RemoveProbeWidgetQuerySchema = type\(\{\n {4}revision: type\('string\.integer\.parse'\)\.pipe\(type\(${INT4}\)\),`,
+            ),
+        )
+        assert.doesNotMatch(schemas, /revision: 'number\.integer >= 1'|PositiveIntFromString/)
+        const routesSpec = read(root, `${feature}/routes.spec.ts`)
+        assert.match(routesSpec, /refuses one past it with 422/)
+        assert.match(
+            routesSpec,
+            /for \(const revision of \['2147483648', '99999999999', '0', 'x'\]\)/,
+        )
+        assert.match(
+            routesSpec,
+            /const VALIDATION_FAILED = \{ code: 'validation_failed', statusCode: 422 \}/,
         )
         assert.match(
             read(root, `${shared}/contract.ts`),
@@ -1011,6 +1027,22 @@ test('guards every change and delete with the revision the client read', async (
         ]) {
             assert.match(read(root, page), /`revision`[\s\S]*"stale_revision"/, page)
         }
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test('generates a resource named like a Playwright type (routes: Route)', async () => {
+    // `pages` stays refused for its own reason: `page` is a local name of the generated service.
+    assert.throws(() => namesOf('pages'), /already uses: page;/)
+    const root = fixture()
+    try {
+        const { written } = await generate({ root, name: 'routes', migration: false, log: silent })
+        assert.ok(written.includes('packages/shared/src/features/routes/schemas.ts'))
+        assert.match(
+            read(root, 'packages/shared/src/features/routes/schemas.ts'),
+            /export const RouteSchema = type\(/,
+        )
     } finally {
         rmSync(root, { recursive: true, force: true })
     }

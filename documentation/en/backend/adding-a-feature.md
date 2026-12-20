@@ -21,7 +21,7 @@ pnpm gen:resource notes        # or: make gen-resource ARGS=notes
 One command writes the whole chain for `notes`, and `make check` passes on it as it is:
 
 - the table in `database/schema.ts`, the row id `NoteId` in `database/ids.ts` and the migration `<timestamp>_create_notes/` (by `drizzle-kit generate`, no database needed);
-- `app/features/notes/`: repository, transformer, service, controller, `routes.ts`, `index.ts`, the specs of the transformer and the service, and a repository test on PostgreSQL;
+- `app/features/notes/`: repository, transformer, service, controller, `routes.ts`, `index.ts`, the specs of the transformer, the service and the routes (the bounds of `revision`), and a repository test on PostgreSQL;
 - `shared/src/features/notes/`: `contract.ts` (the client descriptor) and `schemas.ts` (the request and response schemas);
 - the registration in `http-routes.ts` and a documentation stub in both locales.
 
@@ -108,7 +108,7 @@ Responses are built as `type.or(<success>, CanonicalErrorResponseSchema)`, see [
 export const NoteSchema = type({
     id: EntityIdSchema,
     /** Starts at 1 and grows with every change; PATCH and DELETE send it back. */
-    revision: 'number.integer >= 1',
+    revision: '1 <= number.integer <= 2147483647',
     title: 'string',
     body: 'string | null',
     createdAt: IsoDateTimeSchema,

@@ -307,4 +307,17 @@ test('the screen sends the revision it opened with, and binds the conflict text 
     assert.match(e2e, /reason: 'stale_revision'/)
     assert.match(e2e, /toHaveValue\('Mine'\)/)
     assert.match(e2e, /query: 'revision=1'/)
+    // The Playwright types are aliased: a resource named pages or routes declares Page or Route.
+    assert.match(
+        e2e,
+        /^import type \{ Page as PwPage, Route as PwRoute \} from '@playwright\/test'$/m,
+    )
+    assert.doesNotMatch(e2e.replace(/Page as PwPage|Route as PwRoute/g, ''), /\b(Page|Route)\b/)
+})
+
+test('a resource named routes gets its screen: its Route type and the Playwright route apart', () => {
+    const files = renderFiles(screenNamesOf('routes'))
+    const e2e = files.find((file) => file.path.endsWith('e2e/mock/routes.spec.ts')).content
+    assert.match(e2e, /import type \{ Route \} from 'shared\/features\/routes\/schemas'/)
+    assert.match(e2e, /async \(route: PwRoute\) =>/)
 })

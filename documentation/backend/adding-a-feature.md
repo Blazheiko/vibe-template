@@ -21,7 +21,7 @@ pnpm gen:resource notes        # або: make gen-resource ARGS=notes
 Одна команда пише весь ланцюжок для `notes`, і `make check` проходить на ньому як є:
 
 - таблицю в `database/schema.ts`, id рядка `NoteId` у `database/ids.ts` і міграцію `<timestamp>_create_notes/` (через `drizzle-kit generate`, без бази даних);
-- `app/features/notes/`: repository, transformer, service, controller, `routes.ts`, `index.ts`, специ transformer і service та тест repository на PostgreSQL;
+- `app/features/notes/`: repository, transformer, service, controller, `routes.ts`, `index.ts`, специ transformer, service і маршрутів (межі `revision`) та тест repository на PostgreSQL;
 - `shared/src/features/notes/`: `contract.ts` (клієнтський дескриптор) і `schemas.ts` (схеми запитів і відповідей);
 - реєстрацію в `http-routes.ts` і заготовку документації обома мовами.
 
@@ -108,7 +108,7 @@ export type CreateNoteInput = typeof CreateNoteInputSchema.infer
 export const NoteSchema = type({
     id: EntityIdSchema,
     /** Starts at 1 and grows with every change; PATCH and DELETE send it back. */
-    revision: 'number.integer >= 1',
+    revision: '1 <= number.integer <= 2147483647',
     title: 'string',
     body: 'string | null',
     createdAt: IsoDateTimeSchema,

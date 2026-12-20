@@ -85,8 +85,9 @@ const RESERVED = new Set([
     ...'interface package private protected public await'.split(' '),
     ...'sql keysetAfter asCursor decodeCursor encodeCursor onePart takePage page'.split(' '),
     ...'CursorPage cursorPageSchema cursorPageQueryFields'.split(' '),
-    ...'conflict missingOrStale PositiveIntFromString QueryInputOf waitForLockWaiters'.split(' '),
-    ...'Page Route Wire MOCK_API_PREFIX ErrorReason QueryError isStale staleText serveRows'.split(
+    ...'conflict missingOrStale QueryInputOf waitForLockWaiters routeOf validatorOf'.split(' '),
+    ...'RouteItem Validator validateRoutePayload INT4_MAX thrownBy VALIDATION_FAILED'.split(' '),
+    ...'PwPage PwRoute Wire MOCK_API_PREFIX ErrorReason QueryError isStale staleText serveRows'.split(
         ' ',
     ),
 ])
@@ -306,6 +307,7 @@ export function renderFiles(n) {
         [f(`${n.singular}-service.spec.ts`), serviceSpecTs(n)],
         [f(`${n.singular}-controller.ts`), controllerTs(n)],
         [f('routes.ts'), routesTs(n)],
+        [f('routes.spec.ts'), routesSpecTs(n)],
         [f('index.ts'), indexTs(n)],
         [p.contract, contractTs(n)],
         [p.schemas, schemasTs(n)],
@@ -1031,6 +1033,71 @@ export const ${n.routes} = authenticatedGroup({
 })
 `
 
+const routesSpecTs = (n) => `import { describe, expect, it, vi } from 'vitest'
+
+import type { Validator } from '#vendor/contracts/validator.js'
+import type { RouteItem } from '#vendor/types/types.js'
+import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
+
+// The schemas of the routes are the first gate of a request: a revision past the int4 column is
+// refused here (422 validation_failed), so it never reaches PostgreSQL (22003, a 500).
+vi.mock('./${n.singular}-controller.js', () => ({
+    default: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+}))
+
+const { ${n.routes} } = await import('./routes.js')
+
+const INT4_MAX = 2147483647
+const routeOf = (method: string): RouteItem => {
+    const found = ${n.routes}.group.find(
+        (item): item is RouteItem => 'method' in item && item.method === method,
+    )
+    if (found === undefined) throw new Error(\`no \${method} route\`)
+    return found
+}
+const validatorOf = (validator: Validator<unknown> | undefined): Validator<unknown> => {
+    if (validator === undefined) throw new Error('the route has no validator')
+    return validator
+}
+const thrownBy = (run: () => unknown): unknown => {
+    try {
+        run()
+    } catch (error) {
+        return error
+    }
+    return undefined
+}
+/** What the transport answers for a validation failure: 422 \`validation_failed\`. */
+const VALIDATION_FAILED = { code: 'validation_failed', statusCode: 422 }
+
+describe('${n.routes}', () => {
+    it('PATCH takes a revision within the int4 column and refuses one past it with 422', () => {
+        const body = validatorOf(routeOf('patch').validator)
+        expect(body.validate({ revision: INT4_MAX, title: 'Title' }).ok).toBe(true)
+        for (const revision of [INT4_MAX + 1, 3000000000, 0, 1.5]) {
+            expect(body.validate({ revision, title: 'Title' }).ok, String(revision)).toBe(false)
+        }
+        expect(thrownBy(() => validateRoutePayload(body, { revision: 3000000000 }))).toMatchObject(
+            VALIDATION_FAILED,
+        )
+    })
+
+    it('DELETE does the same for ?revision=', () => {
+        const query = validatorOf(routeOf('delete').queryValidator)
+        expect(query.validate({ revision: String(INT4_MAX) })).toMatchObject({
+            ok: true,
+            value: { revision: INT4_MAX },
+        })
+        for (const revision of ['2147483648', '99999999999', '0', 'x']) {
+            expect(query.validate({ revision }).ok, revision).toBe(false)
+        }
+        expect(thrownBy(() => validateRoutePayload(query, { revision: '99999999999' }))).toMatchObject(
+            VALIDATION_FAILED,
+        )
+    })
+})
+`
+
 const indexTs = (
     n,
 ) => `// ${n.title}: the public surface of the feature for the other features. The routes reach
@@ -1082,7 +1149,7 @@ import {
     CanonicalErrorResponseSchema,
     type WithCanonicalError,
 } from '../../responses/error-response.js'
-import { cursorPageQueryFields, PositiveIntFromString } from '../../schemas/query/common.js'
+import { cursorPageQueryFields } from '../../schemas/query/common.js'
 import type { QueryInputOf } from '../../schemas/query/types.js'
 
 // The request and response schemas of the feature: the server validates with them (routes.ts),
@@ -1098,8 +1165,9 @@ export type Create${n.One}Input = typeof Create${n.One}InputSchema.infer
 
 // PATCH: only the fields it names change; \`body: null\` clears the body. \`revision\` is the one
 // the client read: a row changed since then answers 409 \`stale_revision\` (optimistic locking).
+// Its bounds are those of the int4 column: a larger number is a 422 here, not a database error.
 export const Update${n.One}InputSchema = type({
-    revision: 'number.integer >= 1',
+    revision: '1 <= number.integer <= 2147483647',
     'title?': '1 <= string <= 200',
     'body?': 'string <= 5000 | null',
     '+': 'reject',
@@ -1110,7 +1178,7 @@ export type Update${n.One}Input = typeof Update${n.One}InputSchema.infer
 export const ${n.One}Schema = type({
     id: EntityIdSchema,
     /** Starts at 1 and grows with every change; PATCH and DELETE send it back. */
-    revision: 'number.integer >= 1',
+    revision: '1 <= number.integer <= 2147483647',
     title: 'string',
     body: 'string | null',
     createdAt: IsoDateTimeSchema,
@@ -1133,9 +1201,9 @@ export const List${n.Many}QuerySchema = type({
 export type List${n.Many}Query = typeof List${n.Many}QuerySchema.infer
 export type List${n.Many}QueryInput = QueryInputOf<typeof List${n.Many}QuerySchema>
 
-// DELETE: \`?revision=\` is the one the client read, as for PATCH.
+// DELETE: \`?revision=\` is the one the client read, as for PATCH, within the int4 column.
 export const Remove${n.One}QuerySchema = type({
-    revision: PositiveIntFromString,
+    revision: type('string.integer.parse').pipe(type('1 <= number.integer <= 2147483647')),
     '+': 'reject',
 })
 export type Remove${n.One}Query = typeof Remove${n.One}QuerySchema.infer

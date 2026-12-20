@@ -681,7 +681,7 @@ describe('${s.view}', () => {
 })
 `
 
-const e2eSpec = (s) => `import type { Page, Route } from '@playwright/test'
+const e2eSpec = (s) => `import type { Page as PwPage, Route as PwRoute } from '@playwright/test'
 import { ${s.contracts} } from 'shared/features/${s.plural}/contract'
 import type { ${s.One} } from 'shared/features/${s.plural}/schemas'
 import { MOCK_API_PREFIX } from '../../playwright.shared.js'
@@ -765,10 +765,10 @@ test.describe('${s.plural}', () => {
         // One faked server for both tabs: it keeps the row and its revision, as the backend does,
         // and refuses a change that names another revision with 409 stale_revision.
         let stored = row('1', 'First')
-        const serveRows = async (tab: Page): Promise<void> => {
+        const serveRows = async (tab: PwPage): Promise<void> => {
             await tab.route(
                 (url) => url.pathname.startsWith(\`/\${MOCK_API_PREFIX}/${s.plural}\`),
-                async (route: Route) => {
+                async (route: PwRoute) => {
                     const request = route.request()
                     const answer = (status: number, data: unknown) =>
                         route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
