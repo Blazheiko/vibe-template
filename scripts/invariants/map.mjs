@@ -12,9 +12,13 @@
 // - `symbols`: `{ file, name }` from the repository root. `name` is an exported declaration
 //   (`export const|function|class|interface|type name`, `export { name }`), `default` for
 //   `export default`, `outer.member` for a member of an exported object or factory
-//   (`userRepository.countByRole`), or, in a `.sql` file, an identifier of the migration;
-// - `tests`: `{ file, name }`: `name` is the title literal of the test in that file, as written
-//   (`%s` of a parametrized title included);
+//   (`userRepository.countByRole`: a property or method of the object literal it is bound to, a
+//   class member, or a property of the object a factory returns), or, in a `.sql` file, an
+//   identifier of the migration;
+// - `tests`: `{ file, name }`: `name` is the title of a test that runs in that file, as written
+//   (`%s` of a parametrized title included): the first string argument of `it` / `test`, not
+//   `.skip`, `.todo`, `.only` or inside a skipped `describe`. `template: true` marks a test the
+//   generator writes in a template literal (scripts/gen-resource.mjs), read from that text;
 // - `mutants`: ids of scripts/mutants/catalogue.mjs that break this rule (may be empty: an
 //   integration test without a mutant is enough to record the rule).
 
@@ -95,10 +99,12 @@ export const INVARIANTS = [
             {
                 file: 'scripts/gen-resource.mjs',
                 name: 'lets exactly one of two concurrent changes from the same read win',
+                template: true,
             },
             {
                 file: 'scripts/gen-resource.mjs',
                 name: 'refuses a change or a delete from an older read with 409, and keeps the row',
+                template: true,
             },
         ],
         mutants: ['revision-generated-update', 'revision-generated-delete'],

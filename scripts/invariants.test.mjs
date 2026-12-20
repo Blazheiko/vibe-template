@@ -20,9 +20,9 @@ import { MUTANTS } from './mutants/catalogue.mjs'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 describe('the invariant map', () => {
-    it('has 15 to 20 well-formed rows', () => {
+    it('has at least 15 well-formed rows', () => {
         assert.deepEqual(validateMap(INVARIANTS), [])
-        assert.ok(INVARIANTS.length >= 15 && INVARIANTS.length <= 20, String(INVARIANTS.length))
+        assert.ok(INVARIANTS.length >= 15, String(INVARIANTS.length))
     })
 
     it('every file, symbol, test title and mutant id it names exists', () => {
@@ -45,33 +45,68 @@ describe('hasSymbol', () => {
         'export const repo = {',
         '    async markRead(userId) {},',
         '    countByRole: (role) => 1,',
+        '    shorthand,',
+        '} satisfies Repo',
+        'export const frozen = { a: 1 } as const',
+        'export function factory() {',
+        '    const inner = () => ({ notReturned: 1 })',
+        '    return { ...base, markUsed() {} }',
         '}',
+        'export class Store { save() {} }',
         'export async function run() {}',
         'export type Shape = {}',
         'const hidden = 1',
+        'type Local = {}',
         'export { hidden as visible, other }',
+        'export type { Local as Exported }',
         'export default describe(guard)',
     ].join('\n')
 
-    it('finds exported declarations, export lists, default and members of an export', () => {
+    it('finds exported names and the members of what an export is bound to', () => {
         for (const name of [
             'repo',
             'run',
             'Shape',
+            'visible',
             'other',
+            'Exported',
             'default',
             'repo.markRead',
             'repo.countByRole',
+            'repo.shorthand',
+            'frozen.a',
+            'factory.markUsed',
+            'Store.save',
         ]) {
             assert.equal(hasSymbol(source, 'a.ts', name), true, name)
         }
     })
 
-    it('refuses a name only declared locally, a missing member and a member of a missing outer', () => {
-        for (const name of ['hidden2', 'repo.update', 'missing.markRead', 'repo.markRead.x', '']) {
+    it('refuses a local name behind an alias, a missing member and a member of a missing outer', () => {
+        for (const name of [
+            'hidden',
+            'Local',
+            'repo.update',
+            'factory.notReturned',
+            'missing.markRead',
+            'repo.markRead.x',
+            '',
+        ]) {
             assert.equal(hasSymbol(source, 'a.ts', name), false, name)
         }
         assert.equal(hasSymbol('export const runner = 1', 'a.ts', 'run'), false)
+    })
+
+    it('a member removed from the object is gone, though a helper, a call or a field keeps its name', () => {
+        const removed = [
+            'export const authService = { async login() {} }',
+            'async function changePassword() {}',
+            'interface Shape { changePassword: () => void }',
+            'authService.changePassword = changePassword',
+            'if (x.changePassword === y) changePassword()',
+        ].join('\n')
+        assert.equal(hasSymbol(removed, 'a.ts', 'authService.changePassword'), false)
+        assert.equal(hasSymbol(removed, 'a.ts', 'authService.login'), true)
     })
 
     it('reads a .sql file as identifiers', () => {
@@ -82,29 +117,64 @@ describe('hasSymbol', () => {
 })
 
 describe('hasTestTitle', () => {
-    it('matches the title literal right after "(" in any quote style', () => {
+    const has = (source, name, extra = {}) =>
+        hasTestTitle(source, { file: 'a.spec.ts', name, ...extra })
+
+    it('finds the title of a test that runs, in any quote style and form', () => {
         const source = [
             "it('answers `used` for a used token', async () => {})",
             'it("markRead of another user\'s notification", () => {})',
             "it.each(rows)('readStoredSession answers null for %s', () => {})",
             "test(\n    'a title on its own line',\n    () => {},\n)",
-            "const text = `it('a test in a template', () => {})`",
+            'it.concurrent(`a concurrent test`, () => {})',
+            "describeIf(hasPg)('suite', () => { it('inside a conditional suite', () => {}) })",
         ].join('\n')
         for (const name of [
             'answers `used` for a used token',
             "markRead of another user's notification",
             'readStoredSession answers null for %s',
             'a title on its own line',
-            'a test in a template',
+            'a concurrent test',
+            'inside a conditional suite',
         ]) {
-            assert.equal(hasTestTitle(source, name), true, name)
+            assert.equal(has(source, name), true, name)
         }
     })
 
-    it('refuses a part of a title and a string that is not a call argument', () => {
-        const source = "it('lets exactly one win', () => {})\nconst x = 'not a test'"
-        assert.equal(hasTestTitle(source, 'lets exactly one'), false)
-        assert.equal(hasTestTitle(source, 'not a test'), false)
+    it('refuses a skipped, todo or focused test, a describe, an assertion and a part of a title', () => {
+        const source = [
+            "it.skip('skipped', () => {})",
+            "it.todo('todo')",
+            "it.only('focused', () => {})",
+            "test.fails('expected to fail', () => {})",
+            "it.skipIf(ci)('skipped on ci', () => {})",
+            "describe('a suite title', () => {})",
+            "describe.skip('suite', () => { it('inside a skipped suite', () => {}) })",
+            "expect(x).toBe('an expected value')",
+            "it('lets exactly one win', () => {})",
+            "const text = `it('a test in a template', () => {})`",
+        ].join('\n')
+        for (const name of [
+            'skipped',
+            'todo',
+            'focused',
+            'expected to fail',
+            'skipped on ci',
+            'a suite title',
+            'inside a skipped suite',
+            'an expected value',
+            'lets exactly one',
+            'a test in a template',
+        ]) {
+            assert.equal(has(source, name), false, name)
+        }
+    })
+
+    it('reads a test a generator writes only from a ref marked template', () => {
+        const source = "const file = `\\n    it('a generated test', async () => {})\\n`"
+        assert.equal(has(source, 'a generated test'), false)
+        assert.equal(has(source, 'a generated test', { template: true }), true)
+        assert.equal(has(source, 'a generated', { template: true }), false)
     })
 })
 

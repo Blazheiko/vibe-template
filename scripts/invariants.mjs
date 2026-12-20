@@ -8,13 +8,16 @@
 // scripts/invariants.test.mjs (in `make check` through `pnpm test:scripts`) fails on a row whose
 // file, symbol, test title or mutant id no longer exists, and on a doc out of step with the map.
 // Rows name symbols and test titles, never line numbers, so the map survives ordinary edits.
+// TypeScript and JavaScript files are read with the TypeScript parser (exports, members, test
+// calls), not as text, so a same-named helper, a call or a skipped test proves nothing.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 
 /**
- * @typedef {{ file: string, name: string }} Ref
+ * @typedef {{ file: string, name: string, template?: boolean }} Ref
  * @typedef {{ id: string, invariant: string, mechanism: string, module?: string,
  *   symbols: Ref[], tests: Ref[], mutants: string[] }} Invariant
  */
@@ -60,6 +63,9 @@ export function validateMap(rows) {
                 ) {
                     errors.push(`${id}: every entry of ${field} has a file and a name`)
                 }
+                if (ref?.template !== undefined && (field !== 'tests' || ref.template !== true)) {
+                    errors.push(`${id}: template is only \`true\` on a test`)
+                }
             }
         }
         if (!Array.isArray(row.mutants)) errors.push(`${id}: mutants is a list (may be empty)`)
@@ -67,47 +73,274 @@ export function validateMap(rows) {
     return errors
 }
 
+// One parse per file of a run: a map names several symbols and tests of the same file.
+const parsed = new Map()
+const parse = (source, file) => {
+    const cached = parsed.get(file)
+    if (cached?.source === source) return cached.sourceFile
+    const sourceFile = ts.createSourceFile(
+        file,
+        source,
+        ts.ScriptTarget.Latest,
+        true,
+        /\.m?jsx?$/.test(file) ? ts.ScriptKind.JS : ts.ScriptKind.TS,
+    )
+    parsed.set(file, { source, sourceFile })
+    return sourceFile
+}
+
+const hasModifier = (node, kind) =>
+    ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === kind)
+
+/** The top-level declarations of a file by local name (values and types alike). */
+function localDeclarations(sourceFile) {
+    const locals = new Map()
+    for (const statement of sourceFile.statements) {
+        if (ts.isVariableStatement(statement)) {
+            for (const declaration of statement.declarationList.declarations) {
+                if (ts.isIdentifier(declaration.name))
+                    locals.set(declaration.name.text, declaration)
+            }
+        } else if (
+            (ts.isFunctionDeclaration(statement) ||
+                ts.isClassDeclaration(statement) ||
+                ts.isInterfaceDeclaration(statement) ||
+                ts.isTypeAliasDeclaration(statement) ||
+                ts.isEnumDeclaration(statement)) &&
+            statement.name !== undefined
+        ) {
+            locals.set(statement.name.text, statement)
+        }
+    }
+    return locals
+}
+
+/**
+ * The exported names of a file, each with its declaration when it is local (null for a
+ * re-export): `export const|function|class|interface|type|enum`, `export { a, b as c }`,
+ * `export type { T }` (by the exported name), `export default`.
+ */
+export function exportsOf(sourceFile) {
+    const locals = localDeclarations(sourceFile)
+    const exported = new Map()
+    for (const statement of sourceFile.statements) {
+        if (ts.isExportAssignment(statement)) exported.set('default', statement.expression)
+        else if (ts.isExportDeclaration(statement)) {
+            const clause = statement.exportClause
+            if (clause === undefined || !ts.isNamedExports(clause)) continue
+            for (const specifier of clause.elements) {
+                const local = (specifier.propertyName ?? specifier.name).text
+                exported.set(
+                    specifier.name.text,
+                    statement.moduleSpecifier === undefined ? (locals.get(local) ?? null) : null,
+                )
+            }
+        } else if (hasModifier(statement, ts.SyntaxKind.ExportKeyword)) {
+            if (hasModifier(statement, ts.SyntaxKind.DefaultKeyword)) {
+                exported.set('default', statement)
+            }
+            if (ts.isVariableStatement(statement)) {
+                for (const declaration of statement.declarationList.declarations) {
+                    if (ts.isIdentifier(declaration.name)) {
+                        exported.set(declaration.name.text, declaration)
+                    }
+                }
+            } else if (statement.name !== undefined && ts.isIdentifier(statement.name)) {
+                exported.set(statement.name.text, statement)
+            }
+        }
+    }
+    return exported
+}
+
+/** An expression without `as`, `satisfies`, `<T>` and parentheses around it. */
+function unwrap(expression) {
+    let node = expression
+    while (
+        ts.isAsExpression(node) ||
+        ts.isSatisfiesExpression(node) ||
+        ts.isTypeAssertionExpression(node) ||
+        ts.isParenthesizedExpression(node)
+    ) {
+        node = node.expression
+    }
+    return node
+}
+
+const nameOf = (member) =>
+    member.name !== undefined && (ts.isIdentifier(member.name) || ts.isStringLiteral(member.name))
+        ? member.name.text
+        : null
+
+/** Whether an object literal has a property, method, shorthand or accessor named `member`. */
+const objectHas = (object, member) =>
+    object.properties.some(
+        (property) => !ts.isSpreadAssignment(property) && nameOf(property) === member,
+    )
+
+/** The object literals a factory function returns (`return { … }`, `() => ({ … })`). */
+function returnedObjects(fn) {
+    const objects = []
+    if (fn.body !== undefined && !ts.isBlock(fn.body)) {
+        const value = unwrap(fn.body)
+        if (ts.isObjectLiteralExpression(value)) objects.push(value)
+        return objects
+    }
+    const visit = (node) => {
+        // A nested function returns for itself, not for the factory.
+        if (node !== fn && ts.isFunctionLike(node)) return
+        if (ts.isReturnStatement(node) && node.expression !== undefined) {
+            const value = unwrap(node.expression)
+            if (ts.isObjectLiteralExpression(value)) objects.push(value)
+        }
+        ts.forEachChild(node, visit)
+    }
+    if (fn.body !== undefined) visit(fn.body)
+    return objects
+}
+
+/**
+ * Whether the exported `declaration` has the member `member`: a property, method or shorthand of
+ * the object literal it is bound to (through `as const` / `satisfies`), a member of a class, or a
+ * property of the object literal a factory function returns.
+ */
+function declarationHas(declaration, member) {
+    if (declaration === null || declaration === undefined) return false
+    if (ts.isClassDeclaration(declaration) || ts.isClassExpression(declaration)) {
+        return declaration.members.some((m) => nameOf(m) === member)
+    }
+    let value = declaration
+    if (ts.isVariableDeclaration(declaration)) {
+        if (declaration.initializer === undefined) return false
+        value = unwrap(declaration.initializer)
+    }
+    if (ts.isObjectLiteralExpression(value)) return objectHas(value, member)
+    if (ts.isClassExpression(value)) return declarationHas(value, member)
+    if (
+        ts.isFunctionDeclaration(value) ||
+        ts.isArrowFunction(value) ||
+        ts.isFunctionExpression(value)
+    ) {
+        return returnedObjects(value).some((object) => objectHas(object, member))
+    }
+    return false
+}
+
 /**
  * Whether `source` declares the symbol `name`: in a `.sql` file an identifier of the migration;
- * `default` for `export default`; `outer.member` for a member (`member(`, `member:`, `member =`)
- * written after the exported declaration of `outer`; else an exported declaration or an export
- * list naming it.
+ * else, read with the TypeScript parser, an exported name (`default` for `export default`) or
+ * `outer.member`, a member of what the exported `outer` is bound to.
  */
 export function hasSymbol(source, file, name) {
     if (file.endsWith('.sql')) {
         return new RegExp(`(^|[^\\w])${escapeRegExp(name)}([^\\w]|$)`).test(source)
     }
-    if (name === 'default') return /^export\s+default\b/m.test(source)
     const [outer, member, ...rest] = name.split('.')
-    if (rest.length > 0 || !IDENTIFIER.test(outer)) return false
-    const declaration = new RegExp(
-        `^export\\s+(?:declare\\s+)?(?:async\\s+)?(?:const|let|var|function\\*?|class|interface|type|enum)\\s+${escapeRegExp(outer)}(?![\\w$])`,
-        'm',
-    ).exec(source)
-    const listed = new RegExp(
-        `^export\\s*\\{[^}]*(?<![\\w$])${escapeRegExp(outer)}(?![\\w$])[^}]*\\}`,
-        'm',
-    )
-    if (member === undefined) return declaration !== null || listed.test(source)
-    if (declaration === null || !IDENTIFIER.test(member)) return false
-    const after = source.slice(declaration.index)
-    return new RegExp(`(?<![\\w$.])(?:async\\s+)?${escapeRegExp(member)}\\s*(?:\\(|:|=|<)`).test(
-        after,
-    )
+    if (rest.length > 0 || (outer !== 'default' && !IDENTIFIER.test(outer))) return false
+    const exported = exportsOf(parse(source, file))
+    if (!exported.has(outer)) return false
+    if (member === undefined) return true
+    return IDENTIFIER.test(member) && declarationHas(exported.get(outer), member)
+}
+
+const TEST_FUNCTIONS = new Set(['it', 'test'])
+// Modifiers that still run the test; skip, todo, only, fails and the rest do not count.
+const RUNNING_MODIFIERS = new Set(['each', 'concurrent', 'sequential'])
+const SKIPPING_MODIFIERS = new Set(['skip', 'todo', 'skipIf', 'runIf', 'fails', 'only'])
+
+/**
+ * The function a call names and its modifiers: `it` → it []; `it.concurrent` → it [concurrent];
+ * `it.each(rows)` used as a callee → it [each]; `describeIf(x)` as a callee → describeIf [].
+ */
+function calleeOf(expression) {
+    const modifiers = []
+    let node = expression
+    for (;;) {
+        if (ts.isCallExpression(node)) node = node.expression
+        else if (ts.isPropertyAccessExpression(node)) {
+            modifiers.unshift(node.name.text)
+            node = node.expression
+        } else if (ts.isIdentifier(node)) return { base: node.text, modifiers }
+        else return null
+    }
+}
+
+const titleOf = (call) => {
+    const [first] = call.arguments
+    return first !== undefined &&
+        (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first))
+        ? first.text
+        : null
+}
+
+/** Whether a call sits inside a `describe.skip` / `describe.todo` (or a skipped `it`). */
+function insideSkipped(node) {
+    for (let parent = node.parent; parent !== undefined; parent = parent.parent) {
+        if (!ts.isCallExpression(parent)) continue
+        const callee = calleeOf(parent.expression)
+        if (callee !== null && callee.modifiers.some((m) => SKIPPING_MODIFIERS.has(m))) return true
+    }
+    return false
 }
 
 /**
- * Whether `source` holds a test titled `name`: the title as a string literal in any quote style
- * (escapes as a formatter writes them), right after an opening parenthesis: `it('…'`,
- * `test("…"`, `it.each(rows)('…'`, also inside a template the generator writes.
+ * The titles of the tests a file runs: the first string argument of a call to `it` or `test`
+ * (`it.each(rows)(…)`, `it.concurrent(…)` included), not `.skip`, `.todo`, `.only`, `.fails`,
+ * and not inside a skipped `describe`.
  */
-export function hasTestTitle(source, name) {
-    const literals = [
-        `'${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`,
-        `"${name.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`,
-        `\`${name.replace(/\\/g, '\\\\').replace(/`/g, '\\`')}\``,
-    ]
-    return literals.some((literal) => new RegExp(`\\(\\s*${escapeRegExp(literal)}`).test(source))
+export function testTitlesOf(source, file) {
+    const titles = new Set()
+    const visit = (node) => {
+        if (ts.isCallExpression(node)) {
+            const callee = calleeOf(node.expression)
+            const title = titleOf(node)
+            if (
+                callee !== null &&
+                title !== null &&
+                TEST_FUNCTIONS.has(callee.base) &&
+                callee.modifiers.every((m) => RUNNING_MODIFIERS.has(m)) &&
+                !insideSkipped(node)
+            ) {
+                titles.add(title)
+            }
+        }
+        ts.forEachChild(node, visit)
+    }
+    visit(parse(source, file))
+    return titles
+}
+
+/**
+ * The titles of the tests a generator writes: `it('…'` in the text of its template literals.
+ * Only for a ref marked `template: true` (scripts/gen-resource.mjs writes the PG test of a
+ * generated feature); the title is compared as the generator writes it, in single quotes.
+ */
+export function templateTestTitlesOf(source, file) {
+    const titles = new Set()
+    const read = (text) => {
+        for (const match of text.matchAll(/\bit\(\s*'((?:[^'\\\n]|\\.)*)'/g)) {
+            titles.add(match[1].replace(/\\(.)/g, '$1'))
+        }
+    }
+    const visit = (node) => {
+        if (ts.isNoSubstitutionTemplateLiteral(node)) read(node.text)
+        else if (ts.isTemplateExpression(node)) {
+            read(node.head.text)
+            for (const span of node.templateSpans) read(span.literal.text)
+        }
+        ts.forEachChild(node, visit)
+    }
+    visit(parse(source, file))
+    return titles
+}
+
+/** Whether the test `ref` names is in `source` (`ref.template`: one the generator writes). */
+export function hasTestTitle(source, ref) {
+    const titles =
+        ref.template === true
+            ? templateTestTitlesOf(source, ref.file)
+            : testTitlesOf(source, ref.file)
+    return titles.has(ref.name)
 }
 
 /**
@@ -130,7 +363,7 @@ export function checkMap(rows, root, mutantIds) {
         if (missingModule(row, root)) continue
         for (const [field, holds, what] of [
             ['symbols', (source, ref) => hasSymbol(source, ref.file, ref.name), 'symbol'],
-            ['tests', (source, ref) => hasTestTitle(source, ref.name), 'test'],
+            ['tests', (source, ref) => hasTestTitle(source, ref), 'test'],
         ]) {
             for (const ref of row[field]) {
                 const source = read(ref.file)

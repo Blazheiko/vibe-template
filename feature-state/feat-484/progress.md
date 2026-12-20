@@ -28,9 +28,9 @@ landing 6 / 103, scripts 324).
   symbol, test title and mutant id of the map exists; the doc matches the map; errors name the row.
 - fast-check `4.11.1` (exact pin, devDependency of `shared` and `backend`; 5.0.x is a 3-day-old
   major, so the mature 4.x line), fixed seed 484, bounded `numRuns`:
-  - shared: `access-properties.test.js`, `brand-properties.test.js`, `mfa-properties.test.js`;
-  - backend: `keyset.property.spec.ts`, `session-page-cursor.property.spec.ts`,
-    `session-record.property.spec.ts`, `session-age.property.spec.ts`, `ids.property.spec.ts`.
+    - shared: `access-properties.test.js`, `brand-properties.test.js`, `mfa-properties.test.js`;
+    - backend: `keyset.property.spec.ts`, `session-page-cursor.property.spec.ts`,
+      `session-record.property.spec.ts`, `session-age.property.spec.ts`, `ids.property.spec.ts`.
 - `shared/access`: `roleHasPermission` / `isStaffRole` take an optional `catalog`
   (default `ROLE_DEFINITIONS`), so the monotonicity property runs the real check on generated catalogs.
 - Edge case found by the generator: `encodeCursor(format, [])` made a cursor `decodeCursor` never
@@ -50,3 +50,19 @@ landing 6 / 103, scripts 324).
   their titles are checked textually).
 - Mutants: none added (domain count stays 15, the bound of `scripts/mutants.test.mjs`); not rerun.
 
+## Review fixes (code review of PR #1334)
+
+- Merged `origin/dev` (merge commit); the map's symbols and tests still resolve, doc unchanged.
+- The map test keeps a floor of 15 rows, no upper bound.
+- `scripts/invariants.mjs` reads `.ts`/`.js`/`.mjs` with the TypeScript parser instead of text:
+  exported names (`export type { }`, `export { a as b }` by the exported name, `export default`);
+  `outer.member` only as a property/method/shorthand of the object literal bound to `outer`
+  (through `as const` / `satisfies`), a class member or a property of the object a factory
+  returns; test titles only as the first string argument of `it` / `test` (`.each`,
+  `.concurrent`), never `.skip` / `.todo` / `.only` / `.fails` / `.skipIf` or inside a skipped
+  `describe`. The gen-resource template tests are a marked special case (`template: true`).
+- Unit tests for each false positive of the review. The map check over the tree takes ~135 ms
+  (one parse per file).
+- `make check` after the review fixes (with `origin/dev` merged): green. backend 340 files / 4709
+  tests, frontend 160 / 2172, landing 6 / 103, shared 192, documentation 51, scripts 336 (0 failed,
+  0 skipped).
