@@ -54,6 +54,76 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-494",
+            "name": "WebSocket URL follows isProductionLike",
+            "description": "Step feat-494 of plan docs/plan/documentation-accuracy-plan.md: wsUrlOf (config/ws-url.ts) picks wss from the raw APP_ENV, so APP_ENV=staging + APP_IS_PRODUCTION=true hands out ws:// while CSP treats the mode as production-like. Read isProductionLike, add the spec, update configuration.md and deployment.md (both locales).",
+            "owner": "",
+            "branch": "fix/feat-494-ws-url-production-like",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-495",
+            "name": "Docs: first-day path accurate and beginner-friendly",
+            "description": "Step feat-495 of plan docs/plan/documentation-accuracy-plan.md: fix index, guide/introduction, getting-started, project-structure, guide/architecture, http-request, http-response, pnpm, workflow (both locales): stale code samples via @include, CI claims, module vs base profile; beginner rules (terms explained, expected result per step) added to the docs-page skill and workflow.md.",
+            "owner": "",
+            "branch": "chore/feat-495-docs-first-day",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-496",
+            "name": "Docs: auth, sessions, WebSocket, security accurate",
+            "description": "Step feat-496 of plan docs/plan/documentation-accuracy-plan.md: fix backend/auth, account, oauth, mfa, security, audit-log, web-push-notification, websocket, reference/roles-capabilities, guide/csrf and the auth.login part of controllers (both locales) against the code; long catalogs replaced by examples + links to the source catalog.",
+            "owner": "",
+            "branch": "chore/feat-496-docs-auth-security",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-497",
+            "name": "Docs: backend core pages accurate",
+            "description": "Step feat-497 of plan docs/plan/documentation-accuracy-plan.md: fix backend/index, architecture, routing, middlewares, request-lifecycle, controllers, services, repositories, validation, errors (both locales) against the code; repository and Session tables shortened to links.",
+            "owner": "",
+            "branch": "chore/feat-497-docs-backend-core",
+            "dependencies": ["feat-496"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-498",
+            "name": "Docs: configuration and infra accurate, env templates complete",
+            "description": "Step feat-498 of plan docs/plan/documentation-accuracy-plan.md: fix backend/configuration, database, deployment, observability, storage, testing, ai (both locales); add CSRF_ALLOW_INSECURE and OAUTH_FRONTEND_MFA_URL to .env.optional.example; env-semantics.spec.ts checks code -> templates too.",
+            "owner": "",
+            "branch": "chore/feat-498-docs-config-infra",
+            "dependencies": ["feat-494"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-499",
+            "name": "Docs: reference, frontend, shared, landing accurate",
+            "description": "Step feat-499 of plan docs/plan/documentation-accuracy-plan.md: fix reference/toolchain, scripts, make, glossary, frontend/index, shared/index, landing/index (both locales); glossary synced with GLOSSARY.md and covers the terms the first-day pages link to.",
+            "owner": "",
+            "branch": "chore/feat-499-docs-reference-frontend",
+            "dependencies": ["feat-495"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-500",
+            "name": "Docs content check in docs:verify",
+            "description": "Step feat-500 of plan docs/plan/documentation-accuracy-plan.md: a documentation/scripts check run by docs:verify that fails on a make target, pnpm script, repo file path or @include region named in the docs that does not exist; fixtures for each failure; described in workflow.md and the docs-page skill.",
+            "owner": "",
+            "branch": "chore/feat-500-docs-content-check",
+            "dependencies": ["feat-495", "feat-496", "feat-497", "feat-498", "feat-499"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
