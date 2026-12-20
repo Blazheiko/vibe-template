@@ -6,9 +6,9 @@ sidebar:
 
 # Glossary
 
-Terms that appear in the code and in this documentation. Term names are kept in English, as in the code. The basis is taken from [`docs/reference/template-glossary.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/reference/template-glossary.md); each definition was checked against the code and supplemented with terms from other pages of the site.
+Terms that appear in the code and in this documentation. Code term names are kept in English, as in the code. The project's term list is the file [`GLOSSARY.md`](https://github.com/Blazheiko/vibe-template/blob/main/GLOSSARY.md) at the repository root: this page follows it (the product language and the names of the backend's structure) and explains those terms for a beginner, with links to the code. A new term goes into `GLOSSARY.md` first, then here, in both locales.
 
-The page has two parts. **Basic concepts** explain general web development terms in plain language, with examples from the template. **Template terms** describe names from this repository's code.
+The page has three parts. **Basic concepts** explain general web development and template terms in plain language, with examples. **Product language** names the parts of the app the user sees. **Template terms** describe names from this repository's code.
 
 ## Basic concepts
 
@@ -84,6 +84,82 @@ A file with changes to the database structure (create a table, add a column) tha
 
 A persistent connection between the browser and the server over which both sides can send messages at any time. Unlike HTTP ("asked — got a response"), the server itself notifies the client about events: a new user is online, part of an AI response. See [WebSocket](/en/backend/websocket).
 
+### Redis
+
+A fast in-memory key-value store that the template runs next to PostgreSQL. The backend keeps sessions, shared request limits, short-lived WebSocket tokens and scheduler job locks in it (see [Services via Docker Compose](/en/guide/services#services-via-docker-compose)).
+
+### Throttling
+
+A limit on the number of attempts: after a few failed sign-ins or codes within a time window the server refuses for a while, so a password or a code cannot be guessed by brute force. In the template these limits for sensitive actions are kept in Redis and described by policies in [`config/throttle-policies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/throttle-policies.ts) (see [Rate limiting](/en/backend/security#rate-limiting)).
+
+### CSP
+
+Content Security Policy: a response header that tells the browser where a page may load scripts, styles and images from; a script injected by an attacker is then not run. The backend sets this header on every response (see [Content-Security-Policy](/en/backend/security#content-security-policy)).
+
+### PWA
+
+Progressive Web App: a web app that can be installed on a phone or a computer like a regular program and runs with a service worker. In the template this is the `pwa` module: the service worker and the "Install App" menu item; without it the frontend stays a plain SPA (see [PWA](/en/frontend/#pwa)).
+
+### Presence
+
+Tracking which users are online right now, that is, have an open WebSocket connection. [`ws-presence-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-presence-service.ts) updates the online state on connect and disconnect and broadcasts `admin_user_online_upsert` / `admin_user_online_remove` events to the admin channel (see [WebSocket](/en/backend/websocket#what-is-tracked)).
+
+### TOTP / authenticator code
+
+A one-time six-digit code from an authenticator app (Google Authenticator, 1Password and others) that changes every 30 seconds. The template asks for it as the second sign-in step once the user has turned on two-step sign-in (see [Two-step sign-in](/en/backend/mfa#the-second-sign-in-step)).
+
+### Passkey
+
+Sign-in without a password: a key is stored on a device (a phone, a laptop or a hardware key), and the user confirms with the device's fingerprint, face or PIN. In the template a passkey is one of the two-step sign-in factors, built on WebAuthn (see [Passkeys](/en/backend/mfa#passkeys)).
+
+### Step-up
+
+A fresh confirmation before a sensitive action: even when you are signed in, the server asks for a fresh password, TOTP code or passkey if the last proof is older than `AUTH_REAUTH_WINDOW_SECONDS` (300 s by default). The server answers `403` with `reason: 'reauth_required'`, and the frontend shows a dialog and repeats the request (see [Step-up](/en/backend/mfa#step-up)).
+
+### Module
+
+An optional part of the template (`ai`, `support`, `oauth`, `push`, `pwa`, `sentry`, `themes`) that a new project may leave out. Everything a module owns is listed by its manifest `modules/<name>/module.json`, so a module can be taken out or [added later](/en/guide/template-add) (see [Module manifests](/en/backend/modules)).
+
+### Template profile
+
+The set of modules a new project is created with: `base` has no modules, `full` has them all. The profile is chosen in `make new-project` (`--profile base|full`), and the modules of each profile are listed in [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) (see [Profiles](/en/backend/modules#profiles)). Not to be confused with the [user profile](#user-profile).
+
+### Slot
+
+A marked place in a base file where a module puts its lines: an anchor comment `// @module-slot <name>` with the modules' blocks under it, for example `// @module-slot app-start` in the frontend's `main.ts`. A file with slots is called an [assembly point](#template-terms); taking a module out removes its blocks from the slots (see [Module manifests](/en/backend/modules#the-manifest)).
+
+## Product language
+
+The names of the parts of the app that the user sees. The list comes from [`GLOSSARY.md`](https://github.com/Blazheiko/vibe-template/blob/main/GLOSSARY.md); interface texts and documentation use exactly these words.
+
+### Account
+
+The user's account, to which their sign-in methods and profile belong (see [Account and profile](/en/backend/account)).
+
+### User profile
+
+The part of the account the user edits themselves: name, avatar, language, time zone and appearance settings (see [Account and profile](/en/backend/account)). Not to be confused with the [template profile](#template-profile).
+
+### Recovery session
+
+A session opened with a recovery code when the second factor is out of reach; only two-step sign-in recovery is allowed in it (see [Recovery](/en/backend/mfa#recovery)).
+
+### Mode
+
+Light, dark or as in the system: the brightness of the interface (see [Preferences, language and time zone](/en/frontend/#preferences-language-and-time-zone)).
+
+### Palette
+
+The set of accent colours of the interface: `ocean` (the default), and with the `themes` module also `mint`, `lavender`, `rose`, `sunset` and `monochrome` ([`shared/src/enums/preferences.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/enums/preferences.ts)).
+
+### Dashboard
+
+The overview page (`/dashboard`) with links to the sections; the user lands on it after sign-in when the sign-in has no target address of its own. Interface label: en "Dashboard", uk "Огляд", pl "Przegląd".
+
+### Account page
+
+The page where the user manages the profile, sign-in methods and sessions (see [Account and profile](/en/backend/account)).
+
 ## Template terms
 
 | Term                        | Meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Learn more                                                        |
@@ -105,10 +181,10 @@ A persistent connection between the browser and the server over which both sides
 | Middleware                  | A `(context, next)` function in a route's chain: `session_web`, `csrf_guard`, `auth_guard`, `can:<permission>` (WS: `ws_can:<permission>`), etc.                                                                                                                                                                                                                                                                                                                                                             | [Routing](/en/backend/middlewares)                                |
 | Permission                  | A right to a group of routes from the closed catalog `PERMISSIONS` ([`shared/access`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/access/index.ts)), for example `kb.write`, `users.read`. Permissions are not stored in the DB: they are computed from the catalog. A route requires one with `can:<permission>` / `ws_can:<permission>`                                                                                                                                       |
 | pgvector                    | The PostgreSQL `vector` extension required for the embedding column of the `support` module. The module's migration installs it (`CREATE EXTENSION IF NOT EXISTS vector`)                                                                                                                                                                                                                                                                                                                                    | [Database](/en/backend/database)                                  |
-| Presence                    | Tracking of authenticated users connected via WebSocket. [`ws-presence-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-presence-service.ts) updates the online state on connect/disconnect and broadcasts `admin_user_online_upsert` / `admin_user_online_remove` events to the admin channel                                                                                                                                                         | [WebSocket](/en/backend/websocket)                                |
 | Production-like mode        | `appConfig.isProductionLike`: `APP_IS_PRODUCTION`, and if it is not set, `APP_ENV`/`NODE_ENV` with the value `production`/`prod`. Enables the `__Host-` cookie and forbids fake SMS                                                                                                                                                                                                                                                                                                                          | [Configuration](/en/backend/configuration#production-like-mode)   |
 | Prompts (retained prompt)   | Saved AI system prompts that the admin edits and tests (the `/prompts` routes). The backend has no "retained prompt" term (the phrase "retained support prompts" appears only in the text of [`AiPolicy.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/AiPolicy.vue)): in code it is the `llm_system_prompts` table (`llmSystemPrompts` in [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts))              | [AI](/en/backend/ai#prompts)                                      |
 | Queue job                   | Work done "once, but reliably", put in the `jobs` table with `enqueue(job, payload, { tx })`, in the data's transaction when needed: the worker runs it with retries up to `maxAttempts`, statuses `pending`, `running`, `done`, `dead`; a `sensitive` payload is encrypted with `QUEUE_PAYLOAD_KEYS`. `defineAppQueueJob` declares a type ([Job queue](/en/backend/queue))                                                                                                                                  |
+| Scheduler job               | Periodic work on a schedule (`defineJob`, jobs in [`app/scheduler/jobs`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/scheduler/jobs), the engine `vendor/scheduler`): it finds the matching rows itself and runs on each schedule under a Redis lease, so only one replica runs it at a time ([Background jobs](/en/backend/scheduler#jobs))                                                                                                                               |
 | Realtime (`app/realtime/`)  | [`app/realtime/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/realtime): the application's WebSocket side — the coordinator, the connection registry, presence, the `admin` channel.                                                                                                                                                                                                                                                                                       |
 | Repository                  | The DB access layer via Drizzle, for example [`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts). Services work with tables through repositories                                                                                                                                                                                                                                                                            | [Repositories](/en/backend/repositories)                          |
 | Role                        | One per user, the `users.role` column (enum `user_role`): `user`, `support_operator`, `kb_editor`, `user_admin`, `admin`. Determines the set of permissions ([Roles and capabilities](/en/reference/roles-capabilities))                                                                                                                                                                                                                                                                                     |

@@ -13,13 +13,13 @@ Follow the [application architecture diagram](/en/guide/architecture) to see wha
 
 ## What it is for
 
-The template is meant for a quick start on production-ready SPA applications: instead of building the same foundation every time, you start from a working application. Some of its features come as **modules**: optional parts that a project may leave out ([Modules](/en/backend/modules)). A project made with the `base` profile (the set without modules) has none of them; the `full` profile has them all, and a module can be [added later](/en/guide/template-add).
+The template is meant for a quick start on production-ready SPA applications: instead of building the same foundation every time, you start from a working application. Some of its features come as **[modules](/en/reference/glossary#module)**: optional parts that a project may leave out ([Modules](/en/backend/modules)). A project made with the `base` [profile](/en/reference/glossary#template-profile) (the set without modules) has none of them; the `full` profile has them all, and a module can be [added later](/en/guide/template-add).
 
 ### What the base profile has
 
-- **Authentication** — sign-in via email and phone (SMS), [sessions](/en/reference/glossary#session), protection against [CSRF](/en/reference/glossary#csrf) (a request forged from another site) and throttling (a limit on the number of sign-in and code attempts). Two-step sign-in: an authenticator app (TOTP), passkeys and recovery codes.
-- **Response security** — CSP (Content Security Policy: a header that tells the browser where a page may load scripts and styles from) and other security headers, CORS, request limits.
-- **Real-time** — a WebSocket layer on uWebSockets.js: live updates, two-way messages and presence (tracking which users are online right now).
+- **Authentication** — sign-in via email and phone (SMS), [sessions](/en/reference/glossary#session), protection against [CSRF](/en/reference/glossary#csrf) (a request forged from another site) and [throttling](/en/reference/glossary#throttling) (a limit on the number of sign-in and code attempts). Two-step sign-in: an authenticator app ([TOTP](/en/reference/glossary#totp-authenticator-code)), [passkeys](/en/reference/glossary#passkey) and recovery codes.
+- **Response security** — [CSP](/en/reference/glossary#csp) (Content Security Policy: a header that tells the browser where a page may load scripts and styles from) and other security headers, CORS, request limits.
+- **Real-time** — a WebSocket layer on uWebSockets.js: live updates, two-way messages and [presence](/en/reference/glossary#presence) (tracking which users are online right now).
 - **More** — S3-compatible file storage (local SeaweedFS), transactional email, i18n, a notification center, roles and permissions, an audit log and a type-safe contracts layer.
 
 Ready-made product flows of the base profile: registration and email confirmation, login/logout (including signing out of every device), password change and reset, optional phone authentication, an account page with an avatar and the active sessions, two-step sign-in, the notification center, an admin area (users, who is online, the audit log, roles) and a route map for the external [API Playground](/en/playground/) ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
@@ -28,15 +28,15 @@ Ready-made product flows of the base profile: registration and email confirmatio
 
 The module manifests are in [`modules/`](https://github.com/Blazheiko/vibe-template/tree/main/modules), the profiles in [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json).
 
-| Module    | What it adds                                                                                                              |
-| --------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `oauth`   | Sign-in through Google, GitHub, GitLab and Facebook (`auth/oauth/:provider/redirect` and `/callback`)                     |
-| `pwa`     | PWA (Progressive Web App: a site installed on a device like an app): the Service Worker, offline start, an "install" item |
-| `push`    | Web Push: server-side delivery of notifications to the browser, subscription management; needs `pwa`                      |
-| `ai`      | Prompts, token accounting and the OpenAI, xAI, Mistral providers                                                          |
-| `support` | The AI support chat and the knowledge base in the admin area; needs `ai`                                                  |
-| `themes`  | The extra colour palettes                                                                                                 |
-| `sentry`  | Error reports to Sentry from the backend and the frontend                                                                 |
+| Module    | What it adds                                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `oauth`   | Sign-in through Google, GitHub, GitLab and Facebook (`auth/oauth/:provider/redirect` and `/callback`)                                                   |
+| `pwa`     | [PWA](/en/reference/glossary#pwa) (Progressive Web App: a site installed on a device like an app): the Service Worker, offline start, an "install" item |
+| `push`    | Web Push: server-side delivery of notifications to the browser, subscription management; needs `pwa`                                                    |
+| `ai`      | Prompts, token accounting and the OpenAI, xAI, Mistral providers                                                                                        |
+| `support` | The AI support chat and the knowledge base in the admin area; needs `ai`                                                                                |
+| `themes`  | The extra colour palettes                                                                                                                               |
+| `sentry`  | Error reports to Sentry from the backend and the frontend                                                                                               |
 
 The terms of this page are collected in the [glossary](/en/reference/glossary).
 

@@ -106,7 +106,7 @@ docker build -f packages/landing/Dockerfile \
     - `immutable` caching for `/assets/`, `no-cache` for everything else;
     - a relative `/uk` → `/uk/` redirect;
     - `/healthz` for the healthcheck.
-- The security headers (a CSP with no scripts, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) come from [`nginx/security-headers.conf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/nginx/security-headers.conf). HSTS belongs to the TLS proxy.
+- The security headers (a CSP with `default-src 'self'` and `script-src 'self'`, so only resources from its own origin; the pages themselves carry no JavaScript, which `build/verify-dist.ts` checks; `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`) come from [`nginx/security-headers.conf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/nginx/security-headers.conf). HSTS belongs to the TLS proxy.
 
 [`scripts/verify-landing-deploy.sh`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/verify-landing-deploy.sh) checks a deployed landing:
 

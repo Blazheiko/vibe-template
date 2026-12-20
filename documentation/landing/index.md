@@ -106,7 +106,7 @@ docker build -f packages/landing/Dockerfile \
     - кеш `immutable` для `/assets/`, `no-cache` для решти;
     - відносний редирект `/uk` → `/uk/`;
     - `/healthz` для healthcheck.
-- Заголовки безпеки (CSP без скриптів, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) задає [`nginx/security-headers.conf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/nginx/security-headers.conf). HSTS ставить проксі з TLS.
+- Заголовки безпеки (CSP з `default-src 'self'` і `script-src 'self'`, тобто лише ресурси з власного origin; самі сторінки JavaScript не містять, це перевіряє `build/verify-dist.ts`; `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`) задає [`nginx/security-headers.conf`](https://github.com/Blazheiko/vibe-template/blob/main/packages/landing/nginx/security-headers.conf). HSTS ставить проксі з TLS.
 
 Розгорнутий лендінг перевіряє [`scripts/verify-landing-deploy.sh`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/verify-landing-deploy.sh):
 
