@@ -4,7 +4,7 @@
 // its reason; an exception whose flag is on again fails too, so the list only shrinks.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { globSync } from 'node:fs'
+import { existsSync, globSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -70,6 +70,21 @@ const TSCONFIGS = {
     'packages/landing/tsconfig.vitest.json': 'compiles',
     'packages/landing/e2e/tsconfig.json': 'compiles',
 }
+
+/**
+ * The tsconfigs of an optional module (modules/<name>/module.json lists them): a project made
+ * without the module (new-project, base profile) has neither them nor modules/<name>, so they
+ * are left out there; in the template every module is there and they are checked.
+ */
+const MODULE_TSCONFIGS = {
+    'packages/frontend/tsconfig.sw.json': 'pwa',
+    'packages/frontend/e2e-stale-build/tsconfig.json': 'pwa',
+}
+const installed = (tsconfig) =>
+    MODULE_TSCONFIGS[tsconfig] === undefined ||
+    existsSync(join(ROOT, 'modules', MODULE_TSCONFIGS[tsconfig]))
+/** The entries of TSCONFIGS this tree has: those of a module not in it are left out. */
+const treeTsconfigs = () => Object.entries(TSCONFIGS).filter(([tsconfig]) => installed(tsconfig))
 
 /**
  * Required flags that stay off, each with the reason (the error it would cause and where).
@@ -180,7 +195,9 @@ function checkFlags(tsconfig, options, exceptions) {
 
 test('every tsconfig of the repository is listed', () => {
     const found = findTsconfigs()
-    const listed = Object.keys(TSCONFIGS).sort()
+    const listed = treeTsconfigs()
+        .map(([tsconfig]) => tsconfig)
+        .sort()
     const unknown = found.filter((file) => !listed.includes(file))
     const missing = listed.filter((file) => !found.includes(file))
     assert.deepEqual(
@@ -189,6 +206,21 @@ test('every tsconfig of the repository is listed', () => {
         `tsconfig not listed in TSCONFIGS of scripts/tsconfig-flags.test.mjs: ${unknown.join(', ')}`,
     )
     assert.deepEqual(missing, [], `TSCONFIGS lists files that do not exist: ${missing.join(', ')}`)
+})
+
+test('every module tsconfig is listed and belongs to its module', () => {
+    for (const [tsconfig, name] of Object.entries(MODULE_TSCONFIGS)) {
+        assert.ok(TSCONFIGS[tsconfig] !== undefined, `${tsconfig}: not in TSCONFIGS`)
+        const manifest = join(ROOT, 'modules', name, 'module.json')
+        if (!existsSync(manifest)) continue
+        const { files } = JSON.parse(readFileSync(manifest, 'utf8'))
+        assert.ok(
+            files.some((path) =>
+                path.endsWith('/') ? tsconfig.startsWith(path) : tsconfig === path,
+            ),
+            `${tsconfig}: modules/${name}/module.json does not list it`,
+        )
+    }
 })
 
 test('every exception names a listed compiling tsconfig, a required flag and a reason', () => {
@@ -205,7 +237,7 @@ test('every exception names a listed compiling tsconfig, a required flag and a r
 })
 
 test('solution tsconfigs compile nothing', () => {
-    for (const [tsconfig, kind] of Object.entries(TSCONFIGS)) {
+    for (const [tsconfig, kind] of treeTsconfigs()) {
         if (kind !== 'solution') continue
         const config = rawConfig(tsconfig)
         assert.deepEqual(config.files, [], `${tsconfig}: a solution config has "files": []`)
@@ -219,7 +251,7 @@ test('solution tsconfigs compile nothing', () => {
 
 test('compiling tsconfigs carry the required flags', () => {
     const problems = []
-    for (const [tsconfig, kind] of Object.entries(TSCONFIGS)) {
+    for (const [tsconfig, kind] of treeTsconfigs()) {
         if (kind !== 'compiles') continue
         problems.push(...checkFlags(tsconfig, effectiveOptions(tsconfig), EXCEPTIONS))
     }

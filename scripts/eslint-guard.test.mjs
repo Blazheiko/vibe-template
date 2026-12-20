@@ -175,7 +175,7 @@ const LAYERS = [
     },
     {
         layer: 'frontend unit test',
-        file: 'packages/frontend/src/utils/__tests__/sentry-service.spec.ts',
+        file: 'packages/frontend/src/utils/__tests__/api-client.spec.ts',
         extra: [],
         relaxed: {
             ...relaxAll(UNSAFE_RULES, FRONTEND_VUE_UNSAFE),
@@ -250,11 +250,29 @@ function checkLayer({ layer, file, extra, relaxed }, config) {
     return problems
 }
 
+/** The files of the optional modules: a project made without a module has none of them. */
+function moduleFilePatterns() {
+    const dir = join(ROOT, 'modules')
+    if (!existsSync(dir)) return []
+    return readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && existsSync(join(dir, entry.name, 'module.json')))
+        .flatMap(
+            (entry) => JSON.parse(readFileSync(join(dir, entry.name, 'module.json'), 'utf8')).files,
+        )
+}
+
 test('every layer names an existing file and only key rules as relaxed, with a reason', () => {
+    const modulePatterns = moduleFilePatterns()
     for (const { layer, file, relaxed } of LAYERS) {
         assert.ok(
             existsSync(join(ROOT, file)),
             `${layer}: ${file} does not exist; pick another file`,
+        )
+        assert.ok(
+            !modulePatterns.some((path) =>
+                path.endsWith('/') ? file.startsWith(path) : file === path,
+            ),
+            `${layer}: ${file} belongs to an optional module, which a project can leave out; pick a base file`,
         )
         for (const [rule, reason] of Object.entries(relaxed)) {
             assert.ok(KEY_RULES.includes(rule), `${layer}: ${rule} is not a key rule`)
