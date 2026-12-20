@@ -79,10 +79,10 @@
             "id": "feat-496",
             "name": "Docs: auth, sessions, WebSocket, security accurate",
             "description": "Step feat-496 of plan docs/plan/documentation-accuracy-plan.md: fix backend/auth, account, oauth, mfa, security, audit-log, web-push-notification, websocket, reference/roles-capabilities, guide/csrf and the auth.login part of controllers (both locales) against the code; long catalogs replaced by examples + links to the source catalog.",
-            "owner": "",
+            "owner": "claude-agent",
             "branch": "chore/feat-496-docs-auth-security",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
