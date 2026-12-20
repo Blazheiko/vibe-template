@@ -195,16 +195,21 @@ export function commandTextsOf(text) {
  */
 export function commandsOf(command) {
     const found = []
-    for (const part of command.split(/&&|\|\||[;|]/)) {
+    // A quoted argument is one word: `make services-up ARGS="redis s3"` runs one target.
+    const quoted = command.replace(/(["'])[^"']*\1/g, (text) => text.replace(/\s+/g, '_'))
+    for (const part of quoted.split(/&&|\|\||[;|]/)) {
         const words = part.trim().split(/\s+/)
         const start = words.findIndex((word) => word === 'make' || word === 'pnpm')
         if (start === -1) continue
         const rest = words.slice(start + 1)
         if (words[start] === 'make') {
-            for (const word of rest) {
-                if (word.startsWith('-') || word.includes('=')) continue
+            for (const raw of rest) {
+                if (raw.startsWith('-') || raw.includes('=')) continue
+                // Sentence punctuation after a target (`make init: install, …`) ends the command.
+                const word = raw.replace(/[:.,;)!?]+$/, '')
                 if (!WORD.test(word)) break
                 found.push({ tool: 'make', name: word })
+                if (word !== raw) break
             }
             continue
         }
@@ -302,8 +307,11 @@ function readPackage(root, dir) {
     return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
 }
 
+/** Workspace packages outside packages/ (pnpm-workspace.yaml). */
+const WORKSPACE_DIRS = ['documentation']
+
 /** The packages a command can name: the root, `-C <dir>` and `--filter <name>`. */
-function packagesOf(root) {
+export function packagesOf(root) {
     const root_ = readPackage(root, '')
     const byName = new Map()
     const packagesDir = join(root, 'packages')
@@ -313,6 +321,10 @@ function packagesOf(root) {
             const json = entry.isDirectory() ? readPackage(root, dir) : null
             if (json?.name !== undefined) byName.set(json.name, { dir, json })
         }
+    }
+    for (const dir of WORKSPACE_DIRS) {
+        const json = readPackage(root, dir)
+        if (json?.name !== undefined) byName.set(json.name, { dir, json })
     }
     if (root_?.name !== undefined) byName.set(root_.name, { dir: '', json: root_ })
     return {
@@ -326,7 +338,7 @@ function packagesOf(root) {
 }
 
 /** Why `command` (a make target or a pnpm script a skill runs) does not exist; null when it does. */
-function commandProblem(command, { makeTargets, packages }) {
+export function commandProblem(command, { makeTargets, packages }) {
     if (command.tool === 'make') {
         return makeTargets.has(command.name)
             ? null

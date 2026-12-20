@@ -3056,6 +3056,55 @@
             "status": "done",
             "prs": ["#1341"],
             "evidence": "PR #1341: suppressions follow module strip/add, base layer file, pwa tsconfigs per module; real base project without .git make check green (scripts 319), template make check green (scripts 362), docs verify"
+        },
+        {
+            "id": "feat-494",
+            "name": "WebSocket URL follows isProductionLike",
+            "status": "done",
+            "prs": ["#1344"],
+            "evidence": "PR #1344: wsUrlOf reads isProductionLike, ws-url.spec red before fix; make check green (backend 4727, frontend 2177, landing 103 tests); docs:build+verify ok"
+        },
+        {
+            "id": "feat-495",
+            "name": "Docs: first-day path accurate and beginner-friendly",
+            "status": "done",
+            "prs": ["#1345"],
+            "evidence": "PR #1345: first-day pages fixed, samples via @include of base account route, beginner rules in docs-page skill; make check green on merged tree (backend 4727, frontend 2177, landing 103); docs:build+verify ok; docs.yml manual run 50666689455 success"
+        },
+        {
+            "id": "feat-496",
+            "name": "Docs: auth, sessions, WebSocket, security accurate",
+            "status": "done",
+            "prs": ["#1346"],
+            "evidence": "PR #1346: auth/session/WS/OAuth/MFA/security/audit/push pages match code, catalogs as groups+links, feat numbers removed; independent review fixed; make check green (backend 4727, frontend 2177, landing 103); docs:build+verify ok"
+        },
+        {
+            "id": "feat-499",
+            "name": "Docs: reference, frontend, shared, landing accurate",
+            "status": "done",
+            "prs": ["#1348"],
+            "evidence": "PR #1348: reference/frontend/shared/landing pages match code, glossary synced with GLOSSARY.md plus beginner terms; independent review fixed; make check green (backend 4727, frontend 2177, landing 103); docs:build+verify ok after merging dev"
+        },
+        {
+            "id": "feat-498",
+            "name": "Docs: configuration and infra accurate, env templates complete",
+            "status": "done",
+            "prs": ["#1347"],
+            "evidence": "PR #1347: config/infra pages match code, two vars added to .env.optional.example, env-semantics spec checks code->templates (red before, green after; also green in a base-profile project), oauth/support manifests aligned; review fixed; make check green (backend 4729, frontend 2177, landing 103); docs:build+verify ok"
+        },
+        {
+            "id": "feat-497",
+            "name": "Docs: backend core pages accurate",
+            "status": "done",
+            "prs": ["#1349"],
+            "evidence": "PR #1349: backend core pages match code (routing fields, middlewares, errors, repositories as file list), samples via @include; review fixed; make check green (backend 4729, frontend 2177, landing 103); docs:build+verify ok; docs.yml manual run 50670393990 success"
+        },
+        {
+            "id": "feat-500",
+            "name": "Docs content check in docs:verify",
+            "status": "done",
+            "prs": ["#1350"],
+            "evidence": "PR #1350: docs:verify runs a content check (make targets, pnpm scripts, repo paths from git, @include regions, GitHub links) with fixtures; review fixed; make check green (backend 4729, frontend 2177, landing 103, documentation 70); passes in a base-profile project"
         }
     ]
 }

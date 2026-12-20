@@ -53,7 +53,7 @@ const buildDocumentPolicy = (): string => {
             wsOrigin:
                 wsOverride !== null
                     ? parseOrigin(wsOverride, ['ws'], 'CSP_WS_ORIGIN')
-                    : originOf(appWsUrl(), ['ws'], 'WS URL (DOMAIN / APP_ENV)'),
+                    : originOf(appWsUrl(), ['ws'], 'WS URL (DOMAIN / API_PATH_PREFIX)'),
             sentryOrigin:
                 sentryOrigin !== null
                     ? parseOrigin(sentryOrigin, ['http'], 'CSP_SENTRY_ORIGIN')

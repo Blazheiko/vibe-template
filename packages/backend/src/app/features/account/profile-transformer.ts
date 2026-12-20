@@ -32,6 +32,7 @@ export const profileTransformer = {
         }
     },
 
+    // #region serialize
     /** `revision` is `"0"` while the user has no row. */
     serialize(name: string, row: UserPreferencesRow | undefined): Profile {
         return {
@@ -40,4 +41,5 @@ export const profileTransformer = {
             revision: row === undefined ? '0' : String(row.revision),
         }
     },
+    // #endregion serialize
 }

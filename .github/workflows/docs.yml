@@ -10,6 +10,17 @@ on:
       - "documentation/**"
       - "packages/backend/README.md"
       - "packages/backend/src/scripts/README.md"
+      # Code samples included by guide/http-request.md and guide/http-response.md.
+      - "packages/backend/src/app/features/account/account-controller.ts"
+      - "packages/backend/src/app/features/account/profile-transformer.ts"
+      - "packages/backend/src/app/features/account/routes.ts"
+      - "packages/shared/src/contracts/account.ts"
+      - "packages/shared/src/responses/account-controller.ts"
+      - "packages/shared/src/schemas/account/update-profile.ts"
+      # Code samples included by backend/routing.md, backend/controllers.md and backend/validation.md.
+      - "packages/backend/src/app/features/admin/routes.ts"
+      - "packages/backend/src/app/shared/errors/controller-error.ts"
+      - "packages/shared/src/schemas/auth/register-email.ts"
       - "docs/reference/**"
       - "docs/adr/**"
       - "pnpm-lock.yaml"

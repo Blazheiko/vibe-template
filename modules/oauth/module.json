@@ -124,7 +124,8 @@
             "GITLAB_REDIRECT_URI",
             "OAUTH_FRONTEND_SUCCESS_URL",
             "OAUTH_FRONTEND_ERROR_URL",
-            "OAUTH_FRONTEND_LINK_PENDING_URL"
+            "OAUTH_FRONTEND_LINK_PENDING_URL",
+            "OAUTH_FRONTEND_MFA_URL"
         ]
     },
     "packages": {

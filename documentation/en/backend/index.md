@@ -13,6 +13,35 @@ This page is a technical overview. If you are just getting to know the template,
 
 The `backend` package ([packages/backend](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend)) is an HTTP and WebSocket server in TypeScript (ES modules), built on uWebSockets.js. The entry point is [src/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/index.ts); in development it is run via `tsx watch`, in production as `node dist/index.js` (see [Scripts](/en/reference/scripts)).
 
+## Layers and the path of one request
+
+A feature's code is split into layers, and a request passes them in one order:
+
+```mermaid
+flowchart LR
+  R["Route<br/>routes.ts"] --> C["Controller<br/>*-controller.ts"]
+  C --> S["Service<br/>*-service.ts"]
+  S --> Repo["Repository<br/>*-repository.ts"]
+  Repo --> DB[("PostgreSQL")]
+  S --> T["Transformer<br/>*-transformer.ts"]
+```
+
+- **Route** says which URL and which body schema lead to which controller.
+- **Controller** takes the validated data from `context` and calls the service.
+- **Service** holds the business rules; it returns expected errors as a `Result` instead of throwing (only a DB or Redis failure throws).
+- **Repository** runs the database queries through Drizzle.
+- **Transformer** builds the response object from a database row, without sensitive fields.
+
+This is how `PATCH /api/account/profile` (change the name and preferences) goes through the `account` feature:
+
+1. [`features/account/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/routes.ts): the route `contracts.updateProfile` in the `account` group with the middleware `session_web → csrf_guard → auth_guard`; the schema `UpdateProfileInputSchema` validates the body.
+2. [`account-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-controller.ts): `AccountController.updateProfile` passes the body and the session token to the service and returns the result through `respond`.
+3. [`account-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-service.ts): `accountService.updateProfile` checks the time zone, the change limit and the session, then writes the name (when it is sent) and the preferences in one transaction.
+4. [`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts) and [`user-preferences-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-preferences-repository.ts): `updateNameIfSessionToken` and `applyPatch` run the SQL.
+5. [`profile-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/profile-transformer.ts): `profileTransformer.serialize` builds the profile for the response.
+
+The code of every step, with explanations, is in the guide [From an HTTP request to the controller](/en/guide/http-request) and [From the controller to the HTTP response](/en/guide/http-response).
+
 ## Stack
 
 Based on the dependencies in [packages/backend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json):
@@ -38,10 +67,10 @@ Tests use Vitest, the build is `tsc --build tsconfig.build.json` with a referenc
 
 | Directory                                                                                              | Contents                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [app](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app)                   | Application logic: `features` (one folder per domain), `modules` (optional modules `ai`, `oauth`, `push`, `sentry`, `support`), `shared` (shared domains), `http` (`http-routes.ts`, `ws-routes.ts`, `kernel.ts`, `contract-route.ts`, guards), `realtime`, `scheduler` (`app-scheduler.ts`, `jobs/`), `ports`, `start`                                                    |
+| [app](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app)                   | Application logic: `features` (one folder per domain), `modules` (optional modules `ai`, `oauth`, `push`, `sentry`, `support`), `shared` (shared domains), `http` (`http-routes.ts`, `ws-routes.ts`, `kernel.ts`, `contract-route.ts`, guards), `realtime`, `scheduler` (`app-scheduler.ts`, `jobs/`), `queue`, `ports`, `start`                                           |
 | [config](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config)             | Configuration modules: `app`, `auth`, `cookies`, `cors`, `csp`, `csrf`, `database`, `redis`, `session`, `mail`, `disk`, `push`, `ai`, `mfa`, `webauthn`, `oauth`, `sentry`, `rate-limit`, `throttle-policies`, etc.                                                                                                                                                        |
-| [vendor](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor)             | Infrastructure core (imports nothing from `app/`): `start/` (`server.ts`, `router.ts`, `static-server.ts`, `state.ts`), `routing/`, `validation/`, `scheduler/`, `utils/` (network, middlewares, session, rate-limit, redis, db, observability, storage, logger…), `contracts/`, `constants/`, `types/`                                                                    |
-| [database](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database)         | Connections (`db.ts`, `redis.ts`), transactions and helpers (`transaction.ts`, `db-errors.ts`, `db-clock.ts`, `ids.ts`, `pool-options.ts`, `readiness-probe.ts`, `session-check-db.ts`), base schema (`schema.ts`), module tables (`modules/*.ts`) and relations (`relations.ts`)                                                                                          |
+| [vendor](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor)             | Infrastructure core (imports nothing from `app/`): `start/` (`server.ts`, `router.ts`, `static-server.ts`, `state.ts`), `routing/`, `validation/`, `scheduler/`, `queue/`, `utils/` (network, middlewares, session, rate-limit, redis, db, observability, storage, logger…), `contracts/`, `constants/`, `types/`                                                          |
+| [database](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database)         | PostgreSQL (`db.ts`) and Redis (`redis.ts` and `redis-*.ts`) connections, transactions (`transaction.ts`), DB errors (`db-errors.ts`), base schema (`schema.ts`), module tables (`modules/*.ts`), relations (`relations.ts`) and readiness checks                                                                                                                          |
 | [drizzle](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/drizzle)           | Migrations (`migrations/`, one folder per migration)                                                                                                                                                                                                                                                                                                                       |
 | [test-support](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/test-support) | Test helpers: temporary PostgreSQL database, test Redis, factories (`factories/`), image fixtures                                                                                                                                                                                                                                                                          |
 | [architecture](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture) | Architecture specs over the whole `src/`: the import graph (`import-graph.ts`), the layer, feature, module and core-boundary rules, cycles (`layering.spec.ts`); the type contract of `shared` as a consumer compiles it ([`shared-time-units.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/shared-time-units.spec.ts)) |
@@ -49,75 +78,44 @@ Tests use Vitest, the build is `tsc --build tsconfig.build.json` with a referenc
 
 ### Directory tree
 
-Tests (`*.spec.ts`, `*.test.ts`) live next to the code and are not shown in the tree.
+Top levels only; the contents of each folder are on [GitHub](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src). Tests (`*.spec.ts`, `*.test.ts`) live next to the code.
 
 ```text
 packages/backend/src/
-├── index.ts                  # entry point: module bootstrap/startup, server & scheduler start, graceful shutdown
-├── app/                      # application logic (your code)
-│   ├── features/             # one folder per domain: repository, transformer, service,
-│   │                         #   controller, routes.ts / ws-routes.ts (schemas next to the route), jobs.ts, tests
-│   │   ├── health/           #   ping, ready (liveness and readiness probes)
-│   │   └── account/  admin/  auth/  avatar/  llm-usage/  main/  mfa/  notifications/
-│   │       oauth/  prompts/  push-subscriptions/  support/
-│   ├── modules/              # optional modules (removed by the base profile)
-│   │   ├── ai/               #   provider, adapters/ (OpenAI, xAI, Mistral), usage/ (accounting, budget), tool-types.ts
-│   │   ├── oauth/            #   ports.ts, routes.ts
-│   │   ├── push/             #   config.ts, ports.ts, routes.ts
-│   │   ├── sentry/           #   bootstrap.ts, config.ts, error-reporter.ts, sentry-service.ts
-│   │   └── support/          #   config.ts, pgvector.sql, routes.ts, ws-routes.ts, seed.ts, seed-prompts.ts
-│   ├── shared/               # code several features share (layers by file suffix)
-│   │   ├── audit/            #   audit log, actor, retention
-│   │   ├── auth/             #   sessions, throttle, one-time tokens, SMS providers, mfa/ (TOTP, policies)
-│   │   ├── communication/    #   user-online-repository.ts
-│   │   ├── db/               #   transaction-result.ts
-│   │   ├── domain/           #   email.ts, ids.ts, secrets.ts, wire.ts
-│   │   ├── errors/           #   AppError, app-error-payload, apply-service-status, controller-error, report-app-error
-│   │   ├── http/             #   audit-actor.ts, require-user-id.ts, upload-limits.ts
-│   │   ├── notifications/    #   email-service.ts, email-templates.ts
-│   │   └── user/             #   user-repository, user-preferences-repository, user-transformer, roles
-│   ├── http/                 # application HTTP and WS layer
-│   │   ├── http-routes.ts    #   HTTP route table: collects routes.ts of features and modules
-│   │   ├── ws-routes.ts      #   WS route table: collects ws-routes.ts of features and modules
-│   │   ├── contract-route.ts #   defineRoute, defineAuthenticatedRoute, authenticatedGroup, defineWsRoute
-│   │   ├── kernel.ts         #   middleware registries (httpMiddlewares, wsMiddlewares)
-│   │   └── csrf-guard.ts  permission-guard.ts  ws-permission-guard.ts  response-schema-guards.ts
-│   ├── realtime/             # WS infrastructure: ws-coordinator, ws-connection-registry, ws-session-auth,
-│   │                         #   broadcast-service, ws-presence, admin-ws-channel, role/session sync
-│   ├── scheduler/            # app-scheduler.ts and jobs/ (index.ts registry, retention jobs)
-│   ├── queue/                # job queue: queue-repository (PG), queue-service (enqueue), jobs/ (registry), app-queue-worker
-│   ├── ports/                # index.ts, types.ts — ports of optional modules
-│   └── start/                # index.ts (WS hooks), error-reporters.ts, validate-runtime-config.ts
-├── config/                   # one module per subsystem: app, auth, cors, csp, csrf, database,
-│                             #   redis, session, mail, disk, push, ai, mfa, webauthn, oauth, sentry, rate-limit…
-├── vendor/                   # the template's infrastructure core (imports nothing from app/)
-│   ├── start/                #   server.ts, router.ts, static-server.ts, static-build-meta.ts, state.ts
-│   ├── routing/              #   assemble-route.ts, contract-types.ts, ws-api-dispatcher.ts, serialize-routes.ts,
-│   │                         #   define-raw-route.ts and define-ws-route.ts (tests only)
-│   ├── validation/           #   adapters/ (ArkType), checkers/ (cookie, header, parameter), errors/,
-│   │                         #   validate-route-payload, validate-response, ws-message-validator
-│   ├── scheduler/            #   scheduler engine: scheduler.ts, job.ts, schedule.ts, job-lease.ts, scheduler-state.ts
-│   ├── queue/                #   queue engine: job.ts, worker.ts, store.ts (QueueStore), payload.ts, backoff.ts
-│   ├── utils/                #   context, crypto (secret-box, key-list), db, env, errors, helpers, middlewares, network, observability,
-│   │                         #   rate-limit, redis, session, storage (S3), tooling, logger.ts
-│   ├── contracts/            #   validator.ts — Validator<T> interface
-│   ├── constants/            #   shared constants, mime-types
-│   └── types/                #   types.d.ts
-├── database/                 # db.ts, redis.ts, schema.ts, relations.ts, transaction.ts, db-errors.ts,
-│   │                         #   db-clock.ts, ids.ts, pool-options.ts, readiness-probe.ts, session-check-db.ts
-│   └── modules/              #   module tables: ai.ts, oauth.ts, push.ts, support.ts
-├── drizzle/
-│   └── migrations/           # generated by drizzle-kit, one folder per migration
-├── scripts/                  # CLI: create-database, seed (+ seed/), run-job, mfa-keys, user-set-role, send-test-email…
-├── architecture/             # architecture specs: import-graph.ts, layering.spec.ts, shared-time-units.spec.ts
-└── test-support/             # temporary DB, test Redis, factories/, fixtures
+├── index.ts          # entry point: module bootstrap/startup, server & scheduler start, graceful shutdown
+├── app/              # the application (your code)
+│   ├── features/     #   one folder per domain: routes.ts, controller, service, repository, transformer, tests
+│   ├── modules/      #   optional modules ai, oauth, push, sentry, support (the base profile removes them)
+│   ├── shared/       #   code several features share, by domain: audit, auth, communication, db, domain, errors, http, notifications, user
+│   ├── http/         #   route tables, defineRoute / authenticatedGroup, middleware registry (kernel.ts), guards
+│   ├── realtime/     #   WebSocket: coordinator, connection registry, presence, broadcast-service
+│   ├── scheduler/    #   scheduler jobs (jobs/) and app-scheduler.ts
+│   ├── queue/        #   job queue: PG store, enqueue, type registry, worker
+│   ├── ports/        #   ports of optional modules
+│   └── start/        #   WS hooks, error reporters, configuration check
+├── config/           # one module per subsystem (reads and validates env)
+├── vendor/           # the template's core (imports nothing from app/)
+│   ├── start/        #   uWS server, router, static files, process state
+│   ├── routing/      #   route assembly from contracts, WS dispatcher, /doc/routes
+│   ├── validation/   #   ArkType adapter, raw transport checkers, ValidationError
+│   ├── scheduler/    #   scheduler engine
+│   ├── queue/        #   job queue engine
+│   ├── utils/        #   network, middleware, sessions, rate limit, Redis, DB, logger, S3…
+│   ├── contracts/    #   the Validator<T> interface
+│   ├── constants/    #   shared constants
+│   └── types/        #   types.d.ts (HttpContext, RouteConfig…)
+├── database/         # PostgreSQL and Redis connections, transactions, schema, relations, module tables (modules/)
+├── drizzle/          # drizzle-kit migrations, one folder per migration
+├── scripts/          # CLI scripts (seed, run-job, mfa-keys, user-set-role…)
+├── architecture/     # architecture specs (import graph, layer rules)
+└── test-support/     # temporary DB, test Redis, factories, fixtures
 ```
 
 A new domain is added the same way every time: a folder `features/<name>/` with its repository, transformer, service, controller and `routes.ts`, and a line in `app/http/http-routes.ts`. Step by step: [Adding a feature](/en/backend/adding-a-feature).
 
 Modules are imported through the aliases `#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*` and `#logger`; see [Project structure](/en/guide/project-structure).
 
-Business logic is laid out in the layers `repository → transformer → service → controller → route`, and request/response contracts are described in `shared` ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
+Request and response contracts (method, path, schemas) are described in the [`shared`](/en/shared/) package.
 
 ## Where to next
 

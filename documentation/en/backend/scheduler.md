@@ -6,7 +6,7 @@ sidebar:
 
 # Background jobs
 
-The backend runs maintenance jobs on a schedule inside the `app` process. Work to do once (an email that must arrive, a job after a request) goes to the [job queue](/en/backend/queue#queue-or-schedule), not to the schedule. While a job's lease key is not lost from Redis, the job never runs twice at the same time, however many `app` replicas run. Schedules live in the code, next to the jobs, and are covered by tests. The design and its decisions are in the internal plan `docs/plan/scheduler-plan.md` (Р1–Р13). Code: [`app/scheduler/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/scheduler).
+The backend runs maintenance jobs on a schedule inside the `app` process. Work to do once (an email that must arrive, a job after a request) goes to the [job queue](/en/backend/queue#queue-or-schedule), not to the schedule. While a job's lease key is not lost from Redis, the job never runs twice at the same time, however many `app` replicas run. Schedules live in the code, next to the jobs, and are covered by tests. The design and its decisions are in the internal plan [scheduler-plan.md](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/scheduler-plan.md) (Р1–Р13) in the archive tag `history-2026-12`. Code: [`app/scheduler/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/scheduler).
 
 ## Jobs
 

@@ -28,7 +28,7 @@ This applies to **implementation** sessions. Analysis, code review and questions
     - no matching feature: do not expand scope; work the request asks for becomes a new feature (the next free id).
 3. Start a feature: a branch from `origin/dev` (the name from `branch`), whose first commit sets the row to `in_progress` (or adds it) and creates `feature-state/<feat-id>/progress.md`.
 4. When resuming, read `progress.md` (state, blockers, "Notes for Next Session") and `session-handoff.md`, if present.
-5. Run [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). It is a wrapper around `make init`: `pnpm install`, building `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `verify-skills`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test`, the same steps as in CI) and `pnpm build`. It stops at the first error. If it fails, record the failure (command and output) in `progress.md`; then either fix it, when fixing the baseline is the request, or stop and report. Do not build features on a red baseline. The remaining commands: [make commands](/en/reference/make).
+5. Run [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). It is a wrapper around `make init`: `pnpm install`, building `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `verify-skills`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-i18n`, `check-migration-drift`, `test`, the same steps as the CI `quality` job on the release PR to `main`) and `pnpm build`. It stops at the first error. If it fails, record the failure (command and output) in `progress.md`; then either fix it, when fixing the baseline is the request, or stop and report. Do not build features on a red baseline. The remaining commands: [make commands](/en/reference/make).
 6. Each owner works on one feature at a time. New work is a new feature, not an expansion of the current one.
 
 ## `feature_list.json`
@@ -75,7 +75,7 @@ Dependencies are mandatory: a feature cannot be started until its `dependencies`
 
 A feature is complete when `feature-state/<feat-id>/progress.md` records, under **Evidence of Completion** (and the PR description repeats it):
 
-- `make check` is clean (build of `shared`, Makefile, compose and module checks, `format:check`, `typecheck`, `lint`, bundle graph, cold start, migration drift, `test`);
+- `make check` is clean (build of `shared`, Makefile, compose, module and skill checks, `format:check`, `typecheck`, `lint`, bundle graph, cold start, `check-i18n`, migration drift, `test`);
 - the checks by scope of the change: `pnpm --filter frontend test:e2e` for UI, `make test-e2e-landing` for the landing, `make test-pg` / `make test-redis` for backend DB or Redis code, `pnpm docs:build && pnpm docs:verify` for documentation;
 - for PG and Redis, the local test output with the executed and skipped counts (CI does not run on PRs to `dev`): the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing;
 - the manual verification of the golden path is described.
@@ -108,6 +108,30 @@ The site in `documentation/` is published to GitHub Pages from `main` via [`.git
 - If a page uses `<!--@include-->`, the source path must be in `paths` in `docs.yml`.
 - Before merging, run `pnpm docs:build && pnpm docs:verify`.
 
+### Checking the content
+
+`pnpm docs:verify` first runs [`verify-content.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify-content.mjs) (the rules are in [`verify/content.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify/content.mjs)). It reads the Markdown sources of both locales without a build and fails with a `file:line — what is wrong` line when a page names something the repository does not have:
+
+- a `make <target>` (in backticks or in a shell block) that the root `Makefile` does not define;
+- a `pnpm <script>`, `pnpm run <script>`, `pnpm --filter <package> <script>` that the right `package.json` does not have. pnpm's own commands (`install`, `exec`, `dlx`…) are not scripts. A bare `pnpm <script>` that the root does not have passes when a workspace package has it: the pages also show commands run in a package folder (the container's working directory is `packages/backend`);
+- a path in backticks with a `/` and the extension `.ts`, `.mjs`, `.js`, `.json`, `.yml`, `.yaml`, `.sh`, `.vue`, `.md` or `.sql`. It is looked up from the root, from the package roots (`packages/backend/src/`, `packages/frontend/src/`, `packages/shared/src/`…), through the aliases (`#app/`, `@/`) and as the end of a repository path (`features/auth/routes.ts`);
+- an `<!--@include-->` directive whose file does not exist or, with a `#region` suffix, does not hold the `#region` / `#endregion` markers of that region (without them VitePress silently includes the whole file);
+- a GitHub link `…/blob/main/<path>` or `…/tree/main/<path>` to a path that does not exist.
+
+Not checked: placeholders (`<name>`, `…`, `*`, `{id}`, `NAME`, `XXX`), build output (`dist/`), the content of `::: warning Plan` blocks and the files a tutorial page has the reader create: they are listed in `TUTORIAL_PATHS` with a reason each. A page with a known temporary mismatch goes into `SKIPPED_PAGES` with its reason and leaves it with the fix. Tests for every kind of failure: [`content.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify/content.test.mjs) (`pnpm --filter documentation test`, part of `make check`).
+
+### Readable for a beginner
+
+Rules for the pages of the "First day" path (`group: first-day`) and for the opening paragraphs of the other pages:
+
+1. **A term is explained on first use** in a short clause, with a link to the [glossary](/en/reference/glossary): "throttling (a limit on the number of attempts)".
+2. **Why first, then how.** A page opens with 2–3 sentences: what task it solves and when you will need it. Internal details (Redis keys, the middleware order) come below, under a heading of their own.
+3. **Every step can be checked.** After a command comes what you should see (a log line, a `curl` answer, a page), and a typical failure is a row of an "if not" table. A log line or an output is checked against the code that prints it.
+4. **Samples compile as they are.** Real code is included with the `<!--@include-->` directive with a `#<name>` suffix and `// #region <name>` / `// #endregion <name>` markers in the source, not copied. The source must be in the base profile (module files are gone in a `base` project) and in the `paths` of `docs.yml`; a partial include needs an entry in `INCLUDE_MARKERS` in `verify-dist.mjs` (the heading above the sample and one token of the code). Tutorial code that is not in the repository stays text, but every import and call in it exists.
+5. **Modularity is visible at once.** What the `base` profile lacks is marked with a `::: info Module` block; introductory pages do not promise module features as base ones.
+6. **No development history.** Feature numbers, "it used to be", "the fix is not in your version yet" stay out of public pages.
+7. **Short paragraphs, direct sentences.** One paragraph, one idea; lists instead of long comma-separated enumerations.
+
 ## Backlog of upcoming features
 
-Code issues found while writing the documentation are collected in [`docs/plan/archive/code-issues-found-during-docs.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/code-issues-found-during-docs.md). This is the source for future `feat-XXX` entries: each item that is decided to be fixed is recorded as a new row in `feature_list.json` via a PR to `dev`.
+There is no separate backlog file. A code issue found during the work (writing documentation included) becomes a new feature: a `not-started` row in `feature_list.json` through a PR to `dev`, and larger work a plan in [`docs/plan/`](https://github.com/Blazheiko/vibe-template/tree/main/docs/plan) whose steps are registered as features. How the registry is kept: [`docs/agents/issue-tracker.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/agents/issue-tracker.md).

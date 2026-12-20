@@ -11,9 +11,11 @@ description: >
 
 # Documentation page
 
-Sources of truth: the Documentation section of `AGENTS.md`; the checks in
+Sources of truth: the Documentation section of `AGENTS.md`; "Readable for a beginner" in
+`documentation/en/guide/workflow.md`; the checks in
 `documentation/scripts/verify-dist.mjs` (`TWINS = 'error'`: every page has its twin in the other
-locale); the sidebar groups in `documentation/.vitepress/config.ts` (`sidebarGroups`). If they and
+locale) and `documentation/scripts/verify/content.mjs` ("Checking the content" in the workflow
+page); the sidebar groups in `documentation/.vitepress/config.ts` (`sidebarGroups`). If they and
 this skill disagree, they win: tell the user the skill is stale.
 
 ## Step 0: Process
@@ -51,7 +53,31 @@ Each step is done when its check holds.
 3. **Content from the code.** One `#` heading, then text written from the code, with GitHub links
    (`https://github.com/Blazheiko/vibe-template/blob/main/<path>`) to the files it describes. What
    the code does not do yet goes under `::: warning План` (UA) / `::: warning Plan` (EN). Secrets
-   only as placeholders. Done: every claim points at a file that exists.
-4. **Includes.** A page that uses `<!--@include: …-->` has its source in the `paths` of
-   `.github/workflows/docs.yml`. Done: the source path is listed there.
-5. **Verify.** `pnpm docs:build && pnpm docs:verify`. Done: both pass; the PR description says so.
+   only as placeholders. Done: every claim points at a file that exists, and the content check
+   (step 6) finds every `make` target, `pnpm` script, backticked repository path and GitHub link of
+   the page. A file the reader creates in a tutorial is written with a placeholder or added to
+   `TUTORIAL_PATHS` in `documentation/scripts/verify/content.mjs` with its reason.
+4. **Readable for a beginner** (the rules in `documentation/en/guide/workflow.md`; all of them for
+   a `first-day` page, 1, 2 and 6 for the opening of any other page):
+    1. a term is explained on first use in a short clause, linked to `/reference/glossary`
+       (`/en/reference/glossary` in `en/`); a term the glossary lacks is named in the PR;
+    2. the page opens with what it solves and when it is needed; internals come later;
+    3. every command is followed by what the reader should see, checked against the code that
+       prints it, and a typical failure gets an "if not" row;
+    4. samples of real code are includes (step 5), tutorial code uses only imports that exist;
+    5. what the base profile lacks sits under `::: info Модуль` / `::: info Module`;
+    6. no feature numbers or history ("used to", "not fixed in your version");
+    7. one idea per paragraph, lists over long comma runs.
+
+    Done: each rule holds on the changed pages.
+
+5. **Includes.** Real code is shown with `<!--@include: …#name-->` and `// #region name` /
+   `// #endregion name` markers in the source. The source is a file of the base profile (a module's
+   files are gone in a base project, and the include with them), listed in the `paths` of
+   `.github/workflows/docs.yml`; a partial include also has an `INCLUDE_MARKERS` entry in
+   `documentation/scripts/verify-dist.mjs` (the heading above the sample, one token of the code).
+   Done: `docs:verify` reports no include error, and the content check finds the region markers.
+6. **Verify.** `pnpm docs:build && pnpm docs:verify`. `docs:verify` first runs the content check
+   (`documentation/scripts/verify-content.mjs`, no build needed), which prints
+   `file:line — what is wrong` for a missing target, script, path, include region or link; fix the
+   page, or the code it names. Done: both pass; the PR description says so.
