@@ -1,4 +1,11 @@
 import { env } from 'node:process'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const AUDIT_EVENTS_RETENTION_ENV_SPEC = declareEnv({
+    AUDIT_EVENTS_RETENTION_DAYS: 'default',
+    AUDIT_EVENTS_PURGE_BATCH_SIZE: 'default',
+})
 
 // The audit-events-retention job (app/scheduler/jobs/audit-events-retention.ts).
 // A module of its own, so only the job and the startup check read it.

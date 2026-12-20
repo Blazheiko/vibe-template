@@ -46,7 +46,7 @@
         {
             "file": "packages/backend/src/app/start/validate-runtime-config.ts",
             "slot": "config",
-            "lines": ["    sentryModuleConfigCheck()"],
+            "lines": ["    sentryModuleConfigCheck,"],
             "after": ["ai", "support", "push"]
         },
         {

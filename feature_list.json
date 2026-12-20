@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-481",
-            "name": "Env validation semantics",
-            "description": "Plan docs/quality/code-quality-gaps.md, stage 3 (P1 Config validation): each env variable declares empty-value semantics (default, disable, error); env-reader accumulates errors for invalid or empty values; validate-runtime-config collects all groups and modules at once; groups (OAuth, VAPID, S3) are checked for completeness when activated; module variables only when the module is in the profile. Tests per semantics, configuration docs (both locales), .env.example.",
-            "owner": "",
-            "branch": "chore/feat-481-env-validation",
-            "dependencies": ["feat-479"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-483",
             "name": "Unsafe type assertion ratchet",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 5 (P1 Unsafe casts): enable @typescript-eslint/no-unsafe-type-assertion, record current violations per file with counts in a ratchet that fails on a new file, a grown count or a stale entry; replace casts of external data (DB rows, Redis JSON, third-party responses) with ArkType parsing where touched.",

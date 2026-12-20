@@ -1,5 +1,11 @@
 import { env } from 'node:process'
 import appConfig from '#config/app.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const RESPONSE_VALIDATION_ENV_SPEC = declareEnv({
+    RESPONSE_VALIDATION_CONTRACT: 'default',
+})
 
 // Reaction to a broken response contract.
 // A schema mismatch is a 500 in both modes; undeclared keys are a 500 in strict and are

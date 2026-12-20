@@ -1,17 +1,39 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { DATABASE_DEFAULTS, resolveDatabaseConfig, toPgSsl } from './database.js'
+import {
+    DATABASE_DEFAULTS,
+    readDatabaseConfig,
+    resolveDatabaseConfig,
+    toPgSsl,
+} from './database.js'
 
 describe('resolveDatabaseConfig', () => {
     it('falls back to defaults when nothing is set', () => {
         expect(resolveDatabaseConfig({})).toEqual(DATABASE_DEFAULTS)
     })
 
-    it('treats empty values as unset', () => {
-        expect(resolveDatabaseConfig({ PGSQL_PORT: '', PGSQL_HOST: ' ' })).toMatchObject({
-            host: '127.0.0.1',
-            port: 5432,
+    it('refuses an empty connection setting, all of them at once', () => {
+        const { config, error } = readDatabaseConfig({ PGSQL_PORT: '', PGSQL_HOST: ' ' })
+        expect(config).toMatchObject({ host: '127.0.0.1', port: 5432 })
+        expect(error).toBe(
+            'PGSQL_HOST is empty: set a value or remove the line to use the default 127.0.0.1; ' +
+                'PGSQL_PORT is empty: set a value or remove the line to use the default 5432',
+        )
+        expect(() => resolveDatabaseConfig({ PGSQL_DB_NAME: '' })).toThrow(/PGSQL_DB_NAME is empty/)
+    })
+
+    it('takes an empty password and SSL mode as their defaults', () => {
+        expect(readDatabaseConfig({ PGSQL_PASSWORD: '', PGSQL_SSL: '' })).toEqual({
+            config: DATABASE_DEFAULTS,
+            error: null,
         })
+    })
+
+    it('reports a bad port and a bad SSL mode together', () => {
+        expect(readDatabaseConfig({ PGSQL_PORT: 'x', PGSQL_SSL: 'maybe' }).error).toBe(
+            'PGSQL_PORT must be an integer from 1 to 65535, got "x"; ' +
+                'PGSQL_SSL must be one of false, true, require, got "maybe"',
+        )
     })
 
     it('reads PGSQL_* values', () => {
@@ -69,5 +91,46 @@ describe('PGSQL_SSL', () => {
         expect(toPgSsl('false')).toBe(false)
         expect(toPgSsl('true')).toBe(true)
         expect(toPgSsl('require')).toEqual({ rejectUnauthorized: false })
+    })
+})
+
+// What every pool reads (database/pool-options.ts), in the server and in the CLI scripts that never
+// run validateRuntimeConfig: a bad value throws at import, it is never replaced by a default.
+describe('the PostgreSQL settings of the process', () => {
+    const NAMES = ['PGSQL_SSL', 'PGSQL_PORT', 'PGSQL_HOST'] as const
+    const saved = NAMES.map((name) => process.env[name])
+
+    afterEach(() => {
+        NAMES.forEach((name, index) => {
+            const value = saved[index]
+            if (value === undefined) delete process.env[name]
+            else process.env[name] = value
+        })
+        vi.resetModules()
+    })
+
+    const load = async (values: Partial<Record<(typeof NAMES)[number], string>>) => {
+        for (const name of NAMES) delete process.env[name]
+        Object.assign(process.env, values)
+        vi.resetModules()
+        return import('../database/pool-options.js')
+    }
+
+    it('a misspelt PGSQL_SSL stops a pool from being built, never a plain connection', async () => {
+        await expect(load({ PGSQL_SSL: 'requir' })).rejects.toThrow(
+            'Invalid database configuration: PGSQL_SSL must be one of false, true, require, got "requir"',
+        )
+        await expect(import('./database.js')).rejects.toThrow(/PGSQL_SSL/)
+    })
+
+    it('names every problem at once', async () => {
+        await expect(load({ PGSQL_PORT: 'abc', PGSQL_HOST: '' })).rejects.toThrow(
+            /PGSQL_HOST is empty.*; PGSQL_PORT must be an integer from 1 to 65535, got "abc"/,
+        )
+    })
+
+    it('builds the pool options from valid settings', async () => {
+        const { connectionOptions } = await load({ PGSQL_SSL: 'require', PGSQL_PORT: '6543' })
+        expect(connectionOptions).toMatchObject({ port: 6543, ssl: { rejectUnauthorized: false } })
     })
 })

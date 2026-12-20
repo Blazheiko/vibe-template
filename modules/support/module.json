@@ -55,7 +55,7 @@
         {
             "file": "packages/backend/src/app/start/validate-runtime-config.ts",
             "slot": "config",
-            "lines": ["    supportModuleConfigCheck()"],
+            "lines": ["    supportModuleConfigCheck,"],
             "after": ["ai"]
         },
         {

@@ -2,6 +2,7 @@ import { env } from 'node:process'
 import appConfig from '#config/app.js'
 import { appWsUrl } from '#config/ws-url.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 import {
     buildCspValue,
     buildDocumentDirectives,
@@ -11,16 +12,31 @@ import {
     parseReportUri,
 } from '#vendor/utils/network/csp.js'
 
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts). The origins are
+// derived from APP_URL and DOMAIN when empty; an empty extra list adds nothing.
+export const CSP_ENV_SPEC = declareEnv({
+    CSP_ENABLED: 'default',
+    CSP_REPORT_ONLY: 'default',
+    CSP_REPORT_URI: 'disable',
+    CSP_API_ORIGIN: 'default',
+    CSP_WS_ORIGIN: 'default',
+    CSP_SENTRY_ORIGIN: 'disable',
+    CSP_EXTRA_CONNECT_SRC: 'disable',
+    CSP_EXTRA_IMG_SRC: 'disable',
+})
+
+const reader = createEnvReader(env, CSP_ENV_SPEC)
+
 const blankToNull = (value: string | undefined): string | null => {
     const trimmed = value?.trim() ?? ''
     return trimmed === '' ? null : trimmed
 }
 
 const buildDocumentPolicy = (): string => {
-    const apiOverride = blankToNull(env['CSP_API_ORIGIN'])
-    const wsOverride = blankToNull(env['CSP_WS_ORIGIN'])
-    const sentryOrigin = blankToNull(env['CSP_SENTRY_ORIGIN'])
-    const reportUri = blankToNull(env['CSP_REPORT_URI'])
+    const apiOverride = reader.optional('CSP_API_ORIGIN') ?? null
+    const wsOverride = reader.optional('CSP_WS_ORIGIN') ?? null
+    const sentryOrigin = reader.optional('CSP_SENTRY_ORIGIN') ?? null
+    const reportUri = reader.optional('CSP_REPORT_URI') ?? null
     const cdnUrl = blankToNull(appConfig.cdnUrl)
 
     return buildCspValue(
@@ -46,11 +62,15 @@ const buildDocumentPolicy = (): string => {
             // app/features/main/main-service.ts).
             mediaOrigin: cdnUrl !== null ? originOf(cdnUrl, ['http'], 'CDN_URL') : null,
             extraConnectSrc: parseOriginList(
-                env['CSP_EXTRA_CONNECT_SRC'],
+                reader.optional('CSP_EXTRA_CONNECT_SRC'),
                 ['http', 'ws'],
                 'CSP_EXTRA_CONNECT_SRC',
             ),
-            extraImgSrc: parseOriginList(env['CSP_EXTRA_IMG_SRC'], ['http'], 'CSP_EXTRA_IMG_SRC'),
+            extraImgSrc: parseOriginList(
+                reader.optional('CSP_EXTRA_IMG_SRC'),
+                ['http'],
+                'CSP_EXTRA_IMG_SRC',
+            ),
             reportUri: reportUri !== null ? parseReportUri(reportUri, 'CSP_REPORT_URI') : null,
         }),
     )
@@ -66,7 +86,6 @@ try {
     configError = err instanceof Error ? err.message : String(err)
 }
 
-const reader = createEnvReader()
 const enabled = reader.bool('CSP_ENABLED', true)
 const reportOnly = reader.bool('CSP_REPORT_ONLY', false)
 const problems = [configError, reader.error].filter((error) => error !== null)
