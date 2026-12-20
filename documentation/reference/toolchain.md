@@ -59,17 +59,37 @@ Path aliases бекенду в [`packages/backend/tsconfig.json`](https://github
 Плоский конфіг [`eslint.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/eslint.config.ts) збирається через `tseslint.config(...)`:
 
 - база: `eslint.configs.recommended`, `tseslint.configs.strictTypeChecked`, `stylisticTypeChecked`, type-aware режим через `projectService`;
-- глобально як `error`: `explicit-function-return-type`, `explicit-module-boundary-types`, `no-explicit-any`, сімейство `no-unsafe-*`, `strict-boolean-expressions` (без `allowString`/`allowNumber`/`allowNullableObject`), `switch-exhaustiveness-check`, `consistent-type-imports` (inline type imports), `consistent-type-exports`, `no-unused-vars` з ігноруванням `^_`;
+- глобально як `error`: `explicit-function-return-type`, `explicit-module-boundary-types`, `no-explicit-any`, сімейство `no-unsafe-*`, `no-unsafe-type-assertion` (див. [Ratchet небезпечних приведень](#ratchet-небезпечних-приведень)), `strict-boolean-expressions` (без `allowString`/`allowNumber`/`allowNullableObject`), `switch-exhaustiveness-check`, `consistent-type-imports` (inline type imports), `consistent-type-exports`, `no-unused-vars` з ігноруванням `^_`;
 - бекенд перевіряється повним профілем. Для тестів бекенду (`*.spec.ts`, `*.test.ts`, `src/test-support`) вимкнено лише `explicit-function-return-type`, `no-explicit-any`, `no-empty-function`, `require-await`, `no-non-null-assertion`, `no-dynamic-delete` і (для `*.spec.ts` / `*.test.ts`) сімейство `no-unsafe-*` — моки та фікстури; причина кожного — коментар у конфігу. Поодинокі винятки в коді позначені `eslint-disable` з поясненням;
 - `packages/frontend` має власний `eslint.config.ts`. ESLint 10 бере для кожного файлу найближчий конфіг, тож його файли (і `.ts`, і `.vue`) кореневий конфіг не перевіряє — навіть під час кореневого `eslint .`;
 - frontend: `vueTsConfigs.strictTypeChecked` + `stylisticTypeChecked` для `.ts` і `.vue`; `configureVueProject({ rootDir })` прив'язує пошук `.vue` до пакета, щоб кореневий запуск бачив ті самі файли. Послаблено з поясненням у конфігу: `restrict-template-expressions` дозволяє числа, `prefer-nullish-coalescing` не чіпає рядки (`||` свідомо вважає `''` відсутнім значенням); у тестах вимкнено `no-empty-function` і `no-non-null-assertion`. Проєктні правила кореня (`explicit-function-return-type`, `strict-boolean-expressions` тощо) на frontend не поширюються;
 - `@vue/eslint-config-typescript` за замовчуванням (`allowComponentTypeUnsafety`) вимикає п'ять правил `no-unsafe-*` для `.ts` і `.vue`: typescript-eslint бачить компонент `.vue` без його типу. У frontend так і лишається (196 спрацювань у 50 файлах, якщо їх увімкнути); landing ставить `allowComponentTypeUnsafety: false` і має також `strict-boolean-expressions` з опціями кореня;
-- тест [`scripts/eslint-guard.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/eslint-guard.test.mjs) (у `pnpm test:scripts`) читає через `ESLint.calculateConfigForFile` конфіг, який ESLint збирає для представницького файлу кожного шару (vendor і app бекенду, тести бекенду, `shared`, документація, frontend `.ts` / `.vue` / тести / e2e, landing, скрипти), і перевіряє, що `no-explicit-any`, `no-unsafe-*`, `strict-boolean-expressions`, `switch-exhaustiveness-check`, `local/no-brand-cast`, `json-boundary/no-parse-cast` і `linterOptions.reportUnusedDisableDirectives` мають рівень `error`. Шар, де правило свідомо послаблено, перелічує його з причиною; запис, правило якого вже `error`, теж валить тест;
-- кореневий `pnpm lint` запускає лише `eslint .`: файли frontend і landing він уже перевіряє з їхнім найближчим конфігом. Пакетний `lint:check` (`eslint .` у пакеті) лишається для окремого запуску, наприклад `pnpm --filter frontend lint:check`, і кореневим `lint` не викликається (feat-349).
+- тест [`scripts/eslint-guard.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/eslint-guard.test.mjs) (у `pnpm test:scripts`) читає через `ESLint.calculateConfigForFile` конфіг, який ESLint збирає для представницького файлу кожного шару (vendor і app бекенду, тести бекенду, `shared`, документація, frontend `.ts` / `.vue` / тести / e2e, landing, скрипти), і перевіряє, що `no-explicit-any`, `no-unsafe-*`, `strict-boolean-expressions`, `switch-exhaustiveness-check`, `local/no-brand-cast`, `json-boundary/no-parse-cast`, `no-unsafe-type-assertion` і `linterOptions.reportUnusedDisableDirectives` мають рівень `error`. Шар, де правило свідомо послаблено, перелічує його з причиною; запис, правило якого вже `error`, теж валить тест;
+- кореневий `pnpm lint` запускає лише `eslint .`: файли frontend і landing він уже перевіряє з їхнім найближчим конфігом. Пакетні `lint` і `lint:check` лишаються для окремого запуску, наприклад `pnpm --filter frontend lint:check`, і кореневим `lint` не викликаються (feat-349); вони переходять у корінь (`cd ../.. && eslint packages/frontend`), бо шляхи в `eslint-suppressions.json` рахуються від кореня.
 
 ::: info
 Повний профіль кореня (зі своїми проєктними правилами) діє для `packages/shared`, бекенду та кореневих файлів. Frontend має `strictTypeChecked` + `stylisticTypeChecked` без проєктних правил кореня.
 :::
+
+### Ratchet небезпечних приведень
+
+`@typescript-eslint/no-unsafe-type-assertion` ловить `as`, яке звужує тип (`unknown` чи ширший тип до вужчого): компілятор вірить на слово. Правило має рівень `error` у робочому коді бекенду, `shared`, frontend, landing і конфігу документації. Свідомо вимкнено з причиною в конфігу та в `eslint-guard`: тести (`*.spec.ts`, `*.test.ts`, `__tests__`, e2e) і `src/test-support` звужують щойно створені фікстури та часткові фейки; модулі-конструктори брендів ADR 0007 ([`shared/src/brand`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts), `shared/src/brands`, `app/shared/domain`, `database/ids.ts`) створюють брендоване значення саме через `as Brand`.
+
+Порушення, які були на момент увімкнення, записано у [`eslint-suppressions.json`](https://github.com/Blazheiko/vibe-template/blob/main/eslint-suppressions.json) — це власний файл пригнічень ESLint (з 9.24), кількість на файл. Його читає кожен запуск `eslint` з кореня, тож окремого проходу немає: перевірка йде всередині `pnpm lint` (`make check`, check-fast). Вона падає в трьох випадках:
+
+- нове порушення у файлі, якого немає в списку: ESLint показує його як звичайну помилку;
+- кількість у файлі зросла: ESLint показує всі порушення цього правила у файлі;
+- запис застарів (порушень поменшало або не лишилося): ESLint завершується з кодом 2 і повідомленням `There are suppressions left that do not occur anymore`.
+
+ESLint не бачить запису для файлу, якого вже немає або який він ігнорує, і прийняв би будь-яке правило. Це перевіряє `scripts/eslint-guard.test.mjs`: у файлі лише `no-unsafe-type-assertion`, кожен шлях існує й лінтиться, кожна кількість не менша за 1. Prettier файл пропускає (`.prettierignore`): ESLint пише його з відступом у два пробіли.
+
+Як зменшувати:
+
+1. Прибрати приведення: дані ззовні (рядок БД, JSON з Redis, відповідь Lua-скрипту чи стороннього API) розбирати ArkType-схемою (`schema(value)` з перевіркою `instanceof type.errors` або `schema.assert(value)`), решту виправити типами.
+2. Якщо приведення обґрунтоване, лишити його з `// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- <причина>`.
+3. Оновити лічильник: `pnpm exec eslint . --prune-suppressions` (під час повного прогону), перевірити `git diff eslint-suppressions.json` і закомітити разом зі зміною коду. Стара кількість, яку не зменшили, валить `pnpm lint`.
+
+Нові записи не додаються: `--suppress-all` і `--suppress-rule` потрібні були лише один раз. Редактор не читає файл пригнічень, тож у файлах зі списку він показує ці порушення як помилки.
 
 ## Prettier
 
