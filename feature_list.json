@@ -54,6 +54,16 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-491",
+            "name": "Review fixes for the code-quality stages",
+            "description": "External review of plan docs/quality/code-quality-gaps.md (feat-479…486, 490). Findings: (1) feat-483: a bare /* eslint-disable */ also disables local/disable-reason, and the reason rule covers one rule only: add an independent directive check in scripts/eslint-guard.test.mjs (bare directives forbidden, ratcheted rules need a reason); (2) feat-484: roleHasPermission/isStaffRole accept an arbitrary RoleCatalog in shared's public API: public functions use ROLE_DEFINITIONS only, parameterised logic moves to an internal module for the property tests; (3) feat-480: gen-screen mock e2e matches a path prefix (catches /api/products-extra): segment boundary; (4) feat-480: generated update/delete overflow int4 revision at 2147483647: wrap instead of 500; (5) feat-481: whitespace-only PGSQL_PASSWORD diverges from its declared empty-value semantics. Plus: check that fast-check installs for shared and backend in a fresh worktree. APP_KEY handling stays as is (owner decision).",
+            "owner": "claude",
+            "branch": "fix/feat-491-quality-review-fixes",
+            "dependencies": ["feat-480", "feat-481", "feat-483", "feat-484"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
