@@ -79,3 +79,11 @@ demo-items && pnpm gen:screen demo-items`, no manual edit; backend and frontend 
   The bound removed by hand from the generated schemas → both `routes.spec.ts` tests fail.
 - `make check` at `4296d858`: green. backend 331 files / 4633 tests, frontend 160 / 2172, landing
   103, shared 177, documentation 51, scripts 316.
+
+## Merge of origin/dev (round 3)
+
+- `git merge origin/dev` (4f10290f, merge commit): feat-486 (#1329) and feat-482 (#1331). The only conflict was `docs/quality/mutants.md`. Resolved from dev's text (the route-csrf rows and "Закрито (feat-486)") plus the generator-mutants paragraph. The generated block was rendered by the runner's own `renderSection` / `dataComment` over the merged JSON data (dev's 15 results + the 2 revision-generated-* results), not edited by hand. Summary: KILLED 17, SURVIVED 0 (усього 17).
+- Catalogue: 17 mutants, 15 non-generator. `node --test`: mutants 25/25, gen-resource 30/30, gen-screen 14/14, tsconfig-flags 5/5, eslint-guard 3/3.
+- feat-482 flags. In a scratch worktree of the merge, gen:resource + gen:screen demo-items and routes. Frontend typecheck failed with TS2379 (exactOptionalPropertyTypes): the view passed `fieldErrors.<field>` (string | undefined) to UiField's optional `error`. Fixed in `9eebe4e8`: the template passes `?? ''` (UiField: an empty string is no error), and the gen-screen test asserts it. After the fix: frontend typecheck 0 errors, eslint clean (view, unit spec, mock e2e spec), frontend unit 22/22, mock e2e 4/4 (two-tab tests included). Backend typecheck, unit 28, PG 10/10 also green; removing the int4 bound fails both routes.spec tests. The scratch worktree has been removed.
+- `pnpm docs:build && pnpm docs:verify`: verify-dist: all checks passed.
+- `make check` at 9eebe4e8: exit 0. Backend 4633, frontend 2172, landing 103, shared 177, documentation 51, scripts 324.
