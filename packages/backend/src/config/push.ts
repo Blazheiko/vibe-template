@@ -22,6 +22,9 @@ export const DEFAULT_ALLOWED_ENDPOINT_HOSTS: readonly string[] = [
     'web.push.apple.com',
 ]
 
+/** VAPID_SUBJECT when it is empty or not set. */
+export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@vibe-template.example'
+
 const HOST_ENTRY_RE = /^\.?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/
 
 function readAllowedHosts(raw: string | undefined): {
@@ -66,7 +69,7 @@ export function readPushConfig(env: NodeJS.ProcessEnv = process.env): PushConfig
     return Object.freeze({
         vapidPublicKey: vapid ? reader.string('VAPID_PUBLIC_KEY', '') : '',
         vapidPrivateKey: vapid ? reader.string('VAPID_PRIVATE_KEY', '') : '',
-        vapidSubject: reader.string('VAPID_SUBJECT', 'mailto:admin@vibe-template.example'),
+        vapidSubject: reader.string('VAPID_SUBJECT', DEFAULT_VAPID_SUBJECT),
         allowedEndpointHosts: allowed.hosts,
         maxSubscriptionsPerUser,
         configError: reader.error,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { DEFAULT_ALLOWED_ENDPOINT_HOSTS, readPushConfig } from './push.js'
+import { DEFAULT_ALLOWED_ENDPOINT_HOSTS, DEFAULT_VAPID_SUBJECT, readPushConfig } from './push.js'
 
 describe('readPushConfig (feat-104)', () => {
     it('defaults to the browser push services and 20 subscriptions per user', () => {
@@ -51,9 +51,7 @@ describe('readPushConfig (feat-104)', () => {
     })
 
     it('takes an empty subject as the default', () => {
-        expect(readPushConfig({ VAPID_SUBJECT: '' }).vapidSubject).toBe(
-            'mailto:admin@vibe-template.example',
-        )
+        expect(readPushConfig({ VAPID_SUBJECT: '' }).vapidSubject).toBe(DEFAULT_VAPID_SUBJECT)
     })
 
     it('reads both keys', () => {
