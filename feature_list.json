@@ -64,6 +64,36 @@
             "dependencies": ["feat-479"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-487",
+            "name": "Frontend noPropertyAccessFromIndexSignature",
+            "description": "Follow-up of feat-482 (plan docs/quality/code-quality-gaps.md, P1 TS/ESLint guard): noPropertyAccessFromIndexSignature stays off in packages/frontend tsconfig.app.json and tsconfig.vitest.json as a recorded exception in scripts/tsconfig-flags.test.mjs (157 errors in 30 files at feat-482: Vue $slots.x in templates, import.meta.env reads, Record<string, unknown> payload guards). Fix the code without casts or non-null assertions, enable the flag, drop the exception.",
+            "owner": "",
+            "branch": "chore/feat-487-frontend-index-signature-access",
+            "dependencies": ["feat-482"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-488",
+            "name": "Frontend no-unsafe-* rules",
+            "description": "Follow-up of feat-482 (plan docs/quality/code-quality-gaps.md, P1 TS/ESLint guard): @vue/eslint-config-typescript's allowComponentTypeUnsafety (true in packages/frontend/eslint.config.ts) turns off no-unsafe-argument/assignment/call/member-access/return for frontend .ts and .vue: 196 reports in 50 files at feat-482. Fix them (typed component refs, typed payloads, ArkType parsing at boundaries), set allowComponentTypeUnsafety: false, drop the relaxation from scripts/eslint-guard.test.mjs.",
+            "owner": "",
+            "branch": "chore/feat-488-frontend-no-unsafe-rules",
+            "dependencies": ["feat-482"],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-489",
+            "name": "Frontend strict-boolean-expressions",
+            "description": "Follow-up of feat-482 (plan docs/quality/code-quality-gaps.md, P1 TS/ESLint guard): @typescript-eslint/strict-boolean-expressions is not enabled for packages/frontend (168 reports in 51 files at feat-482), recorded as a relaxation in scripts/eslint-guard.test.mjs. Fix the reports with explicit checks, enable the rule at error, drop the relaxation.",
+            "owner": "",
+            "branch": "chore/feat-489-frontend-strict-boolean-expressions",
+            "dependencies": ["feat-482"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
