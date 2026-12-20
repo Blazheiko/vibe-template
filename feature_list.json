@@ -56,16 +56,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-496",
-            "name": "Docs: auth, sessions, WebSocket, security accurate",
-            "description": "Step feat-496 of plan docs/plan/documentation-accuracy-plan.md: fix backend/auth, account, oauth, mfa, security, audit-log, web-push-notification, websocket, reference/roles-capabilities, guide/csrf and the auth.login part of controllers (both locales) against the code; long catalogs replaced by examples + links to the source catalog.",
-            "owner": "claude-agent",
-            "branch": "chore/feat-496-docs-auth-security",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-497",
             "name": "Docs: backend core pages accurate",
             "description": "Step feat-497 of plan docs/plan/documentation-accuracy-plan.md: fix backend/index, architecture, routing, middlewares, request-lifecycle, controllers, services, repositories, validation, errors (both locales) against the code; repository and Session tables shortened to links.",
