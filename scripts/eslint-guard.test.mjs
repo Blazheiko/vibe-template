@@ -35,6 +35,8 @@ const KEY_RULES = [
     // `JSON.parse(raw) as T`: external JSON is parsed into unknown and narrowed.
     'json-boundary/no-parse-cast',
     UNSAFE_ASSERTION,
+    // A disable of UNSAFE_ASSERTION carries a reason after ` -- ` (scripts/eslint-rules).
+    'local/disable-reason',
 ]
 
 const TESTS_MAY_CAST = 'tests may cast (ADR 0007; the rule skips test files too)'
@@ -205,6 +207,7 @@ const LAYERS = [
             'local/no-brand-cast': JS_NO_CASTS,
             'json-boundary/no-parse-cast': JS_NO_CASTS,
             [UNSAFE_ASSERTION]: JS_NO_CASTS,
+            'local/disable-reason': JS_NO_CASTS,
         },
     },
 ]

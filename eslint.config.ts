@@ -5,6 +5,7 @@ import pluginVitest from '@vitest/eslint-plugin'
 
 import { builtinModules } from 'node:module'
 
+import disableReason from './scripts/eslint-rules/disable-reason.mjs'
 import noBrandCast from './scripts/eslint-rules/no-brand-cast.mjs'
 import noFloatingResult from './scripts/eslint-rules/no-floating-result.mjs'
 import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
@@ -12,7 +13,11 @@ import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
 // The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
 // under the same plugin name for one file.
 const localRules = {
-    rules: { 'no-brand-cast': noBrandCast, 'no-floating-result': noFloatingResult },
+    rules: {
+        'disable-reason': disableReason,
+        'no-brand-cast': noBrandCast,
+        'no-floating-result': noFloatingResult,
+    },
 }
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
@@ -182,6 +187,14 @@ export default tseslint.config(
         ],
         plugins: { local: localRules },
         rules: { 'local/no-floating-result': 'error' },
+    },
+    {
+        // A disable of no-unsafe-type-assertion says why after ` -- ` (scripts/eslint-rules/
+        // disable-reason.mjs): leaving the ratchet takes a fix or a reason a reviewer can weigh.
+        // Tests too: the rule is off there, so such a directive would be unused anyway.
+        files: ['**/*.{ts,mts,cts,tsx}'],
+        plugins: { local: localRules },
+        rules: { 'local/disable-reason': 'error' },
     },
     {
         // External JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
