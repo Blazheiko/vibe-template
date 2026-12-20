@@ -86,7 +86,7 @@ ESLint does not see an entry for a file that is gone or that it ignores, and it 
 How to shrink it:
 
 1. Remove the assertion: parse external data (a DB row, Redis JSON, a Lua script reply or a third-party answer) with an ArkType schema (`schema(value)` checked with `instanceof type.errors`, or `schema.assert(value)`); fix the rest with types.
-2. If the assertion is justified, keep it with `// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- <reason>`.
+2. If the assertion is justified, keep it with `// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- <reason>`. A directive without a reason after `--` is an error of `local/disable-reason` ([`scripts/eslint-rules/disable-reason.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/eslint-rules/disable-reason.mjs)).
 3. Update the count: `pnpm exec eslint . --prune-suppressions` (on a full run), check `git diff eslint-suppressions.json` and commit it with the code change. A count left unreduced fails `pnpm lint`.
 
 No entries are added: `--suppress-all` and `--suppress-rule` were needed once. The editor does not read the suppressions file, so in the listed files it shows those reports as errors.

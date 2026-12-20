@@ -86,7 +86,7 @@ ESLint не бачить запису для файлу, якого вже не�
 Як зменшувати:
 
 1. Прибрати приведення: дані ззовні (рядок БД, JSON з Redis, відповідь Lua-скрипту чи стороннього API) розбирати ArkType-схемою (`schema(value)` з перевіркою `instanceof type.errors` або `schema.assert(value)`), решту виправити типами.
-2. Якщо приведення обґрунтоване, лишити його з `// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- <причина>`.
+2. Якщо приведення обґрунтоване, лишити його з `// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- <причина>`. Директива без причини після `--` — помилка правила `local/disable-reason` ([`scripts/eslint-rules/disable-reason.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/eslint-rules/disable-reason.mjs)).
 3. Оновити лічильник: `pnpm exec eslint . --prune-suppressions` (під час повного прогону), перевірити `git diff eslint-suppressions.json` і закомітити разом зі зміною коду. Стара кількість, яку не зменшили, валить `pnpm lint`.
 
 Нові записи не додаються: `--suppress-all` і `--suppress-rule` потрібні були лише один раз. Редактор не читає файл пригнічень, тож у файлах зі списку він показує ці порушення як помилки.
