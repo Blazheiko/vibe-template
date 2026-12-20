@@ -3,6 +3,7 @@ import type { Locator, Page, Route } from '@playwright/test'
 import { serveAccount } from './account-fakes.js'
 import { scrollY } from './scroll-helpers.js'
 import { expect, initRecoveryAnswer, sessionUser, test } from './support.js'
+import { appHeader } from './locators.js'
 
 // One header on every page but the sign-in page, its height the
 // --header-height token, and where its Back button goes.
@@ -15,7 +16,7 @@ const VIEWPORTS = [
     { width: 375, height: 667, token: 52 },
 ] as const
 
-const header = (page: Page): Locator => page.getByTestId('app-header')
+const header = appHeader
 const main = (page: Page): Locator => page.getByTestId('app-main')
 
 /** The token as the page computes it, in px. */

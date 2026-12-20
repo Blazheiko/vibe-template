@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import UserAccount from '../UserAccount.vue'
 import en from '../../locales/en'
 import { at } from '../../__tests__/at'
+import { buttonByText } from '../../__tests__/dom'
 import { setAuthMethodsForTest } from '@/composables/useAuthMethods'
 import { ACCOUNT_SECTIONS } from '@/components/account/account-sections'
 
@@ -297,10 +298,7 @@ describe('UserAccount password change and the WebSocket', () => {
         await inputs[0]?.setValue(NEW_PASSWORD)
         await inputs[1]?.setValue(NEW_PASSWORD)
         // By its text, not by a class (the section's buttons are UiButton now).
-        const button = wrapper
-            .findAll('button')
-            .find((candidate) => candidate.text() === en.account.security.updatePassword)
-        await button?.trigger('click')
+        await buttonByText(wrapper, en.account.security.updatePassword).trigger('click')
         await flushPromises()
     }
 

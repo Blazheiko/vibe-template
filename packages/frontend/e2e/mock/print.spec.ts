@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 
 import { accountLoaded, serveAccount } from './account-fakes.js'
 import { expect, sessionUser, test, type Api } from './support.js'
+import { accountSection, appHeader } from './locators.js'
 
 // A long page prints to its end. The header and the floating banners are not
 // printed; nothing between the page's last part and the document clips it to a window-high box,
@@ -75,7 +76,7 @@ async function expectPrintedToTheEnd(page: Page, last: Locator): Promise<void> {
     await expect(last).toBeAttached()
     await page.emulateMedia({ media: 'print' })
 
-    await expect(page.locator('.app-header')).toBeHidden()
+    await expect(appHeader(page)).toBeHidden()
     expect(await clippingAncestors(last)).toEqual([])
     const place = await placeInDocument(last)
     expect(place.width).toBeGreaterThan(0)
@@ -99,7 +100,7 @@ test.describe('print', () => {
         const banner = page.locator('.ai-disclosure-banner')
         await expect(banner).toBeVisible()
 
-        await expectPrintedToTheEnd(page, page.locator('#notifications'))
+        await expectPrintedToTheEnd(page, accountSection(page, 'Notification settings'))
         await expect(banner).toBeHidden()
     })
 

@@ -2,6 +2,7 @@ import { expect, sessionUser, test } from './support.js'
 import type { Locator, Page } from '@playwright/test'
 
 import { accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
+import { accountSection } from './locators.js'
 import { anchorTop, topOf, userScrollTo } from './scroll-helpers.js'
 
 // feat-298 (stories 56–57): from 1024px the page is two columns (section navigation |
@@ -19,11 +20,9 @@ const box = async (locator: Locator) => {
     return value!
 }
 /** The window scrolls, so the page fits when the document does not overflow it. */
-/** Polls until the top of `selector` is within 2px of `top`. */
-const expectTopAt = async (page: Page, selector: string, top: number): Promise<void> => {
-    await expect
-        .poll(async () => Math.abs((await topOf(page, selector)) - top))
-        .toBeLessThanOrEqual(2)
+/** Polls until the top of `locator` is within 2px of `top`. */
+const expectTopAt = async (locator: Locator, top: number): Promise<void> => {
+    await expect.poll(async () => Math.abs((await topOf(locator)) - top)).toBeLessThanOrEqual(2)
 }
 const fitsWidth = (page: Page): Promise<boolean> =>
     page.evaluate<boolean>(
@@ -51,7 +50,7 @@ test.describe('/account layout', () => {
             const nav = page.getByRole('navigation', { name: 'Account sections' })
             await expect(nav).toBeVisible()
 
-            const section = page.locator('#password')
+            const section = accountSection(page, 'Security')
             const intro = await box(section.locator('.account-section__intro'))
             const card = await box(section.locator('.account-section__card'))
             expect(card.y).toBeGreaterThanOrEqual(intro.y + intro.height)
@@ -65,7 +64,7 @@ test.describe('/account layout', () => {
     test('one column without the navigation on a phone', async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 667 })
         await page.goto('/account')
-        const section = page.locator('#password')
+        const section = accountSection(page, 'Security')
         await expect(section).toBeAttached()
         await expect(page.getByRole('navigation', { name: 'Account sections' })).toBeHidden()
 
@@ -106,7 +105,7 @@ test.describe('/account layout', () => {
             await page.setViewportSize({ width, height: 900 })
             await page.goto('/account')
 
-            const section = page.locator('#sessions')
+            const section = accountSection(page, 'Active sessions')
             const cards = section.locator('.session-card')
             await expect(cards).toHaveCount(2)
             const container = await box(section.locator('.account-section__card'))
@@ -126,7 +125,7 @@ test.describe('/account layout', () => {
         await nav.getByRole('link', { name: 'Notification settings' }).click()
 
         await expect(page).toHaveURL(/\/account#notifications$/)
-        const section = page.locator('#notifications')
+        const section = accountSection(page, 'Notification settings')
         await expect(section).toBeInViewport()
         await expect(nav.getByRole('link', { name: 'Notification settings' })).toHaveAttribute(
             'aria-current',
@@ -135,7 +134,10 @@ test.describe('/account layout', () => {
         // The navigation stays in the window while the page scrolls, pinned under the header
         // (feat-350, Р5: `--app-header-offset + --space-4`).
         await expect(nav).toBeInViewport()
-        await expectTopAt(page, '.account-nav', await anchorTop(page))
+        await expectTopAt(
+            page.getByRole('navigation', { name: 'Account sections' }),
+            await anchorTop(page),
+        )
     })
 
     // Review fix: the link of the fragment already in the address scrolls to it again (a push of
@@ -152,19 +154,19 @@ test.describe('/account layout', () => {
             await page.goto('/account#sessions')
             const nav = page.getByRole('navigation', { name: 'Account sections' })
             const link = nav.getByRole('link', { name: 'Active sessions' })
-            const section = page.locator('#sessions')
+            const section = accountSection(page, 'Active sessions')
             await expect(section).toBeInViewport()
             const top = await anchorTop(page)
-            await expectTopAt(page, '#sessions', top)
+            await expectTopAt(section, top)
             await accountLoaded(page)
-            await expectTopAt(page, '#sessions', top)
+            await expectTopAt(section, top)
 
             // The user's scroll: it ends the hold of the landing.
             await userScrollTo(page, 0)
             await expect(section).not.toBeInViewport()
             await link.click()
             await expect(section).toBeInViewport()
-            await expectTopAt(page, '#sessions', top)
+            await expectTopAt(section, top)
             await expect(page).toHaveURL(/\/account#sessions$/)
         })
     }
