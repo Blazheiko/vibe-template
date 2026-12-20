@@ -27,12 +27,6 @@ export interface ApiError {
 }
 
 export const buildApiError = (data: WsReplyEnvelope): ApiError => {
-    const normalizedError = normalizeResponseError(data, 'WebSocket request failed')
-    return {
-        code: normalizedError.code,
-        transportCode: normalizedError.transportCode,
-        status: normalizedError.status,
-        message: normalizedError.message,
-        messages: normalizedError.messages,
-    }
+    // The normalized error leaves out what the reply does not carry, as ApiError does.
+    return normalizeResponseError(data, 'WebSocket request failed')
 }

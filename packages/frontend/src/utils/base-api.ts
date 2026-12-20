@@ -394,7 +394,7 @@ const send = async <T>(
             const failure: { data: T; error: HttpApiError } = {
                 data: responseData as T,
                 error: {
-                    code: normalizedError.code,
+                    ...(normalizedError.code !== undefined && { code: normalizedError.code }),
                     transportCode: normalizedError.transportCode,
                     message: normalizedError.message,
                 },

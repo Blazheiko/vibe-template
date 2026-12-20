@@ -72,7 +72,7 @@ export const adminKnowledgeBaseApi = {
         params?: AdminKnowledgeBaseListQueryInput,
     ): Promise<{ items: KnowledgeBaseArticle[]; total: number }> => {
         const response = await callApi(knowledgeBaseContracts.list, {
-            query: { category: params?.category, page: params?.page, limit: params?.limit },
+            query: params ?? {},
         })
         // A failure is not an empty knowledge base: the view must tell them apart.
         if (!isSuccessfulResponse(response)) {

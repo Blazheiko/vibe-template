@@ -52,7 +52,17 @@ const monorepoRootDir = resolve(__dirname, '../..')
 
 // The type-aware presets scan .vue files from rootDir (default: cwd). Pin it to this
 // package so the root `pnpm lint` (cwd = repo root) sees the same files.
-configureVueProject({ rootDir: __dirname })
+// configureVueProject keeps its options in module state shared with landing's config (one
+// @vue/eslint-config-typescript instance), and a key left out keeps the value of whichever config
+// loaded first: every key it stores is set here and in landing. allowComponentTypeUnsafety stays
+// true (the preset's default) for now: five no-unsafe-* rules off, recorded in
+// scripts/eslint-guard.test.mjs with the count.
+configureVueProject({
+    rootDir: __dirname,
+    allowComponentTypeUnsafety: true,
+    tsSyntaxInTemplates: true,
+    scriptLangs: ['ts'],
+})
 
 export default defineConfigWithVueTs(
     // A disable directive that no longer suppresses anything (or names an unknown rule) fails.

@@ -10,15 +10,15 @@ export default defineConfig({
     testDir: './e2e-stale-build',
     timeout: 120 * 1000,
     workers: 1,
-    forbidOnly: !!process.env.CI,
+    forbidOnly: !!process.env['CI'],
     // CI keeps an HTML report for the artifact of a failed run (.github/workflows/e2e-extra.yml).
-    reporter: process.env.CI
+    reporter: process.env['CI']
         ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/stale-build' }]]
         : 'list',
     outputDir: 'test-results/stale-build',
     use: {
         ...devices['Desktop Chrome'],
-        baseURL: `http://localhost:${process.env.PORT ?? '3300'}`,
+        baseURL: `http://localhost:${process.env['PORT'] ?? '3300'}`,
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
     },

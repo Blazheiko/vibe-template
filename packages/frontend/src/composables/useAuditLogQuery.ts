@@ -121,6 +121,8 @@ export function useAuditLogQuery(onNewList: () => void) {
     const queryOf = (filters: Filters): Omit<AdminAuditEventsQueryInput, 'cursor'> => {
         const actions = filters.action.filter(isAuditAction)
         const { group, targetType } = filters
+        const from = toIso(filters.from)
+        const to = toIso(filters.to)
         return {
             ...(actions.length > 0 && { action: actions }),
             ...(isAuditGroup(group) && { group }),
@@ -131,8 +133,8 @@ export function useAuditLogQuery(onNewList: () => void) {
             ...(isAuditTargetType(targetType) && { targetType }),
             ...(filters.targetId.trim() !== '' && { targetId: filters.targetId.trim() }),
             ...(filters.requestId.trim() !== '' && { requestId: filters.requestId.trim() }),
-            ...(toIso(filters.from) !== undefined && { from: toIso(filters.from) }),
-            ...(toIso(filters.to) !== undefined && { to: toIso(filters.to) }),
+            ...(from !== undefined && { from }),
+            ...(to !== undefined && { to }),
         }
     }
 

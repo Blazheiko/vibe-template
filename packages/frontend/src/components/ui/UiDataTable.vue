@@ -52,7 +52,6 @@ const props = withDefaults(
         moreLabel: 'Load more',
         moreLoadingLabel: 'Loading...',
         skeletonRows: 6,
-        testId: undefined,
     },
 )
 
