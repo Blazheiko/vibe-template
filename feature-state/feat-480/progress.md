@@ -77,3 +77,5 @@ demo-items && pnpm gen:screen demo-items`, no manual edit; backend and frontend 
   and `routes`, no manual edit; backend and frontend typecheck and ESLint clean; backend unit 6
   files / 28 tests (incl. both `routes.spec.ts`), PG 2 / 10, frontend unit 2 / 22, mock e2e 4 / 4.
   The bound removed by hand from the generated schemas → both `routes.spec.ts` tests fail.
+- `make check` at `4296d858`: green. backend 331 files / 4633 tests, frontend 160 / 2172, landing
+  103, shared 177, documentation 51, scripts 316.
