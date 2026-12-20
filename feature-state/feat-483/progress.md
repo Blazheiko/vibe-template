@@ -82,6 +82,28 @@ packages/backend/src/config/database.ts: @typescript-eslint/no-explicit-any is s
 ℹ fail 1
 ```
 
+## Review follow-up (after code review of #1335)
+
+- `local/disable-reason` (scripts/eslint-rules/disable-reason.mjs, RuleTester 17 cases): an
+  `eslint-disable`, `-next-line` or `-line` directive that turns off
+  `no-unsafe-type-assertion` (or every rule, with no rule list) without a description after
+  `--` is an error. On in every TS/Vue file of the root, frontend and landing configs, pinned in
+  eslint-guard (relaxed only for plain JS). Limit: a bare block `/* eslint-disable */` turns this
+  rule off as well; there is none in the repository.
+  Fake directive in `app/http/csrf-guard.ts` (backend) and `utils/sw-manager.ts` (frontend):
+  `error  eslint-disable-next-line turns off @typescript-eslint/no-unsafe-type-assertion without a
+reason: add \` -- <why the assertion holds>\`, or fix the code local/disable-reason`; with
+` -- demo: the caller passes strings only` the file is clean.
+- Merged origin/dev 3c1b3c78 (feat-481 env validation, feat-484, feat-480 generators), no
+  conflicts. Full `eslint .` with the rule after the merge: exit 0, so no new report and no stale
+  entry (ESLint exits 2 on one); feat-481's config and env-reader code adds no unsafe
+  assertion. `eslint-suppressions.json` unchanged: 187 in 95 files.
+- Generators: `pnpm gen:resource widgets` + `pnpm gen:screen widgets` in this tree, eslint on
+  every generated and edited file (backend feature, shared feature, view, unit and e2e spec,
+  routes, ids, schema, router, locales): exit 0, no suppression; then both `--remove`, tree clean.
+- The merge touched none of the data code this feature changed, so make test-pg / test-redis were
+  not rerun (last: pg 797/0/0, redis 259/0/0 on 4fd1983f).
+
 ## Evidence of Completion
 
 - `make check` on 58e5c203: exit 0. Makefile 72 targets, compose, 7 modules, skills, format,
@@ -98,6 +120,10 @@ packages/backend/src/config/database.ts: @typescript-eslint/no-explicit-any is s
   files and restored.
 - Frontend runtime code is unchanged (config and package scripts only), so no e2e run.
 
+- `make check` on 1b84c5d4 (after the merge and the rule): exit 0. Tests: backend 335 files / 4702,
+  frontend 160 / 2172, landing 103, shared 177, documentation 51, scripts 343; bundle graph 859
+  modules; cold start /login 143.1 KB of 147.5 KB.
+
 ## Notes for Next Session
 
-- Not enforced: a reason after `--` on an eslint-disable (no eslint-comments plugin installed).
+- A reason after `--` is enforced by local/disable-reason, except under a bare block `/* eslint-disable */`.
