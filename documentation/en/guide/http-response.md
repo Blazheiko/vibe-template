@@ -7,11 +7,21 @@ sidebar:
 
 # From controller to HTTP response
 
-::: info Before you read
-This is a continuation of the page [From HTTP request to controller](/en/guide/http-request). There the request reached the controller. Here is the way back: how what the controller returned becomes the HTTP response that the browser receives.
-:::
+This page explains how what the controller returned becomes the HTTP response that the browser receives. You will need it when you decide what to return from a controller: data, an error, another status or a cookie.
 
-A controller in the template does not write to the response directly. It simply **returns an object**, the response body. The status, headers, cookies, schema validation and conversion to JSON are handled by the server core. Below is the same `PUT /api/push-subscriptions/42` request.
+It continues the page [From HTTP request to controller](/en/guide/http-request), where the request reached the controller.
+
+## In short: the way back
+
+```text
+service (Result) → controller (respond) → check against ResponseSchema → session → writing the response
+```
+
+- **The service** does not throw an exception, it returns a result: data or an error.
+- **The controller** does not write to the response directly. It **returns an object**, the response body.
+- **The server core** handles the status, headers, [cookies](/en/reference/glossary#cookie), the schema check and the conversion to [JSON](/en/reference/glossary#json).
+
+The backend layers are explained in [How the backend works](/en/guide/how-backend-works). Below is the same `PATCH /api/account/profile` request.
 
 ## Response example
 
@@ -31,32 +41,35 @@ Access-Control-Allow-Credentials: true
 
 {
   "status": "success",
-  "subscription": {
-    "id": "42",
-    "userId": "7",
-    "isActive": false,
-    "timezone": "Europe/Kyiv",
-    "created_at": "2026-11-01T10:15:00.000Z",
-    ...
+  "profile": {
+    "name": "Admin",
+    "preferences": {
+      "locale": null,
+      "timeZone": "Europe/Kyiv",
+      "theme": null,
+      "colorTheme": null,
+      "fontSize": 16
+    },
+    "revision": "1"
   }
 }
 ```
 
-And this is what the response looks like if subscription `42` does not exist or belongs to another user:
+And this is what the response looks like if the server does not know the time zone (`"timeZone": "Mars/Base"` passes the schema, being a string, but the service rejects it):
 
 ```http
-HTTP/1.1 404 Not Found
+HTTP/1.1 400 Bad Request
 Content-Type: application/json
 ...the same service headers...
 
-{ "status": "error", "code": "not_found", "message": "Subscription not found" }
+{ "status": "error", "message": "Unknown time zone", "code": "bad_request", "reason": "unknown_time_zone" }
 ```
 
 ## What a response consists of
 
 | Part of the response          | In the example                                    | Who sets it                                                                                     |
 | ----------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Status**                    | `200`, `404`                                      | `200` by default. An error is set by `mapControllerError` according to the error type           |
+| **Status**                    | `200`, `400`                                      | `200` by default. An error is set by `mapControllerError` according to the error type           |
 | **`Content-Type`**            | `application/json`                                | The core, if the response has a body                                                            |
 | **Security headers**          | `X-Frame-Options`, `Strict-Transport-Security`, … | The core, on every response ([Security headers](/en/backend/security#security-headers-and-csp)) |
 | **`Content-Security-Policy`** | `default-src 'none'; …`                           | The core; the strictest policy for the API                                                      |
@@ -73,12 +86,12 @@ flowchart TD
 
   subgraph CTL["Controller"]
     R{"respond(context, result, toBody)"}
-    OK["toBody: builds the body<br/>{ status: 'success', subscription }"]
-    ERR["mapControllerError<br/>status 404 + error body"]
+    OK["toBody: builds the body<br/>{ status: 'success', profile }"]
+    ERR["mapControllerError<br/>status 400 + error body"]
   end
 
   subgraph RD["context.responseData"]
-    ST["status: 200 / 404"]
+    ST["status: 200 / 400"]
     PL["payload: the returned object"]
     HD["headers, cookies"]
   end
@@ -110,33 +123,20 @@ flowchart TD
 
 ### 1. The service returns a result, it does not throw an exception
 
-The service knows nothing about HTTP. It returns a `Result`: either `ok` with data, or `err` with a description of the error ([Errors without exceptions](/en/guide/how-backend-works#errors-without-exceptions)). Before returning, the database row goes through a **transformer** that prepares it for JSON ([push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts)):
+The service knows nothing about HTTP. It returns a `Result`: either `ok` with data, or `err` with a description of the error ([Errors without exceptions](/en/guide/how-backend-works#errors-without-exceptions)). Before returning, the database row goes through a **transformer**, a function that prepares the row for JSON ([profile-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/profile-transformer.ts)):
 
 ```ts
-serialize(subscription: PushSubscriptionRow): SerializedPushSubscription {
-    const { createdAt, updatedAt, lastUsedAt, id, userId, ...rest } = subscription
-    return {
-        ...rest,
-        id: String(id),                     // bigint from the DB → string
-        userId: String(userId),
-        created_at: createdAt.toISOString(), // Date → ISO string
-        updated_at: updatedAt.toISOString(),
-        lastUsedAt: lastUsedAt !== null ? lastUsedAt.toISOString() : null,
-    }
-}
+<!--@include: ../../../packages/backend/src/app/features/account/profile-transformer.ts#serialize-->
 ```
 
-Why: JSON cannot handle `bigint` and `Date`. The transformer explicitly decides which fields go to the client and in what form.
+Why: JSON cannot hold a `bigint` (`revision` is a `bigint` in the database, hence `String(...)`), and the client does not need every column. The transformer decides explicitly which fields go to the client and in what form; `serializePreferences` next to it also turns a stored value the code no longer accepts into `null`.
 
 ### 2. The controller turns the result into a body
 
 The end of almost every controller method is a call to `respond` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/controller-error.ts)):
 
 ```ts
-return respond(context, result, (value) => ({
-    status: 'success',
-    subscription: value.subscription,
-}))
+return respond(context, result, (profile) => ({ status: 'success', profile }))
 ```
 
 - **Success.** `respond` calls the `toBody` function and returns its result. The status stays `200`.
@@ -156,7 +156,7 @@ The status depends on the type of error the service returned:
 
 The full list is in [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts).
 
-The type returned by a controller method is `Promise<UpdateSubscriptionResponse>`, derived from the response schema in `shared`. So TypeScript will not let you return a field that is not in the schema, or forget a required one.
+The type returned by a controller method is `Promise<UpdateProfileResponse>`, derived from the response schema in `shared`. So TypeScript will not let you return a field that is not in the schema, or forget a required one.
 
 ::: tip Middleware can respond earlier
 If `auth_guard` sees that the user is not logged in, it writes the `401` status and the error body into `responseData` itself and does not call `next()`. The controller then does not run at all, and the response goes further along the same path described below.
@@ -167,17 +167,12 @@ If `auth_guard` sees that the user is not logged in, it writes the `401` status 
 The core puts the returned object into `responseData.payload` and, if the route declared a `ResponseSchema`, validates it against this schema, the same arktype schema from `shared`:
 
 ```ts
-// packages/shared/src/responses/push-subscription-controller.ts
-export const UpdateSubscriptionResponseSchema = type.or(
-    {
-        status: "'success'",
-        'message?': 'string',
-        'subscription?': SerializedPushSubscriptionSchema,
-    },
-    CanonicalErrorResponseSchema, // any standard error
-)
-export type UpdateSubscriptionResponse = typeof UpdateSubscriptionResponseSchema.infer
+<!--@include: ../../../packages/shared/src/responses/account-controller.ts#profile-schema-->
+
+<!--@include: ../../../packages/shared/src/responses/account-controller.ts#update-profile-response-->
 ```
+
+`CanonicalErrorResponseSchema` is any standard error, so the schema describes both the success and the error ([responses/account-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/account-controller.ts)).
 
 The schema works as a list of allowed fields. What happens if the response does not match it:
 

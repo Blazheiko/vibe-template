@@ -7,18 +7,26 @@ sidebar:
 
 # Від HTTP-запиту до контролера
 
-::: info Перед читанням
-Варто прочитати [Як влаштований бекенд](/guide/how-backend-works): там пояснено шари route → controller → service → repository. Ця сторінка розбирає один крок детальніше: як сирий HTTP-запит перетворюється на об'єкт `context`, який отримує контролер.
-:::
+Ця сторінка відповідає на питання «звідки контролер бере дані запиту». Вона знадобиться, коли ви пишете свій перший контролер і хочете знати, що вже перевірено до нього, а що ні.
 
-Контролер у шаблоні ніколи не читає «сирий» запит. Він отримує один аргумент `context`, у якому вже все розкладено по полях, перевірено й типізовано. Нижче на одному реальному запиті показано, звідки береться кожне поле.
+## Коротко: шлях запиту
+
+```text
+HTTP-запит → ядро сервера (ліміти, перевірка тіла) → middleware → контролер → сервіс → відповідь
+```
+
+- **Ядро сервера** розбирає запит і перевіряє тіло за схемою.
+- **[Middleware](/reference/glossary#middleware)** (проміжні функції в ланцюжку маршруту) підключають сесію, перевіряють захист від [CSRF](/reference/glossary#csrf) і вхід користувача.
+- **Контролер** отримує один аргумент `context`, у якому все вже розкладено по полях і типізовано, і викликає сервіс.
+
+Шари route → controller → service → repository пояснено на сторінці [Як влаштований бекенд](/guide/how-backend-works). Нижче на одному реальному запиті показано, звідки береться кожне поле `context`. Зворотний шлях, від контролера до відповіді, — на сторінці [Від контролера до HTTP-відповіді](/guide/http-response).
 
 ## Приклад запиту
 
-Візьмемо маршрут, у якому є все одразу: параметр у шляху, тіло, cookie сесії і службові заголовки. Користувач вимикає push-підписку з id `42`:
+Візьмемо маршрут, у якому є тіло, [cookie](/reference/glossary#cookie) сесії і службові заголовки. Користувач на сторінці акаунта змінює часовий пояс і розмір шрифту:
 
 ```http
-PUT /api/push-subscriptions/42 HTTP/1.1
+PATCH /api/account/profile HTTP/1.1
 Host: localhost:3000
 Origin: http://localhost:5173
 Content-Type: application/json
@@ -26,50 +34,38 @@ Cookie: uapi=eyJzaWQiOi...
 X-CSRF-Token: 7f3c9a...
 Sec-Fetch-Site: same-site
 
-{"isActive": false, "timezone": "Europe/Kyiv"}
+{"timeZone": "Europe/Kyiv", "fontSize": 16}
 ```
 
-Маршрут складається з контракту в `shared` і оголошення в `routes.ts` фічі, де поруч названо його схеми; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) лише підключає групи фіч (детальніше — [Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група)):
+Маршрут складається з двох частин. Контракт у пакеті `shared` задає метод, шлях і типи ([contracts/account.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/account.ts)):
 
 ```ts
-// packages/shared/src/contracts/push-subscriptions.ts // контракт: метод і шлях
-update: (contract<
-    typeof UpdateSubscriptionInputSchema.inferIn,
-    undefined,
-    UpdateSubscriptionResponse
->()('put', '/push-subscriptions/:subscriptionId'),
-    // packages/backend/src/app/features/push-subscriptions/routes.ts
-    authenticatedGroup({
-        group: [
-            defineAuthenticatedRoute({
-                contract: contracts.update,
-                schemas: {
-                    body: UpdateSubscriptionInputSchema, // схема тіла
-                    response: UpdateSubscriptionResponseSchema, // схема відповіді
-                },
-                handler: PushSubscriptionController.updateSubscription, // (context, userId)
-            }),
-        ],
-        middlewares: ['session_web', 'csrf_guard'], // для всієї групи; auth_guard група додає сама
-        prefix: 'push-subscriptions',
-    }))
+<!--@include: ../../packages/shared/src/contracts/account.ts#update-profile-->
 ```
+
+Оголошення в `routes.ts` фічі називає схеми тіла й відповіді і контролер ([features/account/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/routes.ts)):
+
+```ts
+<!--@include: ../../packages/backend/src/app/features/account/routes.ts#update-profile-route-->
+```
+
+Цей маршрут стоїть у групі `authenticatedGroup` з префіксом `account` і middleware `session_web`, `csrf_guard`; `auth_guard` група додає сама. [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) лише підключає групи фіч (детальніше — [Маршрутизація](/backend/routing#схеми-біля-маршруту-и-захищена-група)).
 
 `defineAuthenticatedRoute` бере метод і шлях з контракту, а схему тіла й відповіді — зі `schemas` і кладе їх у поля маршруту `validator` і `ResponseSchema`; далі на сторінці йдеться саме про ці поля.
 
 ## З чого складається запит
 
-| Частина запиту                           | У прикладі                    | Для чого                                                                                                  |
-| ---------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Метод**                                | `PUT`                         | Що зробити: `GET` — прочитати, `POST` — створити, `PUT` — змінити, `DELETE` — видалити                    |
-| **Шлях**                                 | `/api/push-subscriptions/42`  | Який ресурс. `api` — префікс API, `push-subscriptions` — префікс групи, `42` — параметр `:subscriptionId` |
-| **Query** (після `?`)                    | немає                         | Фільтри й налаштування, наприклад `?page=2`                                                               |
-| **Заголовок `Content-Type`**             | `application/json`            | У якому форматі тіло                                                                                      |
-| **Заголовок `Cookie`**                   | `uapi=...`                    | Cookie сесії: за нею сервер упізнає користувача                                                           |
-| **Заголовок `X-CSRF-Token`**             | `7f3c9a...`                   | Токен захисту від CSRF, фронтенд додає його сам                                                           |
-| **Заголовки `Origin`, `Sec-Fetch-Site`** | адреса фронтенду, `same-site` | Звідки прийшов запит; теж для захисту від CSRF                                                            |
-| **Тіло**                                 | `{"isActive": false, ...}`    | Дані, які треба зберегти                                                                                  |
-| **IP-адреса**                            | не в тексті запиту            | Береться з TCP-з'єднання (або з `X-Forwarded-For` за довіреним проксі)                                    |
+| Частина запиту                           | У прикладі                    | Для чого                                                                                       |
+| ---------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Метод**                                | `PATCH`                       | Що зробити: `GET` — прочитати, `POST` — створити, `PUT`/`PATCH` — змінити, `DELETE` — видалити |
+| **Шлях**                                 | `/api/account/profile`        | Який ресурс. `api` — префікс API, `account` — префікс групи, `profile` — шлях маршруту         |
+| **Query** (після `?`)                    | немає                         | Фільтри й налаштування, наприклад `?page=2`                                                    |
+| **Заголовок `Content-Type`**             | `application/json`            | У якому форматі тіло                                                                           |
+| **Заголовок `Cookie`**                   | `uapi=...`                    | Cookie сесії: за нею сервер упізнає користувача                                                |
+| **Заголовок `X-CSRF-Token`**             | `7f3c9a...`                   | Токен захисту від CSRF, фронтенд додає його сам                                                |
+| **Заголовки `Origin`, `Sec-Fetch-Site`** | адреса фронтенду, `same-site` | Звідки прийшов запит; теж для захисту від CSRF                                                 |
+| **Тіло**                                 | `{"timeZone": ...}`           | Дані, які треба зберегти                                                                       |
+| **IP-адреса**                            | не в тексті запиту            | Береться з TCP-з'єднання (або з `X-Forwarded-For` за довіреним проксі)                         |
 
 ::: tip Назва cookie
 Локально cookie сесії називається `uapi`. У production до неї додається префікс `__Host-` (`__Host-uapi`), який браузер дозволяє лише для HTTPS. Див. [Сесії](/backend/auth).
@@ -80,8 +76,8 @@ update: (contract<
 ```mermaid
 flowchart TD
   subgraph REQ["HTTP-запит"]
-    M["Метод PUT"]
-    P["Шлях /api/push-subscriptions/42"]
+    M["Метод PATCH"]
+    P["Шлях /api/account/profile"]
     Q["Query ?..."]
     H["Заголовки"]
     C["Cookie: uapi=..."]
@@ -97,12 +93,12 @@ flowchart TD
   end
 
   subgraph HD["context.httpData"]
-    HM["method: 'put'"]
-    HP["params: { subscriptionId: '42' }"]
+    HM["method: 'patch'"]
+    HP["params: {} (у шляху немає :параметрів)"]
     HQ["query: null або типізований об'єкт"]
     HH["headers: Map без cookie"]
     HC["cookies: Map { uapi → ... }"]
-    HB["payload: { isActive: false, timezone: ... }"]
+    HB["payload: { timeZone: ..., fontSize: 16 }"]
     HI["ip: '127.0.0.1'"]
   end
 
@@ -112,7 +108,7 @@ flowchart TD
     W3["auth_guard<br/>немає входу → 401"]
   end
 
-  CTL["Контролер updateSubscription(context)"]
+  CTL["Контролер updateProfile(context, userId)"]
 
   M --> S1
   P --> S1
@@ -138,7 +134,7 @@ flowchart TD
 
 - **заголовки** → `Map`, ключі в нижньому регістрі (`content-type`, `x-csrf-token`). Заголовок з некоректною назвою чи значенням пропускається із записом у лог. Заголовок `Cookie` сюди **не** потрапляє, щоб секрети сесії випадково не опинилися в логах;
 - **cookie** → окрема `Map` `cookies`;
-- **параметри шляху** → об'єкт `params`. Значення перевіряються за довжиною й набором символів; некоректне дає `400`;
+- **параметри шляху** (частини шляху на кшталт `:id` у `/account/sessions/:id`) → об'єкт `params`. Значення перевіряються за довжиною й набором символів; некоректне дає `400`. У нашого маршруту параметрів немає, тому `params` — порожній об'єкт;
 - **IP** → з з'єднання, або з `X-Forwarded-For`, якщо запит прийшов через довірений проксі ([Trust proxy](/backend/security#trust-proxy-і-визначення-ip)).
 
 ### 2. Rate limit
@@ -153,18 +149,13 @@ flowchart TD
 
 Тіло читається лише для `POST`, `PUT` і `PATCH`. Ядро перевіряє розмір і `Content-Type`, розбирає JSON і проганяє результат через `validator` маршруту — arktype-схему з пакета `shared`:
 
+Схема тіла цього маршруту ([update-profile.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/update-profile.ts)):
+
 ```ts
-// packages/shared/src/schemas/push-subscription/update-subscription.ts
-export const UpdateSubscriptionInputSchema = type({
-    'isActive?': 'boolean',
-    'timezone?': 'string',
-    // ...
-    '+': 'reject', // невідоме поле — помилка
-})
-export type UpdateSubscriptionInput = typeof UpdateSubscriptionInputSchema.infer
+<!--@include: ../../packages/shared/src/schemas/account/update-profile.ts-->
 ```
 
-Якщо тіло не відповідає схемі (наприклад, `"isActive": "no"` або зайве поле `"userId": 1`), сервер відповідає `422 validation_failed`, і контролер **не викликається**. Тому в контролері `payload` уже гарантовано правильної форми.
+`'+': 'reject'` означає, що невідоме поле — помилка, а `.narrow(...)` вимагає хоча б одне поле. Якщо тіло не відповідає схемі (наприклад, `"fontSize": 99` або зайве поле `"role": "admin"`), сервер відповідає `422 validation_failed`, і контролер **не викликається**. Тому в контролері `payload` уже гарантовано правильної форми.
 
 ### 5. Створення контексту
 
@@ -172,11 +163,13 @@ export type UpdateSubscriptionInput = typeof UpdateSubscriptionInputSchema.infer
 
 ```ts
 {
-    method: 'put',
+    method: 'patch',
+    allowInRecovery: false,           // службові прапорці маршруту
+    sessionBootstrap: false,
     ip: '127.0.0.1',
-    params: { subscriptionId: '42' },
+    params: {},                       // у шляху немає :параметрів
     query: null,                      // у маршруту немає queryValidator
-    payload: { isActive: false, timezone: 'Europe/Kyiv' },
+    payload: { timeZone: 'Europe/Kyiv', fontSize: 16 },
     headers: Map {
         'host' => 'localhost:3000',
         'origin' => 'http://localhost:5173',
@@ -188,8 +181,11 @@ export type UpdateSubscriptionInput = typeof UpdateSubscriptionInputSchema.infer
     contentType: 'application/json',
     isJson: true,
     files: null,                      // файли бувають лише в multipart/form-data
+    hasFile: (name) => false,
 }
 ```
+
+Повний тип — `HttpData` у [vendor/types/types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts); заповнює його ядро в [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts).
 
 Решта полів `context`:
 
@@ -212,50 +208,33 @@ Middleware виконуються по черзі: спершу ті, що за�
 
 ### 7. Контролер
 
-Нарешті контролер отримує готовий `context` ([push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts)):
+Нарешті контролер отримує готовий `context` і id користувача ([account-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-controller.ts)):
 
 ```ts
-async updateSubscription(
-    context: HttpContext<UpdateSubscriptionInput>, // тип тіла з shared
-): Promise<UpdateSubscriptionResponse> {
-    const userId = requireUserId(context)              // з context.auth
-    if (userId === null) return mapControllerError(context, unauthorized())
-
-    const subscriptionId = resolveSubscriptionId(context) // з context.httpData.params
-    if (subscriptionId === null) return mapControllerError(context, subscriptionNotFound())
-
-    const payload = getTypedPayload(context)           // з context.httpData.payload
-
-    const result = await pushSubscriptionService.updateSubscription(
-        userId, subscriptionId, payload, context.auth.getPresentedUserToken(),
-    )
-    return respond(context, result, (value) => ({
-        status: 'success',
-        subscription: value.subscription,
-    }))
-}
+<!--@include: ../../packages/backend/src/app/features/account/account-controller.ts#update-profile-->
 ```
 
 Що тут відбувається:
 
-- **`HttpContext<UpdateSubscriptionInput>`** — перший параметр типу описує тіло. Тому `getTypedPayload(context)` повертає `{ isActive?: boolean; timezone?: string; ... }`, і звернення до неіснуючого поля — помилка компіляції. Другий параметр (за потреби) описує query.
-- **`params` завжди рядки.** `subscriptionId` приходить як `'42'`. Контролер сам перетворює його на число (`BigInt`) і вважає нечисловий id «не знайденим».
+- **`userId: UserId`** — другий аргумент. Його передає `defineAuthenticatedRoute`: він бере id з `context.auth` і, якщо входу немає, сам відповідає `401`. Тому контролер не перевіряє вхід.
+- **`HttpContext<UpdateProfileInput>`** — перший параметр типу описує тіло. Тому `getTypedPayload(context)` повертає `{ name?: string; timeZone?: string | null; ... }`, і звернення до неіснуючого поля — помилка компіляції. Другий параметр (за потреби) описує query, третій — `params` (`ParamsOf` контракту).
+- **`params` завжди рядки.** У маршруті з `/:id` значення приходить як `'42'`; контролер сам перетворює його на id (наприклад, `UserId.parse`) і вважає нечисловий id «не знайденим».
 - **Контролер не знає про HTTP-деталі.** Він не парсить JSON, не читає cookie й не перевіряє CSRF: усе це вже зроблено. Його робота — дістати дані з `context`, викликати сервіс і перетворити результат на відповідь.
 
 Повернений об'єкт ядро перевіряє за `ResponseSchema` маршруту і відправляє клієнту як JSON. Як це відбувається — [Від контролера до HTTP-відповіді](/guide/http-response).
 
 ## Де що шукати в `context`
 
-| Хочу дізнатися              | Звідки взяти                                                         |
-| --------------------------- | -------------------------------------------------------------------- |
-| Id з адреси (`/:id`)        | `context.httpData.params.id` (рядок; тип — `ParamsOf` контракту)     |
-| Параметр після `?`          | `context.httpData.query.name` (лише якщо є `queryValidator`)         |
-| Дані з тіла                 | `getTypedPayload(context)` (лише якщо є `validator`)                 |
-| Хто увійшов                 | `requireUserId(context)` або `context.auth.getUserId()`              |
-| Заголовок                   | `context.httpData.headers.get('назва-в-нижньому-регістрі')`          |
-| Завантажений файл           | `context.httpData.files` (запит `multipart/form-data`)               |
-| Встановити статус чи cookie | `context.responseData.status`, `context.responseData.setCookie(...)` |
-| Записати в лог              | `context.logger.info(...)`                                           |
+| Хочу дізнатися              | Звідки взяти                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------- |
+| Id з адреси (`/:id`)        | `context.httpData.params.id` (рядок; тип — `ParamsOf` контракту)                      |
+| Параметр після `?`          | `context.httpData.query.name` (лише якщо є `queryValidator`)                          |
+| Дані з тіла                 | `getTypedPayload(context)` (лише якщо є `validator`)                                  |
+| Хто увійшов                 | аргумент `userId` (маршрут `defineAuthenticatedRoute`) або `context.auth.getUserId()` |
+| Заголовок                   | `context.httpData.headers.get('назва-в-нижньому-регістрі')`                           |
+| Завантажений файл           | `context.httpData.files` (запит `multipart/form-data`)                                |
+| Встановити статус чи cookie | `context.responseData.status`, `context.responseData.setCookie(...)`                  |
+| Записати в лог              | `context.logger.info(...)`                                                            |
 
 ## Що далі
 

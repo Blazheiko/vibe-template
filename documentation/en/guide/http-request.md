@@ -7,18 +7,26 @@ sidebar:
 
 # From HTTP request to controller
 
-::: info Before you read
-It is worth reading [How the backend works](/en/guide/how-backend-works) first: it explains the route → controller → service → repository layers. This page looks at one step in more detail: how a raw HTTP request becomes the `context` object that the controller receives.
-:::
+This page answers the question "where does a controller get the request data from". You will need it when you write your first controller and want to know what has already been checked before it and what has not.
 
-A controller in the template never reads the "raw" request. It receives a single `context` argument in which everything is already split into fields, validated and typed. Below, a single real request shows where each field comes from.
+## In short: the path of a request
+
+```text
+HTTP request → server core (limits, body validation) → middleware → controller → service → response
+```
+
+- **The server core** parses the request and validates the body against a schema.
+- **[Middleware](/en/reference/glossary#middleware)** (intermediate functions in the route's chain) attach the session, check the [CSRF](/en/reference/glossary#csrf) protection and that the user is signed in.
+- **The controller** receives a single `context` argument, in which everything is already split into fields and typed, and calls a service.
+
+The route → controller → service → repository layers are explained in [How the backend works](/en/guide/how-backend-works). Below, a single real request shows where each field of `context` comes from. The way back, from the controller to the response, is on the page [From controller to HTTP response](/en/guide/http-response).
 
 ## Request example
 
-Let's take a route that has everything at once: a path parameter, a body, a session cookie and service headers. The user disables the push subscription with id `42`:
+Let's take a route that has a body, a session [cookie](/en/reference/glossary#cookie) and service headers. On the account page the user changes the time zone and the font size:
 
 ```http
-PUT /api/push-subscriptions/42 HTTP/1.1
+PATCH /api/account/profile HTTP/1.1
 Host: localhost:3000
 Origin: http://localhost:5173
 Content-Type: application/json
@@ -26,50 +34,38 @@ Cookie: uapi=eyJzaWQiOi...
 X-CSRF-Token: 7f3c9a...
 Sec-Fetch-Site: same-site
 
-{"isActive": false, "timezone": "Europe/Kyiv"}
+{"timeZone": "Europe/Kyiv", "fontSize": 16}
 ```
 
-The route consists of a contract in `shared` and a declaration in the feature's `routes.ts`, which names its schemas next to it; [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) only includes the feature groups (more in [Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)):
+The route has two parts. The contract in the `shared` package sets the method, the path and the types ([contracts/account.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/account.ts)):
 
 ```ts
-// packages/shared/src/contracts/push-subscriptions.ts // the contract: method and path
-update: (contract<
-    typeof UpdateSubscriptionInputSchema.inferIn,
-    undefined,
-    UpdateSubscriptionResponse
->()('put', '/push-subscriptions/:subscriptionId'),
-    // packages/backend/src/app/features/push-subscriptions/routes.ts
-    authenticatedGroup({
-        group: [
-            defineAuthenticatedRoute({
-                contract: contracts.update,
-                schemas: {
-                    body: UpdateSubscriptionInputSchema, // the body schema
-                    response: UpdateSubscriptionResponseSchema, // the response schema
-                },
-                handler: PushSubscriptionController.updateSubscription, // (context, userId)
-            }),
-        ],
-        middlewares: ['session_web', 'csrf_guard'], // for the whole group; the group adds auth_guard itself
-        prefix: 'push-subscriptions',
-    }))
+<!--@include: ../../../packages/shared/src/contracts/account.ts#update-profile-->
 ```
+
+The declaration in the feature's `routes.ts` names the body and response schemas and the controller ([features/account/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/routes.ts)):
+
+```ts
+<!--@include: ../../../packages/backend/src/app/features/account/routes.ts#update-profile-route-->
+```
+
+This route sits in an `authenticatedGroup` with the prefix `account` and the middleware `session_web`, `csrf_guard`; the group adds `auth_guard` itself. [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) only includes the feature groups (more in [Routing](/en/backend/routing#schemas-next-to-the-route-and-the-authenticated-group)).
 
 `defineAuthenticatedRoute` takes the method and the path from the contract, and the body and response schemas from `schemas`, and puts them into the route's `validator` and `ResponseSchema` fields; the rest of the page talks about these fields.
 
 ## What a request consists of
 
-| Part of the request                    | In the example                | Purpose                                                                                                                    |
-| -------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **Method**                             | `PUT`                         | What to do: `GET` reads, `POST` creates, `PUT` changes, `DELETE` deletes                                                   |
-| **Path**                               | `/api/push-subscriptions/42`  | Which resource. `api` is the API prefix, `push-subscriptions` is the group prefix, `42` is the `:subscriptionId` parameter |
-| **Query** (after `?`)                  | none                          | Filters and settings, for example `?page=2`                                                                                |
-| **`Content-Type` header**              | `application/json`            | The format of the body                                                                                                     |
-| **`Cookie` header**                    | `uapi=...`                    | The session cookie: the server recognizes the user by it                                                                   |
-| **`X-CSRF-Token` header**              | `7f3c9a...`                   | The CSRF protection token, the frontend adds it by itself                                                                  |
-| **`Origin`, `Sec-Fetch-Site` headers** | frontend address, `same-site` | Where the request came from; also for CSRF protection                                                                      |
-| **Body**                               | `{"isActive": false, ...}`    | The data to save                                                                                                           |
-| **IP address**                         | not in the request text       | Taken from the TCP connection (or from `X-Forwarded-For` behind a trusted proxy)                                           |
+| Part of the request                    | In the example                | Purpose                                                                                               |
+| -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Method**                             | `PATCH`                       | What to do: `GET` reads, `POST` creates, `PUT`/`PATCH` changes, `DELETE` deletes                      |
+| **Path**                               | `/api/account/profile`        | Which resource. `api` is the API prefix, `account` is the group prefix, `profile` is the route's path |
+| **Query** (after `?`)                  | none                          | Filters and settings, for example `?page=2`                                                           |
+| **`Content-Type` header**              | `application/json`            | The format of the body                                                                                |
+| **`Cookie` header**                    | `uapi=...`                    | The session cookie: the server recognizes the user by it                                              |
+| **`X-CSRF-Token` header**              | `7f3c9a...`                   | The CSRF protection token, the frontend adds it by itself                                             |
+| **`Origin`, `Sec-Fetch-Site` headers** | frontend address, `same-site` | Where the request came from; also for CSRF protection                                                 |
+| **Body**                               | `{"timeZone": ...}`           | The data to save                                                                                      |
+| **IP address**                         | not in the request text       | Taken from the TCP connection (or from `X-Forwarded-For` behind a trusted proxy)                      |
 
 ::: tip Cookie name
 Locally the session cookie is called `uapi`. In production it gets the `__Host-` prefix (`__Host-uapi`), which the browser allows only for HTTPS. See [Sessions](/en/backend/auth).
@@ -80,8 +76,8 @@ Locally the session cookie is called `uapi`. In production it gets the `__Host-`
 ```mermaid
 flowchart TD
   subgraph REQ["HTTP request"]
-    M["Method PUT"]
-    P["Path /api/push-subscriptions/42"]
+    M["Method PATCH"]
+    P["Path /api/account/profile"]
     Q["Query ?..."]
     H["Headers"]
     C["Cookie: uapi=..."]
@@ -97,12 +93,12 @@ flowchart TD
   end
 
   subgraph HD["context.httpData"]
-    HM["method: 'put'"]
-    HP["params: { subscriptionId: '42' }"]
+    HM["method: 'patch'"]
+    HP["params: {} (no :parameters in the path)"]
     HQ["query: null or a typed object"]
     HH["headers: Map without cookie"]
     HC["cookies: Map { uapi → ... }"]
-    HB["payload: { isActive: false, timezone: ... }"]
+    HB["payload: { timeZone: ..., fontSize: 16 }"]
     HI["ip: '127.0.0.1'"]
   end
 
@@ -112,7 +108,7 @@ flowchart TD
     W3["auth_guard<br/>not logged in → 401"]
   end
 
-  CTL["Controller updateSubscription(context)"]
+  CTL["Controller updateProfile(context, userId)"]
 
   M --> S1
   P --> S1
@@ -138,7 +134,7 @@ The uWebSockets.js request object lives only until the first `await`, so the cor
 
 - **headers** → a `Map`, keys in lowercase (`content-type`, `x-csrf-token`). A header with an invalid name or value is skipped and logged. The `Cookie` header does **not** get here, so that session secrets do not accidentally end up in logs;
 - **cookies** → a separate `Map` called `cookies`;
-- **path parameters** → a `params` object. Values are checked for length and character set; an invalid one gives `400`;
+- **path parameters** (parts of the path such as `:id` in `/account/sessions/:id`) → a `params` object. Values are checked for length and character set; an invalid one gives `400`. Our route has no parameters, so `params` is an empty object;
 - **IP** → from the connection, or from `X-Forwarded-For` if the request came through a trusted proxy ([Trust proxy](/en/backend/security#trust-proxy-and-ip-detection)).
 
 ### 2. Rate limit
@@ -153,18 +149,13 @@ If the route has a `queryValidator`, the string after `?` is validated by the sc
 
 The body is read only for `POST`, `PUT` and `PATCH`. The core checks the size and `Content-Type`, parses the JSON and runs the result through the route's `validator`, an arktype schema from the `shared` package:
 
+The body schema of this route ([update-profile.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/update-profile.ts)):
+
 ```ts
-// packages/shared/src/schemas/push-subscription/update-subscription.ts
-export const UpdateSubscriptionInputSchema = type({
-    'isActive?': 'boolean',
-    'timezone?': 'string',
-    // ...
-    '+': 'reject', // an unknown field is an error
-})
-export type UpdateSubscriptionInput = typeof UpdateSubscriptionInputSchema.infer
+<!--@include: ../../../packages/shared/src/schemas/account/update-profile.ts-->
 ```
 
-If the body does not match the schema (for example, `"isActive": "no"` or an extra field `"userId": 1`), the server responds `422 validation_failed`, and the controller is **not called**. So in the controller, `payload` is already guaranteed to have the right shape.
+`'+': 'reject'` means an unknown field is an error, and `.narrow(...)` requires at least one field. If the body does not match the schema (for example, `"fontSize": 99` or an extra field `"role": "admin"`), the server responds `422 validation_failed`, and the controller is **not called**. So in the controller, `payload` is already guaranteed to have the right shape.
 
 ### 5. Creating the context
 
@@ -172,11 +163,13 @@ From everything collected, the core builds `httpData` and wraps it into `context
 
 ```ts
 {
-    method: 'put',
+    method: 'patch',
+    allowInRecovery: false,           // service flags of the route
+    sessionBootstrap: false,
     ip: '127.0.0.1',
-    params: { subscriptionId: '42' },
+    params: {},                       // no :parameters in the path
     query: null,                      // the route has no queryValidator
-    payload: { isActive: false, timezone: 'Europe/Kyiv' },
+    payload: { timeZone: 'Europe/Kyiv', fontSize: 16 },
     headers: Map {
         'host' => 'localhost:3000',
         'origin' => 'http://localhost:5173',
@@ -188,8 +181,11 @@ From everything collected, the core builds `httpData` and wraps it into `context
     contentType: 'application/json',
     isJson: true,
     files: null,                      // files exist only in multipart/form-data
+    hasFile: (name) => false,
 }
 ```
+
+The full type is `HttpData` in [vendor/types/types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts); the core fills it in [server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts).
 
 The rest of the `context` fields:
 
@@ -212,50 +208,33 @@ Middleware run one after another: first those set for the group, then those for 
 
 ### 7. Controller
 
-Finally, the controller receives the ready `context` ([push-subscription-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-controller.ts)):
+Finally, the controller receives the ready `context` and the user id ([account-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-controller.ts)):
 
 ```ts
-async updateSubscription(
-    context: HttpContext<UpdateSubscriptionInput>, // body type from shared
-): Promise<UpdateSubscriptionResponse> {
-    const userId = requireUserId(context)              // from context.auth
-    if (userId === null) return mapControllerError(context, unauthorized())
-
-    const subscriptionId = resolveSubscriptionId(context) // from context.httpData.params
-    if (subscriptionId === null) return mapControllerError(context, subscriptionNotFound())
-
-    const payload = getTypedPayload(context)           // from context.httpData.payload
-
-    const result = await pushSubscriptionService.updateSubscription(
-        userId, subscriptionId, payload, context.auth.getPresentedUserToken(),
-    )
-    return respond(context, result, (value) => ({
-        status: 'success',
-        subscription: value.subscription,
-    }))
-}
+<!--@include: ../../../packages/backend/src/app/features/account/account-controller.ts#update-profile-->
 ```
 
 What happens here:
 
-- **`HttpContext<UpdateSubscriptionInput>`**: the first type parameter describes the body. So `getTypedPayload(context)` returns `{ isActive?: boolean; timezone?: string; ... }`, and accessing a nonexistent field is a compile error. The second parameter (if needed) describes the query.
-- **`params` are always strings.** `subscriptionId` arrives as `'42'`. The controller itself turns it into a number (`BigInt`) and treats a non-numeric id as "not found".
+- **`userId: UserId`** is the second argument. `defineAuthenticatedRoute` passes it: it takes the id from `context.auth` and answers `401` itself when nobody is signed in. So the controller does not check the sign-in.
+- **`HttpContext<UpdateProfileInput>`**: the first type parameter describes the body. So `getTypedPayload(context)` returns `{ name?: string; timeZone?: string | null; ... }`, and accessing a nonexistent field is a compile error. The second parameter (if needed) describes the query, the third one `params` (`ParamsOf` of the contract).
+- **`params` are always strings.** In a route with `/:id` the value arrives as `'42'`; the controller itself turns it into an id (for example, `UserId.parse`) and treats a non-numeric id as "not found".
 - **The controller knows nothing about HTTP details.** It does not parse JSON, does not read cookies and does not check CSRF: all of that is already done. Its job is to take data from `context`, call a service and turn the result into a response.
 
 The core validates the returned object against the route's `ResponseSchema` and sends it to the client as JSON. How this happens: [From controller to HTTP response](/en/guide/http-response).
 
 ## Where to find what in `context`
 
-| I want to know                   | Where to get it                                                              |
-| -------------------------------- | ---------------------------------------------------------------------------- |
-| The id from the address (`/:id`) | `context.httpData.params.id` (a string; typed by `ParamsOf` of the contract) |
-| A parameter after `?`            | `context.httpData.query.name` (only if there is a `queryValidator`)          |
-| Data from the body               | `getTypedPayload(context)` (only if there is a `validator`)                  |
-| Who is logged in                 | `requireUserId(context)` or `context.auth.getUserId()`                       |
-| A header                         | `context.httpData.headers.get('lowercase-name')`                             |
-| An uploaded file                 | `context.httpData.files` (a `multipart/form-data` request)                   |
-| Set a status or cookie           | `context.responseData.status`, `context.responseData.setCookie(...)`         |
-| Write to the log                 | `context.logger.info(...)`                                                   |
+| I want to know                   | Where to get it                                                                          |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| The id from the address (`/:id`) | `context.httpData.params.id` (a string; typed by `ParamsOf` of the contract)             |
+| A parameter after `?`            | `context.httpData.query.name` (only if there is a `queryValidator`)                      |
+| Data from the body               | `getTypedPayload(context)` (only if there is a `validator`)                              |
+| Who is logged in                 | the `userId` argument (a `defineAuthenticatedRoute` route) or `context.auth.getUserId()` |
+| A header                         | `context.httpData.headers.get('lowercase-name')`                                         |
+| An uploaded file                 | `context.httpData.files` (a `multipart/form-data` request)                               |
+| Set a status or cookie           | `context.responseData.status`, `context.responseData.setCookie(...)`                     |
+| Write to the log                 | `context.logger.info(...)`                                                               |
 
 ## What next
 

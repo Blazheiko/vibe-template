@@ -55,7 +55,67 @@ const HOMES = [
  * Explicit include markers, keyed by include path as written in the directive.
  * Required for partial includes (#region / {lines}); optional override otherwise.
  */
-const INCLUDE_MARKERS = {}
+const INCLUDE_MARKERS = {
+    // Code samples of guide/http-request.md and guide/http-response.md (both locales): the
+    // heading above the sample and one token of the included code (a <pre> is matched as its
+    // highlighted HTML, so the token must not span several Shiki spans).
+    '../../packages/shared/src/contracts/account.ts#update-profile': {
+        heading: 'Приклад запиту',
+        text: "'/account/profile'",
+    },
+    '../../packages/backend/src/app/features/account/routes.ts#update-profile-route': {
+        heading: 'Приклад запиту',
+        text: 'AccountController.updateProfile',
+    },
+    '../../packages/shared/src/schemas/account/update-profile.ts': {
+        heading: '4. Тіло',
+        text: "'an object with at least one field'",
+    },
+    '../../packages/backend/src/app/features/account/account-controller.ts#update-profile': {
+        heading: '7. Контролер',
+        text: 'presentedSessionTokenOf',
+    },
+    '../../packages/backend/src/app/features/account/profile-transformer.ts#serialize': {
+        heading: '1. Сервіс повертає результат, а не кидає виняток',
+        text: 'profileTransformer',
+    },
+    '../../packages/shared/src/responses/account-controller.ts#profile-schema': {
+        heading: '3. Перевірка за ResponseSchema',
+        text: 'ProfilePreferencesSchema',
+    },
+    '../../packages/shared/src/responses/account-controller.ts#update-profile-response': {
+        heading: '3. Перевірка за ResponseSchema',
+        text: 'WithCanonicalError',
+    },
+    '../../../packages/shared/src/contracts/account.ts#update-profile': {
+        heading: 'Request example',
+        text: "'/account/profile'",
+    },
+    '../../../packages/backend/src/app/features/account/routes.ts#update-profile-route': {
+        heading: 'Request example',
+        text: 'AccountController.updateProfile',
+    },
+    '../../../packages/shared/src/schemas/account/update-profile.ts': {
+        heading: '4. Body',
+        text: "'an object with at least one field'",
+    },
+    '../../../packages/backend/src/app/features/account/account-controller.ts#update-profile': {
+        heading: '7. Controller',
+        text: 'presentedSessionTokenOf',
+    },
+    '../../../packages/backend/src/app/features/account/profile-transformer.ts#serialize': {
+        heading: '1. The service returns a result, it does not throw an exception',
+        text: 'profileTransformer',
+    },
+    '../../../packages/shared/src/responses/account-controller.ts#profile-schema': {
+        heading: '3. Validation against ResponseSchema',
+        text: 'ProfilePreferencesSchema',
+    },
+    '../../../packages/shared/src/responses/account-controller.ts#update-profile-response': {
+        heading: '3. Validation against ResponseSchema',
+        text: 'WithCanonicalError',
+    },
+}
 
 const errors = []
 /** Repo-relative POSIX paths of every include source, collected by checkSources (T3.3). */
