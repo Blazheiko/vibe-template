@@ -3049,6 +3049,13 @@
             "status": "done",
             "prs": ["#1339"],
             "evidence": "PR #1339: directive guard lists linted files from disk (same 1692 files as git ls-files), passes with GIT_DIR=/nonexistent where the old code failed; make check green (backend 4720, frontend 2177, scripts 361)"
+        },
+        {
+            "id": "feat-493",
+            "name": "Quality guards in a base-profile project",
+            "status": "done",
+            "prs": ["#1341"],
+            "evidence": "PR #1341: suppressions follow module strip/add, base layer file, pwa tsconfigs per module; real base project without .git make check green (scripts 319), template make check green (scripts 362), docs verify"
         }
     ]
 }

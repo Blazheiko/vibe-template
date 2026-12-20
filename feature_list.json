@@ -54,16 +54,6 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-493",
-            "name": "Quality guards in a base-profile project",
-            "description": "Found while checking feat-492 in a real new-project base project without Git: make check failed in three guards of the code-quality plan that name files of optional modules (eslint-suppressions.json entries, the frontend unit-test layer of eslint-guard, the pwa tsconfigs of tsconfig-flags). Module strip/add carry the suppressions of the module files, the layer uses a base file, the pwa tsconfigs are checked only when the module is in the tree.",
-            "owner": "Blazheiko",
-            "branch": "fix/feat-493-base-profile-guards",
-            "dependencies": [],
-            "status": "in-progress",
-            "evidence": ""
         }
     ]
 }
