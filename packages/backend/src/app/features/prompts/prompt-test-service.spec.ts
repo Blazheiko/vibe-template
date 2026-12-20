@@ -23,7 +23,7 @@ const streamOf = (...chunks: string[]) =>
         return chunks.join('')
     }
 const failingWith = (error: unknown) =>
-    // eslint-disable-next-line require-yield
+    // eslint-disable-next-line require-yield -- a stream that fails before its first chunk
     async function* (): AsyncGenerator<string, string, undefined> {
         throw error
     }

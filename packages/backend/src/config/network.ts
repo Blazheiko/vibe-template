@@ -1,6 +1,7 @@
 import { env as processEnv } from 'node:process'
 
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 import { isValidCidrEntry } from '#vendor/utils/network/ip-address.js'
 
 function parseList(value: string | undefined): readonly string[] {
@@ -14,6 +15,14 @@ function parseList(value: string | undefined): readonly string[] {
         .filter((entry) => entry.length > 0)
 }
 
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const NETWORK_ENV_SPEC = declareEnv({
+    TRUST_PROXY: 'default',
+    // Empty: no proxy is trusted.
+    TRUSTED_PROXY_CIDRS: 'disable',
+    TRUST_UNIX_SOCKET_PROXY: 'default',
+})
+
 export interface NetworkConfig {
     trustProxy: boolean
     trustedProxyCidrs: readonly string[]
@@ -26,8 +35,8 @@ export interface NetworkConfig {
 }
 
 export function readNetworkConfig(env: NodeJS.ProcessEnv = processEnv): NetworkConfig {
-    const reader = createEnvReader(env)
-    const trustedProxyCidrs = parseList(env['TRUSTED_PROXY_CIDRS'])
+    const reader = createEnvReader(env, NETWORK_ENV_SPEC)
+    const trustedProxyCidrs = parseList(reader.optional('TRUSTED_PROXY_CIDRS'))
     // An entry that is neither an address nor a CIDR stops the start. A prefix
     // typo (`10.0.0.0/`) must not read as /0 and trust every client.
     const invalid = trustedProxyCidrs.filter((entry) => !isValidCidrEntry(entry))

@@ -21,10 +21,12 @@ function formatOf(format: string): { list: string; version: string } {
 /**
  * The cursor of the position after `parts`. `format` is `<list>.<version>`
  * (`notifications.v1`): each list has its own tag, and a list that changes its parts changes its
- * version, so a cursor of another list or an older one no longer decodes.
+ * version, so a cursor of another list or an older one no longer decodes. A key has at least one
+ * part: decodeCursor refuses a cursor without parts, so making one throws instead.
  */
 export function encodeCursor(format: string, parts: readonly string[]): string {
     const { list, version } = formatOf(format)
+    if (parts.length === 0) throw new Error(`A cursor of ${format} needs at least one key part`)
     const payload = Buffer.from(JSON.stringify([list, ...parts]), 'utf8').toString('base64url')
     return `${version}.${payload}`
 }

@@ -40,7 +40,7 @@ const expectSecurityUnderHeader = async (page: Page): Promise<void> => {
     await expect(page.locator('#security')).toBeInViewport()
     const expected = await anchorTop(page)
     await expect
-        .poll(async () => Math.abs((await topOf(page, '#security')) - expected))
+        .poll(async () => Math.abs((await topOf(page.locator('#security'))) - expected))
         .toBeLessThanOrEqual(2)
 }
 

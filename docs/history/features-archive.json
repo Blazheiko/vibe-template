@@ -2972,6 +2972,90 @@
             "status": "done",
             "prs": ["#1325"],
             "evidence": "#1325: vite 6.4.6, semver 6.3.2/7.8.6, css-what 8.1.0 (node-html-parser 9.0.22); pnpm audit clean, make check green (frontend 2172, backend 4632, landing 103), docs build + verify"
+        },
+        {
+            "id": "feat-479",
+            "name": "Domain mutants baseline",
+            "status": "done",
+            "prs": ["#1328"],
+            "evidence": "PR #1328: make check green (backend 4633, frontend 2172, scripts 311); make mutants 14: KILLED 13, SURVIVED 1 (route-csrf-avatar)"
+        },
+        {
+            "id": "feat-486",
+            "name": "Every state-changing authenticated route declares csrf_guard",
+            "status": "done",
+            "prs": ["#1329"],
+            "evidence": "PR #1329: rule already in web-and-api-routes.spec.ts; mutants route-csrf-avatar and route-csrf-notifications KILLED (unit); make check green (backend 4633, frontend 2172, scripts 311)"
+        },
+        {
+            "id": "feat-482",
+            "name": "Guard TypeScript flags and ESLint rules",
+            "status": "done",
+            "prs": ["#1331"],
+            "evidence": "PR #1331: tsconfig-flags + eslint-guard tests (23 tsconfigs, 14 layers); frontend/landing flags on except recorded exceptions; make check green (scripts 319), frontend e2e 279, landing e2e 36"
+        },
+        {
+            "id": "feat-480",
+            "name": "Optimistic locking in gen:resource and gen:screen",
+            "status": "done",
+            "prs": ["#1330"],
+            "evidence": "PR #1330: revision + stale_revision 409 in gen:resource/gen:screen; generated unit/PG/mock e2e pass without edits; mutants revision-generated-* KILLED; make check green (scripts 324), test-pg 797/0 skipped, frontend e2e 279"
+        },
+        {
+            "id": "feat-481",
+            "name": "Env validation semantics",
+            "status": "done",
+            "prs": ["#1333"],
+            "evidence": "PR #1333: empty-value semantics per env variable, all config problems in one run, group completeness, module checks by profile; make check green on merge with dev (backend 4693, scripts 324), test-pg 517, test-redis 259, base and full profile make check"
+        },
+        {
+            "id": "feat-484",
+            "name": "Invariant map and property tests",
+            "status": "done",
+            "prs": ["#1334"],
+            "evidence": "PR #1334: invariant map (20 rows, AST-checked in make check) + 30 fast-check properties (pagination, ids/brands, time windows, serialization, permission monotonicity); make check green (backend 4709, shared 192, scripts 336)"
+        },
+        {
+            "id": "feat-483",
+            "name": "Unsafe type assertion ratchet",
+            "status": "done",
+            "prs": ["#1335"],
+            "evidence": "PR #1335: no-unsafe-type-assertion at error with ESLint suppressions ratchet (187 in 95 files), local/disable-reason rule, external data casts to ArkType; make check green on merge with dev (backend 4718, scripts 355), test-pg 797, test-redis 259"
+        },
+        {
+            "id": "feat-485",
+            "name": "Explicit e2e network checks and UI test helpers",
+            "status": "done",
+            "prs": ["#1336"],
+            "evidence": "PR #1336: expectRequests/mockContractError helpers, double-submit + API-error tests on 6 forms incl. gen:screen template, request budget, role/region locators; make check green on merge with dev (frontend 2177, backend 4718, scripts 356), frontend e2e 288, repeat-each=5 205/0 flaky"
+        },
+        {
+            "id": "feat-490",
+            "name": "Mutant rerun after the code-quality stages",
+            "status": "done",
+            "prs": ["#1337"],
+            "evidence": "PR #1337: full mutant rerun on dev after feat-479…486: 17 mutants, KILLED 17, SURVIVED 0 (baseline 14: KILLED 13, SURVIVED 1)"
+        },
+        {
+            "id": "feat-491",
+            "name": "Review fixes for the code-quality stages",
+            "status": "done",
+            "prs": ["#1338"],
+            "evidence": "PR #1338: reason required on every eslint-disable (independent check), public access API on the canonical catalog, exact route match in generated e2e, int4-safe revision, blank PGSQL_PASSWORD refused; make check green (backend 4720, scripts 361), test-pg 797, mutants revision-generated-* KILLED"
+        },
+        {
+            "id": "feat-492",
+            "name": "Directive guard without Git",
+            "status": "done",
+            "prs": ["#1339"],
+            "evidence": "PR #1339: directive guard lists linted files from disk (same 1692 files as git ls-files), passes with GIT_DIR=/nonexistent where the old code failed; make check green (backend 4720, frontend 2177, scripts 361)"
+        },
+        {
+            "id": "feat-493",
+            "name": "Quality guards in a base-profile project",
+            "status": "done",
+            "prs": ["#1341"],
+            "evidence": "PR #1341: suppressions follow module strip/add, base layer file, pwa tsconfigs per module; real base project without .git make check green (scripts 319), template make check green (scripts 362), docs verify"
         }
     ]
 }

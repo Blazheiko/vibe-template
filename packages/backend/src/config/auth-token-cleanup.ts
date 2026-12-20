@@ -1,6 +1,12 @@
 import { env } from 'node:process'
 
 import { parseScheduleDuration } from '#vendor/scheduler/schedule.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const AUTH_TOKEN_CLEANUP_ENV_SPEC = declareEnv({
+    AUTH_TOKEN_RETENTION: 'default',
+})
 
 // The auth-token-cleanup job (app/features/auth/jobs.ts). Kept out of
 // config/auth.ts, which most of the auth code imports, so that only the job and the startup check

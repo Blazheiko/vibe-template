@@ -56,12 +56,23 @@ export interface Api {
             method?: string
             /** Contract mocks use an exact pathname with this query-string rule. */
             queryMatch?: boolean | string
+            /**
+             * Answer only this many requests (of the method), then let the handlers registered
+             * before take the path again: an error for one call over a success registered first.
+             */
+            times?: number
         },
     ) => Promise<void>
     /** From now on `main/init` says this user is signed in (null: nobody). */
     setSession: (user: SessionUser | null) => void
     /** Let requests nobody answered through with an empty 200 instead of failing the test. */
     ignoreOtherRequests: () => void
+    /**
+     * Another tab of the same browser: its \`main/init\` answers the session of \`setSession\`,
+     * every other request an empty 200. The test answers its own paths on it with \`tab.route\`
+     * (its calls are not in \`calls\`).
+     */
+    newTab: () => Promise<Page>
 }
 
 const recordOf = (request: Request): Recorded => {
@@ -181,10 +192,31 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
             ignoreOtherRequests: () => {
                 lenient = true
             },
+            newTab: async () => {
+                const tab = await page.context().newPage()
+                await tab.route(`**/${apiPrefix}/**`, async (route: Route) => {
+                    await route.fulfill({
+                        status: 200,
+                        contentType: 'application/json',
+                        body: JSON.stringify({ status: 'success' }),
+                    })
+                })
+                await tab.route(`**/${apiPrefix}/main/init`, async (route: Route) => {
+                    await route.fulfill({
+                        status: session === null ? 401 : 200,
+                        contentType: 'application/json',
+                        body: JSON.stringify(
+                            session === null ? INIT_ANONYMOUS : initAnswer(session),
+                        ),
+                    })
+                })
+                return tab
+            },
             callsTo: (path) => calls.filter((call) => call.path === `/${apiPrefix}/${path}`),
             answer: async (path, status, body, options = {}) => {
                 const routePath = `/${apiPrefix}/${path.replace(/^\/+/, '')}`
                 const query = options.queryMatch
+                let left = options.times ?? Number.POSITIVE_INFINITY
                 const matcher =
                     query === undefined
                         ? `**${routePath}`
@@ -198,6 +230,13 @@ export const test = base.extend<{ api: Api; authMethods: undefined }>({
                         await route.fallback()
                         return
                     }
+                    // Counted here, not with Playwright's `times`: a request of another method
+                    // falls through above and must not use up the answer.
+                    if (left <= 0) {
+                        await route.fallback()
+                        return
+                    }
+                    left -= 1
                     calls.push(recordOf(route.request()))
                     options.onRequest?.()
                     if (options.delayMs !== undefined) {
@@ -246,13 +285,14 @@ export async function openRegister(page: Page): Promise<Locator> {
     return modal
 }
 
-/** The error shown above the form of the current step. */
-export const formError = (modal: Locator): Locator => modal.locator('.form-error')
-/** A field-level error, by the id of its input. */
+/** The error of the current step, above its form: the one alert of the dialog. */
+export const formError = (modal: Locator): Locator => modal.getByRole('alert')
+/**
+ * A field-level error, by the id of its input: the element its `aria-describedby` names
+ * (`<id>-error`), so the error is the one a screen reader reads with the field.
+ */
 export const fieldError = (modal: Locator, id: string): Locator =>
-    modal
-        .locator(`#${id}`)
-        .locator('xpath=following-sibling::div[contains(@class,"error-message")]')
+    modal.locator(`[id="${id}-error"]`)
 
 /**
  * A real mouse click on the place of a (disabled) control. `locator.click()` waits for a disabled

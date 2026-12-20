@@ -120,8 +120,9 @@ describe('route access matrix (code-issues items 48, 67)', () => {
         expect(context.responseData.cookies).toEqual([])
     })
 
-    // The notification center is the signed-in user's own.
-    it('every /notifications route declares session, CSRF and auth guards', () => {
+    // The notification center is the signed-in user's own. session_web and csrf_guard on every
+    // web route are checked for the whole table by web-and-api-routes.spec.ts.
+    it('every /notifications route declares auth_guard', () => {
         const notificationRoutes = http.filter((route) => route.url.startsWith('api/notifications'))
         expect(notificationRoutes.map((route) => `${route.method} ${route.url}`).sort()).toEqual([
             'get api/notifications',
@@ -132,9 +133,7 @@ describe('route access matrix (code-issues items 48, 67)', () => {
             'put api/notifications/preferences',
         ])
         for (const route of notificationRoutes) {
-            for (const guard of ['session_web', 'csrf_guard', 'auth_guard']) {
-                expect(route.middlewares?.includes(guard), `${route.url} ${guard}`).toBe(true)
-            }
+            expect(route.middlewares?.includes('auth_guard'), route.url).toBe(true)
         }
     })
 
@@ -146,7 +145,8 @@ describe('route access matrix (code-issues items 48, 67)', () => {
         expect(audit?.queryArrays).toEqual(['action'])
     })
 
-    // The profile of the signed-in user, read and changed with a session and CSRF.
+    // The profile of the signed-in user: exactly the web-group guards and auth_guard, no
+    // permission (the CSRF rule itself is web-and-api-routes.spec.ts, for every route).
     it('the account routes need a session, CSRF and a signed-in user', async () => {
         const accountRoutes = http.filter((route) => route.url.includes('/account/'))
         expect(accountRoutes.map((route) => `${route.method} ${route.url}`).sort()).toEqual([

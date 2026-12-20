@@ -9,7 +9,7 @@ withDefaults(
         headingLevel?: 2 | 3
         interactive?: boolean
     }>(),
-    { title: undefined, headingLevel: 2, interactive: false },
+    { headingLevel: 2, interactive: false },
 )
 </script>
 

@@ -2,6 +2,17 @@ import { env } from 'node:process'
 import { seconds } from 'shared/brand'
 
 import appConfig from '#config/app.js'
+import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts): empty is derived
+// from FRONTEND_URL and APP_NAME outside production; an empty RP ID is an error in production
+// (parseWebAuthnConfig).
+export const WEBAUTHN_ENV_SPEC = declareEnv({
+    WEBAUTHN_RP_ID: 'default',
+    WEBAUTHN_RP_NAME: 'default',
+    WEBAUTHN_ORIGINS: 'default',
+})
 
 // The relying party of the passkeys. A passkey is
 // bound to its RP ID for good: changing WEBAUTHN_RP_ID later makes every registered passkey
@@ -99,11 +110,12 @@ export function parseWebAuthnConfig(
     return { rpId, rpName, origins, error: null }
 }
 
+const reader = createEnvReader(env, WEBAUTHN_ENV_SPEC)
 const parsed = parseWebAuthnConfig(
     {
-        rpId: env['WEBAUTHN_RP_ID'],
-        rpName: env['WEBAUTHN_RP_NAME'],
-        origins: env['WEBAUTHN_ORIGINS'],
+        rpId: reader.optional('WEBAUTHN_RP_ID'),
+        rpName: reader.optional('WEBAUTHN_RP_NAME'),
+        origins: reader.optional('WEBAUTHN_ORIGINS'),
     },
     {
         isProductionLike: appConfig.isProductionLike,

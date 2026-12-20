@@ -206,6 +206,20 @@ describe('supportService', () => {
             })
         })
 
+        it.each([[{ keys: ['1'] }], [['1', 2]], ['1']])(
+            'reads a stored screenshots value of another shape (%j) as no screenshots',
+            async (screenshots) => {
+                supportRepositoryMock.findChatHistoryPage.mockResolvedValue([
+                    { ...row(1n, 'Hello'), screenshots },
+                ])
+
+                const { supportService } = await loadSupportService()
+                const result = await supportService.getChatHistory(uid(11), { limit: 50 })
+
+                expect(Result.isOk(result) && result.value.items[0]?.screenshots).toBeNull()
+            },
+        )
+
         // The rows come newest first; the page is cut there, so the cursor names the oldest
         // message of the page, and only then turned oldest-first for display.
         it('cuts the page newest first and names its oldest message in the cursor', async () => {

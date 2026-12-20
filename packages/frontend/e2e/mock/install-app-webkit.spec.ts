@@ -123,7 +123,7 @@ test.describe('Safari on macOS', () => {
 })
 
 test.describe('Safari on iPhone', () => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- test.use cannot set defaultBrowserType in a describe
     const { defaultBrowserType, ...iphone } = devices['iPhone 12']
     test.use(iphone)
 

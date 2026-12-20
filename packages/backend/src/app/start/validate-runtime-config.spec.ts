@@ -984,3 +984,86 @@ describe('MFA_STAFF_FACTOR=passkey (feat-248 Р10, Д11)', () => {
         }).toThrow(/MFA_STAFF_FACTOR must be "any" or "passkey"/)
     })
 })
+
+// Every problem of every group and module in one run, not the first one only.
+describe('validateRuntimeConfig reports all problems together', () => {
+    it('lists the problems of several groups in one error', async () => {
+        process.env['PORT'] = ''
+        process.env['S3_BUCKET'] = 'uploads'
+        process.env['SMTP_USER'] = 'mailer'
+        process.env['LOG_LEVEL'] = 'loud'
+        const { validateRuntimeConfig, RuntimeConfigError } =
+            await import('./validate-runtime-config.js')
+        let thrown: unknown
+        try {
+            validateRuntimeConfig()
+        } catch (error: unknown) {
+            thrown = error
+        }
+        expect(thrown).toBeInstanceOf(RuntimeConfigError)
+        const { problems, message } = thrown as InstanceType<typeof RuntimeConfigError>
+        expect(problems).toEqual(
+            expect.arrayContaining([
+                expect.stringMatching(/^Invalid app configuration: PORT is empty/),
+                expect.stringMatching(
+                    /^Invalid mail configuration: SMTP login is partly configured/,
+                ),
+                expect.stringMatching(/^Invalid S3 configuration: S3 storage is partly configured/),
+                expect.stringMatching(/^Invalid logging configuration: LOG_LEVEL must be one of/),
+            ]),
+        )
+        expect(message).toMatch(
+            new RegExp(`^Invalid configuration, ${String(problems.length)} problems:\n- `),
+        )
+    })
+
+    it('keeps the message of a single problem as it is', async () => {
+        process.env['LOG_LEVEL'] = 'loud'
+        const { validateRuntimeConfig } = await import('./validate-runtime-config.js')
+        expect(() => {
+            validateRuntimeConfig()
+        }).toThrow(/^Invalid logging configuration: LOG_LEVEL must be one of/)
+    })
+
+    it('runs every module check of the tree and collects their problems', async () => {
+        const { collectRuntimeConfigProblems } = await import('./validate-runtime-config.js')
+        const problems = collectRuntimeConfigProblems({
+            moduleChecks: [() => ['first module'], () => [], () => ['second module']],
+        })
+        expect(problems).toEqual(['first module', 'second module'])
+    })
+
+    // A module out of the profile has no check in MODULE_CONFIG_CHECKS: its variables, even
+    // partly filled, are not checked.
+    it('does not check the variables of a module that is not in the tree', async () => {
+        process.env['VAPID_PUBLIC_KEY'] = 'pub'
+        delete process.env['VAPID_PRIVATE_KEY']
+        process.env['GOOGLE_CLIENT_ID'] = 'id'
+        const { collectRuntimeConfigProblems } = await import('./validate-runtime-config.js')
+        expect(collectRuntimeConfigProblems({ moduleChecks: [] })).toEqual([])
+    })
+
+    itWithModule('push')('checks the VAPID group when the push module is in the tree', async () => {
+        process.env['VAPID_PUBLIC_KEY'] = 'pub'
+        delete process.env['VAPID_PRIVATE_KEY']
+        const { collectRuntimeConfigProblems } = await import('./validate-runtime-config.js')
+        expect(collectRuntimeConfigProblems()).toEqual([
+            expect.stringMatching(
+                /^Invalid push configuration: VAPID is partly configured: VAPID_PUBLIC_KEY is set, missing VAPID_PRIVATE_KEY/,
+            ),
+        ])
+    })
+
+    itWithModule('oauth')(
+        'checks the OAuth providers when the oauth module is in the tree',
+        async () => {
+            process.env['GOOGLE_CLIENT_ID'] = 'id'
+            const { collectRuntimeConfigProblems } = await import('./validate-runtime-config.js')
+            expect(collectRuntimeConfigProblems()).toEqual([
+                expect.stringMatching(
+                    /^Invalid OAuth configuration: OAuth provider google is partly configured: GOOGLE_CLIENT_ID is set, missing GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI/,
+                ),
+            ])
+        },
+    )
+})

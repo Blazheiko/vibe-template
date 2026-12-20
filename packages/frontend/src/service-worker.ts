@@ -69,7 +69,7 @@ async function reportServiceWorkerError(error: unknown): Promise<void> {
         type: 'SW_ERROR',
         err: {
             message: normalizedError.message,
-            stack: normalizedError.stack,
+            ...(normalizedError.stack !== undefined && { stack: normalizedError.stack }),
             name: normalizedError.name,
         },
     }
@@ -92,7 +92,7 @@ async function queueServiceWorkerError(payload: ServiceWorkerErrorPayload): Prom
     const cache = await caches.open(serviceWorkerErrorQueueCacheName)
     await pruneQueuedServiceWorkerErrors(cache)
     // randomUUID is missing in older service worker runtimes.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing in older service worker runtimes
     const requestId = `${Date.now()}-${crypto.randomUUID?.() ?? Math.random().toString(16).slice(2)}`
     const request = new Request(`${serviceWorkerErrorQueueRequestPrefix}${requestId}`)
     await cache.put(
@@ -458,8 +458,9 @@ self.addEventListener('push', (event: PushEvent) => {
                 options.data = { ...options.data, ...payload.data }
             }
         } catch {
-            console.log('[ServiceWorker] Push payload not JSON:', event.data.text())
-            options.body = event.data.text() || options.body
+            const text = event.data.text()
+            console.log('[ServiceWorker] Push payload not JSON:', text)
+            if (text !== '') options.body = text
         }
     }
 
@@ -494,7 +495,7 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
                 }
                 // Otherwise open a new one
                 // openWindow is missing in some browsers.
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing in some browsers
                 if (self.clients.openWindow) {
                     return self.clients.openWindow(url)
                 }

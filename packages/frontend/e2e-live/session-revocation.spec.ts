@@ -127,7 +127,7 @@ test('a request still in flight during the password change does not sign this br
         void a.page.route(`**${STALE_PATH}`, async (route) => {
             // Its headers as the browser sent them: with the cookie of the session being replaced.
             const headers = await route.request().allHeaders()
-            staleCookie = headers.cookie
+            staleCookie = headers['cookie']
             await new Promise<void>((release) => {
                 releaseStale = release
             })

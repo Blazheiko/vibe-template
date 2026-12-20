@@ -48,7 +48,7 @@ beforeAll(async () => {
             {
                 files: ['**/*.ts'],
                 languageOptions: {
-                    parser: real.languageOptions.parser as Linter.Parser,
+                    parser: real.languageOptions.parser,
                     parserOptions: {
                         ...real.languageOptions.parserOptions,
                         projectService: false,

@@ -125,6 +125,12 @@ test('an ESLint or Prettier config change runs the full lint or format check', (
         planChecks(['scripts/eslint-rules/no-x.mjs']).find((s) => s.name === 'lint').command,
         ['pnpm', 'lint'],
     )
+    // The suppressions are counted against the whole tree: a lint of the changed files only would
+    // not see an entry that went stale elsewhere.
+    assert.deepEqual(
+        planChecks(['eslint-suppressions.json']).find((s) => s.name === 'lint').command,
+        ['pnpm', 'lint'],
+    )
     assert.deepEqual(planChecks(['.prettierrc.json']).find((s) => s.name === 'format').command, [
         'pnpm',
         'format:check',

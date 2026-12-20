@@ -2,6 +2,16 @@ import { env } from 'node:process'
 
 import appConfig from '#config/app.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts). An empty
+// allowlist is the APP_URL / FRONTEND_URL origins outside production, an error in production.
+export const CSRF_ENV_SPEC = declareEnv({
+    CSRF_ENFORCE: 'default',
+    CSRF_STRICT_ORIGIN: 'default',
+    CSRF_ALLOW_INSECURE: 'default',
+    CSRF_ALLOWED_ORIGINS: 'default',
+})
 
 export interface CsrfConfig {
     enforce: boolean
@@ -58,11 +68,11 @@ export function buildCsrfConfig(
     source: Record<string, string | undefined>,
     context: CsrfConfigContext,
 ): CsrfConfig {
-    const reader = createEnvReader(source)
+    const reader = createEnvReader(source, CSRF_ENV_SPEC)
     const enforce = reader.bool('CSRF_ENFORCE', true)
     const strictOrigin = reader.bool('CSRF_STRICT_ORIGIN', true)
     const allowInsecure = reader.bool('CSRF_ALLOW_INSECURE', false)
-    const allowedOrigins = parseOriginsList(source['CSRF_ALLOWED_ORIGINS'])
+    const allowedOrigins = parseOriginsList(reader.optional('CSRF_ALLOWED_ORIGINS'))
     const warnings: string[] = []
     let configError: string | null = null
 

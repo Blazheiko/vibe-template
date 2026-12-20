@@ -72,9 +72,9 @@ function writtenHost(url: string): { host: string; port: string | undefined } {
     const hostPort = authority.slice(authority.lastIndexOf('@') + 1)
     if (hostPort.startsWith('[')) {
         const end = hostPort.indexOf(']')
-        return end < 0
-            ? { host: hostPort, port: undefined }
-            : { host: hostPort.slice(0, end + 1), port: hostPort.slice(end + 2) || undefined }
+        if (end < 0) return { host: hostPort, port: undefined }
+        const port = hostPort.slice(end + 2)
+        return { host: hostPort.slice(0, end + 1), port: port === '' ? undefined : port }
     }
     const colon = hostPort.indexOf(':')
     return colon < 0
@@ -144,18 +144,18 @@ function pick(
  */
 export function resolveLandingUrls(env: Env, backendEnv: Env = {}): LandingUrls {
     const [appValue, appSource] = pick([
-        [env.LANDING_APP_URL, 'LANDING_APP_URL'],
-        [backendEnv.FRONTEND_URL, 'FRONTEND_URL in packages/backend/.env'],
+        [env['LANDING_APP_URL'], 'LANDING_APP_URL'],
+        [backendEnv['FRONTEND_URL'], 'FRONTEND_URL in packages/backend/.env'],
         [DEFAULT_APP_URL, 'the default'],
     ])
     const [siteValue, siteSource] = pick([
-        [env.LANDING_SITE_URL, 'LANDING_SITE_URL'],
-        [backendEnv.LANDING_URL, 'LANDING_URL in packages/backend/.env'],
+        [env['LANDING_SITE_URL'], 'LANDING_SITE_URL'],
+        [backendEnv['LANDING_URL'], 'LANDING_URL in packages/backend/.env'],
         [DEFAULT_SITE_URL, 'the default'],
     ])
     const appUrl = normalizeOrigin(appValue, appSource)
     const siteUrl = normalizeOrigin(siteValue, siteSource)
-    const strict = parseStrict(env.LANDING_STRICT)
+    const strict = parseStrict(env['LANDING_STRICT'])
 
     // One origin for both is not supported: the backend answers every unknown path with the SPA,
     // and the service worker of the SPA controls `/`.

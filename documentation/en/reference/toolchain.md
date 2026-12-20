@@ -48,6 +48,10 @@ The shared base lives in [`tsconfig.base.json`](https://github.com/Blazheiko/vib
 - `noImplicitReturns`, `noUnusedLocals`, `noUnusedParameters`;
 - `isolatedModules` and `verbatimModuleSyntax`: type-only imports must be `import type`.
 
+Frontend and landing build on `@vue/tsconfig` and `@tsconfig/node24` and turn the same flags on in their `tsconfig*.json`. The one recorded exception: `noPropertyAccessFromIndexSignature` is off in `packages/frontend/tsconfig.app.json` and `tsconfig.vitest.json` (157 TS4111 errors in 30 files: Vue `$slots` in templates, `import.meta.env`, payload guards); a separate feature turns it on. `skipLibCheck` is on everywhere: dependency declarations are not checked.
+
+The test [`scripts/tsconfig-flags.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/tsconfig-flags.test.mjs) (part of `pnpm test:scripts`, so of `make check`) finds every `tsconfig*.json` of the repository, reads its effective `compilerOptions` through the TypeScript API (following `extends`) and checks the required flags. A new tsconfig missing from the test's list, a flag that is off without an exception, and an exception whose flag is already on fail the test; the message names the file, the flag and the expected value.
+
 The backend path aliases in [`packages/backend/tsconfig.json`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/tsconfig.json) (`#app/*`, `#config/*`, `#vendor/*`, `#database/*`, `#drizzle/*`, `#logger`) use relative paths like `./src/app/*`, **without `baseUrl`**. `baseUrl` is deprecated in TypeScript 6 and will stop working in TypeScript 7, so it must not be reintroduced.
 
 ## ESLint
@@ -55,15 +59,41 @@ The backend path aliases in [`packages/backend/tsconfig.json`](https://github.co
 The flat config [`eslint.config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/eslint.config.ts) is assembled via `tseslint.config(...)`:
 
 - base: `eslint.configs.recommended`, `tseslint.configs.strictTypeChecked`, `stylisticTypeChecked`, type-aware mode via `projectService`;
-- globally as `error`: `explicit-function-return-type`, `explicit-module-boundary-types`, `no-explicit-any`, the `no-unsafe-*` family, `strict-boolean-expressions` (without `allowString`/`allowNumber`/`allowNullableObject`), `switch-exhaustiveness-check`, `consistent-type-imports` (inline type imports), `consistent-type-exports`, `no-unused-vars` ignoring `^_`;
-- the backend is checked with the full profile. For backend tests (`*.spec.ts`, `*.test.ts`, `src/test-support`) only `explicit-function-return-type`, `no-explicit-any`, `no-empty-function`, `require-await`, `no-non-null-assertion` and `no-dynamic-delete` are disabled — mocks and fixtures; the reason for each is a comment in the config. Isolated exceptions in code are marked with `eslint-disable` and an explanation;
+- globally as `error`: `explicit-function-return-type`, `explicit-module-boundary-types`, `no-explicit-any`, the `no-unsafe-*` family, `no-unsafe-type-assertion` (see [Unsafe assertion ratchet](#unsafe-assertion-ratchet)), `strict-boolean-expressions` (without `allowString`/`allowNumber`/`allowNullableObject`), `switch-exhaustiveness-check`, `consistent-type-imports` (inline type imports), `consistent-type-exports`, `no-unused-vars` ignoring `^_`;
+- the backend is checked with the full profile. For backend tests (`*.spec.ts`, `*.test.ts`, `src/test-support`) only `explicit-function-return-type`, `no-explicit-any`, `no-empty-function`, `require-await`, `no-non-null-assertion`, `no-dynamic-delete` and (for `*.spec.ts` / `*.test.ts`) the `no-unsafe-*` family are disabled — mocks and fixtures; the reason for each is a comment in the config. Isolated exceptions in code are marked with `eslint-disable` and an explanation;
 - `packages/frontend` has its own `eslint.config.ts`. ESLint 10 uses the nearest config for each file, so the root config does not check its files (both `.ts` and `.vue`) — even during the root `eslint .`;
 - frontend: `vueTsConfigs.strictTypeChecked` + `stylisticTypeChecked` for `.ts` and `.vue`; `configureVueProject({ rootDir })` binds the `.vue` lookup to the package so that a root run sees the same files. Relaxed with an explanation in the config: `restrict-template-expressions` allows numbers, `prefer-nullish-coalescing` does not touch strings (`||` deliberately treats `''` as a missing value); in tests `no-empty-function` and `no-non-null-assertion` are disabled. The root's project rules (`explicit-function-return-type`, `strict-boolean-expressions`, etc.) do not apply to the frontend;
-- the root `pnpm lint` runs only `eslint .`: it already checks the frontend and landing files with their nearest config. A package's `lint:check` (`eslint .` in the package) stays for a separate run, e.g. `pnpm --filter frontend lint:check`, and the root `lint` does not call it (feat-349).
+- `@vue/eslint-config-typescript` by default (`allowComponentTypeUnsafety`) turns five `no-unsafe-*` rules off for `.ts` and `.vue`: typescript-eslint sees a `.vue` component without its type. The frontend keeps that (196 reports in 50 files with them on); the landing sets `allowComponentTypeUnsafety: false` and also has `strict-boolean-expressions` with the root's options;
+- the test [`scripts/eslint-guard.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/eslint-guard.test.mjs) (in `pnpm test:scripts`) reads through `ESLint.calculateConfigForFile` the config ESLint assembles for a representative file of each layer (backend vendor and app, backend tests, `shared`, documentation, frontend `.ts` / `.vue` / tests / e2e, landing, scripts) and checks that `no-explicit-any`, `no-unsafe-*`, `strict-boolean-expressions`, `switch-exhaustiveness-check`, `local/no-brand-cast`, `json-boundary/no-parse-cast`, `no-unsafe-type-assertion` and `linterOptions.reportUnusedDisableDirectives` are at `error`. A layer that relaxes a rule on purpose lists it with the reason; an entry whose rule is already `error` fails the test too;
+- the root `pnpm lint` runs only `eslint .`: it already checks the frontend and landing files with their nearest config. A package's `lint` and `lint:check` stay for a separate run, e.g. `pnpm --filter frontend lint:check`, and the root `lint` does not call them (feat-349); they move to the root (`cd ../.. && eslint packages/frontend`) because the paths in `eslint-suppressions.json` are relative to the root.
 
 ::: info
 The root's full profile (with its project rules) applies to `packages/shared`, the backend and root files. The frontend has `strictTypeChecked` + `stylisticTypeChecked` without the root's project rules.
 :::
+
+### Unsafe assertion ratchet
+
+`@typescript-eslint/no-unsafe-type-assertion` catches an `as` that narrows a type (`unknown` or a wider type to a narrower one): the compiler takes it on trust. The rule is `error` in the production code of the backend, `shared`, frontend, landing and the documentation config. Relaxed on purpose, with the reason in the config and in `eslint-guard`: tests (`*.spec.ts`, `*.test.ts`, `__tests__`, e2e) and `src/test-support` narrow the fixtures and partial fakes they have just built; the ADR 0007 brand constructor modules ([`shared/src/brand`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/brand/index.ts), `shared/src/brands`, `app/shared/domain`, `database/ids.ts`) make a branded value precisely with `as Brand`.
+
+The reports that existed when the rule was enabled are recorded in [`eslint-suppressions.json`](https://github.com/Blazheiko/vibe-template/blob/main/eslint-suppressions.json), ESLint's own suppressions file (since 9.24), with a count per file. Every `eslint` run from the root reads it, so there is no separate pass: the check runs inside `pnpm lint` (`make check`, check-fast). It fails in three cases:
+
+- a new report in a file that is not listed: ESLint shows it as an ordinary error;
+- the count of a file grew: ESLint shows every report of the rule in that file;
+- an entry is stale (fewer reports or none left): ESLint exits with code 2 and `There are suppressions left that do not occur anymore`.
+
+ESLint does not see an entry for a file that is gone or that it ignores, and it would accept any rule. `scripts/eslint-guard.test.mjs` checks that: the file holds only `no-unsafe-type-assertion`, every path exists and is linted, every count is at least 1. Prettier skips the file (`.prettierignore`): ESLint writes it with a two-space indent.
+
+How to shrink it:
+
+1. Remove the assertion: parse external data (a DB row, Redis JSON, a Lua script reply or a third-party answer) with an ArkType schema (`schema(value)` checked with `instanceof type.errors`, or `schema.assert(value)`); fix the rest with types.
+2. If the assertion is justified, keep it with `// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- <reason>`. A directive without a reason after `--` is an error of `local/disable-reason` ([`scripts/eslint-rules/disable-reason.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/eslint-rules/disable-reason.mjs)), which the editor shows at once. A bare block `/* eslint-disable */` would turn that rule off too, so the guarantee is a separate check (see below).
+3. Update the count: `pnpm exec eslint . --prune-suppressions` (on a full run), check `git diff eslint-suppressions.json` and commit it with the code change. A count left unreduced fails `pnpm lint`.
+
+No entries are added: `--suppress-all` and `--suppress-rule` were needed once. The editor does not read the suppressions file, so in the listed files it shows those reports as errors.
+
+### Disable directives
+
+Every `eslint-disable`, `eslint-disable-line` and `eslint-disable-next-line` names its rules and says why after `--`: `// eslint-disable-next-line no-control-regex -- HTAB is allowed in a header value`. A directive without a rule list (it turns off every rule, `local/disable-reason` included) and an inline config comment (`/* eslint no-console: off */`) are banned; rules are set in `eslint.config.ts`. `eslint-enable` needs no reason. The check is in [`scripts/eslint-guard.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/scripts/eslint-guard.test.mjs) (`pnpm test:scripts`, part of `make check`) and does not depend on ESLint's own directive handling: it lists the files `eslint .` lints (`git ls-files`, minus what the ESLint configs ignore), reads their comments with the TypeScript parser (a `.vue` file: its `<script>` blocks and the HTML comments of its template) and names the file and line of each offending comment.
 
 ## Prettier
 

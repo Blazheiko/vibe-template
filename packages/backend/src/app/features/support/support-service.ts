@@ -1,3 +1,4 @@
+import { type } from '@arktype/type'
 import { leaseForDatabaseWrites } from '#vendor/utils/redis/redis-lease.js'
 import {
     ms,
@@ -40,6 +41,15 @@ import type { CursorPage } from 'shared/responses'
 
 /** The cursor format of the history: its tag, then the id of the oldest message of the page. */
 const HISTORY_CURSOR_FORMAT = 'support-history.v1'
+
+// support_messages.screenshots is untyped jsonb, written as a list of keys or null
+// (support-repository). A value of another shape is shown as no screenshots.
+const StoredScreenshots = type('string[] | null')
+
+const screenshotsOf = (value: unknown): string[] | null => {
+    const parsed = StoredScreenshots(value)
+    return parsed instanceof type.errors ? null : parsed
+}
 
 export interface SupportChatHistoryItem {
     id: EntityId
@@ -311,7 +321,7 @@ export const supportService = {
                 id: toEntityId(m.id),
                 role: m.role,
                 content: m.content,
-                screenshots: (m.screenshots as string[] | null) ?? null,
+                screenshots: screenshotsOf(m.screenshots),
                 createdAt: toIsoDateTime(m.createdAt),
                 ...(typeof m.clientMessageId === 'string'
                     ? { clientMessageId: m.clientMessageId }

@@ -11,8 +11,8 @@
         "build": "vue-tsc --build && vite build --ssr src/entry-server.ts --outDir dist-ssr && vite build",
         "preview": "vite preview",
         "typecheck": "vue-tsc --build --force && tsc --noEmit -p e2e/tsconfig.json",
-        "lint": "eslint . --fix",
-        "lint:check": "eslint .",
+        "lint": "cd ../.. && eslint packages/landing --fix",
+        "lint:check": "cd ../.. && eslint packages/landing",
         "format": "prettier --write src/ build/ e2e/",
         "test": "vitest run --allowOnly=false",
         "test:e2e": "playwright test"

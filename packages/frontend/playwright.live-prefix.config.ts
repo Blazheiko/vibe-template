@@ -13,7 +13,7 @@ import live, { liveReporter } from './playwright.live.config'
  */
 const PREFIX = 'v2/api'
 // The specs read it (e2e-live/fixtures.ts); the workers load this config too.
-process.env.E2E_API_PREFIX = PREFIX
+process.env['E2E_API_PREFIX'] = PREFIX
 
 const server = live.webServer
 if (server === undefined || Array.isArray(server)) {
@@ -22,7 +22,8 @@ if (server === undefined || Array.isArray(server)) {
 
 export default defineConfig({
     ...live,
-    testIgnore: undefined,
+    // The main run ignores the specs of this run; here nothing is ignored.
+    testIgnore: [],
     testMatch: ['mfa-continuation.spec.ts'],
     reporter: liveReporter('live-prefix'),
     outputDir: 'test-results/live-prefix',

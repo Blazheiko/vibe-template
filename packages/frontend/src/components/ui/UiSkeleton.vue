@@ -8,7 +8,7 @@ withDefaults(
         width?: string
         height?: string
     }>(),
-    { shape: 'line', width: undefined, height: undefined },
+    { shape: 'line' },
 )
 </script>
 

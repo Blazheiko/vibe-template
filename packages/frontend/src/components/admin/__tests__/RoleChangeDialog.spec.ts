@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { i18nEn } from '@/__tests__/i18n'
+import { buttonByText } from '@/__tests__/dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const setRole = vi.hoisted(() => vi.fn())
@@ -43,10 +44,7 @@ describe('RoleChangeDialog', () => {
         expect(values).toEqual(['support_operator', 'kb_editor'])
 
         await wrapper.find('input[value="kb_editor"]').setValue(true)
-        await wrapper
-            .findAll('button')
-            .find((button) => button.text() === 'Change role')
-            ?.trigger('click')
+        await buttonByText(wrapper, 'Change role').trigger('click')
         await flushPromises()
 
         expect(setRole).toHaveBeenCalledWith('9', 'kb_editor')
@@ -67,10 +65,7 @@ describe('RoleChangeDialog', () => {
         const wrapper = mountDialog('admin')
 
         await wrapper.find('input[value="support_operator"]').setValue(true)
-        await wrapper
-            .findAll('button')
-            .find((button) => button.text() === 'Change role')
-            ?.trigger('click')
+        await buttonByText(wrapper, 'Change role').trigger('click')
         await flushPromises()
 
         expect(wrapper.find('[role="alert"]').text()).toBe('A staff role needs a verified email.')
@@ -97,10 +92,7 @@ describe('RoleChangeDialog', () => {
         }
         const choose = async (wrapper: ReturnType<typeof mountDialog>) => {
             await wrapper.find('input[value="kb_editor"]').setValue(true)
-            await wrapper
-                .findAll('button')
-                .find((button) => button.text() === 'Change role')
-                ?.trigger('click')
+            await buttonByText(wrapper, 'Change role').trigger('click')
             await flushPromises()
         }
 
@@ -116,8 +108,7 @@ describe('RoleChangeDialog', () => {
             await choose(wrapper)
             expect(reauthState.open).toBe(true)
             // A second click while the step-up is open sends nothing.
-            const save = wrapper.findAll('button').find((button) => button.text() === 'Saving...')
-            expect(save?.attributes('disabled')).toBeDefined()
+            expect(buttonByText(wrapper, 'Saving...').attributes('disabled')).toBeDefined()
             reauthState.resolve?.(true)
             await flushPromises()
             expect(setRole).toHaveBeenCalledTimes(2)

@@ -2,6 +2,7 @@ import { moduleInstalled, notInstalled } from './modules.js'
 import type { Page, Route } from '@playwright/test'
 
 import { expect, initRecoveryAnswer, openLogin, sessionUser, SIGNED_IN, test } from './support.js'
+import { accountSection, appHeader } from './locators.js'
 
 // The dashboard, where a sign-in ends, and the way the menu, the logo and
 // Back lead to it.
@@ -9,7 +10,7 @@ import { expect, initRecoveryAnswer, openLogin, sessionUser, SIGNED_IN, test } f
 const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.com', role: 'user' })
 const ADMIN = sessionUser({ ...USER, name: 'Staff', role: 'admin' })
 
-const header = (page: Page) => page.getByTestId('app-header')
+const header = appHeader
 
 const json = (route: Route, body: unknown) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
@@ -346,7 +347,7 @@ test.describe('the security card of the dashboard', () => {
         await card.getByTestId('dashboard-security-sessions').click()
         await page.waitForURL((url) => url.pathname === '/account' && url.hash === '#sessions')
         await expect(page.getByTestId('session-current')).toBeVisible()
-        await expect(page.locator('#sessions')).toBeInViewport()
+        await expect(accountSection(page, 'Active sessions')).toBeInViewport()
     })
 
     test('a failed request stays in the card, and a retry reads it again', async ({

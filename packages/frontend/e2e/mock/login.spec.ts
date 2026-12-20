@@ -8,6 +8,7 @@ import {
     SIGNED_IN,
     test,
 } from './support.js'
+import { expectRequests } from './network.js'
 
 // feat-069 (G2): the login modal on faked API answers. See support.ts.
 
@@ -154,7 +155,7 @@ test.describe('login modal', () => {
         )
     })
 
-    test('a second click while the request is in flight sends nothing: one request', async ({
+    test('a double click, and clicks while the request is in flight, send one request', async ({
         page,
         api,
     }) => {
@@ -168,16 +169,19 @@ test.describe('login modal', () => {
         await modal.locator('#login-identifier').fill('jane@example.com')
         await modal.locator('#login-password').fill('whatever-123')
 
-        const button = modal.getByRole('button', { name: 'Sign In' })
-        await button.click()
-        const busy = modal.getByRole('button', { name: 'Signing In...' })
-        await expect(busy).toBeDisabled()
-        // A real second click on the disabled button: the browser does not deliver it.
-        await clickWhereItIs(page, busy)
-        await clickWhereItIs(page, busy)
-
-        await expect(formError(modal)).toBeVisible()
-        expect(api.callsTo('auth/login')).toHaveLength(1)
+        await expectRequests(
+            page,
+            [{ method: 'POST', path: 'auth/login', status: 401 }],
+            async () => {
+                await modal.getByRole('button', { name: 'Sign In' }).dblclick()
+                const busy = modal.getByRole('button', { name: 'Signing In...' })
+                await expect(busy).toBeDisabled()
+                // Real clicks on the disabled button: the browser does not deliver them.
+                await clickWhereItIs(page, busy)
+                await clickWhereItIs(page, busy)
+                await expect(formError(modal)).toBeVisible()
+            },
+        )
         await expect(modal.getByRole('button', { name: 'Sign In' })).toBeEnabled()
     })
 
@@ -190,7 +194,7 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').press('Enter')
 
         // A fixed wait is the point: nothing is to happen, so there is nothing to wait for.
-        // eslint-disable-next-line playwright/no-wait-for-timeout
+        // eslint-disable-next-line playwright/no-wait-for-timeout -- asserts that nothing happens
         await page.waitForTimeout(300)
         expect(api.callsTo('auth/login')).toHaveLength(0)
     })

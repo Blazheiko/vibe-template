@@ -12,7 +12,8 @@
 // profile; only `new-project` reads it.
 //
 // `strip` takes modules out of a tree: their files, their slot lines and their edits (`with` back
-// to `without`). `add` puts them back from a template tree: the files are copied, the lines go
+// to `without`), the entries of their files in eslint-suppressions.json. `add` puts them back from
+// a template tree: the files are copied (with their suppressions), the lines go
 // back to their slots, the edits are made again. Both work on
 // files only (no database), check everything before writing (the slots and their lines, files
 // already taken, `requires` both ways) and apply all or none (scripts/change-plan.mjs). `strip`
@@ -37,6 +38,12 @@ const MODULE_ROOTS = ['packages/backend/src/app/modules', 'packages/frontend/src
 /** Files an operating system drops into a folder: never a file of a module. */
 const OS_JUNK = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini'])
 const IMPORTS = 'imports'
+/**
+ * The ESLint suppressions ratchet: its entries name files, so the entries of a module's files go
+ * with them (strip drops them, add takes them back from the template). ESLint writes it as
+ * two-space JSON with sorted keys and no final newline; so is it written here.
+ */
+export const SUPPRESSIONS_FILE = 'eslint-suppressions.json'
 
 // ---------------------------------------------------------------------------------------------
 // Manifests
@@ -569,6 +576,46 @@ function editSlots(root, entries, edit, problems) {
  * problem is an unknown or absent module, a module left in the tree that requires one of
  * `names`, or a slot whose lines are not as the manifest names them.
  */
+const readSuppressions = (root) =>
+    existsSync(join(root, SUPPRESSIONS_FILE))
+        ? JSON.parse(readFileSync(join(root, SUPPRESSIONS_FILE), 'utf8'))
+        : null
+
+const suppressionsWrite = (entries) => ({
+    path: SUPPRESSIONS_FILE,
+    bytes: Buffer.from(
+        JSON.stringify(
+            Object.fromEntries(Object.entries(entries).sort(([a], [b]) => (a < b ? -1 : 1))),
+            null,
+            2,
+        ),
+    ),
+})
+
+/** The suppressions of `root` without the entries of `deleted` (files or folders), or null. */
+function suppressionsWithout(root, deleted) {
+    const entries = readSuppressions(root)
+    if (entries === null) return null
+    const gone = (file) => deleted.some((path) => file === path || file.startsWith(`${path}/`))
+    const kept = Object.entries(entries).filter(([file]) => !gone(file))
+    return kept.length === Object.keys(entries).length
+        ? null
+        : suppressionsWrite(Object.fromEntries(kept))
+}
+
+/** The suppressions of `root` with the entries of `files` taken from `source`, or null. */
+function suppressionsWith(root, source, files) {
+    const entries = readSuppressions(root)
+    const template = readSuppressions(source)
+    if (entries === null || template === null) return null
+    const added = files.filter((file) => Object.hasOwn(template, file))
+    if (added.length === 0) return null
+    return suppressionsWrite({
+        ...entries,
+        ...Object.fromEntries(added.map((file) => [file, template[file]])),
+    })
+}
+
 export function planStrip(root, names, { manifests = loadManifests(root) } = {}) {
     const problems = []
     const installed = installedModules(root, manifests)
@@ -601,6 +648,8 @@ export function planStrip(root, names, { manifests = loadManifests(root) } = {})
             .files.filter((entry) => existsSync(join(root, entry)))
             .map((entry) => entry.replace(/\/$/, '')),
     )
+    const suppressions = suppressionsWithout(root, deletes)
+    if (suppressions !== null) writes.push(suppressions)
     return { deletes, writes, prune: deletes, problems }
 }
 
@@ -644,6 +693,12 @@ export function planAdd(root, names, source, { installed: given } = {}) {
             writes.push({ path, bytes: readFileSync(join(source, path)) })
         }
     }
+    const suppressions = suppressionsWith(
+        root,
+        source,
+        writes.map((write) => write.path),
+    )
+    if (suppressions !== null) writes.push(suppressions)
     const all = slotEntries(manifests)
     const own = all.filter((entry) => names.includes(entry.module))
     const candidates = (entry) => all.filter((e) => e.file === entry.file && e.slot === entry.slot)

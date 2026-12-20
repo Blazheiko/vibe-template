@@ -26,6 +26,7 @@ import {
     planAdd,
     planStrip,
     strip,
+    SUPPRESSIONS_FILE,
 } from './modules.mjs'
 
 // The module manifests of this tree, and strip / add on a temporary copy of the files they name:
@@ -37,7 +38,7 @@ const manifests = loadManifests(ROOT)
 
 /** Every path the copy needs: what strip and add read or write, and what the check reads. */
 function fixturePaths() {
-    const paths = new Set(['modules'])
+    const paths = new Set(['modules', SUPPRESSIONS_FILE])
     for (const manifest of manifests.values()) {
         for (const path of [...manifest.files, ...manifest.migrations, ...manifest.docs]) {
             paths.add(path.replace(/\/$/, ''))
@@ -178,6 +179,21 @@ test('strip X && add X gives the files and slots back byte for byte: support, ai
         assert.doesNotMatch(http, /ModuleRoutes/)
         assert.match(http, /\/\/ @module-imports\n\n/)
         assert.match(http, /\/\/ @module-slot routes\n {4}\.\.\.adminRoutes,/)
+        // The suppressions of the module files went with them; those of base files stay.
+        const moduleFile = (file) =>
+            [...manifests.values()].some((manifest) =>
+                manifest.files.some((path) =>
+                    path.endsWith('/') ? file.startsWith(path) : file === path,
+                ),
+            )
+        const fullSuppressions = Object.keys(
+            JSON.parse(readFileSync(join(ROOT, SUPPRESSIONS_FILE), 'utf8')),
+        )
+        assert.ok(fullSuppressions.some(moduleFile), 'the template suppresses module files')
+        assert.deepEqual(
+            Object.keys(JSON.parse(readFileSync(join(root, SUPPRESSIONS_FILE), 'utf8'))),
+            fullSuppressions.filter((file) => !moduleFile(file)),
+        )
         // The base tree holds no module and still passes the slot checks it can: every anchor
         // is there.
         assert.deepEqual(
@@ -383,7 +399,7 @@ test('the check names a slot whose lines are missing or moved', () => {
         writeFileSync(
             join(root, file),
             text.replace(
-                '    // @module-slot config\n    aiModuleConfigCheck()\n',
+                '    // @module-slot config\n    aiModuleConfigCheck,\n',
                 '    // @module-slot config\n',
             ),
         )

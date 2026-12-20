@@ -69,7 +69,7 @@ test.describe('query and fragment scrolling', () => {
         await page.waitForURL(/#filters$/)
         const top = await anchorTop(page)
         await expect
-            .poll(async () => Math.abs((await topOf(page, '#filters')) - top))
+            .poll(async () => Math.abs((await topOf(page.locator('#filters'))) - top))
             .toBeLessThanOrEqual(2)
     })
 })
@@ -86,7 +86,7 @@ test.describe('a fragment in the address', () => {
         await open(page, `${FIXTURE}?sort=name#results`)
         const top = await anchorTop(page)
         await expect
-            .poll(async () => Math.abs((await topOf(page, '#results')) - top))
+            .poll(async () => Math.abs((await topOf(page.locator('#results'))) - top))
             .toBeLessThanOrEqual(2)
 
         // The user's scroll: it ends the hold of the fragment landing.
@@ -105,7 +105,7 @@ test.describe('a fragment in the address', () => {
         await expect(page.getByTestId('section-1abc')).toBeInViewport()
         const top = await anchorTop(page)
         await expect
-            .poll(async () => Math.abs((await topOf(page, '[id="1abc"]')) - top))
+            .poll(async () => Math.abs((await topOf(page.locator('[id="1abc"]'))) - top))
             .toBeLessThanOrEqual(2)
         expect(await scrollY(page)).toBeGreaterThan(0)
     })

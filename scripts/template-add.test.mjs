@@ -18,6 +18,8 @@ import { fileURLToPath } from 'node:url'
 
 import { newProject } from './new-project.mjs'
 import {
+    PGSQL_PASSWORD_BLANK_ERROR,
+    databaseSettings,
     nextStamp,
     nextSteps,
     orderByRequires,
@@ -496,4 +498,25 @@ test('the small parts', () => {
     })
     assert.throws(() => parseArgs(['--from']), /needs a value/)
     assert.throws(() => parseArgs(['--force']), /unknown option/)
+})
+
+test('databaseSettings reads PGSQL_PASSWORD as the backend does: raw, empty is none, blank refused', () => {
+    const root = mkdtempSync(join(tmpdir(), 'template-add-db-'))
+    try {
+        const withPassword = (value) => databaseSettings(root, { PGSQL_PASSWORD: value }).password
+        assert.equal(databaseSettings(root, {}).password, '')
+        assert.equal(withPassword(''), '')
+        assert.equal(withPassword(' secret '), ' secret ')
+        for (const blank of [' ', '   ', '\t']) {
+            assert.throws(() => withPassword(blank), { message: PGSQL_PASSWORD_BLANK_ERROR })
+        }
+        mkdirSync(join(root, 'packages/backend'), { recursive: true })
+        writeFileSync(join(root, 'packages/backend/.env'), 'PGSQL_PASSWORD="   "\n')
+        assert.throws(() => databaseSettings(root, {}), { message: PGSQL_PASSWORD_BLANK_ERROR })
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+    // The same words as the backend's startup check.
+    const backend = readFileSync(join(ROOT, 'packages/backend/src/config/database.ts'), 'utf8')
+    assert.ok(backend.includes(`'${PGSQL_PASSWORD_BLANK_ERROR}'`))
 })

@@ -14,10 +14,10 @@ import { expect, test, type Page } from '@playwright/test'
  * service worker takes over, and nothing loops.
  */
 
-const ROOT = process.env.STALE_ROOT ?? ''
-const A_DIR = process.env.STALE_A_DIR ?? ''
-const B_DIR = process.env.STALE_B_DIR ?? ''
-const PORT = process.env.PORT ?? '3300'
+const ROOT = process.env['STALE_ROOT'] ?? ''
+const A_DIR = process.env['STALE_A_DIR'] ?? ''
+const B_DIR = process.env['STALE_B_DIR'] ?? ''
+const PORT = process.env['PORT'] ?? '3300'
 const ORIGIN = `http://localhost:${PORT}`
 const PUBLIC = path.join(ROOT, 'packages/backend/public')
 

@@ -11,9 +11,9 @@ const PORT = 4174
 export default defineConfig({
     testDir: './e2e',
     fullyParallel: true,
-    forbidOnly: process.env.CI !== undefined,
-    retries: process.env.CI !== undefined ? 1 : 0,
-    reporter: process.env.CI !== undefined ? [['list'], ['html', { open: 'never' }]] : 'list',
+    forbidOnly: process.env['CI'] !== undefined,
+    retries: process.env['CI'] !== undefined ? 1 : 0,
+    reporter: process.env['CI'] !== undefined ? [['list'], ['html', { open: 'never' }]] : 'list',
     use: {
         baseURL: `http://localhost:${String(PORT)}`,
         trace: 'retain-on-failure',
@@ -30,7 +30,7 @@ export default defineConfig({
     webServer: {
         command: `pnpm exec vite preview --port ${String(PORT)} --strictPort`,
         url: `http://localhost:${String(PORT)}/`,
-        reuseExistingServer: process.env.CI === undefined,
+        reuseExistingServer: process.env['CI'] === undefined,
         timeout: 60_000,
     },
 })

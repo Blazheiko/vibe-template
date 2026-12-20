@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import { type } from '@arktype/type'
 import path from 'node:path'
 
 /**
@@ -14,14 +15,17 @@ export type StaticBuildCheck =
     /** No file, or not one this check can read: static files of another origin. */
     | { kind: 'unknown' }
 
+const BuildMeta = type({ apiPathPrefix: 'string > 0' })
+
 const builtPrefixOf = (text: string): string | null => {
+    let meta: unknown
     try {
-        const meta: unknown = JSON.parse(text)
-        const prefix = (meta as { apiPathPrefix?: unknown } | null)?.apiPathPrefix
-        return typeof prefix === 'string' && prefix !== '' ? prefix : null
+        meta = JSON.parse(text)
     } catch {
         return null
     }
+    const parsed = BuildMeta(meta)
+    return parsed instanceof type.errors ? null : parsed.apiPathPrefix
 }
 
 /**

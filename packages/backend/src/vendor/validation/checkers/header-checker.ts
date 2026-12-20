@@ -11,7 +11,7 @@ const HEADER_NAME_MIN_LENGTH = 1
 const HEADER_NAME_MAX_LENGTH = 256
 const HEADER_VALUE_MAX_LENGTH = 3072
 const HEADER_NAME_PATTERN = /^[a-zA-Z0-9\-_]+$/
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex -- HTAB is the one control character a header value may hold
 const HEADER_VALUE_PATTERN = /^[\x09\x20-\x7E]*$/
 
 /**

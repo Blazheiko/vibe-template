@@ -48,8 +48,8 @@ export function pinApiPrefix(
     for (const name of FRONTEND_ENV_FILES) {
         const file = join(root, name)
         if (!existsSync(file)) continue
-        assertSameApiPrefix(parseEnv(readFileSync(file, 'utf8')).VITE_API_PATH_PREFIX, prefix)
+        assertSameApiPrefix(parseEnv(readFileSync(file, 'utf8'))['VITE_API_PATH_PREFIX'], prefix)
     }
-    assertSameApiPrefix(shell.VITE_API_PATH_PREFIX, prefix)
-    shell.VITE_API_PATH_PREFIX = prefix
+    assertSameApiPrefix(shell['VITE_API_PATH_PREFIX'], prefix)
+    shell['VITE_API_PATH_PREFIX'] = prefix
 }

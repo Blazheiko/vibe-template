@@ -53,7 +53,7 @@ test.describe('Chromium on the desktop', () => {
 
 test.describe('Chromium on an Android phone, no install offered', () => {
     // The nearest to a non-Chromium Android browser that Playwright runs.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- test.use cannot set defaultBrowserType in a describe
     const { defaultBrowserType, ...pixel } = devices['Pixel 7']
     test.use({ ...pixel, locale: 'en-GB' })
 

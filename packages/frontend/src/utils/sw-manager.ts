@@ -54,8 +54,8 @@ export function createServiceWorkerError(
     return {
         error,
         extra: {
-            swStack: typeof err.stack === 'string' ? err.stack : undefined,
-            swName: typeof err.name === 'string' ? err.name : undefined,
+            ...(typeof err.stack === 'string' && { swStack: err.stack }),
+            ...(typeof err.name === 'string' && { swName: err.name }),
         },
     }
 }
