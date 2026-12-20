@@ -274,3 +274,53 @@ test('the texts of the three languages differ from English, and carry the noun o
         rmSync(root, { recursive: true, force: true })
     }
 })
+
+test('the screen sends the revision it opened with, and binds the conflict text to stale_revision only', () => {
+    const files = new Map(
+        renderFiles(screenNamesOf('notes')).map((file) => [file.path, file.content]),
+    )
+    const paths = pathsOf(screenNamesOf('notes'))
+    const view = files.get(paths.view)
+    // PATCH and DELETE name the revision of the row as the form opened it.
+    assert.match(view, /body: \{\n\s+revision: target\.revision,/)
+    assert.match(view, /query: \{ revision: target\.revision \}/)
+    // The text is bound to the reason, not to the status; the input stays and the list is read again.
+    assert.match(view, /error\.reason === ErrorReason\.record\.staleRevision/)
+    assert.match(view, /isStale\(error\) \? t\('errors\.reason\.stale_revision'\) : undefined/)
+    assert.doesNotMatch(view, /transportCode === 409/)
+    assert.equal(view.match(/errorText: staleText/g)?.length, 2)
+    // exactOptionalPropertyTypes: UiField's optional `error` takes a string, '' for none.
+    assert.match(view, /:error="fieldErrors\.title \?\? ''"/)
+    assert.match(view, /:error="fieldErrors\.body \?\? ''"/)
+    assert.equal(
+        view.match(
+            /if \(result\.status === 'error' && isStale\(result\.error\)\) await list\.reload/g,
+        )?.length,
+        2,
+    )
+
+    const spec = files.get(paths.spec)
+    assert.match(spec, /body: \{ revision: 4, title: 'Renamed', body: 'Text' \}/)
+    assert.match(spec, /query: \{ revision: 3 \}/)
+    assert.match(spec, /another 409 keeps the message of the server, not the stale-revision text/)
+    assert.match(spec, /a stale delete says the row changed/)
+
+    const e2e = files.get(paths.e2e)
+    assert.match(e2e, /const other = await api\.newTab\(\)/)
+    assert.match(e2e, /reason: 'stale_revision'/)
+    assert.match(e2e, /toHaveValue\('Mine'\)/)
+    assert.match(e2e, /query: 'revision=1'/)
+    // The Playwright types are aliased: a resource named pages or routes declares Page or Route.
+    assert.match(
+        e2e,
+        /^import type \{ Page as PwPage, Route as PwRoute \} from '@playwright\/test'$/m,
+    )
+    assert.doesNotMatch(e2e.replace(/Page as PwPage|Route as PwRoute/g, ''), /\b(Page|Route)\b/)
+})
+
+test('a resource named routes gets its screen: its Route type and the Playwright route apart', () => {
+    const files = renderFiles(screenNamesOf('routes'))
+    const e2e = files.find((file) => file.path.endsWith('e2e/mock/routes.spec.ts')).content
+    assert.match(e2e, /import type \{ Route \} from 'shared\/features\/routes\/schemas'/)
+    assert.match(e2e, /async \(route: PwRoute\) =>/)
+})

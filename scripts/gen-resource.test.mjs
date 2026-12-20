@@ -272,6 +272,7 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
                 'probe-widget-transformer.ts',
                 'index.ts',
                 'routes.ts',
+                'routes.spec.ts',
             ]
                 .map((file) => `${feature}/${file}`)
                 .sort(),
@@ -281,7 +282,7 @@ test('writes a feature, refuses to write it twice, and removes it to the byte', 
             `${shared}/contract.ts`,
             `${shared}/schemas.ts`,
         ])
-        assert.equal(written.length, 13)
+        assert.equal(written.length, 14)
         assert.deepEqual(edited, EDITED)
         // No index of shared changes: the feature folder is imported by its path.
         for (const path of SHARED_INDEXES) assert.equal(read(root, path), before[path], path)
@@ -929,6 +930,118 @@ test('a local name like the table is not a use, and OS junk in a folder is not a
         assert.equal(
             existsSync(join(root, 'packages/backend/src/app/features/probe-widgets')),
             false,
+        )
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test('guards every change and delete with the revision the client read', async () => {
+    const root = fixture()
+    try {
+        await generate({ root, name: 'probe-widgets', migration: false, log: silent })
+        const feature = 'packages/backend/src/app/features/probe-widgets'
+        const shared = 'packages/shared/src/features/probe-widgets'
+
+        // The table counts the changes of a row.
+        assert.match(
+            read(root, 'packages/backend/src/database/schema.ts'),
+            /^ {8}revision: integer\('revision'\)\.notNull\(\)\.default\(1\),$/m,
+        )
+        // UPDATE and DELETE name the revision next to the id and the owner; UPDATE adds one to it
+        // in the same statement.
+        const repository = withoutComments(read(root, `${feature}/probe-widget-repository.ts`))
+        const guarded =
+            /eq\(probeWidgets\.id, id\),\s*eq\(probeWidgets\.userId, userId\),\s*eq\(probeWidgets\.revision, revision\),?\s*\)/g
+        assert.equal(repository.match(guarded)?.length, 2)
+        assert.match(
+            repository,
+            /\.update\(probeWidgets\)\s*\.set\(\{ \.\.\.data, revision: sql`\$\{probeWidgets\.revision\} \+ 1` \}\)/,
+        )
+        assert.match(repository, /\.delete\(probeWidgets\)\s*\.where\(\s*and\(/)
+
+        // The contracts carry it: in every row, required in PATCH, in the query of DELETE.
+        const schemas = read(root, `${shared}/schemas.ts`)
+        // Bounded by the int4 column: a larger number is a 422, never a database error (22003).
+        const INT4 = String.raw`'1 <= number\.integer <= 2147483647'`
+        assert.match(
+            schemas,
+            new RegExp(String.raw`UpdateProbeWidgetInputSchema = type\(\{\n {4}revision: ${INT4},`),
+        )
+        assert.match(
+            schemas,
+            new RegExp(String.raw`ProbeWidgetSchema = type\(\{[^}]*\n {4}revision: ${INT4},`),
+        )
+        assert.match(
+            schemas,
+            new RegExp(
+                String.raw`RemoveProbeWidgetQuerySchema = type\(\{\n {4}revision: type\('string\.integer\.parse'\)\.pipe\(type\(${INT4}\)\),`,
+            ),
+        )
+        assert.doesNotMatch(schemas, /revision: 'number\.integer >= 1'|PositiveIntFromString/)
+        const routesSpec = read(root, `${feature}/routes.spec.ts`)
+        assert.match(routesSpec, /refuses one past it with 422/)
+        assert.match(
+            routesSpec,
+            /for \(const revision of \['2147483648', '99999999999', '0', 'x'\]\)/,
+        )
+        assert.match(
+            routesSpec,
+            /const VALIDATION_FAILED = \{ code: 'validation_failed', statusCode: 422 \}/,
+        )
+        assert.match(
+            read(root, `${shared}/contract.ts`),
+            /remove: contract<\s*undefined,\s*RemoveProbeWidgetQueryInput,\s*DeleteProbeWidgetResponse,?\s*>/,
+        )
+        assert.match(
+            read(root, `${feature}/routes.ts`),
+            /schemas: \{\s*query: RemoveProbeWidgetQuerySchema,\s*response: DeleteProbeWidgetResponseSchema,?\s*\}/,
+        )
+        assert.match(
+            read(root, `${feature}/probe-widget-controller.ts`),
+            /probeWidgetService\.remove\(\s*userId,\s*id,\s*context\.httpData\.query\.revision,?\s*\)/,
+        )
+
+        // A write that matched nothing is told apart by an owner-scoped read: 409 or 404.
+        const service = read(root, `${feature}/probe-widget-service.ts`)
+        assert.match(
+            service,
+            /conflict\(\s*'Probe widget was changed after it was read',\s*'stale_revision',?\s*\)/,
+        )
+        assert.match(
+            service,
+            /const row = await probeWidgetRepository\.findForUser\(userId, id\)\n {4}return row === undefined \? probeWidgetNotFound\(\) : probeWidgetStale\(\)/,
+        )
+        assert.equal(service.match(/await missingOrStale\(userId, id\)/g)?.length, 2)
+
+        // The generated tests cover the race, the stale delete and the foreign row.
+        const pg = read(root, `${feature}/probe-widget-repository.pg.test.ts`)
+        assert.match(pg, /lets exactly one of two concurrent changes from the same read win/)
+        assert.match(pg, /waitForLockWaiters\(\(query\) => pool\.query\(query\), 1\)/)
+        assert.match(pg, /refuses a change or a delete from an older read with 409/)
+        assert.match(pg, /answers 404, not 409, for a row of another user/)
+        assert.match(read(root, `${feature}/probe-widget-service.spec.ts`), /stale_revision/)
+        for (const page of [
+            'documentation/backend/probe-widgets.md',
+            'documentation/en/backend/probe-widgets.md',
+        ]) {
+            assert.match(read(root, page), /`revision`[\s\S]*"stale_revision"/, page)
+        }
+    } finally {
+        rmSync(root, { recursive: true, force: true })
+    }
+})
+
+test('generates a resource named like a Playwright type (routes: Route)', async () => {
+    // `pages` stays refused for its own reason: `page` is a local name of the generated service.
+    assert.throws(() => namesOf('pages'), /already uses: page;/)
+    const root = fixture()
+    try {
+        const { written } = await generate({ root, name: 'routes', migration: false, log: silent })
+        assert.ok(written.includes('packages/shared/src/features/routes/schemas.ts'))
+        assert.match(
+            read(root, 'packages/shared/src/features/routes/schemas.ts'),
+            /export const RouteSchema = type\(/,
         )
     } finally {
         rmSync(root, { recursive: true, force: true })

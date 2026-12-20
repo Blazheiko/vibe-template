@@ -85,6 +85,11 @@ const RESERVED = new Set([
     ...'interface package private protected public await'.split(' '),
     ...'sql keysetAfter asCursor decodeCursor encodeCursor onePart takePage page'.split(' '),
     ...'CursorPage cursorPageSchema cursorPageQueryFields'.split(' '),
+    ...'conflict missingOrStale QueryInputOf waitForLockWaiters routeOf validatorOf'.split(' '),
+    ...'RouteItem Validator validateRoutePayload INT4_MAX thrownBy VALIDATION_FAILED'.split(' '),
+    ...'PwPage PwRoute Wire MOCK_API_PREFIX ErrorReason QueryError isStale staleText serveRows'.split(
+        ' ',
+    ),
 ])
 
 /** Every identifier the generated code declares, by where it is declared. */
@@ -105,6 +110,9 @@ export function identifiersOf(n) {
         `List${n.Many}Query`,
         `List${n.Many}QueryInput`,
         `List${n.Many}QuerySchema`,
+        `Remove${n.One}Query`,
+        `Remove${n.One}QueryInput`,
+        `Remove${n.One}QuerySchema`,
         `${constName(n)}_PAGE_DEFAULT`,
         `${constName(n)}_PAGE_MAX`,
         n.contracts,
@@ -117,6 +125,7 @@ export function identifiersOf(n) {
         `${n.One}Update`,
         `I${n.One}Repository`,
         `${n.one}NotFound`,
+        `${n.one}Stale`,
         `${constName(n)}_CURSOR_FORMAT`,
         n.routes,
         n.repository,
@@ -298,6 +307,7 @@ export function renderFiles(n) {
         [f(`${n.singular}-service.spec.ts`), serviceSpecTs(n)],
         [f(`${n.singular}-controller.ts`), controllerTs(n)],
         [f('routes.ts'), routesTs(n)],
+        [f('routes.spec.ts'), routesSpecTs(n)],
         [f('index.ts'), indexTs(n)],
         [p.contract, contractTs(n)],
         [p.schemas, schemasTs(n)],
@@ -342,13 +352,20 @@ export interface I${n.One}Repository {
         userId: UserId,
         page: { after: ${n.idBrand} | null; limit: number },
     ): Promise<${n.One}Row[]>
+    /**
+     * Changes the row while it is still at \`revision\` and adds one to the revision in the same
+     * statement (optimistic locking): of two writes that read the same revision, one wins.
+     * \`undefined\` when no row matched: missing, foreign or stale alike.
+     */
     update(
         userId: UserId,
         id: ${n.idBrand},
+        revision: number,
         data: ${n.One}Update,
         executor?: DbExecutor,
     ): Promise<${n.One}Row | undefined>
-    delete(userId: UserId, id: ${n.idBrand}): Promise<boolean>
+    /** Deletes the row while it is still at \`revision\`; false when no row matched. */
+    delete(userId: UserId, id: ${n.idBrand}, revision: number): Promise<boolean>
 }
 
 export const ${n.repository}: I${n.One}Repository = {
@@ -381,19 +398,31 @@ export const ${n.repository}: I${n.One}Repository = {
             .limit(page.limit + 1)
     },
 
-    async update(userId, id, data, executor = db) {
+    async update(userId, id, revision, data, executor = db) {
         const [updated] = await executor
             .update(${n.tableConst})
-            .set(data)
-            .where(and(eq(${n.tableConst}.id, id), eq(${n.tableConst}.userId, userId)))
+            .set({ ...data, revision: sql\`\${${n.tableConst}.revision} + 1\` })
+            .where(
+                and(
+                    eq(${n.tableConst}.id, id),
+                    eq(${n.tableConst}.userId, userId),
+                    eq(${n.tableConst}.revision, revision), // a write from an older read changes nothing
+                ),
+            )
             .returning()
         return updated
     },
 
-    async delete(userId, id) {
+    async delete(userId, id, revision) {
         const deleted = await db
             .delete(${n.tableConst})
-            .where(and(eq(${n.tableConst}.id, id), eq(${n.tableConst}.userId, userId)))
+            .where(
+                and(
+                    eq(${n.tableConst}.id, id),
+                    eq(${n.tableConst}.userId, userId),
+                    eq(${n.tableConst}.revision, revision), // a delete from an older read removes nothing
+                ),
+            )
             .returning({ id: ${n.tableConst}.id })
         return deleted.length > 0
     },
@@ -405,24 +434,28 @@ function constName(n) {
     return snake(n.singular).toUpperCase()
 }
 
-const repositoryPgTestTs = (n) => `import { inArray } from 'drizzle-orm'
+const repositoryPgTestTs = (n) => `import { Result } from 'better-result'
+import { inArray } from 'drizzle-orm'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import type { UserId } from '#app/shared/domain/ids.js'
 import { describeIf } from '../../../test-support/describe-if.js'
 import { createFactories } from '../../../test-support/factories/index.js'
 import { hasPg } from '../../../test-support/pg-test-db.js'
+import { waitForLockWaiters } from '../../../test-support/race-barrier.js'
 
 vi.mock('#logger', () => ({
     default: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }))
 
-// The ${n.manyWords} repository on a real PostgreSQL with the migrations applied: each query
-// reaches the rows of their owner only.
+// The ${n.manyWords} repository and service on a real PostgreSQL with the migrations applied:
+// each query reaches the rows of their owner only, and a write names the revision it read
+// (optimistic locking): of two writes from the same read, one wins and the other gets 409.
 describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
     const { users } = await import('#database/schema.js')
     const { ${n.repository} } = await import('./${n.singular}-repository.js')
+    const { ${n.service} } = await import('./${n.singular}-service.js')
 
     const factories = createFactories(import.meta.url)
     const created: UserId[] = []
@@ -431,6 +464,7 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
         created.push(row.id)
         return row.id
     }
+    const STALE = { _tag: 'Conflict', reason: 'stale_revision' }
 
     afterAll(async () => {
         // The rows go with their users (ON DELETE CASCADE).
@@ -442,6 +476,7 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
         const owner = await newUser()
         const first = await ${n.repository}.create({ userId: owner, title: 'First', body: null })
         const second = await ${n.repository}.create({ userId: owner, title: 'Second', body: 'Text' })
+        expect(first.revision).toBe(1)
 
         const firstPage = { after: null, limit: 10 }
         expect((await ${n.repository}.listForUser(owner, firstPage)).map((row) => row.id)).toEqual([
@@ -456,13 +491,14 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
         ).toEqual([first.id])
         expect(await ${n.repository}.listForUser(owner, { after: null, limit: 1 })).toHaveLength(2)
 
-        const updated = await ${n.repository}.update(owner, first.id, { title: 'Renamed' })
+        const updated = await ${n.repository}.update(owner, first.id, 1, { title: 'Renamed' })
         expect(updated?.title).toBe('Renamed')
         expect(updated?.body).toBeNull()
+        expect(updated?.revision).toBe(2)
 
-        expect(await ${n.repository}.delete(owner, first.id)).toBe(true)
+        expect(await ${n.repository}.delete(owner, first.id, 2)).toBe(true)
         expect(await ${n.repository}.findForUser(owner, first.id)).toBeUndefined()
-        expect(await ${n.repository}.delete(owner, first.id)).toBe(false)
+        expect(await ${n.repository}.delete(owner, first.id, 2)).toBe(false)
     })
 
     it('never reads, changes or deletes a row of another user', async () => {
@@ -472,9 +508,71 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
 
         expect(await ${n.repository}.listForUser(stranger, { after: null, limit: 10 })).toEqual([])
         expect(await ${n.repository}.findForUser(stranger, row.id)).toBeUndefined()
-        expect(await ${n.repository}.update(stranger, row.id, { title: 'Theirs' })).toBeUndefined()
-        expect(await ${n.repository}.delete(stranger, row.id)).toBe(false)
+        expect(await ${n.repository}.update(stranger, row.id, 1, { title: 'Theirs' })).toBeUndefined()
+        expect(await ${n.repository}.delete(stranger, row.id, 1)).toBe(false)
         expect((await ${n.repository}.findForUser(owner, row.id))?.title).toBe('Mine')
+    })
+
+    it('answers 404, not 409, for a row of another user, whatever revision it names', async () => {
+        const owner = await newUser()
+        const stranger = await newUser()
+        const row = await ${n.repository}.create({ userId: owner, title: 'Mine', body: null })
+
+        for (const revision of [1, 2]) {
+            const updated = await ${n.service}.update(stranger, row.id, { revision, title: 'Theirs' })
+            const removed = await ${n.service}.remove(stranger, row.id, revision)
+            expect(Result.isError(updated) ? updated.error._tag : updated).toBe('NotFound')
+            expect(Result.isError(removed) ? removed.error._tag : removed).toBe('NotFound')
+        }
+        expect(await ${n.repository}.findForUser(owner, row.id)).toMatchObject({
+            title: 'Mine',
+            revision: 1,
+        })
+    })
+
+    it('lets exactly one of two concurrent changes from the same read win', async () => {
+        const owner = await newUser()
+        const row = await ${n.repository}.create({ userId: owner, title: 'Read', body: null })
+
+        // Two tabs read revision 1. The first change holds the row lock until its transaction
+        // commits; the second waits on that lock, then finds revision 2 and changes nothing.
+        let second: ReturnType<typeof ${n.service}.update> | undefined
+        const first = await db.transaction(async (tx) => {
+            const changed = await ${n.repository}.update(owner, row.id, 1, { title: 'First' }, tx)
+            second = ${n.service}.update(owner, row.id, { revision: 1, title: 'Second' })
+            await waitForLockWaiters((query) => pool.query(query), 1)
+            return changed
+        })
+        const late = await second
+
+        expect(first).toMatchObject({ title: 'First', revision: 2 })
+        expect(late !== undefined && Result.isError(late) ? late.error : late).toMatchObject(STALE)
+        expect(await ${n.repository}.findForUser(owner, row.id)).toMatchObject({
+            title: 'First',
+            revision: 2,
+        })
+    })
+
+    it('refuses a change or a delete from an older read with 409, and keeps the row', async () => {
+        const owner = await newUser()
+        const row = await ${n.repository}.create({ userId: owner, title: 'Read', body: null })
+        const changed = await ${n.service}.update(owner, row.id, { revision: 1, title: 'Changed' })
+        expect(Result.isOk(changed) ? changed.value.item.revision : changed).toBe(2)
+
+        const staleUpdate = await ${n.service}.update(owner, row.id, { revision: 1, title: 'Old' })
+        const staleDelete = await ${n.service}.remove(owner, row.id, 1)
+        expect(Result.isError(staleUpdate) ? staleUpdate.error : staleUpdate).toMatchObject(STALE)
+        expect(Result.isError(staleDelete) ? staleDelete.error : staleDelete).toMatchObject(STALE)
+        expect(await ${n.repository}.findForUser(owner, row.id)).toMatchObject({
+            title: 'Changed',
+            revision: 2,
+        })
+
+        // The current revision deletes it; a deleted row is a 404, not a 409.
+        const removed = await ${n.service}.remove(owner, row.id, 2)
+        expect(Result.isOk(removed) ? removed.value.id : removed).toBe(String(row.id))
+        const again = await ${n.service}.remove(owner, row.id, 2)
+        expect(Result.isError(again) ? again.error._tag : again).toBe('NotFound')
     })
 })
 `
@@ -491,6 +589,7 @@ export const ${n.transformer} = {
     serialize(row: ${n.One}Row): ${n.One} {
         return {
             id: toEntityId(row.id),
+            revision: row.revision,
             title: row.title,
             body: row.body,
             createdAt: toIsoDateTime(row.createdAt),
@@ -516,6 +615,7 @@ const row: ${n.One}Row = {
     userId: uid(7),
     title: 'Title',
     body: null,
+    revision: 3,
     createdAt: new Date('2026-10-25T10:00:00.000Z'),
     updatedAt: new Date('2026-10-25T10:01:00.000Z'),
 }
@@ -524,6 +624,7 @@ describe('${n.transformer}', () => {
     it('sends the id as a string and the dates as ISO strings', () => {
         expect(${n.transformer}.serialize(row)).toEqual({
             id: '5',
+            revision: 3,
             title: 'Title',
             body: null,
             createdAt: '2026-10-25T10:00:00.000Z',
@@ -553,12 +654,32 @@ import type {
 import { decodeCursor, encodeCursor, onePart, takePage } from '#vendor/utils/db/keyset.js'
 import { toEntityId, ${n.idBrand}, type UserId } from '#app/shared/domain/ids.js'
 import { asCursor } from '#app/shared/domain/wire.js'
-import { badRequest, notFound, type AppError, type AppResult } from '#app/shared/errors/errors.js'
+import {
+    badRequest,
+    conflict,
+    notFound,
+    type AppError,
+    type AppResult,
+} from '#app/shared/errors/errors.js'
 import { ${n.repository}, type ${n.One}Update } from './${n.singular}-repository.js'
 import { ${n.transformer} } from './${n.singular}-transformer.js'
 
 /** The answer for an id that names no ${n.oneWords} of the user, theirs or nobody's alike. */
 export const ${n.one}NotFound = (): AppError => notFound('${n.One}', '${capitalized(n.oneWords)} not found')
+
+/** The answer for a ${n.oneWords} of the user whose revision moved on since the client read it. */
+export const ${n.one}Stale = (): AppError =>
+    conflict('${capitalized(n.oneWords)} was changed after it was read', 'stale_revision')
+
+/**
+ * Why a write guarded by the revision matched no row: the row of the user is still there, so its
+ * revision moved on (409 \`stale_revision\`), or the user has no such row (404, a row of another
+ * user alike). The read names the owner: it tells nothing about the rows of another user.
+ */
+async function missingOrStale(userId: UserId, id: ${n.idBrand}): Promise<AppError> {
+    const row = await ${n.repository}.findForUser(userId, id)
+    return row === undefined ? ${n.one}NotFound() : ${n.one}Stale()
+}
 
 /** The cursor format of the list: its tag, then the id of the last row of the page. */
 const ${constName(n)}_CURSOR_FORMAT = '${n.plural}.v1'
@@ -605,7 +726,10 @@ export const ${n.service} = {
         return Result.ok({ item: ${n.transformer}.serialize(row) })
     },
 
-    /** Changes the fields the input names; an input that names none is a bad request. */
+    /**
+     * Changes the fields the input names while the row is at \`input.revision\`: an input that
+     * names no field is a bad request, a stale revision a 409, a missing or foreign row a 404.
+     */
     async update(
         userId: UserId,
         id: ${n.idBrand},
@@ -617,15 +741,20 @@ export const ${n.service} = {
         if (Object.keys(data).length === 0) {
             return Result.err(badRequest('Nothing to update'))
         }
-        const row = await ${n.repository}.update(userId, id, data)
-        if (row === undefined) return Result.err(${n.one}NotFound())
+        const row = await ${n.repository}.update(userId, id, input.revision, data)
+        if (row === undefined) return Result.err(await missingOrStale(userId, id))
         return Result.ok({ item: ${n.transformer}.serialize(row) })
     },
 
-    /** Answers the id of the deleted row. */
-    async remove(userId: UserId, id: ${n.idBrand}): Promise<AppResult<{ id: EntityId }>> {
-        const deleted = await ${n.repository}.delete(userId, id)
-        return deleted ? Result.ok({ id: toEntityId(id) }) : Result.err(${n.one}NotFound())
+    /** Deletes the row while it is at \`revision\` and answers its id; stale: 409, missing: 404. */
+    async remove(
+        userId: UserId,
+        id: ${n.idBrand},
+        revision: number,
+    ): Promise<AppResult<{ id: EntityId }>> {
+        const deleted = await ${n.repository}.delete(userId, id, revision)
+        if (!deleted) return Result.err(await missingOrStale(userId, id))
+        return Result.ok({ id: toEntityId(id) })
     },
 }
 `
@@ -654,6 +783,7 @@ const row = {
     userId: USER,
     title: 'Title',
     body: null,
+    revision: 2,
     createdAt: new Date('2026-10-25T10:00:00.000Z'),
     updatedAt: new Date('2026-10-25T10:00:00.000Z'),
 }
@@ -716,33 +846,51 @@ describe('${n.service}', () => {
         const service = await load()
 
         const got = await service.get(USER, ID)
-        const updated = await service.update(USER, ID, { title: 'New' })
-        const removed = await service.remove(USER, ID)
+        const updated = await service.update(USER, ID, { revision: 2, title: 'New' })
+        const removed = await service.remove(USER, ID, 2)
         expect(Result.isError(got) ? got.error._tag : got).toBe('NotFound')
         expect(Result.isError(updated) ? updated.error._tag : updated).toBe('NotFound')
         expect(Result.isError(removed) ? removed.error._tag : removed).toBe('NotFound')
     })
 
+    it('answers 409 stale_revision when the row of the user is at another revision', async () => {
+        repository.update.mockResolvedValue(undefined)
+        repository.delete.mockResolvedValue(false)
+        repository.findForUser.mockResolvedValue(row)
+        const service = await load()
+
+        const updated = await service.update(USER, ID, { revision: 1, title: 'New' })
+        const removed = await service.remove(USER, ID, 1)
+        const stale = { _tag: 'Conflict', reason: 'stale_revision' }
+        expect(Result.isError(updated) ? updated.error : updated).toMatchObject(stale)
+        expect(Result.isError(removed) ? removed.error : removed).toMatchObject(stale)
+        expect(repository.findForUser).toHaveBeenCalledWith(USER, ID)
+    })
+
     it('refuses an update that names no field, without a query', async () => {
-        const result = await (await load()).update(USER, ID, {})
+        const result = await (await load()).update(USER, ID, { revision: 2 })
 
         expect(Result.isError(result) ? result.error._tag : result).toBe('BadRequest')
         expect(repository.update).not.toHaveBeenCalled()
     })
 
-    it('updates only the fields the input names', async () => {
-        repository.update.mockResolvedValue({ ...row, body: 'Text' })
-        const result = await (await load()).update(USER, ID, { body: 'Text' })
+    it('updates only the fields the input names, at the revision it names', async () => {
+        repository.update.mockResolvedValue({ ...row, body: 'Text', revision: 3 })
+        const result = await (await load()).update(USER, ID, { revision: 2, body: 'Text' })
 
-        expect(repository.update).toHaveBeenCalledWith(USER, ID, { body: 'Text' })
-        expect(Result.isOk(result) ? result.value.item.body : result).toBe('Text')
+        expect(repository.update).toHaveBeenCalledWith(USER, ID, 2, { body: 'Text' })
+        expect(Result.isOk(result) ? result.value.item : result).toMatchObject({
+            body: 'Text',
+            revision: 3,
+        })
+        expect(repository.findForUser).not.toHaveBeenCalled()
     })
 
-    it('deletes a row of the user and answers its id', async () => {
+    it('deletes a row of the user at the revision it names and answers its id', async () => {
         repository.delete.mockResolvedValue(true)
-        const result = await (await load()).remove(USER, ID)
+        const result = await (await load()).remove(USER, ID, 2)
 
-        expect(repository.delete).toHaveBeenCalledWith(USER, ID)
+        expect(repository.delete).toHaveBeenCalledWith(USER, ID, 2)
         expect(Result.isOk(result) ? result.value.id : result).toBe('5')
     })
 
@@ -761,6 +909,7 @@ import type {
     Get${n.Many}Response,
     List${n.Many}Query,
     ${n.One}Response,
+    Remove${n.One}Query,
     Update${n.One}Input,
 } from 'shared/features/${n.plural}/schemas'
 
@@ -812,12 +961,12 @@ export default {
     },
 
     remove: async (
-        context: HttpContext<unknown, null, ParamsOf<Contracts['remove']>>,
+        context: HttpContext<unknown, Remove${n.One}Query, ParamsOf<Contracts['remove']>>,
         userId: UserId,
     ): Answer<Delete${n.One}Response> => {
         const id = ${n.idBrand}.parse(context.httpData.params.${n.idParam})
         if (id === null) return Result.err(${n.one}NotFound())
-        return ${n.service}.remove(userId, id)
+        return ${n.service}.remove(userId, id, context.httpData.query.revision)
     },
 }
 `
@@ -831,6 +980,7 @@ import {
     Get${n.Many}ResponseSchema,
     List${n.Many}QuerySchema,
     ${n.One}ResponseSchema,
+    Remove${n.One}QuerySchema,
     Update${n.One}InputSchema,
 } from 'shared/features/${n.plural}/schemas'
 
@@ -867,18 +1017,84 @@ export const ${n.routes} = authenticatedGroup({
             contract: contracts.update,
             schemas: { body: Update${n.One}InputSchema, response: ${n.One}ResponseSchema },
             handler: fromResult(${n.controller}.update),
-            description: 'Change the fields of a ${n.oneWords} the body names',
+            description:
+                'Change the fields of a ${n.oneWords} the body names, at the revision the body names',
         }),
         defineAuthenticatedRoute({
             contract: contracts.remove,
-            schemas: { response: Delete${n.One}ResponseSchema },
+            schemas: { query: Remove${n.One}QuerySchema, response: Delete${n.One}ResponseSchema },
             handler: fromResult(${n.controller}.remove),
-            description: 'Delete a ${n.oneWords}',
+            description: 'Delete a ${n.oneWords} at the revision the query names',
         }),
     ],
     description: '${n.title} routes',
     middlewares: ['session_web', 'csrf_guard'],
     prefix: '${n.plural}',
+})
+`
+
+const routesSpecTs = (n) => `import { describe, expect, it, vi } from 'vitest'
+
+import type { Validator } from '#vendor/contracts/validator.js'
+import type { RouteItem } from '#vendor/types/types.js'
+import { validateRoutePayload } from '#vendor/validation/validate-route-payload.js'
+
+// The schemas of the routes are the first gate of a request: a revision past the int4 column is
+// refused here (422 validation_failed), so it never reaches PostgreSQL (22003, a 500).
+vi.mock('./${n.singular}-controller.js', () => ({
+    default: { list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
+}))
+
+const { ${n.routes} } = await import('./routes.js')
+
+const INT4_MAX = 2147483647
+const routeOf = (method: string): RouteItem => {
+    const found = ${n.routes}.group.find(
+        (item): item is RouteItem => 'method' in item && item.method === method,
+    )
+    if (found === undefined) throw new Error(\`no \${method} route\`)
+    return found
+}
+const validatorOf = (validator: Validator<unknown> | undefined): Validator<unknown> => {
+    if (validator === undefined) throw new Error('the route has no validator')
+    return validator
+}
+const thrownBy = (run: () => unknown): unknown => {
+    try {
+        run()
+    } catch (error) {
+        return error
+    }
+    return undefined
+}
+/** What the transport answers for a validation failure: 422 \`validation_failed\`. */
+const VALIDATION_FAILED = { code: 'validation_failed', statusCode: 422 }
+
+describe('${n.routes}', () => {
+    it('PATCH takes a revision within the int4 column and refuses one past it with 422', () => {
+        const body = validatorOf(routeOf('patch').validator)
+        expect(body.validate({ revision: INT4_MAX, title: 'Title' }).ok).toBe(true)
+        for (const revision of [INT4_MAX + 1, 3000000000, 0, 1.5]) {
+            expect(body.validate({ revision, title: 'Title' }).ok, String(revision)).toBe(false)
+        }
+        expect(thrownBy(() => validateRoutePayload(body, { revision: 3000000000 }))).toMatchObject(
+            VALIDATION_FAILED,
+        )
+    })
+
+    it('DELETE does the same for ?revision=', () => {
+        const query = validatorOf(routeOf('delete').queryValidator)
+        expect(query.validate({ revision: String(INT4_MAX) })).toMatchObject({
+            ok: true,
+            value: { revision: INT4_MAX },
+        })
+        for (const revision of ['2147483648', '99999999999', '0', 'x']) {
+            expect(query.validate({ revision }).ok, revision).toBe(false)
+        }
+        expect(thrownBy(() => validateRoutePayload(query, { revision: '99999999999' }))).toMatchObject(
+            VALIDATION_FAILED,
+        )
+    })
 })
 `
 
@@ -897,6 +1113,7 @@ import type {
     Get${n.Many}Response,
     List${n.Many}QueryInput,
     ${n.One}Response,
+    Remove${n.One}QueryInput,
     Update${n.One}InputSchema,
 } from './schemas.js'
 
@@ -916,7 +1133,7 @@ export const ${n.contracts} = {
         'patch',
         '/${n.plural}/:${n.idParam}',
     ),
-    remove: contract<undefined, undefined, Delete${n.One}Response>()(
+    remove: contract<undefined, Remove${n.One}QueryInput, Delete${n.One}Response>()(
         'delete',
         '/${n.plural}/:${n.idParam}',
     ),
@@ -946,8 +1163,11 @@ export const Create${n.One}InputSchema = type({
 })
 export type Create${n.One}Input = typeof Create${n.One}InputSchema.infer
 
-// PATCH: only the fields it names change; \`body: null\` clears the body.
+// PATCH: only the fields it names change; \`body: null\` clears the body. \`revision\` is the one
+// the client read: a row changed since then answers 409 \`stale_revision\` (optimistic locking).
+// Its bounds are those of the int4 column: a larger number is a 422 here, not a database error.
 export const Update${n.One}InputSchema = type({
+    revision: '1 <= number.integer <= 2147483647',
     'title?': '1 <= string <= 200',
     'body?': 'string <= 5000 | null',
     '+': 'reject',
@@ -957,6 +1177,8 @@ export type Update${n.One}Input = typeof Update${n.One}InputSchema.infer
 /** One ${n.oneWords} as the client gets it: every field is listed (an allow-list). */
 export const ${n.One}Schema = type({
     id: EntityIdSchema,
+    /** Starts at 1 and grows with every change; PATCH and DELETE send it back. */
+    revision: '1 <= number.integer <= 2147483647',
     title: 'string',
     body: 'string | null',
     createdAt: IsoDateTimeSchema,
@@ -978,6 +1200,14 @@ export const List${n.Many}QuerySchema = type({
 })
 export type List${n.Many}Query = typeof List${n.Many}QuerySchema.infer
 export type List${n.Many}QueryInput = QueryInputOf<typeof List${n.Many}QuerySchema>
+
+// DELETE: \`?revision=\` is the one the client read, as for PATCH, within the int4 column.
+export const Remove${n.One}QuerySchema = type({
+    revision: type('string.integer.parse').pipe(type('1 <= number.integer <= 2147483647')),
+    '+': 'reject',
+})
+export type Remove${n.One}Query = typeof Remove${n.One}QuerySchema.infer
+export type Remove${n.One}QueryInput = QueryInputOf<typeof Remove${n.One}QuerySchema>
 
 /** A cursor page of the ${n.manyWords} of the user, newest first. */
 export const Get${n.Many}ResponseSchema = cursorPageSchema(${n.One}Schema)
@@ -1021,8 +1251,10 @@ sidebar:
 
 Записи \`${n.plural}\` належать користувачеві, який увійшов: кожен запит бачить і змінює лише його рядки, а рядок іншого користувача відповідає \`404\`, як і неіснуючий. Маршрути — у групі з \`session_web\`, \`csrf_guard\` і \`auth_guard\`. Створення поки не має обмеження частоти й ліміту записів на користувача.
 
-${routeTable({ ...n, lines: ['Курсорна сторінка записів, від нових до старих: `cursor`, `limit` 1–100 (20 за замовчуванням); відповідь `{ items, nextCursor }`', 'Створює запис: `title` (1–200 символів), `body` (до 5000)', 'Один запис', 'Змінює поля, названі в тілі; `body: null` очищує текст', 'Видаляє запис'] }, ['Метод', 'Шлях', 'Що робить'])}
-Таблиця \`${n.table}\` (міграція \`*_${n.migration}\`): \`id\`, \`user_id\` (видаляється разом із користувачем), \`title\`, \`body\`, \`created_at\`, \`updated_at\`.
+${routeTable({ ...n, lines: ['Курсорна сторінка записів, від нових до старих: `cursor`, `limit` 1–100 (20 за замовчуванням); відповідь `{ items, nextCursor }`', 'Створює запис: `title` (1–200 символів), `body` (до 5000)', 'Один запис', 'Змінює поля, названі в тілі, за `revision` з тіла; `body: null` очищує текст', 'Видаляє запис за `?revision=`'] }, ['Метод', 'Шлях', 'Що робить'])}
+Оптимістичне блокування: кожен запис має \`revision\` (від 1, +1 за кожну зміну). \`PATCH\` і \`DELETE\` надсилають ту \`revision\`, яку клієнт прочитав; якщо запис відтоді змінили, відповідь — \`409\` з \`reason: "stale_revision"\`, а запис лишається як був. Із двох змін з одного читання проходить одна.
+
+Таблиця \`${n.table}\` (міграція \`*_${n.migration}\`): \`id\`, \`user_id\` (видаляється разом із користувачем), \`title\`, \`body\`, \`revision\`, \`created_at\`, \`updated_at\`.
 
 Код: фіча \`packages/backend/src/app/features/${n.plural}/\`, контракт і схеми — \`packages/shared/src/features/${n.plural}/\` (\`contract.ts\`, \`schemas.ts\`).
 `
@@ -1041,8 +1273,10 @@ This page was written by \`pnpm gen:resource ${n.plural}\` (the [resource genera
 
 The \`${n.plural}\` rows belong to the signed-in user: each request sees and changes only that user's rows, and a row of another user answers \`404\`, like one that does not exist. The routes are in a group with \`session_web\`, \`csrf_guard\` and \`auth_guard\`. Create has no rate limit and no cap on the rows of a user yet.
 
-${routeTable({ ...n, lines: ['A cursor page of rows, newest first: `cursor`, `limit` 1–100 (20 by default); the answer is `{ items, nextCursor }`', 'Creates a row: `title` (1–200 characters), `body` (up to 5000)', 'One row', 'Changes the fields the body names; `body: null` clears the text', 'Deletes the row'] }, ['Method', 'Path', 'What it does'])}
-Table \`${n.table}\` (migration \`*_${n.migration}\`): \`id\`, \`user_id\` (deleted with the user), \`title\`, \`body\`, \`created_at\`, \`updated_at\`.
+${routeTable({ ...n, lines: ['A cursor page of rows, newest first: `cursor`, `limit` 1–100 (20 by default); the answer is `{ items, nextCursor }`', 'Creates a row: `title` (1–200 characters), `body` (up to 5000)', 'One row', 'Changes the fields the body names, at the `revision` of the body; `body: null` clears the text', 'Deletes the row at `?revision=`'] }, ['Method', 'Path', 'What it does'])}
+Optimistic locking: every row has a \`revision\` (from 1, one more with every change). \`PATCH\` and \`DELETE\` send the \`revision\` the client read; when the row changed since, the answer is \`409\` with \`reason: "stale_revision"\` and the row stays as it was. Of two changes from the same read, one wins.
+
+Table \`${n.table}\` (migration \`*_${n.migration}\`): \`id\`, \`user_id\` (deleted with the user), \`title\`, \`body\`, \`revision\`, \`created_at\`, \`updated_at\`.
 
 Code: the feature \`packages/backend/src/app/features/${n.plural}/\`, the contract and the schemas \`packages/shared/src/features/${n.plural}/\` (\`contract.ts\`, \`schemas.ts\`).
 `
@@ -1168,6 +1402,8 @@ export const ${n.tableConst} = pgTable(
             .references(() => users.id, { onDelete: 'cascade' }),
         title: varchar('title', { length: 200 }).notNull(),
         body: text('body'),
+        // Optimistic locking: every update adds one, and a write names the revision it read.
+        revision: integer('revision').notNull().default(1),
         createdAt: timestamp('created_at').notNull().defaultNow(),
         updatedAt: timestamp('updated_at')
             .notNull()

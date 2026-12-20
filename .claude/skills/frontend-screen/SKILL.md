@@ -76,6 +76,13 @@ agrees to lose it).
   from.
 - **Rules a user sees**: a refusal of the server arrives as `details.issues` (shown under the field
   by `UiField`) or as a `reason` (`useApiForm`'s `errorText` words it); do not catch errors by hand.
+- **Revision** (optimistic locking, `documentation/en/frontend/adding-a-screen.md`, "A record
+  changed in another tab"): the edit form and the delete send the `revision` of the row as it was
+  opened (`body.revision`, `query: { revision }`); a new form that changes the row does the same.
+  The "changed, open it again" text (`errors.reason.stale_revision`) is bound to
+  `error.reason === ErrorReason.record.staleRevision` in `errorText`, never to a 409 status; the
+  input stays and the list reloads quietly. Do not refresh the revision of an open form silently:
+  that would overwrite the other change.
 - **Extra calls** (a filter, a status action): the same blocks, `usePagedList` input from a ref for a
   filter, `useApiForm(<contract>)` for an action; a call that needs no policy is `callApi` in place.
 
@@ -84,7 +91,8 @@ agrees to lose it).
 1. `make check` clean.
 2. `pnpm --filter frontend test:e2e` (the generated mock spec runs with it). A fixed answer of
    the API in a mock spec is `mockContract` (`packages/frontend/e2e/mock/mock-contract.ts`), not a
-   hand-written `page.route`.
+   hand-written `page.route`; a server with state shared by two tabs (the generated revision test,
+   `api.newTab()` of `packages/frontend/e2e/mock/support.ts`) is the exception.
 3. The round trip through the backend and the database is the live suite
    (`pnpm --filter frontend test:e2e:live`); add a live spec only when the user wants one.
 4. Check the golden path by hand: open the screen, create, edit, delete, reload.

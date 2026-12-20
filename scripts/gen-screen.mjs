@@ -145,6 +145,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ${s.contracts} } from 'shared/features/${s.plural}/contract'
 import type { ${s.One} } from 'shared/features/${s.plural}/schemas'
+import { ErrorReason } from 'shared/errors'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue'
 import UiDataTable, { type UiDataTableColumn } from '@/components/ui/UiDataTable.vue'
@@ -153,6 +154,7 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiPageHeader from '@/components/ui/UiPageHeader.vue'
 import { useApiForm } from '@/composables/useApiForm'
+import type { QueryError } from '@/composables/useApiQuery'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { usePagedList } from '@/composables/usePagedList'
 
@@ -175,13 +177,21 @@ const COLUMNS = computed<UiDataTableColumn[]>(() => [
     { key: 'actions', label: t('${s.locale}.columns.actions'), hideLabel: true },
 ])
 
+// A save or a delete sends the revision of the row as the form opened it (optimistic locking).
+// A row changed since then answers 409 \`stale_revision\`: that reason, and no other 409, gets the
+// "changed, open it again" text; the input stays in the form and the list is read again.
+const isStale = (error: QueryError): boolean =>
+    error.reason === ErrorReason.record.staleRevision
+const staleText = (error: QueryError): string | undefined =>
+    isStale(error) ? t('errors.reason.stale_revision') : undefined
+
 // The form: \`'new'\` creates, a row edits it.
 const editing = ref<${s.One} | 'new' | null>(null)
 const title = ref('')
 const body = ref('')
 const FIELDS = ['title', 'body'] as const
 const createForm = useApiForm(${s.contracts}.create, { fields: FIELDS })
-const updateForm = useApiForm(${s.contracts}.update, { fields: FIELDS })
+const updateForm = useApiForm(${s.contracts}.update, { fields: FIELDS, errorText: staleText })
 const active = computed(() => (editing.value === 'new' ? createForm : updateForm))
 const saving = computed(() => active.value.busy.value)
 const formError = computed(() => active.value.formError.value)
@@ -215,8 +225,13 @@ async function save(): Promise<void> {
               })
             : await updateForm.submit({
                   params: { ${s.idParam}: target.id },
-                  body: { title: title.value.trim(), body: body.value === '' ? null : body.value },
+                  body: {
+                      revision: target.revision,
+                      title: title.value.trim(),
+                      body: body.value === '' ? null : body.value,
+                  },
               })
+    if (result.status === 'error' && isStale(result.error)) await list.reload({ quiet: true })
     if (result.status !== 'success') return
     editing.value = null
     await list.reload({ quiet: true })
@@ -224,7 +239,7 @@ async function save(): Promise<void> {
 
 // The deletion asks first.
 const pendingDelete = ref<${s.One} | null>(null)
-const removeForm = useApiForm(${s.contracts}.remove)
+const removeForm = useApiForm(${s.contracts}.remove, { errorText: staleText })
 
 function askDelete(item: ${s.One}): void {
     removeForm.reset()
@@ -234,7 +249,11 @@ function askDelete(item: ${s.One}): void {
 async function confirmDelete(): Promise<void> {
     const target = pendingDelete.value
     if (target === null) return
-    const result = await removeForm.submit({ params: { ${s.idParam}: target.id } })
+    const result = await removeForm.submit({
+        params: { ${s.idParam}: target.id },
+        query: { revision: target.revision },
+    })
+    if (result.status === 'error' && isStale(result.error)) await list.reload({ quiet: true })
     if (result.status !== 'success') return
     pendingDelete.value = null
     await list.reload({ quiet: true })
@@ -303,7 +322,7 @@ async function confirmDelete(): Promise<void> {
             @close="closeForm"
         >
             <form class="screen__form" @submit.prevent="save">
-                <UiField :label="t('${s.locale}.form.fieldTitle')" :error="fieldErrors.title">
+                <UiField :label="t('${s.locale}.form.fieldTitle')" :error="fieldErrors.title ?? ''">
                     <template #default="{ describedBy, invalid }">
                         <UiInput
                             v-model="title"
@@ -315,7 +334,7 @@ async function confirmDelete(): Promise<void> {
                         />
                     </template>
                 </UiField>
-                <UiField :label="t('${s.locale}.form.fieldBody')" :error="fieldErrors.body">
+                <UiField :label="t('${s.locale}.form.fieldBody')" :error="fieldErrors.body ?? ''">
                     <template #default="{ describedBy, invalid }">
                         <textarea
                             v-model="body"
@@ -417,7 +436,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/locales/en'
 
 // The screen of ${s.manyWords} against faked answers: the list and "Load more", the form to create
-// and to edit, the error of a field, the confirmation to delete.
+// and to edit, the error of a field, the confirmation to delete, and the revision a change sends
+// (a stale one answers 409 stale_revision, which has its own text; another 409 does not).
 
 const api = vi.hoisted(() => ({ call: vi.fn() }))
 vi.mock('@/utils/api-client', () => ({
@@ -428,8 +448,9 @@ vi.mock('@/stores/state', () => ({ useStateStore: () => ({ timeZone: 'UTC' }) })
 
 const { default: ${s.view} } = await import('../${s.view}.vue')
 
-const row = (id: string, title: string, body: string | null = null) => ({
+const row = (id: string, title: string, body: string | null = null, revision = 1) => ({
     id,
+    revision,
     title,
     body,
     createdAt: '2026-12-01T10:00:00.000Z',
@@ -449,6 +470,12 @@ const refused = (path: string) => ({
     },
     error: { message: 'Invalid', code: 'validation_error', transportCode: 400 },
 })
+
+const conflict = (message: string, reason?: string) => ({
+    data: { status: 'error', code: 'conflict', message, ...(reason !== undefined ? { reason } : {}) },
+    error: { message, code: 'conflict', transportCode: 409 },
+})
+const STALE_TEXT = en.errors.reason.stale_revision
 
 const mountView = async () => {
     const wrapper = mount(${s.view}, {
@@ -534,8 +561,8 @@ describe('${s.view}', () => {
         wrapper.unmount()
     })
 
-    it('edits one: sends the id and the fields, then reads the list again', async () => {
-        api.call.mockResolvedValueOnce(page([row('1', 'First', 'Text')]))
+    it('edits one: sends the id, the revision it read and the fields, then reads the list again', async () => {
+        api.call.mockResolvedValueOnce(page([row('1', 'First', 'Text', 4)]))
         const wrapper = await mountView()
         await wrapper.get('[data-testid="${s.plural}-edit-1"]').trigger('click')
         await flushPromises()
@@ -551,14 +578,51 @@ describe('${s.view}', () => {
 
         expect(api.call).toHaveBeenCalledWith('patch', '/${s.plural}/:${s.idParam}', {
             params: { ${s.idParam}: '1' },
-            body: { title: 'Renamed', body: 'Text' },
+            body: { revision: 4, title: 'Renamed', body: 'Text' },
         })
         expect(wrapper.text()).toContain('Renamed')
         wrapper.unmount()
     })
 
-    it('deletes one after the confirmation, and only then', async () => {
+    it('a stale revision says the row changed, keeps the input and reads the list again', async () => {
         api.call.mockResolvedValueOnce(page([row('1', 'First')]))
+        const wrapper = await mountView()
+        await wrapper.get('[data-testid="${s.plural}-edit-1"]').trigger('click')
+        await flushPromises()
+        const titleField = body().querySelector<HTMLInputElement>('[data-testid="${s.plural}-field-title"]')!
+        titleField.value = 'My change'
+        titleField.dispatchEvent(new Event('input'))
+
+        api.call.mockResolvedValueOnce(conflict('Changed', 'stale_revision'))
+        api.call.mockResolvedValueOnce(page([row('1', 'Their change', null, 2)]))
+        body().querySelector<HTMLButtonElement>('[data-testid="${s.plural}-save"]')!.click()
+        await flushPromises()
+
+        expect(body().querySelector('[data-testid="${s.plural}-form"] [role="alert"]')?.textContent).toContain(STALE_TEXT)
+        expect(body().querySelector<HTMLInputElement>('[data-testid="${s.plural}-field-title"]')!.value).toBe('My change')
+        expect(api.call).toHaveBeenLastCalledWith('get', '/${s.plural}', expect.anything())
+        expect(wrapper.text()).toContain('Their change')
+        wrapper.unmount()
+    })
+
+    it('another 409 keeps the message of the server, not the stale-revision text', async () => {
+        api.call.mockResolvedValueOnce(page([row('1', 'First')]))
+        const wrapper = await mountView()
+        await wrapper.get('[data-testid="${s.plural}-edit-1"]').trigger('click')
+        await flushPromises()
+        api.call.mockResolvedValueOnce(conflict('Some other conflict'))
+        body().querySelector<HTMLButtonElement>('[data-testid="${s.plural}-save"]')!.click()
+        await flushPromises()
+
+        const alert = body().querySelector('[data-testid="${s.plural}-form"] [role="alert"]')?.textContent ?? ''
+        expect(alert).toContain('Some other conflict')
+        expect(alert).not.toContain(STALE_TEXT)
+        expect(api.call).toHaveBeenCalledTimes(2)
+        wrapper.unmount()
+    })
+
+    it('deletes one after the confirmation, and only then, at the revision it read', async () => {
+        api.call.mockResolvedValueOnce(page([row('1', 'First', null, 3)]))
         const wrapper = await mountView()
         await wrapper.get('[data-testid="${s.plural}-delete-1"]').trigger('click')
         await flushPromises()
@@ -577,8 +641,23 @@ describe('${s.view}', () => {
 
         expect(api.call).toHaveBeenCalledWith('delete', '/${s.plural}/:${s.idParam}', {
             params: { ${s.idParam}: '1' },
+            query: { revision: 3 },
         })
         expect(wrapper.text()).not.toContain('First')
+        wrapper.unmount()
+    })
+
+    it('a stale delete says the row changed and keeps the confirmation open', async () => {
+        api.call.mockResolvedValueOnce(page([row('1', 'First')]))
+        const wrapper = await mountView()
+        await wrapper.get('[data-testid="${s.plural}-delete-1"]').trigger('click')
+        await flushPromises()
+        api.call.mockResolvedValueOnce(conflict('Changed', 'stale_revision'))
+        api.call.mockResolvedValueOnce(page([row('1', 'First', null, 2)]))
+        body().querySelector<HTMLButtonElement>('[data-testid="confirm-accept"]')!.click()
+        await flushPromises()
+        expect(body().querySelector('[data-testid="confirm-dialog"] [role="alert"]')?.textContent).toContain(STALE_TEXT)
+        expect(body().querySelector('[data-testid="confirm-dialog"]')).not.toBeNull()
         wrapper.unmount()
     })
 
@@ -602,19 +681,22 @@ describe('${s.view}', () => {
 })
 `
 
-const e2eSpec = (s) => `import { ${s.contracts} } from 'shared/features/${s.plural}/contract'
+const e2eSpec = (s) => `import type { Page as PwPage, Route as PwRoute } from '@playwright/test'
+import { ${s.contracts} } from 'shared/features/${s.plural}/contract'
 import type { ${s.One} } from 'shared/features/${s.plural}/schemas'
+import { MOCK_API_PREFIX } from '../../playwright.shared.js'
 import { mockContract, type Wire } from './mock-contract.js'
 import { expect, sessionUser, test } from './support.js'
 
 // The ${s.plural} screen against faked answers (mockContract: the method and the path are the
-// contract's). A real round trip through the backend and the database is the live suite:
-// pnpm --filter frontend test:e2e:live.
+// contract's), and two tabs over one faked server that keeps the revision of a row. A real round
+// trip through the backend and the database is the live suite: pnpm --filter frontend test:e2e:live.
 
 const USER = sessionUser({ id: '1', name: 'Jane', email: 'jane@example.test', role: 'user' })
 
 const row = (id: string, title: string): Wire<${s.One}> => ({
     id,
+    revision: 1,
     title,
     body: null,
     createdAt: '2026-12-01T10:00:00.000Z',
@@ -662,7 +744,7 @@ test.describe('${s.plural}', () => {
             api,
             ${s.contracts}.remove,
             { status: 'success', id: '1' },
-            { params: { ${s.idParam}: '1' } },
+            { params: { ${s.idParam}: '1' }, query: 'revision=1' },
         )
         await mockContract(
             api,
@@ -673,6 +755,76 @@ test.describe('${s.plural}', () => {
         await page.getByTestId('${s.plural}-delete-1').click()
         await page.getByTestId('confirm-accept').click()
         await expect(page.getByRole('cell', { name: 'First', exact: true })).toHaveCount(0)
+        expect(api.callsTo('${s.plural}/1').find((call) => call.method === 'DELETE')).toBeTruthy()
+    })
+
+    test('a save from a tab that read an older revision is refused, and its input stays', async ({
+        page,
+        api,
+    }) => {
+        // One faked server for both tabs: it keeps the row and its revision, as the backend does,
+        // and refuses a change that names another revision with 409 stale_revision.
+        let stored = row('1', 'First')
+        const serveRows = async (tab: PwPage): Promise<void> => {
+            await tab.route(
+                (url) => url.pathname.startsWith(\`/\${MOCK_API_PREFIX}/${s.plural}\`),
+                async (route: PwRoute) => {
+                    const request = route.request()
+                    const answer = (status: number, data: unknown) =>
+                        route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) })
+                    if (request.method() === 'GET') {
+                        await answer(200, { status: 'success', items: [stored], nextCursor: null })
+                        return
+                    }
+                    if (request.method() !== 'PATCH') {
+                        await route.fallback()
+                        return
+                    }
+                    const input = request.postDataJSON() as { revision: number; title: string }
+                    if (input.revision !== stored.revision) {
+                        await answer(409, {
+                            status: 'error',
+                            code: 'conflict',
+                            message: 'Changed after it was read',
+                            reason: 'stale_revision',
+                        })
+                    } else {
+                        stored = { ...stored, title: input.title, revision: stored.revision + 1 }
+                        await answer(200, { status: 'success', item: stored })
+                    }
+                },
+            )
+        }
+        await serveRows(page)
+        const other = await api.newTab()
+        await serveRows(other)
+
+        // Both tabs open the form on revision 1; the other tab saves first.
+        await page.goto('/${s.plural}')
+        await other.goto('/${s.plural}')
+        await page.getByTestId('${s.plural}-edit-1').click()
+        await page.getByTestId('${s.plural}-field-title').fill('Mine')
+        await other.getByTestId('${s.plural}-edit-1').click()
+        await other.getByTestId('${s.plural}-field-title').fill('Theirs')
+        await other.getByTestId('${s.plural}-save').click()
+        await expect(other.getByRole('cell', { name: 'Theirs', exact: true })).toBeVisible()
+
+        // This tab is told the row changed; its input is still in the form, nothing is overwritten.
+        await page.getByTestId('${s.plural}-save').click()
+        const form = page.getByTestId('${s.plural}-form')
+        await expect(form.getByRole('alert')).toContainText('changed after you opened it')
+        await expect(page.getByTestId('${s.plural}-field-title')).toHaveValue('Mine')
+        expect(stored).toMatchObject({ title: 'Theirs', revision: 2 })
+
+        // Opened again, the form has the latest revision and the save goes through.
+        await form.getByRole('button', { name: 'Cancel' }).click()
+        await page.getByTestId('${s.plural}-edit-1').click()
+        await expect(page.getByTestId('${s.plural}-field-title')).toHaveValue('Theirs')
+        await page.getByTestId('${s.plural}-field-title').fill('Mine')
+        await page.getByTestId('${s.plural}-save').click()
+        await expect(page.getByRole('cell', { name: 'Mine', exact: true })).toBeVisible()
+        expect(stored).toMatchObject({ title: 'Mine', revision: 3 })
+        await other.close()
     })
 })
 `
