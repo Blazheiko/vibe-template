@@ -28,3 +28,7 @@ test:scripts`; prompts routes in `features/prompts/routes.ts` via `modules/ai/ro
 - `dotenv/config`: every CLI entry point in `src/scripts/` that reads `src/config/`; `mfa:keys` / `queue:keys`
   parse `.env` themselves (`mfa-keys-env.ts`).
 - Not applied: the history paragraph in configuration.md ("Це змінило поведінку…") is outside this plan step.
+- Review fixes: `APP_KEY` is required at every start (token-handler.ts throws at import below 32 chars or with
+  `your-secret-key` / `change-me`); minimum table, Application table and "all problems at once" updated. Spec
+  no longer adds `DATABASE_ENV_SPEC` itself (database-pool.ts declares it). Principle 6: feat numbers and
+  history phrases removed from the seven pages, kept as current behaviour or rationale.

@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-import { DATABASE_ENV_SPEC } from '#config/database.js'
 import { declaredEnv, envDeclarationConflicts } from '#vendor/utils/env/env-semantics.js'
 
 // Every variable of the env templates has a declared empty-value semantics
@@ -59,8 +58,7 @@ describe('empty-value semantics of the env templates', () => {
 
     it('lists every declared variable in one of the templates', () => {
         const listed = new Set(TEMPLATES.flatMap((file) => [...templateVariables(file).keys()]))
-        const declared = new Set([...declaredEnv().keys(), ...Object.keys(DATABASE_ENV_SPEC)])
-        const missing = [...declared]
+        const missing = [...declaredEnv().keys()]
             .filter((name) => !listed.has(name) && !NOT_IN_TEMPLATES.has(name))
             .sort()
         expect(missing, `add them to .env.example (required) or .env.optional.example`).toEqual([])
