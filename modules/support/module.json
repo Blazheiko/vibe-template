@@ -173,11 +173,7 @@
         "variables": [
             "SUPPORT_DEFAULT_LANGUAGE",
             "SUPPORT_EMBEDDING_BATCH_SIZE",
-            "SUPPORT_SEARCH_MAX_DISTANCE",
-            "SUPPORT_CHAT_USER_RATE_LIMIT_MAX",
-            "SUPPORT_CHAT_USER_RATE_LIMIT_WINDOW_MS",
-            "SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_MAX",
-            "SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_WINDOW_MS"
+            "SUPPORT_SEARCH_MAX_DISTANCE"
         ]
     },
     "packages": {},

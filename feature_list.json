@@ -66,26 +66,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-498",
-            "name": "Docs: configuration and infra accurate, env templates complete",
-            "description": "Step feat-498 of plan docs/plan/documentation-accuracy-plan.md: fix backend/configuration, database, deployment, observability, storage, testing, ai (both locales); add CSRF_ALLOW_INSECURE and OAUTH_FRONTEND_MFA_URL to .env.optional.example; env-semantics.spec.ts checks code -> templates too.",
-            "owner": "",
-            "branch": "chore/feat-498-docs-config-infra",
-            "dependencies": ["feat-494"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
-            "id": "feat-499",
-            "name": "Docs: reference, frontend, shared, landing accurate",
-            "description": "Step feat-499 of plan docs/plan/documentation-accuracy-plan.md: fix reference/toolchain, scripts, make, glossary, frontend/index, shared/index, landing/index (both locales); glossary synced with GLOSSARY.md and covers the terms the first-day pages link to.",
-            "owner": "",
-            "branch": "chore/feat-499-docs-reference-frontend",
-            "dependencies": ["feat-495"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-500",
             "name": "Docs content check in docs:verify",
             "description": "Step feat-500 of plan docs/plan/documentation-accuracy-plan.md: a documentation/scripts check run by docs:verify that fails on a make target, pnpm script, repo file path or @include region named in the docs that does not exist; fixtures for each failure; described in workflow.md and the docs-page skill.",

@@ -6,9 +6,9 @@ sidebar:
 
 # Глосарій
 
-Терміни, які трапляються в коді та в цій документації. Назви термінів залишено англійською, як у коді. Основу взято з [`docs/reference/template-glossary.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/reference/template-glossary.md); кожне визначення звірено з кодом і доповнено термінами з інших сторінок сайту.
+Терміни, які трапляються в коді та в цій документації. Назви термінів коду залишено англійською, як у коді. Список термінів проєкту — файл [`GLOSSARY.md`](https://github.com/Blazheiko/vibe-template/blob/main/GLOSSARY.md) у корені репозиторію: ця сторінка йде за ним (мова продукту й назви будови бекенду) і пояснює ці терміни для початківця з посиланнями на код. Новий термін спершу додають у `GLOSSARY.md`, потім сюди, в обидві локалі.
 
-Сторінка має дві частини. **Базові поняття** пояснюють загальні терміни веброзробки простою мовою, з прикладами з шаблону. **Терміни шаблону** описують назви з коду цього репозиторію.
+Сторінка має три частини. **Базові поняття** пояснюють загальні терміни веброзробки й шаблону простою мовою, з прикладами. **Мова продукту** — назви частин застосунку, які бачить користувач. **Терміни шаблону** описують назви з коду цього репозиторію.
 
 ## Базові поняття
 
@@ -84,6 +84,82 @@ Cross-Site Request Forgery, «підробка міжсайтового запи
 
 Постійне з'єднання між браузером і сервером, через яке обидві сторони можуть надсилати повідомлення будь-коли. На відміну від HTTP («запитав — отримав відповідь»), сервер сам повідомляє клієнту про події: новий користувач онлайн, частина відповіді AI. Див. [WebSocket](/backend/websocket).
 
+### Redis
+
+Швидке сховище «ключ — значення» в пам'яті, яке шаблон запускає поруч із PostgreSQL. Бекенд тримає в ньому сесії, спільні ліміти запитів, короткочасні токени WebSocket і блокування задач планувальника (див. [Сервіси через Docker Compose](/guide/services#сервіси-через-docker-compose)).
+
+### Throttling
+
+Обмеження кількості спроб: після кількох невдалих входів чи кодів за вікно часу сервер тимчасово відповідає відмовою, тож пароль або код не можна перебирати. У шаблоні такі ліміти для чутливих дій зберігаються в Redis і описані політиками в [`config/throttle-policies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/throttle-policies.ts) (див. [Обмеження частоти запитів](/backend/security#обмеження-частоти-запитів)).
+
+### CSP
+
+Content Security Policy — заголовок відповіді, який каже браузеру, звідки сторінці можна завантажувати скрипти, стилі й зображення; скрипт, вставлений зловмисником, браузер тоді не виконає. Бекенд ставить цей заголовок на свої HTML-сторінки й відповіді API (див. [Content-Security-Policy](/backend/security#content-security-policy)).
+
+### PWA
+
+Progressive Web App — вебзастосунок, який можна встановити на телефон чи комп'ютер як звичайну програму і який працює через service worker. У шаблоні це модуль `pwa`: service worker і пункт «Install App» у меню; без нього фронтенд лишається звичайним SPA (див. [PWA](/frontend/#pwa)).
+
+### Presence
+
+Облік того, хто з користувачів зараз онлайн, тобто має відкрите з'єднання WebSocket. [`ws-presence-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-presence-service.ts) на підключенні й відключенні оновлює онлайн-стан і розсилає події `admin_user_online_upsert` / `admin_user_online_remove` в адмін-канал (див. [WebSocket](/backend/websocket#що-відстежується)).
+
+### TOTP / код автентифікатора
+
+Одноразовий шестизначний код із застосунку-автентифікатора (Google Authenticator, 1Password тощо), що змінюється кожні 30 секунд. Шаблон просить його другим кроком входу, коли користувач увімкнув двоетапний вхід (див. [Двоетапний вхід](/backend/mfa#другии-крок-входу)).
+
+### Passkey
+
+Вхід без пароля: ключ зберігається на пристрої (у телефоні, ноутбуці чи апаратному ключі), а користувач підтверджує вхід відбитком, обличчям чи PIN-кодом пристрою. У шаблоні passkey — один із факторів двоетапного входу, побудований на WebAuthn (див. [Passkeys](/backend/mfa#passkeys)).
+
+### Step-up
+
+Повторне підтвердження перед чутливою дією: навіть якщо ви вже увійшли, сервер просить свіжий пароль, код TOTP або passkey, якщо останнє підтвердження було давніше за `AUTH_REAUTH_WINDOW_SECONDS` (типово 300 с). Сервер відповідає `403` з `reason: 'reauth_required'`, а фронтенд показує діалог і повторює запит (див. [Повторне підтвердження](/backend/mfa#повторне-підтвердження-step-up)).
+
+### Модуль
+
+Необов'язкова частина шаблону (`ai`, `support`, `oauth`, `push`, `pwa`, `sentry`, `themes`), яку новий проєкт може не брати. Усе, що належить модулю, перелічує його маніфест `modules/<назва>/module.json`, тож модуль можна прибрати або [додати пізніше](/guide/template-add) (див. [Маніфести модулів](/backend/modules)).
+
+### Профіль шаблону
+
+Набір модулів, з яким створюється новий проєкт: `base` — без модулів, `full` — з усіма. Профіль вибирають у `make new-project NAME=… PROFILE=base|full`, а перелік модулів кожного профілю лежить у [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) (див. [Профілі](/backend/modules#профілі)). Не плутайте з [профілем користувача](#профіль-користувача).
+
+### Слот
+
+Позначене місце в базовому файлі, куди модуль вставляє свої рядки: коментар-якір `// @module-slot <назва>`, під яким стоять блоки модулів, наприклад `// @module-slot app-start` у `main.ts` фронтенду. Файл зі слотами називають [точкою складання](#терміни-шаблону); прибрати модуль — означає прибрати його блоки зі слотів (див. [Маніфести модулів](/backend/modules#маніфест)).
+
+## Мова продукту
+
+Назви частин застосунку, які бачить користувач. Список узято з [`GLOSSARY.md`](https://github.com/Blazheiko/vibe-template/blob/main/GLOSSARY.md); у текстах інтерфейсу й документації вживайте саме ці слова.
+
+### Акаунт
+
+Обліковий запис користувача, до якого прив'язані його способи входу й профіль (див. [Акаунт і профіль](/backend/account)).
+
+### Профіль користувача
+
+Частина акаунта, яку користувач редагує сам: ім'я, аватар, мова, часовий пояс і налаштування вигляду (див. [Акаунт і профіль](/backend/account)). Не плутайте з [профілем шаблону](#профіль-шаблону).
+
+### Сесія відновлення
+
+Сесія, відкрита кодом відновлення, коли немає доступу до другого фактора; у ній доступне лише відновлення двоетапного входу (див. [Відновлення](/backend/mfa#відновлення)).
+
+### Режим
+
+Світлий, темний або як у системі — яскравість інтерфейсу (див. [Налаштування, мова і часовий пояс](/frontend/#налаштування-мова-і-часовии-пояс)).
+
+### Палітра
+
+Набір акцентних кольорів інтерфейсу: `ocean` (за замовчуванням), а з модулем `themes` ще `mint`, `lavender`, `rose`, `sunset` і `monochrome` ([`shared/src/enums/preferences.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/enums/preferences.ts)).
+
+### Dashboard
+
+Сторінка-огляд (`/dashboard`) з переходами до розділів; на неї потрапляє користувач після входу, якщо вхід не мав власної цільової адреси. Підпис в інтерфейсі: en «Dashboard», uk «Огляд», pl «Przegląd».
+
+### Сторінка акаунта
+
+Сторінка, де користувач керує профілем, способами входу й сесіями (див. [Акаунт і профіль](/backend/account)).
+
 ## Терміни шаблону
 
 | Термін                                     | Значення                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Де докладніше                                                     |
@@ -105,10 +181,10 @@ Cross-Site Request Forgery, «підробка міжсайтового запи
 | Middleware                                 | Функція `(context, next)` у ланцюжку маршруту: `session_web`, `csrf_guard`, `auth_guard`, `can:<дозвіл>` (WS — `ws_can:<дозвіл>`) та ін.                                                                                                                                                                                                                                                                                                                                 | [Маршрутизація](/backend/middlewares)                             |
 | Дозвіл (permission)                        | Право на групу маршрутів із закритого каталогу `PERMISSIONS` ([`shared/access`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/access/index.ts)), наприклад `kb.write`, `users.read`. Роль не зберігає дозволів у БД: вони обчислюються з каталогу. Маршрут вимагає дозвіл через `can:<дозвіл>` / `ws_can:<дозвіл>`                                                                                                                            |
 | pgvector                                   | Розширення PostgreSQL `vector`, потрібне для колонки embedding модуля `support`. Його встановлює міграція модуля (`CREATE EXTENSION IF NOT EXISTS vector`)                                                                                                                                                                                                                                                                                                               | [База даних](/backend/database)                                   |
-| Presence                                   | Облік автентифікованих користувачів, підключених через WebSocket. [`ws-presence-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-presence-service.ts) на connect/disconnect оновлює онлайн-стан і розсилає події `admin_user_online_upsert` / `admin_user_online_remove` в адмін-канал                                                                                                                             | [WebSocket](/backend/websocket)                                   |
 | Production-like mode                       | `appConfig.isProductionLike`: `APP_IS_PRODUCTION`, а якщо її не задано, то `APP_ENV`/`NODE_ENV` зі значенням `production`/`prod`. Вмикає `__Host-`-cookie і забороняє fake SMS                                                                                                                                                                                                                                                                                           | [Конфігурація](/backend/configuration#production-like-режим)      |
 | Промпти (retained prompt)                  | Збережені системні промпти AI, які адмін редагує і тестує (маршрути `/prompts`). У бекенді терміна «retained prompt» немає (фраза «retained support prompts» є лише в тексті [`AiPolicy.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/AiPolicy.vue)): у коді це таблиця `llm_system_prompts` (`llmSystemPrompts` у [`schema.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/schema.ts)) | [AI](/backend/ai#промпти)                                         |
 | Задача черги (queue job)                   | Робота «один раз, але надійно», поставлена в таблицю `jobs` через `enqueue(job, payload, { tx })`, за потреби в транзакції даних: worker виконує її з повторами до `maxAttempts`, статуси `pending`, `running`, `done`, `dead`; `sensitive`-payload зашифровано `QUEUE_PAYLOAD_KEYS`. Тип оголошує `defineAppQueueJob` ([Черга задач](/backend/queue))                                                                                                                   |
+| Задача планувальника (scheduler job)       | Періодична робота за розкладом (`defineJob`, задачі в [`app/scheduler/jobs`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/scheduler/jobs), рушій `vendor/scheduler`): сама знаходить рядки, що підходять, і виконується щоразу за розкладом під Redis-lease, тож одночасно її виконує лише одна репліка ([Фонові задачі](/backend/scheduler#задачі))                                                                                    |
 | Realtime (`app/realtime/`)                 | [`app/realtime/`](https://github.com/Blazheiko/vibe-template/tree/main/packages/backend/src/app/realtime): WebSocket-бік застосунку — координатор, реєстр з'єднань, presence, канал `admin`.                                                                                                                                                                                                                                                                             |
 | Repository                                 | Шар доступу до БД через Drizzle, наприклад [`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts). Сервіси працюють з таблицями через репозиторії                                                                                                                                                                                                                                          | [Репозиторії](/backend/repositories)                              |
 | Роль (role)                                | Одна на користувача, колонка `users.role` (enum `user_role`): `user`, `support_operator`, `kb_editor`, `user_admin`, `admin`. Визначає набір дозволів ([Ролі та можливості](/reference/roles-capabilities))                                                                                                                                                                                                                                                              |
