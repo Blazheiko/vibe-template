@@ -15,6 +15,38 @@ serialization round-trips and permission monotonicity; found edge cases pinned b
 
 `origin/dev` @ `5cfe5fe9`.
 
+## Baseline check
+
+`./init.sh` on `origin/dev` @ `5cfe5fe9`: green (backend 331 files / 4633 tests, frontend 160 / 2172,
+landing 6 / 103, scripts 324).
+
+## Changes
+
+- `docs/quality/invariants.md`: the invariant map (20 rows), rendered from
+  `scripts/invariants/map.mjs` by `pnpm invariants:render` (`scripts/invariants.mjs`).
+- `scripts/invariants.test.mjs` (in `pnpm test:scripts`, so in `make check`): every file, exported
+  symbol, test title and mutant id of the map exists; the doc matches the map; errors name the row.
+- fast-check `4.11.1` (exact pin, devDependency of `shared` and `backend`; 5.0.x is a 3-day-old
+  major, so the mature 4.x line), fixed seed 484, bounded `numRuns`:
+  - shared: `access-properties.test.js`, `brand-properties.test.js`, `mfa-properties.test.js`;
+  - backend: `keyset.property.spec.ts`, `session-page-cursor.property.spec.ts`,
+    `session-record.property.spec.ts`, `session-age.property.spec.ts`, `ids.property.spec.ts`.
+- `shared/access`: `roleHasPermission` / `isStaffRole` take an optional `catalog`
+  (default `ROLE_DEFINITIONS`), so the monotonicity property runs the real check on generated catalogs.
+- Edge case found by the generator: `encodeCursor(format, [])` made a cursor `decodeCursor` never
+  reads. Now it throws; pinned by `keyset.spec.ts` "refuses to make a cursor without parts, which it
+  could never read back". No list passed an empty key, so not reachable in production paths.
+- `documentation/{,en/}reference/scripts.md`: the `invariants:render` script.
+
 ## Evidence of Completion
 
-(pending)
+- `make check`: green. backend 336 files / 4649 tests, frontend 160 / 2172, landing 6 / 103,
+  shared 192, scripts 334 (0 failed, 0 skipped). First run failed on a TS7022 in
+  `keyset.property.spec.ts` (fixed, rerun green).
+- Property tests timing: shared 15 properties in 0.25 s total (node --test); backend 15 properties
+  in 0.33 s (5 files, each test 2–57 ms).
+- `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
+- `make test-pg` / `make test-redis`: not run; no DB/Redis code changed (the map only names PG tests;
+  their titles are checked textually).
+- Mutants: none added (domain count stays 15, the bound of `scripts/mutants.test.mjs`); not rerun.
+

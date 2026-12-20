@@ -68,6 +68,12 @@ describe('keyset cursor', () => {
         expect(decodeCursor(encodeCursor(F, ['x']), F, id)).toBeNull()
     })
 
+    // Found by keyset.property.spec.ts: a cursor of no parts was made but never decoded.
+    it('refuses to make a cursor without parts, which it could never read back', () => {
+        expect(() => encodeCursor(F, [])).toThrow('needs at least one key part')
+        expect(decodeCursor(`v1.${b64('["list-a"]')}`, F, parts)).toBeNull()
+    })
+
     it('refuses a format that is not <list>.vN', () => {
         for (const format of ['v1', '1', 'list.1', 'list.v1.', 'List.v1', '.v1', 'list.v0']) {
             expect(() => encodeCursor(format, ['x']), format).toThrow()
