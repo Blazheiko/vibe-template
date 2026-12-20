@@ -16,7 +16,7 @@ Every allowed `reason` is in [`shared/src/errors/reasons.ts`](https://github.com
 - **The response schema** `CanonicalErrorResponseSchema` keeps `reason: string`. If it restricted `reason` to the catalog, the response check (`RESPONSE_VALIDATION_CONTRACT=strict`) would turn an unknown code from a controller into a 500 before the transport, and the same code from a middleware would not.
 - **At run time**: one check at the transport exits (below).
 
-A service's internal signals never reach the wire and are not in the catalog: they are separate result variants. For example `issueTokenLocked` ([`one-time-token.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/one-time-token.ts)) takes `skip(user)`, which returns `{ kind: 'no_email' }` or `{ kind: 'already_verified' }` as a value instead of a `badRequest` with a `reason`. Diagnostic reasons in the log (`reason` in log fields, a seed status) are free text and stay out of it too.
+A service's internal signals never reach the wire and are not in the catalog: they are separate result variants. For example `issueTokenLocked` ([`one-time-token.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/one-time-token.ts)) takes `skip(user)`: `sendVerificationEmail` ([`email-verification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/email-verification-service.ts)) returns `{ kind: 'already_verified' }` from it for an address already confirmed, as a value instead of a `badRequest` with a `reason`. Diagnostic reasons in the log (`reason` in log fields, a seed status) are free text and stay out of it too.
 
 ## The check at the exits
 

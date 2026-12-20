@@ -115,6 +115,31 @@ const INCLUDE_MARKERS = {
         heading: '3. Validation against ResponseSchema',
         text: 'WithCanonicalError',
     },
+    // Code samples of backend/routing.md, backend/controllers.md and backend/validation.md.
+    '../../packages/backend/src/app/features/admin/routes.ts#users-read-group': {
+        heading: 'Групи та префікси',
+        text: 'AdminUserListQuerySchema',
+    },
+    '../../packages/backend/src/app/shared/errors/controller-error.ts#map-controller-error': {
+        heading: 'Мапінг помилок',
+        text: 'ReturnType',
+    },
+    '../../packages/shared/src/schemas/auth/register-email.ts': {
+        heading: 'Схеми',
+        text: 'RegisterEmailInputSchema',
+    },
+    '../../../packages/backend/src/app/features/admin/routes.ts#users-read-group': {
+        heading: 'Groups and prefixes',
+        text: 'AdminUserListQuerySchema',
+    },
+    '../../../packages/backend/src/app/shared/errors/controller-error.ts#map-controller-error': {
+        heading: 'Error mapping',
+        text: 'ReturnType',
+    },
+    '../../../packages/shared/src/schemas/auth/register-email.ts': {
+        heading: 'Schemas',
+        text: 'RegisterEmailInputSchema',
+    },
 }
 
 const errors = []

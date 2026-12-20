@@ -138,20 +138,10 @@ flowchart LR
 Example schema ([shared/src/schemas/auth/register-email.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/register-email.ts)):
 
 ```ts
-import { type } from '@arktype/type'
-import { PasswordSchema } from './password.js'
-
-export const RegisterEmailInputSchema = type({
-    name: 'string >= 1 & string <= 100',
-    email: 'string.email & string <= 255',
-    password: PasswordSchema,
-    '+': 'reject',
-})
-
-export type RegisterEmailInput = typeof RegisterEmailInputSchema.infer
+<!--@include: ../../../packages/shared/src/schemas/auth/register-email.ts-->
 ```
 
-`PasswordSchema` ([auth/password.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/password.ts)) sets the password length bounds from [`shared/limits`](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/limits), which the browser checks too; every password field uses this schema. `'+': 'reject'` forbids unknown keys. Query schemas arrive as strings, so they use parser morphs, e.g. `type('string.integer.parse').pipe(type('number > 0'))` in [query/common.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/common.ts); default values are set with `.default('50')` (previously this was done with tuple casts `[schema, '=', '50']`, which `@arktype/type` 2.2.9 no longer needs), and what the schema infers for the handler is pinned in [`type-checks.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/type-checks.ts) and compared at compile time. The type of what a client sends (`*QueryInput`) is not written by hand: [`QueryInputOf<typeof Schema>`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts) derives it — keys and optionality come from the schema's input (a field with `.default()` is optional), values from its output: `number` → `number | string`, `Date` → a string, `boolean` → `boolean | 'true' | 'false'`. These types are pinned in `type-checks.ts` as well, and `defineRoute` (`EntryCheck`) requires the contract's query to equal `QueryInputOf` of the schema.
+`EmailInputSchema` ([auth/email.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/email.ts)) is `'string.email & string <= 255'`: an address no longer than the `users.email` column; the backend normalizes it (`normalizeEmail`). `PasswordSchema` ([auth/password.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/password.ts)) sets the password length bounds from [`shared/limits`](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/limits), which the browser checks too; every password field uses this schema. `'+': 'reject'` forbids unknown keys. Query schemas arrive as strings, so they use parser morphs, e.g. `type('string.integer.parse').pipe(type('number > 0'))` in [query/common.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/common.ts); default values are set with `.default('50')`, and what the schema infers for the handler is pinned in [`type-checks.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/type-checks.ts) and compared at compile time. The type of what a client sends (`*QueryInput`) is not written by hand: [`QueryInputOf<typeof Schema>`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts) derives it — keys and optionality come from the schema's input (a field with `.default()` is optional), values from its output: `number` → `number | string`, `Date` → a string, `boolean` → `boolean | 'true' | 'false'`. These types are pinned in `type-checks.ts` as well, and `defineRoute` (`EntryCheck`) requires the contract's query to equal `QueryInputOf` of the schema.
 
 ## Checkers: headers, cookies, parameters
 
@@ -188,7 +178,7 @@ HTTP response (the error handler in [server.ts](https://github.com/Blazheiko/vib
 }
 ```
 
-`messages` has one string per field (previously a single `summary` string with all errors); clients that display `messages` work as before. To highlight fields in a form, use `issues[].path`. The type is `ValidationErrorDetails` in [`shared/src/errors/error-codes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/errors/error-codes.ts).
+`messages` has one string per field. To highlight fields in a form, use `issues[].path`. The type is `ValidationErrorDetails` in [`shared/src/errors/error-codes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/errors/error-codes.ts).
 
 A path parameter error has status **400**, `code: "bad_request"`, `details.kind: "parameter_validation"`, `details.parameter`.
 
@@ -209,12 +199,12 @@ The decision on the validator abstraction is recorded in [ADR 0001](https://gith
 - the WS envelope schema in `ws-message-validator.ts`.
 
 ::: warning Plan
-Not implemented from the original plan (see ADR 0001): exporting `InputSchema` from `vendor/validation/index.ts` (§3.6); a demonstration `nativeValidator(predicate)` (§9); moving `RouteConfig`/`ResponseSchema` from `vendor/types` to `app/http/types.ts` (§5.6, a separate PR).
+Not implemented (see ADR 0001): exporting `InputSchema` from `vendor/validation/index.ts` (§3.6); a demonstration `nativeValidator(predicate)` (§9); moving `RouteConfig`/`ResponseSchema` from `vendor/types` to `app/http/types.ts` (§5.6, a separate PR).
 :::
 
 ## Recipe: validation for a new route
 
-1. Describe the schema via `type({...})` with `'+': 'reject'` and export it together with its type: for a new feature in `packages/shared/src/features/<name>/schemas.ts` (imported as `shared/features/<name>/schemas`, no index to edit); in a section written before, in `packages/shared/src/schemas/<domain>/`, added to the section's `index.ts`.
+1. Describe the schema via `type({...})` with `'+': 'reject'` and export it together with its type: for a new feature in `packages/shared/src/features/<name>/schemas.ts` (imported as `shared/features/<name>/schemas`, no index to edit); in an existing section, in `packages/shared/src/schemas/<domain>/`, added to the section's `index.ts`.
 2. For HTTP, name the schema as `body` (and/or `query`) in the `schemas` of the route's `defineRoute`, in the feature's `routes.ts`; for WS, as `body` in the `schemas` of the route's `defineWsRoute`, in the feature's `ws-routes.ts`. Do not wrap it manually.
 3. Type the handler: the payload type is inferred automatically; for separately declared handlers, use `InferQuery<typeof Schema>` or the type from the schema.
 4. Check for a 422 with `validation_failed` on an invalid body. For the full walkthrough, see [Adding a feature](/en/backend/adding-a-feature).

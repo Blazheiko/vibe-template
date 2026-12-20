@@ -16,7 +16,7 @@ sidebar:
 - **Схема відповіді** `CanonicalErrorResponseSchema` лишає `reason: string`. Якби вона обмежувала `reason` каталогом, перевірка відповіді (`RESPONSE_VALIDATION_CONTRACT=strict`) перетворила б невідомий код контролера на 500 ще до транспорту, а той самий код від middleware — ні.
 - **Під час роботи** — одна перевірка на виходах транспорту (нижче).
 
-Внутрішні сигнали сервісу на дріт не виходять і в каталог не входять: це окремі варіанти результату. Наприклад, `issueTokenLocked` ([`one-time-token.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/one-time-token.ts)) приймає `skip(user)`, що повертає `{ kind: 'no_email' }` чи `{ kind: 'already_verified' }` як значення, а не `badRequest` із `reason`. Діагностичні причини в журналі (`reason` у полях логу, статус сіда) — вільний текст і теж поза каталогом.
+Внутрішні сигнали сервісу на дріт не виходять і в каталог не входять: це окремі варіанти результату. Наприклад, `issueTokenLocked` ([`one-time-token.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/one-time-token.ts)) приймає `skip(user)`: `sendVerificationEmail` ([`email-verification-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/email-verification-service.ts)) повертає з нього `{ kind: 'already_verified' }` для вже підтвердженої пошти як значення, а не `badRequest` із `reason`. Діагностичні причини в журналі (`reason` у полях логу, статус сіда) — вільний текст і теж поза каталогом.
 
 ## Перевірка на виходах
 
