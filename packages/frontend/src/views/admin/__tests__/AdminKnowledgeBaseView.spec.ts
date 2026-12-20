@@ -7,6 +7,7 @@ import en from '@/locales/en'
 
 import { useUserStore } from '@/stores/user'
 import { asEntityId, testUser } from '../../../__tests__/brands'
+import { buttonByText } from '@/__tests__/dom'
 
 // feat-162 (review 2026-11-10): a failed list request came back as an empty list, so the view
 // said "No articles yet" and offered to initialise a knowledge base that was already there;
@@ -47,12 +48,6 @@ const mountView = async () => {
     })
     await flushPromises()
     return wrapper
-}
-
-const button = (wrapper: Awaited<ReturnType<typeof mountView>>, label: string) => {
-    const found = wrapper.findAll('button').find((item) => item.text() === label)
-    if (found === undefined) throw new Error(`no button "${label}"`)
-    return found
 }
 
 const signIn = (role: Role) => {
@@ -100,7 +95,7 @@ describe('AdminKnowledgeBaseView', () => {
         api[method].mockResolvedValue(failure)
         const wrapper = await mountView()
 
-        await button(wrapper, label).trigger('click')
+        await buttonByText(wrapper, label).trigger('click')
         await flushPromises()
         // A delete asks first, in the app's own dialog.
         if (label === 'Delete') {
@@ -115,11 +110,11 @@ describe('AdminKnowledgeBaseView', () => {
         api.reindex.mockResolvedValueOnce(false).mockResolvedValueOnce(true)
         const wrapper = await mountView()
 
-        await button(wrapper, 'Reindex').trigger('click')
+        await buttonByText(wrapper, 'Reindex').trigger('click')
         await flushPromises()
         expect(wrapper.find('[role="alert"]').exists()).toBe(true)
 
-        await button(wrapper, 'Reindex').trigger('click')
+        await buttonByText(wrapper, 'Reindex').trigger('click')
         await flushPromises()
         expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     })
@@ -128,12 +123,12 @@ describe('AdminKnowledgeBaseView', () => {
         api.reindexAll.mockResolvedValueOnce(null)
         const wrapper = await mountView()
 
-        await button(wrapper, 'Reindex All').trigger('click')
+        await buttonByText(wrapper, 'Reindex All').trigger('click')
         await flushPromises()
         expect(wrapper.find('[role="alert"]').text()).toBe('Failed to reindex the knowledge base')
 
         api.reindexAll.mockResolvedValueOnce({ indexed: 3, failed: ['4', '9'] })
-        await button(wrapper, 'Reindex All').trigger('click')
+        await buttonByText(wrapper, 'Reindex All').trigger('click')
         await flushPromises()
         expect(wrapper.text()).toContain('Indexed 3 article(s), 2 failed (ids: 4, 9)')
     })
@@ -142,12 +137,12 @@ describe('AdminKnowledgeBaseView', () => {
         api.update.mockResolvedValue(article)
         api.uploadScreenshot.mockResolvedValue(null)
         const wrapper = await mountView()
-        await button(wrapper, 'Edit').trigger('click')
+        await buttonByText(wrapper, 'Edit').trigger('click')
         const input = wrapper.find('input[type="file"]')
         Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'shot.png')] })
         await input.trigger('change')
 
-        await button(wrapper, 'Save').trigger('click')
+        await buttonByText(wrapper, 'Save').trigger('click')
         await flushPromises()
 
         expect(wrapper.find('[role="alert"]').text()).toBe(
@@ -190,7 +185,7 @@ describe('AdminKnowledgeBaseView', () => {
     // the article saved after all.
     it('offers no Cancel while the article is saved', async () => {
         const wrapper = await mountView()
-        await button(wrapper, '+ New Article').trigger('click')
+        await buttonByText(wrapper, '+ New Article').trigger('click')
         await wrapper.get('input[placeholder="Article title"]').setValue('Refunds')
         await wrapper.get('textarea').setValue('How to ask for a refund')
         let answer: (value: unknown) => void = () => undefined
@@ -199,9 +194,9 @@ describe('AdminKnowledgeBaseView', () => {
                 answer = resolve
             }),
         )
-        await button(wrapper, 'Save').trigger('click')
+        await buttonByText(wrapper, 'Save').trigger('click')
 
-        expect(button(wrapper, 'Cancel').attributes('disabled')).toBeDefined()
+        expect(buttonByText(wrapper, 'Cancel').attributes('disabled')).toBeDefined()
         answer({ ...article, id: '8', title: 'Refunds' })
         await flushPromises()
         expect(api.getAll).toHaveBeenCalledTimes(2)
@@ -243,7 +238,7 @@ describe('AdminKnowledgeBaseView', () => {
                 }),
             )
             const wrapper = await mountView()
-            await button(wrapper, 'Init').trigger('click')
+            await buttonByText(wrapper, 'Init').trigger('click')
             wrapper.unmount()
             answer({ ok: true, status: { state: 'running', progressPercent: 0 } })
             await flushPromises()

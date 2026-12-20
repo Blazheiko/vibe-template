@@ -685,7 +685,8 @@ const e2eSpec = (s) => `import type { Page as PwPage, Route as PwRoute } from '@
 import { ${s.contracts} } from 'shared/features/${s.plural}/contract'
 import type { ${s.One} } from 'shared/features/${s.plural}/schemas'
 import { MOCK_API_PREFIX } from '../../playwright.shared.js'
-import { mockContract, type Wire } from './mock-contract.js'
+import { mockContract, mockContractError, type Wire } from './mock-contract.js'
+import { expectRequests, requestOf } from './network.js'
 import { expect, sessionUser, test } from './support.js'
 
 // The ${s.plural} screen against faked answers (mockContract: the method and the path are the
@@ -825,6 +826,63 @@ test.describe('${s.plural}', () => {
         await expect(page.getByRole('cell', { name: 'Mine', exact: true })).toBeVisible()
         expect(stored).toMatchObject({ title: 'Mine', revision: 3 })
         await other.close()
+    })
+
+    test('a refused create keeps the input; a double click on save creates once', async ({
+        page,
+        api,
+    }) => {
+        await mockContract(
+            api,
+            ${s.contracts}.list,
+            { status: 'success', items: [row('1', 'First')], nextCursor: null },
+            { query: 'optional' },
+        )
+        await page.goto('/${s.plural}')
+        await expect(page.getByRole('cell', { name: 'First', exact: true })).toBeVisible()
+
+        // The first create fails, the next one succeeds (registered first, answered after).
+        await mockContract(
+            api,
+            ${s.contracts}.create,
+            { status: 'success', item: row('2', 'Second') },
+            { delayMs: 400 },
+        )
+        await mockContractError(
+            api,
+            ${s.contracts}.create,
+            500,
+            { status: 'error', code: 'internal_error', message: 'Database unavailable' },
+            { times: 1 },
+        )
+        await page.getByTestId('${s.plural}-new').click()
+        await page.getByTestId('${s.plural}-field-title').fill('Second')
+        const form = page.getByTestId('${s.plural}-form')
+        const save = page.getByTestId('${s.plural}-save')
+        const create = requestOf(${s.contracts}.create)
+        const list = requestOf(${s.contracts}.list)
+
+        // A refusal is the form's error: the form stays with its input, the list is not read again.
+        await expectRequests(page, [{ ...create, status: 500 }, { ...list, times: 0 }], async () => {
+            await save.click()
+            await expect(form.getByRole('alert')).toBeVisible()
+        })
+        await expect(page.getByTestId('${s.plural}-field-title')).toHaveValue('Second')
+        await expect(page.getByRole('cell', { name: 'Second', exact: true })).toHaveCount(0)
+
+        // A double click while the save runs sends one create, then the list is read once.
+        await mockContract(
+            api,
+            ${s.contracts}.list,
+            { status: 'success', items: [row('2', 'Second'), row('1', 'First')], nextCursor: null },
+            { query: 'optional' },
+        )
+        await expectRequests(page, [{ ...create, status: 200 }, { ...list, times: 1 }], async () => {
+            await save.dblclick()
+            await expect(save).toHaveAttribute('aria-busy', 'true')
+            await expect(page.getByRole('cell', { name: 'Second', exact: true })).toBeVisible()
+        })
+        await expect(form).toHaveCount(0)
     })
 })
 `

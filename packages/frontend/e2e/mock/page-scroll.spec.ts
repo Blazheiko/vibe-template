@@ -2,6 +2,7 @@ import { notificationContracts, supportContracts } from 'shared/contracts'
 import { mockContract } from './mock-contract.js'
 import { moduleInstalled, notInstalled } from './modules.js'
 import { clickWhereItIs, expect, NO_PREFERENCES, sessionUser, test } from './support.js'
+import { accountSection, appHeader } from './locators.js'
 import type { Locator, Page, Route } from '@playwright/test'
 
 import { ACCOUNT_DATA_DELAY_MS, accountLoaded, LANDINGS, serveAccount } from './account-fakes.js'
@@ -94,7 +95,7 @@ test.describe('page scrolling', () => {
                 await scrollTo(page, 100_000)
                 await expect(last).toBeInViewport()
                 expect(await scrollY(page)).toBeGreaterThan(0)
-                const header = await page.locator('.app-header').boundingBox()
+                const header = await appHeader(page).boundingBox()
                 expect(header?.y).toBe(0)
             })
         }
@@ -113,16 +114,16 @@ test.describe('page scrolling', () => {
                 api.setSession(USER)
                 await serveAccount(api, { delayMs })
                 await page.goto('/account#sessions')
-                const section = page.locator('#sessions')
+                const section = accountSection(page, 'Active sessions')
                 await expect(section).toBeInViewport()
                 await accountLoaded(page)
 
                 await expect.poll(() => scrollY(page)).toBeGreaterThan(0)
                 const top = await anchorTop(page)
                 await expect
-                    .poll(async () => Math.abs((await topOf(page, '#sessions')) - top))
+                    .poll(async () => Math.abs((await topOf(section)) - top))
                     .toBeLessThanOrEqual(2)
-                const header = await page.locator('.app-header').boundingBox()
+                const header = await appHeader(page).boundingBox()
                 const box = await section.boundingBox()
                 expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height)
             })
@@ -197,7 +198,10 @@ test.describe('page scrolling', () => {
             expect(saved).toBeGreaterThan(800)
 
             // A real click where the link is: `locator.click()` scrolls the window first.
-            await clickWhereItIs(page, page.locator('.app-header a[href="/support"]').first())
+            await clickWhereItIs(
+                page,
+                appHeader(page).getByRole('link', { name: 'Support' }).first(),
+            )
             await page.waitForURL((url) => url.pathname === '/support')
             await page.goBack()
             await page.waitForURL((url) => url.pathname === '/account')

@@ -1,5 +1,7 @@
 import { knowledgeBaseContracts } from 'shared/contracts'
-import { mockContract } from './mock-contract.js'
+import type { Locator, Page } from '@playwright/test'
+import { mockContract, mockContractError } from './mock-contract.js'
+import { expectRequests, requestOf } from './network.js'
 import { expect, sessionUser, test } from './support.js'
 
 // The knowledge base page asks with the app's ConfirmDialog, not window.confirm().
@@ -120,5 +122,62 @@ test.describe('knowledge base: delete an article', () => {
             .filter((call) => call.method === 'PUT')
         expect(updated).toHaveLength(1)
         expect(updated[0]?.body).toMatchObject({ title: 'Resetting a forgotten password' })
+    })
+
+    // The article form against the network: one request per save, a refusal keeps the form.
+    const newArticleForm = async (page: Page): Promise<Locator> => {
+        await page.getByRole('button', { name: '+ New Article' }).click()
+        const form = page.getByTestId('kb-article-form')
+        await form.getByPlaceholder('Article title').fill('Two-step sign-in')
+        await form.getByPlaceholder('Article content (Markdown supported)').fill('Open the app…')
+        return form
+    }
+
+    test('a double click on Save creates the article once; the form is busy meanwhile', async ({
+        page,
+        api,
+    }) => {
+        await mockContract(
+            api,
+            knowledgeBaseContracts.create,
+            { status: 'ok', data: { ...ARTICLE, id: 'kb2', title: 'Two-step sign-in' } },
+            { delayMs: 400 },
+        )
+        const form = await newArticleForm(page)
+
+        await expectRequests(
+            page,
+            [{ ...requestOf(knowledgeBaseContracts.create), status: 200 }],
+            async () => {
+                await form.getByRole('button', { name: 'Save', exact: true }).dblclick()
+                await expect(form.getByRole('button', { name: 'Saving...' })).toBeDisabled()
+                await expect(form).toHaveCount(0)
+            },
+        )
+    })
+
+    test('a refused save keeps the form and its input, and says the article was not saved', async ({
+        page,
+        api,
+    }) => {
+        await mockContractError(api, knowledgeBaseContracts.create, 500, {
+            status: 'error',
+            code: 'internal_error',
+            message: 'Embedding failed',
+        })
+        const form = await newArticleForm(page)
+
+        await expectRequests(
+            page,
+            [{ ...requestOf(knowledgeBaseContracts.create), status: 500 }],
+            async () => {
+                await form.getByRole('button', { name: 'Save', exact: true }).click()
+                await expect(form.getByText('Failed to save article')).toBeVisible()
+            },
+        )
+        await expect(form.getByPlaceholder('Article title')).toHaveValue('Two-step sign-in')
+        await expect(form.getByRole('button', { name: 'Save', exact: true })).toBeEnabled()
+        // Nothing new in the list behind the form.
+        await expect(page.getByRole('cell', { name: 'Two-step sign-in' })).toHaveCount(0)
     })
 })

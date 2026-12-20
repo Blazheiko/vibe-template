@@ -3021,6 +3021,13 @@
             "status": "done",
             "prs": ["#1335"],
             "evidence": "PR #1335: no-unsafe-type-assertion at error with ESLint suppressions ratchet (187 in 95 files), local/disable-reason rule, external data casts to ArkType; make check green on merge with dev (backend 4718, scripts 355), test-pg 797, test-redis 259"
+        },
+        {
+            "id": "feat-485",
+            "name": "Explicit e2e network checks and UI test helpers",
+            "status": "done",
+            "prs": ["#1336"],
+            "evidence": "PR #1336: expectRequests/mockContractError helpers, double-submit + API-error tests on 6 forms incl. gen:screen template, request budget, role/region locators; make check green on merge with dev (frontend 2177, backend 4718, scripts 356), frontend e2e 288, repeat-each=5 205/0 flaky"
         }
     ]
 }

@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 // The page scrolls in the window. The e2e tsconfig has no DOM library, so the page
 // is read through string expressions and a typed view of `globalThis`.
@@ -64,8 +64,8 @@ export const anchorTop = (page: Page): Promise<number> =>
             'const height = probe.getBoundingClientRect().height; probe.remove(); return height })()',
     )
 
-/** The top of the element in px from the top of the window. */
-export const topOf = (page: Page, selector: string): Promise<number> =>
-    page.evaluate<number>(
-        `document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().top`,
-    )
+/** The top of the element in px from the top of the window; NaN while it has no box (a poll goes on). */
+export const topOf = async (locator: Locator): Promise<number> => {
+    const box = await locator.boundingBox()
+    return box === null ? Number.NaN : box.y
+}

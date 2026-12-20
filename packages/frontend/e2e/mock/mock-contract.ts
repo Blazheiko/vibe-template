@@ -6,6 +6,7 @@ import type {
     QueryOf,
     ResponseOf,
 } from 'shared/contracts'
+import type { CanonicalErrorResponse } from 'shared/responses'
 import type { Api } from './support.js'
 
 // A fake answer of the API by its contract (docs/adr/0005-route-contracts.md): the method and the
@@ -47,6 +48,8 @@ interface BaseOptions {
     delayMs?: number
     /** Runs when the request arrives (`api.calls` has it already). */
     onRequest?: () => void
+    /** Answers only this many requests, then the answer registered before takes the route again. */
+    times?: number
 }
 
 type PathOptions<C> = [PathParamNames<PathOf<C>>] extends [never]
@@ -118,20 +121,55 @@ export function mockContract<C extends AnyContract>(
     data: Wire<ResponseOf<C>>,
     ...[options]: OptionsArgs<C>
 ): Promise<void> {
+    return answerContract(api, contract, undefined, data, options)
+}
+
+/** The error answer of any route, as the backend writes it (`code`, `message`, `reason`, `details`). */
+export type ErrorAnswer = Wire<CanonicalErrorResponse>
+
+/**
+ * Answers the route of `contract` with an error: a status of 4xx or 5xx and the canonical error
+ * body, whatever the contract's success looks like. With `times: 1` over a `mockContract` of the
+ * same route, one call fails and the next one succeeds.
+ *
+ *     await mockContractError(api, adminContracts.setUserRole, 409,
+ *         { status: 'error', code: 'conflict', message: 'Last admin', reason: 'last_admin' },
+ *         { params: { id: '7' }, times: 1 })
+ */
+export function mockContractError<C extends AnyContract>(
+    api: Api,
+    contract: C,
+    status: number,
+    error: ErrorAnswer,
+    ...[options]: OptionsArgs<C>
+): Promise<void> {
+    if (status < 400) throw new Error(`mockContractError: ${String(status)} is not an error status`)
+    return answerContract(api, contract, status, error, options)
+}
+
+function answerContract(
+    api: Api,
+    contract: AnyContract,
+    errorStatus: number | undefined,
+    body: unknown,
+    options: object | undefined,
+): Promise<void> {
     const {
         status = 200,
         params,
         query,
         delayMs,
         onRequest,
+        times,
     } = (options ?? {}) as BaseOptions & {
         params?: Record<string, string>
         query?: boolean | string
     }
-    return api.answer(mockPathOf(contract.path, params), status, data, {
+    return api.answer(mockPathOf(contract.path, params), errorStatus ?? status, body, {
         method: contract.method.toUpperCase(),
         ...(delayMs !== undefined ? { delayMs } : {}),
         ...(onRequest !== undefined ? { onRequest } : {}),
+        ...(times !== undefined ? { times } : {}),
         queryMatch: query ?? false,
     })
 }

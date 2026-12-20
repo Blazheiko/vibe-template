@@ -5,6 +5,7 @@ import type { AdminUserListResponse } from 'shared/responses'
 import {
     matchesContractUrl,
     mockContract,
+    mockContractError,
     mockPathOf,
     type Wire,
 } from '../../e2e/mock/mock-contract'
@@ -114,6 +115,21 @@ describe('mockContract', () => {
         })
     })
 
+    it('answers only as many requests as `times` says', async () => {
+        const { api, answer } = fakeApi()
+        await mockContract(
+            api,
+            adminContracts.setUserRole,
+            { status: 'success', user: { id: '7', role: 'kb_editor' }, changed: true },
+            { params: { id: '7' }, times: 1 },
+        )
+        expect(answer).toHaveBeenCalledWith('admin/users/7/role', 200, expect.anything(), {
+            method: 'PATCH',
+            queryMatch: false,
+            times: 1,
+        })
+    })
+
     it('is typed by the contract: ids are plain text, a missing param or an unknown field does not compile', () => {
         type Users = Wire<AdminUserListResponse>
         expectTypeOf<
@@ -132,5 +148,37 @@ describe('mockContract', () => {
             })
         }
         expect(compileOnly).toBeTypeOf('function')
+    })
+})
+
+describe('mockContractError', () => {
+    it('answers the route of the contract with the error status and the canonical body', async () => {
+        const { api, answer } = fakeApi()
+        const error = {
+            status: 'error' as const,
+            code: 'conflict' as const,
+            message: 'Last admin',
+            reason: 'last_admin',
+        }
+        await mockContractError(api, adminContracts.setUserRole, 409, error, {
+            params: { id: '7' },
+            times: 1,
+        })
+        expect(answer).toHaveBeenCalledWith('admin/users/7/role', 409, error, {
+            method: 'PATCH',
+            queryMatch: false,
+            times: 1,
+        })
+    })
+
+    it('refuses a status that is not an error', () => {
+        const { api } = fakeApi()
+        expect(() =>
+            mockContractError(api, notificationContracts.unreadCount, 200, {
+                status: 'error',
+                code: 'internal_error',
+                message: 'x',
+            }),
+        ).toThrow('200 is not an error status')
     })
 })

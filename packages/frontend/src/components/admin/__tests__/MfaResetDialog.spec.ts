@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18nEn } from '@/__tests__/i18n'
+import { buttonByText } from '@/__tests__/dom'
 
 const reset = vi.hoisted(() => vi.fn())
 // The dialog sends through useApiForm, so `callApi` is the seam: `reset` gets the id and the reason.
@@ -43,10 +44,7 @@ const mountDialog = () =>
     })
 const confirm = async (wrapper: ReturnType<typeof mountDialog>, why = 'Lost the phone') => {
     await wrapper.find('input[maxlength="200"]').setValue(why)
-    await wrapper
-        .findAll('button')
-        .find((button) => /^(Reset|Resetting)/.test(button.text()))
-        ?.trigger('click')
+    await buttonByText(wrapper, /^(Reset|Resetting)/).trigger('click')
     await flushPromises()
 }
 
