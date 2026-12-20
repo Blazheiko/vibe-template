@@ -59,10 +59,10 @@
             "id": "feat-494",
             "name": "WebSocket URL follows isProductionLike",
             "description": "Step feat-494 of plan docs/plan/documentation-accuracy-plan.md: wsUrlOf (config/ws-url.ts) picks wss from the raw APP_ENV, so APP_ENV=staging + APP_IS_PRODUCTION=true hands out ws:// while CSP treats the mode as production-like. Read isProductionLike, add the spec, update configuration.md and deployment.md (both locales).",
-            "owner": "",
+            "owner": "claude-agent",
             "branch": "fix/feat-494-ws-url-production-like",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
