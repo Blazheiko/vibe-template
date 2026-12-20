@@ -29,8 +29,7 @@ failure. The gate is `make check` on the branch (below), which includes all of o
 - Repository: `update(userId, id, revision, data)` writes `WHERE id AND user_id AND revision` and
   sets `revision = revision + 1` in the same `UPDATE`; `delete(userId, id, revision)` likewise.
 - Stale vs missing: on zero rows the service does an owner-scoped `findForUser` (`missingOrStale`):
-  found → 409 `conflict` with the new `ErrorReason.record.staleRevision` (`stale_revision`), else
-  404. The read only reveals the owner's own rows; a row deleted in between answers 404.
+  found → 409 `conflict` with the new `ErrorReason.record.staleRevision` (`stale_revision`), else 404. The read only reveals the owner's own rows; a row deleted in between answers 404.
 - Frontend: the form keeps the row as opened and sends its revision with PATCH and DELETE;
   `errorText` returns `errors.reason.stale_revision` only for that reason (any other 409 keeps the
   server message); the form or dialog stays open with the input; the list reloads quietly.
@@ -51,7 +50,7 @@ failure. The gate is `make check` on the branch (below), which includes all of o
 - `pnpm mutants --only revision-generated-update,revision-generated-delete`: KILLED 2 (both by
   `pg`, control green: gen, tsc, lint, pg), recorded in `docs/quality/mutants.md`.
 - Generator acceptance (scratch worktree of `354c6213`, discarded after): `pnpm gen:resource
-  demo-items && pnpm gen:screen demo-items`, no manual edit; backend and frontend typecheck exit 0;
+demo-items && pnpm gen:screen demo-items`, no manual edit; backend and frontend typecheck exit 0;
   ESLint and Prettier on the generated files clean; backend unit 2 files / 12 tests; generated PG
   test 5 / 5; frontend unit spec 11 / 11; mock e2e `demo-items.spec.ts` 2 / 2 (incl. two tabs).
   Migration: `"revision" integer DEFAULT 1 NOT NULL`. By hand: the revision condition removed
@@ -62,3 +61,19 @@ failure. The gate is `make check` on the branch (below), which includes all of o
 - Golden path: the two-tab mock e2e is the golden path of the screen (open, edit in both tabs,
   conflict, input kept, reopen, save). No live run against a real backend (the generator writes no
   live spec).
+
+## Review fixes (round 2)
+
+- The revision is bounded by its int4 column (`1 <= number.integer <= 2147483647`) in
+  `Update<One>InputSchema`, `<One>Schema` and `Remove<One>QuerySchema` (shared has no int4 helper;
+  the bound is inline in the generated schemas, which adds no imported names that could collide).
+  A new generated `routes.spec.ts` runs the route validators: 3000000000 and `?revision=99999999999`
+  give 422 `validation_failed`, so they never reach PostgreSQL (22003, a 500).
+- The generated e2e spec imports Playwright's `Page` and `Route` as `PwPage` and `PwRoute`; they left
+  RESERVED, so `gen:resource routes` works again. `pages` was refused on origin/dev already
+  (`page` is a local name of the generated service); a generator test records both.
+- `node --test`: gen-resource 30, gen-screen 14, mutants 25.
+- Scratch worktree of `7a2a00e2`, discarded after: `gen:resource` + `gen:screen` of `demo-items`
+  and `routes`, no manual edit; backend and frontend typecheck and ESLint clean; backend unit 6
+  files / 28 tests (incl. both `routes.spec.ts`), PG 2 / 10, frontend unit 2 / 22, mock e2e 4 / 4.
+  The bound removed by hand from the generated schemas → both `routes.spec.ts` tests fail.
