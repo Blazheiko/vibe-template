@@ -24,6 +24,7 @@ export default {
         return { status: 'success', role }
     },
 
+    // #region update-profile
     updateProfile: async (
         context: HttpContext<UpdateProfileInput>,
         userId: UserId,
@@ -36,4 +37,5 @@ export default {
         )
         return respond(context, result, (profile) => ({ status: 'success', profile }))
     },
+    // #endregion update-profile
 }

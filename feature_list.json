@@ -56,26 +56,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-495",
-            "name": "Docs: first-day path accurate and beginner-friendly",
-            "description": "Step feat-495 of plan docs/plan/documentation-accuracy-plan.md: fix index, guide/introduction, getting-started, project-structure, guide/architecture, http-request, http-response, pnpm, workflow (both locales): stale code samples via @include, CI claims, module vs base profile; beginner rules (terms explained, expected result per step) added to the docs-page skill and workflow.md.",
-            "owner": "",
-            "branch": "chore/feat-495-docs-first-day",
-            "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
-            "id": "feat-496",
-            "name": "Docs: auth, sessions, WebSocket, security accurate",
-            "description": "Step feat-496 of plan docs/plan/documentation-accuracy-plan.md: fix backend/auth, account, oauth, mfa, security, audit-log, web-push-notification, websocket, reference/roles-capabilities, guide/csrf and the auth.login part of controllers (both locales) against the code; long catalogs replaced by examples + links to the source catalog.",
-            "owner": "",
-            "branch": "chore/feat-496-docs-auth-security",
-            "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-497",
             "name": "Docs: backend core pages accurate",
             "description": "Step feat-497 of plan docs/plan/documentation-accuracy-plan.md: fix backend/index, architecture, routing, middlewares, request-lifecycle, controllers, services, repositories, validation, errors (both locales) against the code; repository and Session tables shortened to links.",

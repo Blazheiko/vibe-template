@@ -29,7 +29,7 @@ cd ../acme
 
 The generator ends with a list of Make commands. Steps 2 and 3 are the same list in pnpm form: `make setup` is the install, `env-init.mjs` and `build:shared` below, `make services-up` is `pnpm services:up`, and `make db-create db-migrate` and `make db-seed` are the `db:` scripts.
 
-You are now in the separate `acme` folder. Install the app’s own dependencies. The [env-init.mjs script](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs) creates `packages/backend/.env` only if the file is missing. It preserves the values created by the generator.
+You are now in the separate `acme` folder. Install the app’s own dependencies. The [env-init.mjs script](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs) creates `packages/backend/.env` if the file is missing. It does not rewrite an existing file, it only adds the queue keys (`QUEUE_PAYLOAD_KEYS`, `QUEUE_DEDUPE_KEY`) it lacks. The values created by the generator are preserved: the output says `… .env already exists, left as is`.
 
 ```bash
 pnpm install
@@ -39,7 +39,7 @@ pnpm build:shared
 
 ## 3. Start the services and create the database
 
-Run each command in order. Wait for the Docker containers to start. The final command adds demo accounts.
+Run each command in order. Wait for the Docker containers to start. The final command adds demo accounts. **What you should see:** `Database "acme" created successfully.` after `db:create` and the seed report (`admin: inserted`, `admin TOTP: inserted (generated)` with the `secret:` and `otpauth:` lines, `user: inserted`). The demo admin needs the secret to sign in, see [Quick start](/en/guide/getting-started#_1-create-your-own-app).
 
 ```bash
 pnpm services:up

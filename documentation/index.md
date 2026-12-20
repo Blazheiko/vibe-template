@@ -125,7 +125,7 @@ features:
 4. **Архітектура перевіряється тестами, а не домовленістю.** [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts) падає, якщо контролер імпортує репозиторій напряму або сервіс звертається до БД в обхід репозиторію. [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-access.spec.ts) перевіряє, що маршрути адмінки й push мають guard-и, а схеми відповідей описують реальний JSON. Агент, який зрізав кут, дізнається про це з тесту.
 5. **Відповіді сервера перевіряються під час роботи.** Маршрут з `ResponseSchema` перевіряє кожну відповідь за цією схемою, і схема працює як allow-list полів. У розробці, CI і e2e діє режим `strict`: якщо агент забув поле, помилився з типом або випадково віддав зайве поле (наприклад, хеш пароля з рядка БД), запит падає з `500` і помилкою в лозі. У production за замовчуванням діє `log`: зайві поля вирізаються, а невідповідність схемі все одно дає `500`. Режим задає `RESPONSE_VALIDATION_CONTRACT`, вимкнути перевірку не можна. Детальніше — [Перевірка відповідей](/backend/response-validation).
 6. **Однакова структура — менше контексту.** Кожна фіча бекенду складається з тих самих шарів route → controller → service → repository. Агенту не треба читати весь проєкт: достатньо відкрити сусідню фічу як зразок.
-7. **Одна команда, щоб перевірити все.** [`init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh) запускає install, typecheck, lint, test і build. Ті самі перевірки (плюс `format:check` і Playwright) виконує CI на кожен PR, тож «у мене працює» агента перевіряється так само, як код людини.
+7. **Одна команда, щоб перевірити все.** [`init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh) — обгортка над `make init`: встановлення залежностей, збірка `shared`, `make check` (форматування, typecheck, lint, архітектурні перевірки, тести) і збірка всіх пакетів. Той самий `make check` агент запускає локально перед кожним PR, а CI повторює ці перевірки (плюс Playwright) на релізному PR у `main`, тож «у мене працює» агента перевіряється так само, як код людини.
 8. **Правила роботи записані для агента.** [`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md) описує порядок старту сесії, Definition of Done і правила документації. `feature_list.json` фіксує, хто над якою фічею працює, а `progress.md` і `session-handoff.md` на гілці фічі переносять стан між сесіями. Агент починає нову сесію з файлів, а не з пам'яті попередньої розмови. Детальніше — [Процес роботи](/guide/workflow).
 9. **Готовий скіл для нової фічі.** Скіл Claude Code [`backend-feature`](https://github.com/Blazheiko/vibe-template/blob/main/.claude/skills/backend-feature/SKILL.md) лежить у репозиторії (`.claude/skills/`) і проводить агента через усі шари бекенду: схеми в `shared`, таблицю й міграцію, repository, transformer, service, controller, контракт і маршрут, тест. Він спирається на туторіал [Як додати фічу](/backend/adding-a-feature) і оновлюється в тому ж PR, що змінює ці патерни.
 
@@ -155,22 +155,30 @@ features:
 
 ```ts
 export const AdminUserListItemSchema = type({
-    id: 'string',
+    id: EntityIdSchema,
     name: 'string', // перейменуємо на fullName
     email: 'string',
-    registeredAt: 'string',
+    registeredAt: IsoDateTimeSchema,
+    // The role, and whether the email is verified (a staff role needs it).
+    role: RoleSchema,
+    emailVerified: 'boolean',
 })
 export type AdminUserListItem = typeof AdminUserListItemSchema.infer
 ```
 
-Після перейменування `name` → `fullName` TypeScript показує обидві сторони:
+Після перейменування `name` → `fullName` TypeScript показує обидві сторони (вивід `tsc` бекенду й `vue-tsc` фронтенду, довгі типи скорочено до `...`):
 
 ```text
-packages/backend typecheck: src/app/features/admin/admin-user-controller.ts(60,13):
-  error TS2322: Type 'AdminUserListItem[]' is not assignable to type
-  '{ id: string; fullName: string; email: string; registeredAt: string; }[]'.
-src/views/admin/AdminUsersView.vue(165,37): error TS2339: Property 'name' does not exist on type
-  '{ id: string; fullName: string; email: string; registeredAt: string; }'.
+src/app/features/admin/admin-user-controller.ts(48,9): error TS2322: Type 'AppErrorPayload | { total: number;
+  items: AdminUserListItem[]; ... }' is not assignable to type 'AdminUserListResponse'.
+  ...
+    Property 'fullName' is missing in type 'AdminUserListItem' but required in type '{ id: Brand<string, "EntityId">;
+    fullName: string; email: string; ... }'.
+
+src/views/admin/AdminUsersView.vue(263,14): error TS2322: Type '{ id: Brand<string, "EntityId">; fullName: string; ... }
+  | null' is not assignable to type '(RoleTarget & { name: string; }) | null'.
+    Property 'name' is missing in type '{ id: Brand<string, "EntityId">; fullName: string; ... }' but required in
+    type '{ name: string; }'.
 ```
 
 `pnpm typecheck` зупиняється на першому пакеті з помилкою, тому помилку фронтенду видно після виправлення бекенду або в `pnpm --filter frontend typecheck`.
@@ -183,7 +191,7 @@ src/views/admin/AdminUsersView.vue(165,37): error TS2339: Property 'name' does n
 
 ### Один сервіс для HTTP і WebSocket
 
-Чат підтримки працює через два транспорти: повідомлення йдуть по WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), а історія чату завантажується по HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Обидва контролери тонкі й викликають той самий `supportService`:
+Чат підтримки (модуль `support`) працює через два транспорти: повідомлення йдуть по WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), а історія чату завантажується по HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Обидва контролери тонкі й викликають той самий `supportService`:
 
 ```ts
 // WebSocket: нове повідомлення в чат
@@ -200,7 +208,7 @@ void supportService.runChat(
 )
 
 // HTTP: історія чату
-const result = await supportService.getChatHistory(userId, { before, limit })
+const result = await supportService.getChatHistory(userId, { cursor, limit })
 ```
 
 Правила чату (ліміти, збереження історії, звернення до AI) живуть в одному місці. Якщо їх змінити, зміниться поведінка обох транспортів.
@@ -228,6 +236,20 @@ expect(Result.isOk(result)).toBe(true)
 Сценарії акаунта (профіль, сесії, журнал дій, сповіщення, ролі, MFA) і сторінки адмінки зведено на окремій сторінці [Що вже реалізовано: акаунт і адмінка](/reference/implemented-features), разом з тим, що ще не зроблено.
 
 Нижче перелічено функціонал, яким можна користуватися одразу. Префікс API за замовчуванням — `/api` (`appConfig.pathPrefix`).
+
+::: info Модулі
+Частина можливостей нижче — **модулі**: необов'язкові частини шаблону, які проєкт може не брати. Проєкт з профілем `base` (`make new-project NAME=acme PROFILE=base`) їх не має, профіль `full` має всі, а додати модуль пізніше можна командою [`pnpm template:add`](/guide/template-add):
+
+- `oauth` — вхід через Google, GitHub, GitLab і Facebook;
+- `pwa` — Service Worker, офлайн-старт і пункт «встановити» в меню;
+- `push` (потребує `pwa`) — Web Push: підписки браузерів, тестова відправка, журнал;
+- `ai` — промпти, облік токенів, провайдери OpenAI, xAI і Mistral;
+- `support` (потребує `ai`) — чат підтримки й база знань;
+- `themes` — додаткові кольорові палітри;
+- `sentry` — звіти про помилки в Sentry.
+
+Маніфести й профілі — [Модулі](/backend/modules).
+:::
 
 ### Автентифікація та акаунт
 
