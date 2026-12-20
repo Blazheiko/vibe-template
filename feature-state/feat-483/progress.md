@@ -84,9 +84,19 @@ packages/backend/src/config/database.ts: @typescript-eslint/no-explicit-any is s
 
 ## Evidence of Completion
 
-- `make check` (448d096f + docs): all steps green up to `test`; backend 330/331 files, the one
-  failure the known flaky `upload-limits.transport.spec.ts` (20 parallel 50 MiB uploads), passed
-  alone (7/7). Final run: see below.
+- `make check` on 58e5c203: exit 0. Makefile 72 targets, compose, 7 modules, skills, format,
+  typecheck, lint (with eslint-suppressions.json), bundle graph 859 modules, cold start /login
+  143.1 KB of 147.5 KB, i18n, migration drift; tests: backend 331 files / 4642, frontend 160 /
+  2172, landing 6 / 103, shared 177, documentation 51, scripts 326. (An earlier run hit the known
+  flaky `upload-limits.transport.spec.ts`, passed alone 7/7.)
+- `make test-redis` (REDIS_TEST_URL db 15): `test-summary: redis executed 259, skipped 0, failed 0`.
+- `make test-pg` (throwaway `vibe_test_feat483` on the local 5432 server, dropped after):
+  `test-summary: pg executed 797, skipped 0, failed 0`.
+- `pnpm docs:build && pnpm docs:verify`: `verify-dist: all checks passed`.
+- `pnpm --filter landing lint:check` (now from the root): clean.
+- Golden path by hand: the three ratchet failure cases and the guard case above, run on real
+  files and restored.
+- Frontend runtime code is unchanged (config and package scripts only), so no e2e run.
 
 ## Notes for Next Session
 
