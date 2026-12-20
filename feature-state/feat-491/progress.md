@@ -2,17 +2,22 @@
 
 ## State
 
-Branch from origin/dev at a306cc6e. Baseline `./init.sh` pending.
+Branch from origin/dev at a306cc6e (still the tip of origin/dev at the last check). Baseline `./init.sh`: exit 0 (backend 4718, frontend 2177, landing 103, scripts 360). Implementation done; PR open for review. APP_KEY handling untouched (owner decision).
 
-## Plan
+## Findings and fixes
 
-1. Independent eslint-disable directive check in `scripts/eslint-guard.test.mjs` (bare directives, ratcheted rules need a reason), fixtures.
-2. `shared` access: public `roleHasPermission`/`isStaffRole` without a catalog; parameterised logic in an internal module for the property tests.
-3. `gen-screen` mock e2e: route match on a segment boundary.
-4. Generated update/delete: revision wraps at int4 max instead of 22003.
-5. `PGSQL_PASSWORD` whitespace-only value follows its declared semantics.
-6. fast-check install check in a fresh worktree.
+1. **eslint-disable bypass (feat-483).** `scripts/eslint-guard.test.mjs` now reads the comments of every file `eslint .` lints (`git ls-files --cached --others --exclude-standard`, linted extensions, minus `ESLint#isPathIgnored`), with the TypeScript parser (strings and templates are not comments; `.vue`: `<script>` blocks + template HTML comments). It fails on a disable directive without a rule list, a disable directive without ` -- reason`, and an inline config comment (`/* eslint rule: off */`). It runs outside ESLint, so a bare `/* eslint-disable */` cannot hide itself. Measured: 75 disable directives in linted files, 19 without a reason (+ 2 `eslint-enable`, which need none). Decision: small number, so every one got its reason and a reason is required for every disable directive. `local/disable-reason` stays as the editor's quick feedback; its header points at the guarantee. Fixtures: bare block at the top of a file, line/next-line bare forms, `-- reason` without rules, missing reason, inline config, directives inside strings/templates (ignored), `.vue` template and script. Probe: `/* eslint-disable */` prepended to `packages/shared/src/enums/languages.ts` and a probe `.vue` with `<!-- eslint-disable -->` both reported, then reverted.
+2. **Authorization API (feat-484).** `roleHasPermission(role, permission)` and `isStaffRole(role)` take no catalog and use `ROLE_DEFINITIONS`. The parameterised logic is in `packages/shared/src/access/catalog-policy.ts`, not in package.json `exports` and not re-exported from `access/index.ts` or the root. The property tests import `../dist/access/catalog-policy.js`; new tests check that the public functions equal the catalog logic over `ROLE_DEFINITIONS` (arity 2/1), that `import('shared/access/catalog-policy')` throws `ERR_PACKAGE_PATH_NOT_EXPORTED`, and that neither `shared` nor `shared/access` exposes the catalog functions. Invariant map unchanged (`roleHasPermission` still in `access/index.ts`); the hand-written property table row of `docs/quality/invariants.md` updated; `pnpm invariants:render` unchanged.
+3. **Route interception (feat-480).** The generated mock spec matches `pathname === /<prefix>/<plural> || startsWith(/<prefix>/<plural>/)`. `e2e/mock/support.ts` uses anchored globs (`**/api/<path>`) or exact `matchesContractUrl`, `network.ts` a trailing `/`: no change needed. Generator test evaluates the generated matcher: `/api/notes`, `/api/notes/1`, `?cursor` yes; `/api/notes-extra`, `/api/notesx/1`, `/api/other/notes` no (fails on the old template).
+4. **Revision overflow (feat-480).** Generated update sets `revision = CASE WHEN revision >= INT4_MAX THEN 1 ELSE revision + 1 END` (comment: ABA after 2^31 writes accepted for optimistic locking). Delete does not change the revision, so it cannot overflow. New generated PG test: a row at 2147483647 updates to revision 1, the old maximum is then stale (409), and a delete at the maximum succeeds.
+5. **PGSQL_PASSWORD (feat-481).** Missing, empty or whitespace-only: the default (no password), as declared (`default`); any other value is kept untrimmed. Tests for both. Configuration page updated.
+6. **fast-check.** `pnpm install --frozen-lockfile` in a fresh worktree of origin/dev links `fast-check@4.11.1` into `packages/shared/node_modules` and `packages/backend/node_modules`; the backend vitest config includes `*.property.spec.ts` (5 files listed), shared's `test/*.test.js` runs the 3 property files (15 tests pass). Environment, nothing to fix.
 
 ## Evidence of Completion
 
-Pending verification.
+- `make check` on the branch tree (origin/dev is an ancestor): exit 0; backend 4720, frontend 2177, landing 103, shared 194, scripts 360 tests passed; `/login` 143.1 of 147.5 KB; i18n 796 keys.
+- `make test-pg`: `test-summary: pg executed 797, skipped 0, failed 0`.
+- `pnpm mutants --only revision-generated-update,revision-generated-delete`: `KILLED 2, SURVIVED 0, INVALID 0, TIMEOUT 0, NOT_VERIFIED 0 at 9ee044af` (update killed by 3 tests including the new max-revision one); `docs/quality/mutants.md` rows updated.
+- Scratch worktree at 9ee044af: `pnpm gen:resource demo-items` + `pnpm gen:screen demo-items`; ESLint clean on the generated files, backend typecheck clean, generated PG test 6 passed, generated mock e2e 3 passed (Chromium).
+- `pnpm docs:build && pnpm docs:verify`: all checks passed (toolchain, gen-resource, adding-a-feature, configuration in both locales).
+- Not run: full `pnpm --filter frontend test:e2e` (no committed UI change; only e2e comments and the generated spec, run above).
