@@ -3,6 +3,14 @@ import { env } from 'node:process'
 import { isJobName } from '#vendor/scheduler/job.js'
 import { parseScheduleDuration } from '#vendor/scheduler/schedule.js'
 import { parseBoolean } from '#vendor/utils/env/parse-boolean.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const SCHEDULER_ENV_SPEC = declareEnv({
+    SCHEDULER_ENABLED: 'default',
+    SCHEDULER_TICK: 'default',
+    SCHEDULER_DISABLED_JOBS: 'default',
+})
 
 // The background job scheduler. The job names of
 // SCHEDULER_DISABLED_JOBS are checked against the registry at startup (app/scheduler/jobs).

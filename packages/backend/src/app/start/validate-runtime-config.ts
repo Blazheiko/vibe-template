@@ -4,6 +4,8 @@ import healthConfig from '#config/health.js'
 import appConfig from '#config/app.js'
 import databaseConfig from '#config/database.js'
 import databasePoolConfig from '#config/database-pool.js'
+import diskConfig from '#config/disk.js'
+import turnConfig from '#config/turn.js'
 import { authConfig } from '#config/auth.js'
 import mfaConfig from '#config/mfa.js'
 import webauthnConfig from '#config/webauthn.js'
@@ -33,6 +35,23 @@ import { aiModuleConfigCheck } from '#app/modules/ai/config.js'
 import { supportModuleConfigCheck } from '#app/modules/support/config.js'
 import { pushModuleConfigCheck } from '#app/modules/push/config.js'
 import { sentryModuleConfigCheck } from '#app/modules/sentry/config.js'
+import { oauthModuleConfigCheck } from '#app/modules/oauth/config.js'
+
+/** The startup check of a module's own configuration: every problem it finds. */
+export type ModuleConfigCheck = () => readonly string[]
+
+/**
+ * The checks of the modules in this tree. A module out of the profile has no entry, so its
+ * variables are not checked at all.
+ */
+export const MODULE_CONFIG_CHECKS: readonly ModuleConfigCheck[] = [
+    // @module-slot config
+    aiModuleConfigCheck,
+    supportModuleConfigCheck,
+    pushModuleConfigCheck,
+    sentryModuleConfigCheck,
+    oauthModuleConfigCheck,
+]
 
 /** Per-IP limits are only as good as the client IP: warn when it is the proxy's. */
 export function getProxyWarning(): string | null {
@@ -97,19 +116,44 @@ export interface RuntimeConfigInputs {
      * → the queue keys are required in a production-like environment only.
      */
     queueJobs?: readonly QueueJobKeyNeeds[]
+    /** The module checks to run; `MODULE_CONFIG_CHECKS` by default. */
+    moduleChecks?: readonly ModuleConfigCheck[]
 }
 
-export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
-    const unixPathError = getUnixPathError()
-    if (unixPathError !== null) throw new Error(`Invalid app configuration: ${unixPathError}`)
+/** Every configuration problem at once: the message lists them, one per line. */
+export class RuntimeConfigError extends Error {
+    constructor(readonly problems: readonly string[]) {
+        super(
+            problems.length === 1
+                ? (problems[0] ?? '')
+                : `Invalid configuration, ${String(problems.length)} problems:\n${problems.map((problem) => `- ${problem}`).join('\n')}`,
+        )
+        this.name = 'RuntimeConfigError'
+    }
+}
 
-    // Booleans and integers of the .env, read by one contract
+/**
+ * Every problem of the configuration, of every group and module, in one list (empty when the
+ * server may start). Warnings are logged on the way.
+ */
+export function collectRuntimeConfigProblems(inputs: RuntimeConfigInputs = {}): string[] {
+    const problems: string[] = []
+    const refuse = (problem: string | null): void => {
+        if (problem !== null) problems.push(problem)
+    }
+
+    const unixPathError = getUnixPathError()
+    if (unixPathError !== null) refuse(`Invalid app configuration: ${unixPathError}`)
+
+    // The variables of each config module, read by one contract
     const unreadable: [string, string | null][] = [
         ['app', appConfig.configError],
         ['auth', authConfig.configError],
         ['mail', mailConfig.configError],
         ['CORS', corsConfig.configError],
         ['database', databasePoolConfig.configError],
+        ['S3', diskConfig.configError],
+        ['TURN', turnConfig.configError],
         ['network', networkConfig.configError],
         ['session', sessionConfig.configError],
         ['scheduler', schedulerConfig.configError],
@@ -118,17 +162,27 @@ export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
         ['notifications retention', notificationsRetentionConfig.configError],
         ['queue', queueConfig.configError],
         ['shutdown', shutdownConfig.configError],
+        ['CSP', cspConfig.configError],
+        ['rate limit', rateLimitConfig.configError],
+        ['Redis', redisConfig.configError],
+        ['readiness', healthConfig.configError],
+        ['logging', loggingConfig.configError],
+        ['response validation', responseValidationConfig.configError],
+        ['throttle policy', throttlePolicyConfigError],
+        ['CSRF', csrfConfig.configError],
+        // A production-like environment refuses to start without the keys.
+        ['MFA', mfaConfig.configError],
+        // A passkey is bound to its RP ID for good; production names it explicitly.
+        ['WebAuthn', webauthnConfig.configError],
     ]
     for (const [area, problem] of unreadable) {
-        if (problem !== null) throw new Error(`Invalid ${area} configuration: ${problem}`)
+        if (problem !== null) refuse(`Invalid ${area} configuration: ${problem}`)
     }
 
     // The route map: refused where it may not be served, and loud where it is.
     const docRoutes = docRoutesPolicy(appConfig.env, appConfig)
     if (docRoutes === 'refuse') {
-        throw new Error(
-            `Invalid app configuration: ${docRoutesRefusalMessage(appConfig.env, appConfig)}`,
-        )
+        refuse(`Invalid app configuration: ${docRoutesRefusalMessage(appConfig.env, appConfig)}`)
     }
     if (docRoutes === 'enabled') {
         logger.warn(
@@ -136,45 +190,9 @@ export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
         )
     }
 
-    if (cspConfig.configError !== null) {
-        throw new Error(`Invalid CSP configuration: ${cspConfig.configError}`)
-    }
-
-    if (rateLimitConfig.configError !== null) {
-        throw new Error(`Invalid rate limit configuration: ${rateLimitConfig.configError}`)
-    }
-
-    if (redisConfig.configError !== null) {
-        throw new Error(`Invalid Redis configuration: ${redisConfig.configError}`)
-    }
-
     // The checks of each module's own configuration.
-    // @module-slot config
-    aiModuleConfigCheck()
-    supportModuleConfigCheck()
-    pushModuleConfigCheck()
-    sentryModuleConfigCheck()
-
-    if (healthConfig.configError !== null) {
-        throw new Error(`Invalid readiness configuration: ${healthConfig.configError}`)
-    }
-
-    if (loggingConfig.configError !== null) {
-        throw new Error(`Invalid logging configuration: ${loggingConfig.configError}`)
-    }
-
-    if (responseValidationConfig.configError !== null) {
-        throw new Error(
-            `Invalid response validation configuration: ${responseValidationConfig.configError}`,
-        )
-    }
-
-    if (throttlePolicyConfigError !== null) {
-        throw new Error(`Invalid throttle policy configuration: ${throttlePolicyConfigError}`)
-    }
-
-    if (csrfConfig.configError !== null) {
-        throw new Error(`Invalid CSRF configuration: ${csrfConfig.configError}`)
+    for (const check of inputs.moduleChecks ?? MODULE_CONFIG_CHECKS) {
+        problems.push(...check())
     }
 
     for (const warning of csrfConfig.warnings) {
@@ -196,13 +214,13 @@ export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
     // subdomain can overwrite (Domain=<parent>). Production-like means the prefix, always.
     if (appConfig.isProductionLike) {
         if (!sessionConfig.useHostPrefix) {
-            throw new Error(
+            refuse(
                 'SESSION_COOKIE_HOST_PREFIX=false is forbidden in production-like environments: ' +
                     'remove the variable (the __Host- prefix is then on) and serve the app over https',
             )
         }
         if (!sessionConfig.cookie.secure) {
-            throw new Error(
+            refuse(
                 'The session cookie must be served with Secure=true in production-like environments',
             )
         }
@@ -210,18 +228,18 @@ export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
 
     if (sessionConfig.useHostPrefix) {
         if (!sessionConfig.cookie.secure) {
-            throw new Error(
+            refuse(
                 'SESSION_COOKIE_HOST_PREFIX=true requires the session cookie to be served with Secure=true',
             )
         }
         if (!appConfig.url.startsWith('https://')) {
-            throw new Error('SESSION_COOKIE_HOST_PREFIX=true requires APP_URL to use https://')
+            refuse('SESSION_COOKIE_HOST_PREFIX=true requires APP_URL to use https://')
         }
     }
 
     // A misspelt provider is refused here, not turned into "no SMS" in silence.
     if (authConfig.smsProviderName === null && authConfig.smsProvider !== NO_SMS_PROVIDER) {
-        throw new Error(
+        refuse(
             `AUTH_SMS_PROVIDER=${authConfig.smsProvider} is not a known provider: ${[...SMS_PROVIDER_NAMES, NO_SMS_PROVIDER].join(', ')}`,
         )
     }
@@ -237,22 +255,14 @@ export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
         const otpHashSecret = nonEmpty(authConfig.otpHmacKey?.trim()) ?? appConfig.key?.trim() ?? ''
 
         if (otpHashSecret === '') {
-            throw new Error(
-                'Phone authentication requires AUTH_OTP_HMAC_KEY or APP_KEY for OTP hashing',
-            )
-        }
-
-        if (otpHashSecret.length < 32) {
-            throw new Error(
+            refuse('Phone authentication requires AUTH_OTP_HMAC_KEY or APP_KEY for OTP hashing')
+        } else if (otpHashSecret.length < 32) {
+            refuse(
                 'Phone authentication requires AUTH_OTP_HMAC_KEY or APP_KEY to be at least 32 characters long',
             )
         }
     }
 
-    // A production-like environment refuses to start without the keys.
-    if (mfaConfig.configError !== null) {
-        throw new Error(`Invalid MFA configuration: ${mfaConfig.configError}`)
-    }
     if (mfaConfig.encryptionKeysDerived) {
         logger.warn(
             'MFA_ENCRYPTION_KEYS is not set: the TOTP secrets are encrypted with a key derived from APP_KEY (development only)',
@@ -265,35 +275,31 @@ export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
         inputs.queueJobs ?? [],
         appConfig.isProductionLike,
     )
-    if (queueKeysError !== null) {
-        throw new Error(`Invalid queue configuration: ${queueKeysError}`)
-    }
+    if (queueKeysError !== null) refuse(`Invalid queue configuration: ${queueKeysError}`)
 
     const staffPasskeyModeError = getStaffPasskeyModeError()
-    if (staffPasskeyModeError !== null) {
-        throw new Error(`Invalid MFA configuration: ${staffPasskeyModeError}`)
+    if (staffPasskeyModeError !== null)
+        refuse(`Invalid MFA configuration: ${staffPasskeyModeError}`)
+
+    if (authConfig.smsProviderName === 'fake') {
+        if (!authConfig.allowFakeSmsProvider) {
+            refuse('AUTH_SMS_PROVIDER=fake requires AUTH_SMS_PROVIDER_ALLOW_FAKE=true')
+        }
+        if (appConfig.isProductionLike) {
+            refuse('AUTH_SMS_PROVIDER=fake is forbidden in production-like environments')
+        }
+        if (!authConfig.fakeSmsCodeExplicitlySet) {
+            refuse(
+                'AUTH_FAKE_SMS_CODE must be explicitly set when AUTH_SMS_PROVIDER=fake is enabled',
+            )
+        }
     }
 
-    // A passkey is bound to its RP ID for good; production names it explicitly.
-    if (webauthnConfig.configError !== null) {
-        throw new Error(`Invalid WebAuthn configuration: ${webauthnConfig.configError}`)
-    }
+    return problems
+}
 
-    if (authConfig.smsProviderName !== 'fake') {
-        return
-    }
-
-    if (!authConfig.allowFakeSmsProvider) {
-        throw new Error('AUTH_SMS_PROVIDER=fake requires AUTH_SMS_PROVIDER_ALLOW_FAKE=true')
-    }
-
-    if (appConfig.isProductionLike) {
-        throw new Error('AUTH_SMS_PROVIDER=fake is forbidden in production-like environments')
-    }
-
-    if (!authConfig.fakeSmsCodeExplicitlySet) {
-        throw new Error(
-            'AUTH_FAKE_SMS_CODE must be explicitly set when AUTH_SMS_PROVIDER=fake is enabled',
-        )
-    }
+/** Stops the start with every configuration problem at once (RuntimeConfigError). */
+export function validateRuntimeConfig(inputs: RuntimeConfigInputs = {}): void {
+    const problems = collectRuntimeConfigProblems(inputs)
+    if (problems.length > 0) throw new RuntimeConfigError(problems)
 }

@@ -1,4 +1,11 @@
 import { env } from 'node:process'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const NOTIFICATIONS_RETENTION_ENV_SPEC = declareEnv({
+    NOTIFICATIONS_RETENTION_DAYS: 'default',
+    NOTIFICATIONS_PURGE_BATCH_SIZE: 'default',
+})
 
 // The notifications-retention job (app/scheduler/jobs/notifications-retention.ts).
 // A module of its own, so only the job and the startup check read it.

@@ -6,6 +6,7 @@ import type { StaffFactorMode } from 'shared/mfa'
 
 import appConfig from '#config/app.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 import { KEY_BYTES, parseKeyList } from '#vendor/utils/crypto/key-list.js'
 import type { SecretKey } from '#vendor/utils/crypto/secret-box.js'
 
@@ -83,9 +84,23 @@ export function parseStaffFactor(raw: string | undefined): {
     return { mode: 'any', error: `MFA_STAFF_FACTOR must be "any" or "passkey", got "${value}"` }
 }
 
-const reader = createEnvReader()
-const staffFactor = parseStaffFactor(env['MFA_STAFF_FACTOR'])
-const parsedKeys = parseMfaEncryptionKeys(env['MFA_ENCRYPTION_KEYS'], {
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts). An empty
+// MFA_ENCRYPTION_KEYS is a key derived from APP_KEY outside production and an error in
+// production (parseMfaEncryptionKeys).
+export const MFA_ENV_SPEC = declareEnv({
+    MFA_ENCRYPTION_KEYS: 'default',
+    AUTH_REAUTH_WINDOW_SECONDS: 'default',
+    MFA_RECOVERY_WINDOW_SECONDS: 'default',
+    MFA_TICKET_TTL_SECONDS: 'default',
+    MFA_RESERVATION_TTL_SECONDS: 'default',
+    MFA_REQUIRED_FOR_STAFF: 'default',
+    MFA_STAFF_FACTOR: 'default',
+    MFA_STAFF_FACTOR_MAX_AGE_HOURS: 'default',
+})
+
+const reader = createEnvReader(env, MFA_ENV_SPEC)
+const staffFactor = parseStaffFactor(reader.optional('MFA_STAFF_FACTOR'))
+const parsedKeys = parseMfaEncryptionKeys(reader.optional('MFA_ENCRYPTION_KEYS'), {
     isProductionLike: appConfig.isProductionLike,
     appKey: appConfig.key,
 })
