@@ -3035,6 +3035,13 @@
             "status": "done",
             "prs": ["#1337"],
             "evidence": "PR #1337: full mutant rerun on dev after feat-479…486: 17 mutants, KILLED 17, SURVIVED 0 (baseline 14: KILLED 13, SURVIVED 1)"
+        },
+        {
+            "id": "feat-491",
+            "name": "Review fixes for the code-quality stages",
+            "status": "done",
+            "prs": ["#1338"],
+            "evidence": "PR #1338: reason required on every eslint-disable (independent check), public access API on the canonical catalog, exact route match in generated e2e, int4-safe revision, blank PGSQL_PASSWORD refused; make check green (backend 4720, scripts 361), test-pg 797, mutants revision-generated-* KILLED"
         }
     ]
 }
