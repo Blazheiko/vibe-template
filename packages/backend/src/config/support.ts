@@ -2,36 +2,37 @@ import { env } from 'node:process'
 import { isAppLocaleCode } from 'shared/enums'
 import { PRODUCT } from 'shared/product'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 
-const errors: string[] = []
-const reader = createEnvReader()
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const SUPPORT_ENV_SPEC = declareEnv({
+    SUPPORT_DEFAULT_LANGUAGE: 'default',
+    SUPPORT_EMBEDDING_BATCH_SIZE: 'default',
+    SUPPORT_SEARCH_MAX_DISTANCE: 'default',
+})
+
+const reader = createEnvReader(env, SUPPORT_ENV_SPEC)
 
 // Language of the Support AI answers when the client does not send one.
 const readDefaultLanguage = (): string => {
-    const raw = (env['SUPPORT_DEFAULT_LANGUAGE'] ?? '').trim().toLowerCase()
-    if (raw === '') return 'en'
+    const raw = reader.optional('SUPPORT_DEFAULT_LANGUAGE')?.toLowerCase()
+    if (raw === undefined) return 'en'
     if (isAppLocaleCode(raw)) return raw
-    errors.push(`SUPPORT_DEFAULT_LANGUAGE must be one of the app locale codes, got "${raw}"`)
+    reader.report(`SUPPORT_DEFAULT_LANGUAGE must be one of the app locale codes, got "${raw}"`)
     return 'en'
 }
 
 // Cosine distance (pgvector <=>, 0..2): articles farther than this are not used
 // as context. Not calibrated on real embeddings.
 const readMaxDistance = (): number => {
-    const raw = env['SUPPORT_SEARCH_MAX_DISTANCE']
-    if (raw === undefined || raw.trim() === '') return 0.8
-    const value = Number(raw.trim())
+    const raw = reader.optional('SUPPORT_SEARCH_MAX_DISTANCE')
+    if (raw === undefined) return 0.8
+    const value = Number(raw)
     if (!Number.isFinite(value) || value <= 0 || value > 2) {
-        errors.push(`SUPPORT_SEARCH_MAX_DISTANCE must be a number in (0, 2], got "${raw}"`)
+        reader.report(`SUPPORT_SEARCH_MAX_DISTANCE must be a number in (0, 2], got "${raw}"`)
         return 0.8
     }
     return value
-}
-
-// Read last: the properties above are what fill `errors` and the reader.
-const collectErrors = (): string | null => {
-    const all = reader.error === null ? errors : [...errors, reader.error]
-    return all.length > 0 ? all.join('; ') : null
 }
 
 const supportConfig = Object.freeze({
@@ -73,7 +74,8 @@ Keep it short - 2-3 sentences max.`,
             maxTokens: 500,
         }),
     }),
-    configError: collectErrors(),
+    // Last: the reads above have run, so the reader holds every problem.
+    configError: reader.error,
 })
 
 export default supportConfig

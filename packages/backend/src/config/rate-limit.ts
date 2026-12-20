@@ -1,4 +1,5 @@
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 
 export interface RateLimitSettings {
     windowMs: number
@@ -6,7 +7,16 @@ export interface RateLimitSettings {
     max: number
 }
 
-const reader = createEnvReader()
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const RATE_LIMIT_ENV_SPEC = declareEnv({
+    HTTP_GLOBAL_RATE_LIMIT_WINDOW_MS: 'default',
+    HTTP_GLOBAL_RATE_LIMIT_MAX: 'default',
+    WS_UPGRADE_RATE_LIMIT_WINDOW_MS: 'default',
+    WS_UPGRADE_RATE_LIMIT_MAX: 'default',
+    RATE_LIMIT_REDIS_TIMEOUT_MS: 'default',
+})
+
+const reader = createEnvReader(process.env, RATE_LIMIT_ENV_SPEC)
 
 const read = (prefix: string, defaults: RateLimitSettings): RateLimitSettings => ({
     windowMs: reader.int(`${prefix}_WINDOW_MS`, defaults.windowMs, { min: 1 }),

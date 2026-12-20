@@ -1,4 +1,5 @@
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 import { type Milliseconds, ms, seconds, toMs } from 'shared/brand'
 import { authConfig } from '#config/auth.js'
 import type { ThrottlePolicy } from '#config/throttle-policy.js'
@@ -11,7 +12,33 @@ import { wsUpgradeShared, wsUpgradeThrottleConfigError } from '#config/ws-upgrad
 export type { ThrottlePolicy } from '#config/throttle-policy.js'
 
 const HOUR_MS = ms(3_600_000)
-const reader = createEnvReader()
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const THROTTLE_POLICIES_ENV_SPEC = declareEnv({
+    AUTH_CHANGE_PASSWORD_MAX_ATTEMPTS_PER_USER: 'default',
+    AUTH_CHANGE_PASSWORD_WINDOW_SECONDS: 'default',
+    AUTH_FORGOT_PASSWORD_MAX_REQUESTS_PER_EMAIL_PER_HOUR: 'default',
+    AUTH_FORGOT_PASSWORD_MAX_REQUESTS_PER_IP_PER_HOUR: 'default',
+    AUTH_LOGIN_MAX_ATTEMPTS_PER_IDENTIFIER: 'default',
+    AUTH_LOGIN_MAX_ATTEMPTS_PER_IP: 'default',
+    AUTH_LOGIN_UNVERIFIED_RESEND_INTERVAL_MS: 'default',
+    AUTH_LOGIN_WINDOW_SECONDS: 'default',
+    AUTH_MFA_VERIFY_MAX_ATTEMPTS_PER_USER: 'default',
+    AUTH_MFA_VERIFY_WINDOW_SECONDS: 'default',
+    AUTH_NEW_SIGN_IN_MAILS_PER_USER_PER_HOUR: 'default',
+    AUTH_PROFILE_MAX_UPDATES_PER_USER_PER_10_MIN: 'default',
+    AUTH_RESEND_VERIFICATION_MAX_PER_USER_PER_HOUR: 'default',
+    AUTH_RESET_PASSWORD_MAX_ATTEMPTS_PER_IP_PER_HOUR: 'default',
+    AUTH_RESET_PHONE_MAX_CODE_ATTEMPTS_PER_DAY: 'default',
+    AUTH_VERIFICATION_MAIL_MAX_PER_USER_PER_DAY: 'default',
+    AUTH_VERIFY_EMAIL_MAX_ATTEMPTS_PER_IP_PER_HOUR: 'default',
+    AUTH_VERIFY_EMAIL_PASSWORD_MAX_ATTEMPTS_PER_HOUR: 'default',
+    SUPPORT_CHAT_USER_RATE_LIMIT_MAX: 'default',
+    SUPPORT_CHAT_USER_RATE_LIMIT_WINDOW_MS: 'default',
+    SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_MAX: 'default',
+    SUPPORT_OPEN_CHAT_USER_RATE_LIMIT_WINDOW_MS: 'default',
+})
+
+const reader = createEnvReader(process.env, THROTTLE_POLICIES_ENV_SPEC)
 const errors: string[] = []
 
 const readInt = (name: string, fallback: number, min = 1): number =>

@@ -28,28 +28,72 @@ export const DATABASE_DEFAULTS = Object.freeze({
     ssl: 'false',
 } satisfies DatabaseConfig)
 
-const nonEmpty = (value: string | undefined): string | undefined =>
-    value === undefined || value.trim() === '' ? undefined : value.trim()
+/**
+ * The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts), declared by the
+ * template coverage test: this file stays free of imports. The connection itself has no
+ * sensible empty value: `PGSQL_HOST=` is refused, an absent one is 127.0.0.1.
+ */
+export const DATABASE_ENV_SPEC = Object.freeze({
+    DB_CONNECTION: 'default',
+    PGSQL_HOST: 'error',
+    PGSQL_PORT: 'error',
+    PGSQL_USER: 'error',
+    // Empty: no password (the default).
+    PGSQL_PASSWORD: 'default',
+    PGSQL_DB_NAME: 'error',
+    PGSQL_SSL: 'default',
+} as const)
+
+type Source = Record<string, string | undefined>
+
+const FIELD = {
+    DB_CONNECTION: 'client',
+    PGSQL_HOST: 'host',
+    PGSQL_PORT: 'port',
+    PGSQL_USER: 'user',
+    PGSQL_PASSWORD: 'password',
+    PGSQL_DB_NAME: 'database',
+    PGSQL_SSL: 'ssl',
+} as const satisfies Record<keyof typeof DATABASE_ENV_SPEC, keyof DatabaseConfig>
+
+/** The trimmed value, `undefined` when missing or blank; a blank `error` variable is a problem. */
+const read = (
+    source: Source,
+    name: keyof typeof DATABASE_ENV_SPEC,
+    problems: string[],
+): string | undefined => {
+    const raw = source[name]
+    if (raw === undefined) return undefined
+    const value = raw.trim()
+    if (value !== '') return value
+    if (DATABASE_ENV_SPEC[name] === 'error') {
+        const fallback = String(DATABASE_DEFAULTS[FIELD[name]])
+        problems.push(
+            `${name} is empty: set a value or remove the line to use the default ${fallback}`,
+        )
+    }
+    return undefined
+}
 
 // Decimal digits only (the integer contract of documentation/backend/configuration.md); no import
 // of the shared reader here, this file is loaded by drizzle-kit without path aliases.
-const parsePort = (value: string | undefined): number => {
-    const raw = nonEmpty(value)
+const parsePort = (raw: string | undefined, problems: string[]): number => {
     if (raw === undefined) return DATABASE_DEFAULTS.port
     const port = /^\d+$/.test(raw) ? Number(raw) : Number.NaN
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
-        throw new Error(`PGSQL_PORT must be an integer from 1 to 65535, got "${raw}"`)
+        problems.push(`PGSQL_PORT must be an integer from 1 to 65535, got "${raw}"`)
+        return DATABASE_DEFAULTS.port
     }
     return port
 }
 
-const parseSsl = (value: string | undefined): PgSslMode => {
-    const raw = nonEmpty(value)
+const parseSsl = (raw: string | undefined, problems: string[]): PgSslMode => {
     if (raw === undefined) return DATABASE_DEFAULTS.ssl
     const mode = raw.toLowerCase()
     if ((PGSQL_SSL_MODES as readonly string[]).includes(mode)) return mode as PgSslMode
     // A typo must not silently fall back to an unencrypted connection.
-    throw new Error(`PGSQL_SSL must be one of ${PGSQL_SSL_MODES.join(', ')}, got "${raw}"`)
+    problems.push(`PGSQL_SSL must be one of ${PGSQL_SSL_MODES.join(', ')}, got "${raw}"`)
+    return DATABASE_DEFAULTS.ssl
 }
 
 /** The driver option (`pg`'s `ssl`, drizzle-kit's `ssl`) for a mode. */
@@ -60,17 +104,32 @@ export const toPgSsl = (mode: PgSslMode): boolean | { rejectUnauthorized: boolea
     return true
 }
 
-export const resolveDatabaseConfig = (
-    source: Record<string, string | undefined> = env,
-): DatabaseConfig =>
-    Object.freeze({
-        client: nonEmpty(source['DB_CONNECTION']) ?? DATABASE_DEFAULTS.client,
-        host: nonEmpty(source['PGSQL_HOST']) ?? DATABASE_DEFAULTS.host,
-        port: parsePort(source['PGSQL_PORT']),
-        user: nonEmpty(source['PGSQL_USER']) ?? DATABASE_DEFAULTS.user,
+/** The settings and every problem found in them (`null` when none). */
+export function readDatabaseConfig(source: Source = env): {
+    config: DatabaseConfig
+    error: string | null
+} {
+    const problems: string[] = []
+    const config = Object.freeze({
+        client: read(source, 'DB_CONNECTION', problems) ?? DATABASE_DEFAULTS.client,
+        host: read(source, 'PGSQL_HOST', problems) ?? DATABASE_DEFAULTS.host,
+        port: parsePort(read(source, 'PGSQL_PORT', problems), problems),
+        user: read(source, 'PGSQL_USER', problems) ?? DATABASE_DEFAULTS.user,
         password: source['PGSQL_PASSWORD'] ?? DATABASE_DEFAULTS.password,
-        database: nonEmpty(source['PGSQL_DB_NAME']) ?? DATABASE_DEFAULTS.database,
-        ssl: parseSsl(source['PGSQL_SSL']),
+        database: read(source, 'PGSQL_DB_NAME', problems) ?? DATABASE_DEFAULTS.database,
+        ssl: parseSsl(read(source, 'PGSQL_SSL', problems), problems),
     })
+    return { config, error: problems.length > 0 ? problems.join('; ') : null }
+}
 
+/** The settings, or a throw with every problem at once: never a default in place of a bad value. */
+export const resolveDatabaseConfig = (source: Source = env): DatabaseConfig => {
+    const { config, error } = readDatabaseConfig(source)
+    if (error !== null) throw new Error(`Invalid database configuration: ${error}`)
+    return config
+}
+
+// Throws at import: every pool (database/pool-options.ts) reads this, in the server and in the
+// CLI scripts that never run validateRuntimeConfig, so a typo in PGSQL_SSL can never become an
+// unencrypted connection, nor PGSQL_HOST= a connection to 127.0.0.1.
 export default resolveDatabaseConfig()

@@ -1,43 +1,58 @@
 import { env } from 'node:process'
 
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 
 import { EMBEDDING_COLUMN_DIMENSIONS } from '../database/embedding-dimensions.js'
 
 export const AI_TEXT_DRIVERS = ['openai', 'xai', 'mistral'] as const
 export type AiTextDriver = (typeof AI_TEXT_DRIVERS)[number]
 
-const errors: string[] = []
-const reader = createEnvReader()
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts). An empty API key
+// switches its provider off: a call to it fails with a clear error, the server still starts.
+export const AI_ENV_SPEC = declareEnv({
+    AI_TEXT_DRIVER: 'default',
+    AI_REQUEST_TIMEOUT_MS: 'default',
+    AI_USAGE_STORE_PROMPTS: 'default',
+    AI_USAGE_PROMPT_RETENTION_DAYS: 'default',
+    PROMPT_CACHE_TTL_MS: 'default',
+    AI_SUPPORT_DAILY_TOKEN_BUDGET: 'default',
+    AI_SUPPORT_PROMPT_ALLOWANCE_TOKENS: 'default',
+    OPENAI_API_KEY: 'disable',
+    OPENAI_CHAT_MODEL: 'default',
+    OPENAI_CHAT_API_URL: 'default',
+    OPENAI_EMBEDDING_MODEL: 'default',
+    OPENAI_EMBEDDING_DIMENSIONS: 'default',
+    XAI_API_KEY: 'disable',
+    XAI_CHAT_MODEL: 'default',
+    MISTRAL_API_KEY: 'disable',
+    MISTRAL_TEXT_MODEL: 'default',
+})
+
+const reader = createEnvReader(env, AI_ENV_SPEC)
 
 // An unknown driver is an error, not a silent fallback to another provider.
 const readTextDriver = (): AiTextDriver => {
-    const raw = (env['AI_TEXT_DRIVER'] ?? '').trim()
-    if (raw === '') return 'openai'
+    const raw = reader.optional('AI_TEXT_DRIVER')
+    if (raw === undefined) return 'openai'
     if ((AI_TEXT_DRIVERS as readonly string[]).includes(raw)) return raw as AiTextDriver
-    errors.push(`AI_TEXT_DRIVER must be one of ${AI_TEXT_DRIVERS.join(', ')}, got "${raw}"`)
+    reader.report(`AI_TEXT_DRIVER must be one of ${AI_TEXT_DRIVERS.join(', ')}, got "${raw}"`)
     return 'openai'
 }
 
 // The embedding column has a fixed size.
 const readEmbeddingDimensions = (): number => {
-    const raw = env['OPENAI_EMBEDDING_DIMENSIONS']
-    if (raw === undefined || raw.trim() === '') return EMBEDDING_COLUMN_DIMENSIONS
-    const value = Number(raw.trim())
+    const raw = reader.optional('OPENAI_EMBEDDING_DIMENSIONS')
+    if (raw === undefined) return EMBEDDING_COLUMN_DIMENSIONS
+    const value = Number(raw)
     if (value !== EMBEDDING_COLUMN_DIMENSIONS) {
-        errors.push(
+        reader.report(
             `OPENAI_EMBEDDING_DIMENSIONS must be ${String(EMBEDDING_COLUMN_DIMENSIONS)} to match ` +
                 `support_knowledge_base.embedding, got "${raw}" (another size needs a column migration and a reindex)`,
         )
         return EMBEDDING_COLUMN_DIMENSIONS
     }
     return value
-}
-
-// Read last: the properties above are what fill `errors` and the reader.
-const collectErrors = (): string | null => {
-    const all = reader.error === null ? errors : [...errors, reader.error]
-    return all.length > 0 ? all.join('; ') : null
 }
 
 const aiConfig = Object.freeze({
@@ -66,25 +81,29 @@ const aiConfig = Object.freeze({
     }),
     providers: {
         openai: {
-            apiKey: env['OPENAI_API_KEY'] ?? '',
-            chatModel: env['OPENAI_CHAT_MODEL'] ?? 'gpt-5.4-mini',
-            chatApiUrl: env['OPENAI_CHAT_API_URL'] ?? 'https://api.openai.com/v1/chat/completions',
+            apiKey: reader.string('OPENAI_API_KEY', ''),
+            chatModel: reader.string('OPENAI_CHAT_MODEL', 'gpt-5.4-mini'),
+            chatApiUrl: reader.string(
+                'OPENAI_CHAT_API_URL',
+                'https://api.openai.com/v1/chat/completions',
+            ),
         },
         xai: {
-            apiKey: env['XAI_API_KEY'] ?? '',
-            chatModel: env['XAI_CHAT_MODEL'] ?? 'grok-4.3',
+            apiKey: reader.string('XAI_API_KEY', ''),
+            chatModel: reader.string('XAI_CHAT_MODEL', 'grok-4.3'),
         },
         mistralai: {
-            apiKey: env['MISTRAL_API_KEY'] ?? '',
-            textModel: env['MISTRAL_TEXT_MODEL'] ?? 'mistral-medium-latest',
+            apiKey: reader.string('MISTRAL_API_KEY', ''),
+            textModel: reader.string('MISTRAL_TEXT_MODEL', 'mistral-medium-latest'),
         },
     },
     openaiEmbedding: {
-        apiKey: env['OPENAI_API_KEY'] ?? '',
-        model: env['OPENAI_EMBEDDING_MODEL'] ?? 'text-embedding-3-small',
+        apiKey: reader.string('OPENAI_API_KEY', ''),
+        model: reader.string('OPENAI_EMBEDDING_MODEL', 'text-embedding-3-small'),
         dimensions: readEmbeddingDimensions(),
     },
-    configError: collectErrors(),
+    // Last: the reads above have run, so the reader holds every problem.
+    configError: reader.error,
 })
 
 export default aiConfig

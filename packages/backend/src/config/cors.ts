@@ -1,8 +1,17 @@
 import { env } from 'node:process'
 
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 
-const reader = createEnvReader()
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const CORS_ENV_SPEC = declareEnv({
+    ENABLED_CORS: 'default',
+    // Empty: no cross-origin request is allowed.
+    CORS_ALLOWED_ORIGINS: 'disable',
+    CREDENTIONALS_CORS: 'default',
+})
+
+const reader = createEnvReader(env, CORS_ENV_SPEC)
 
 function parseOriginsList(value: string | undefined): readonly string[] {
     if (value === undefined || value.trim() === '') return []
@@ -41,7 +50,7 @@ export default Object.freeze({
   |   CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com
   |
   */
-    allowedOrigins: parseOriginsList(env['CORS_ALLOWED_ORIGINS']),
+    allowedOrigins: parseOriginsList(reader.optional('CORS_ALLOWED_ORIGINS')),
 
     /*
   |--------------------------------------------------------------------------

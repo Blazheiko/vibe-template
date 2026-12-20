@@ -4,13 +4,22 @@ import { env } from 'node:process'
 
 import appConfig from '#config/app.js'
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 import { parseInteger } from '#vendor/utils/env/read-int.js'
 
 // Without the __Host- prefix: a local HTTP setup, where the prefix (Secure only) is not usable.
 const PLAIN_COOKIE_NAME = 'uapi'
 const HOST_PREFIXED_COOKIE_NAME = '__Host-uapi'
 
-const reader = createEnvReader()
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const SESSION_ENV_SPEC = declareEnv({
+    SESSION_COOKIE_HOST_PREFIX: 'default',
+    SESSION_ANON_TTL: 'default',
+    SESSION_MAX_AGE_DAYS: 'default',
+    SESSION_TOKEN_CHECK_TIMEOUT_MS: 'default',
+})
+
+const reader = createEnvReader(env, SESSION_ENV_SPEC)
 const useHostPrefix = reader.bool('SESSION_COOKIE_HOST_PREFIX', appConfig.isProductionLike)
 
 const cookieName = useHostPrefix ? HOST_PREFIXED_COOKIE_NAME : PLAIN_COOKIE_NAME
@@ -19,11 +28,12 @@ const cookieName = useHostPrefix ? HOST_PREFIXED_COOKIE_NAME : PLAIN_COOKIE_NAME
 // store data; either way they expire after this, sliding with use.
 const ANON_AGE_DEFAULT = '2h'
 const readAnonAge = (): Seconds => {
-    const raw = env['SESSION_ANON_TTL']
-    const anonMs = ms(duration(raw === undefined || raw === '' ? ANON_AGE_DEFAULT : raw))
+    const raw = reader.optional('SESSION_ANON_TTL')
+    const anonMs = ms(duration(raw ?? ANON_AGE_DEFAULT))
     // A duration is rounded up into seconds; under one second it is refused, as
     // it was when it rounded down to 0.
     if (!Number.isFinite(anonMs) || anonMs < 1000) {
+        // Thrown at import, as the session store and the CLI scripts read it without the startup check.
         throw new Error(
             `SESSION_ANON_TTL must be a positive duration (e.g. 2h, 30m), got "${String(raw)}"`,
         )
@@ -76,6 +86,6 @@ export default Object.freeze({
         sameSite: 'Lax' as const, // 'Strict' || 'Lax' . 'None' is not secure use only for CSRF protection
     },
 
-    /** An unreadable SESSION_* flag, or `null`; `validateRuntimeConfig` throws on it. */
+    /** Every unreadable SESSION_* value, or `null`; `validateRuntimeConfig` reports it. */
     configError: reader.error,
 })

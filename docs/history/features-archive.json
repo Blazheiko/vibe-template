@@ -3000,6 +3000,13 @@
             "status": "done",
             "prs": ["#1330"],
             "evidence": "PR #1330: revision + stale_revision 409 in gen:resource/gen:screen; generated unit/PG/mock e2e pass without edits; mutants revision-generated-* KILLED; make check green (scripts 324), test-pg 797/0 skipped, frontend e2e 279"
+        },
+        {
+            "id": "feat-481",
+            "name": "Env validation semantics",
+            "status": "done",
+            "prs": ["#1333"],
+            "evidence": "PR #1333: empty-value semantics per env variable, all config problems in one run, group completeness, module checks by profile; make check green on merge with dev (backend 4693, scripts 324), test-pg 517, test-redis 259, base and full profile make check"
         }
     ]
 }

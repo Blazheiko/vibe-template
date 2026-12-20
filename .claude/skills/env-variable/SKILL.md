@@ -26,14 +26,18 @@ Each step is done when its check holds.
 
 1. **Config module.** The variable is read once, in a module of `packages/backend/src/config/`:
    the area's module, or a module of its own when only one job or feature reads it (model:
-   `config/audit-events-retention.ts`, read only by its job and the startup check). Booleans and
-   integers go through `createEnvReader` (`vendor/utils/env/env-reader.ts`) with a default and
-   `{min, max}`; the module exports a frozen object and reports a bad value as its config error,
-   never as a silent fallback. Done: the module's spec covers the default, a valid value and a
-   refused one.
+   `config/audit-events-retention.ts`, read only by its job and the startup check). The module
+   declares the variable's empty-value semantics (`default`, `disable` or `error`, "Empty values"
+   in the configuration page) in its `*_ENV_SPEC` through `declareEnv`
+   (`vendor/utils/env/env-semantics.ts`) and reads it with `createEnvReader(env, spec)`
+   (`vendor/utils/env/env-reader.ts`): integers with a default and `{min, max}`, a group of
+   variables that only work together with `reader.group`. The module exports a frozen object and
+   reports a bad value as its config error, never as a silent fallback. Done: the module's spec
+   covers the default, a valid value and a refused one, and `config/env-semantics.spec.ts` passes.
 2. **Startup check.** A bad value or combination stops startup in
-   `app/start/validate-runtime-config.ts` (a module's check through its `config.ts` in the
-   `// @module-imports` block). Done: a spec shows the refusal message naming the variable.
+   `app/start/validate-runtime-config.ts`, which reports every problem at once (a module's check
+   is its `config.ts`, returning its problems, in the `config` slot). Done: a spec shows the
+   refusal message naming the variable.
 3. **Template.** The variable is in exactly one of `packages/backend/.env.example` (what every local
    run needs) or `packages/backend/.env.optional.example` (everything else), with a comment and the
    code's default or a placeholder; a secret only as a placeholder. A required secret that

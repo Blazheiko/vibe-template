@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createEnvReader } from './env-reader.js'
 import { parseBoolean } from './parse-boolean.js'
 import { parseInteger } from './read-int.js'
+import { checkEnvGroup, declareEnv, declaredEnv, envDeclarationConflicts } from './env-semantics.js'
 
 // feat-082 (N): the one reading of booleans and integers, as documented in
 // documentation/backend/configuration.md.
@@ -91,8 +92,16 @@ describe('parseInteger', () => {
 })
 
 describe('createEnvReader', () => {
+    const spec = {
+        A: 'default',
+        B: 'default',
+        C: 'default',
+        D: 'default',
+        MISSING: 'default',
+    } as const
+
     it('reads from the environment it is given and reports every problem at once', () => {
-        const reader = createEnvReader({ A: 'yes', B: '1e3', C: 'maybe', D: '12' })
+        const reader = createEnvReader({ A: 'yes', B: '1e3', C: 'maybe', D: '12' }, spec)
         expect(reader.bool('A', false)).toBe(true)
         expect(reader.int('B', 7, { min: 1 })).toBe(7)
         expect(reader.bool('C', true)).toBe(true)
@@ -105,8 +114,133 @@ describe('createEnvReader', () => {
     })
 
     it('has no error when all is well', () => {
-        const reader = createEnvReader({ A: 'off' })
+        const reader = createEnvReader({ A: 'off' }, spec)
         reader.bool('A', true)
         expect(reader.error).toBeNull()
+    })
+
+    it('refuses to read a variable without a declared semantics', () => {
+        const reader = createEnvReader({ X: '1' }, spec)
+        expect(() => reader.int('X', 1, { min: 0 })).toThrow(
+            'X is read without a declared empty-value semantics',
+        )
+        expect(() => reader.optional('X')).toThrow(/X is read without/)
+    })
+
+    it('declares its spec for the template coverage test', () => {
+        createEnvReader({}, { DECLARED_BY_READER: 'disable' })
+        expect(declaredEnv().get('DECLARED_BY_READER')).toBe('disable')
+    })
+})
+
+// The three meanings of `NAME=` (env-semantics.ts), and an absent NAME for comparison.
+describe('empty-value semantics', () => {
+    const spec = { PORT: 'error', LIMIT: 'default', KEY: 'disable', FLAG: 'default' } as const
+
+    it('default: an empty value is the code default, without an error', () => {
+        const reader = createEnvReader({ LIMIT: '', FLAG: '  ' }, spec)
+        expect(reader.int('LIMIT', 20, { min: 1 })).toBe(20)
+        expect(reader.bool('FLAG', true)).toBe(true)
+        expect(reader.error).toBeNull()
+    })
+
+    it('disable: an empty value is the feature off, without an error', () => {
+        const reader = createEnvReader({ KEY: '' }, spec)
+        expect(reader.optional('KEY')).toBeUndefined()
+        expect(reader.string('KEY', '')).toBe('')
+        expect(reader.error).toBeNull()
+    })
+
+    it('error: an empty value is a config error naming the variable and the expected form', () => {
+        const reader = createEnvReader({ PORT: '' }, spec)
+        expect(reader.int('PORT', 3000, { min: 1, max: 65535 })).toBe(3000)
+        expect(reader.error).toBe(
+            'PORT is empty: set an integer from 1 to 65535 or remove the line to use the default 3000',
+        )
+    })
+
+    it('error: an absent variable still takes the default', () => {
+        const reader = createEnvReader({}, spec)
+        expect(reader.int('PORT', 3000, { min: 1, max: 65535 })).toBe(3000)
+        expect(reader.error).toBeNull()
+    })
+
+    it('error applies to strings and booleans too', () => {
+        const reader = createEnvReader(
+            { HOST: ' ', SWITCH: '', NAME: '' },
+            { HOST: 'error', SWITCH: 'error', NAME: 'error' },
+        )
+        expect(reader.string('HOST', '0.0.0.0', 'the address to listen on')).toBe('0.0.0.0')
+        expect(reader.bool('SWITCH', false)).toBe(false)
+        expect(reader.optional('NAME', 'a name')).toBeUndefined()
+        expect(reader.error).toBe(
+            'HOST is empty: set the address to listen on or remove the line to use the default 0.0.0.0; ' +
+                'SWITCH is empty: set true or false or remove the line to use the default false; ' +
+                'NAME is empty: set a name',
+        )
+    })
+
+    it('an invalid value is an error whatever the semantics', () => {
+        const reader = createEnvReader({ LIMIT: 'ten' }, spec)
+        expect(reader.int('LIMIT', 20, { min: 1 })).toBe(20)
+        expect(reader.error).toBe('LIMIT must be an integer >= 1, got "ten"')
+    })
+
+    it('keeps a problem the module reports itself', () => {
+        const reader = createEnvReader({}, spec)
+        reader.report(null)
+        reader.report('MODE must be a or b, got "c"')
+        expect(reader.error).toBe('MODE must be a or b, got "c"')
+    })
+})
+
+describe('groups', () => {
+    const spec = {
+        G_ID: 'disable',
+        G_SECRET: 'disable',
+        G_URL: 'disable',
+        G_NAME: 'default',
+    } as const
+    const names = ['G_ID', 'G_SECRET', 'G_URL'] as const
+
+    it('is off without an error when none is set', () => {
+        const reader = createEnvReader({ G_ID: '', G_NAME: 'x' }, spec)
+        expect(reader.group('G', names)).toBe(false)
+        expect(reader.error).toBeNull()
+    })
+
+    it('is on when every one is set', () => {
+        const reader = createEnvReader({ G_ID: 'a', G_SECRET: 'b', G_URL: 'c' }, spec)
+        expect(reader.group('G', names)).toBe(true)
+        expect(reader.error).toBeNull()
+    })
+
+    it('a partly filled group is off and an error listing what is missing', () => {
+        const reader = createEnvReader({ G_ID: 'a', G_SECRET: ' ' }, spec)
+        expect(reader.group('G', names)).toBe(false)
+        expect(reader.error).toBe(
+            'G is partly configured: G_ID is set, missing G_SECRET, G_URL (set them, or clear G_ID to turn G off)',
+        )
+    })
+
+    it('takes only variables whose empty value disables', () => {
+        const reader = createEnvReader({}, spec)
+        expect(() => reader.group('G', ['G_ID', 'G_NAME'])).toThrow(/G_NAME is in the group G/)
+    })
+
+    it('checkEnvGroup lists several set variables', () => {
+        expect(checkEnvGroup({ A: '1', B: '2' }, 'ABC', ['A', 'B', 'C']).error).toBe(
+            'ABC is partly configured: A, B are set, missing C (set them, or clear A, B to turn ABC off)',
+        )
+    })
+})
+
+describe('declareEnv', () => {
+    it('keeps a variable declared with two semantics as a conflict', () => {
+        declareEnv({ TWICE: 'default' })
+        declareEnv({ TWICE: 'default' })
+        expect(envDeclarationConflicts()).not.toContain('TWICE: default and default')
+        declareEnv({ TWICE: 'error' })
+        expect(envDeclarationConflicts()).toContain('TWICE: default and error')
     })
 })
