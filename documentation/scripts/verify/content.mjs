@@ -112,13 +112,7 @@ export const TUTORIAL_PATHS = [
  * Pages left out of the check, each with its reason. Only a temporary gap: the entry goes as soon
  * as the page is fixed.
  */
-export const SKIPPED_PAGES = [
-    // TODO(feat-497): the backend core pages are being rewritten in feat-497; remove these
-    // entries after merging it (routing.md names `shared/contracts/ws.ts`, which lives in
-    // packages/shared/src/contracts/ws.ts).
-    { page: 'documentation/backend/routing.md', reason: 'feat-497 rewrites it' },
-    { page: 'documentation/en/backend/routing.md', reason: 'feat-497 rewrites it' },
-]
+export const SKIPPED_PAGES = []
 
 /** VitePress' region markers (findRegion in vitepress/dist/node): `[full, tag, name]`. */
 const REGION_MARKERS = [
