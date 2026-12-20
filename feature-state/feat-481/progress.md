@@ -22,8 +22,10 @@ completeness when activated; module variables only when the module is in the pro
   member `disable`); `report(problem)` for a module's own checks.
 - Each config module exports a `*_ENV_SPEC` (the semantics, next to the reads).
   `config/database.ts` keeps no imports (drizzle-kit): plain `DATABASE_ENV_SPEC`, declared by
-  `database-pool.ts`; `readDatabaseConfig()` collects every problem (`resolveDatabaseConfig()`
-  throws them together for the scripts). Template variables the server never reads:
+  `database-pool.ts`; `readDatabaseConfig()` collects every problem, `resolveDatabaseConfig()`
+  throws them together, and the default export is `resolveDatabaseConfig()`: it throws at import,
+  so no pool (server or CLI script without `validateRuntimeConfig`) gets a default in place of a
+  bad value (`PGSQL_SSL=requir` never becomes a plain connection). Template variables the server never reads:
   `config/env-outside-server.ts`.
 - `validate-runtime-config.ts`: `collectRuntimeConfigProblems()` gathers every problem (no throw in
   between), `validateRuntimeConfig()` throws one `RuntimeConfigError` (one problem: its own message;
@@ -57,7 +59,8 @@ completeness when activated; module variables only when the module is in the pro
   URLs, `S3_*_PREFIX=` written empty are their defaults (before: an empty string).
 - A partly filled group is a startup error and the feature stays off (before: silently off, or a
   failure at the first call for SMTP login).
-- `SESSION_ANON_TTL` and the `PGSQL_*` problems no longer throw at import: reported with the rest.
+- `SESSION_ANON_TTL` and the `PGSQL_*` problems still throw at import (the session store and the
+  pools read them without the startup check); the `PGSQL_*` problems now come in one message.
 - All problems are reported in one run.
 
 ## Evidence of Completion
@@ -86,7 +89,25 @@ scripts/template-add.test.mjs scripts/new-project.test.mjs`: 27/27.
   (`APP_UNIX_PATH`, `CSRF_ALLOWED_ORIGINS`, `CSP_*_ORIGIN`, `SMTP_USER`/`SMTP_PASSWORD`, OAuth and
   VAPID keys) are `default` or `disable`, and their groups are complete or empty.
 
+- Review of PR #1333: `config/database.ts` returned defaults for bad `PGSQL_*` values and only
+  `validateRuntimeConfig` reported them, which the CLI scripts never call. Fixed: the default
+  export throws at import, and `SESSION_ANON_TTL` throws again. Audit: those were the only two
+  modules where a throw had turned into report-only. Every other `configError` existed before
+  this change, and its consumers are unchanged (run-job checks the scheduler, purge-llm-prompts
+  checks database-pool and ai). New tests: importing `database/pool-options.js` with
+  `PGSQL_SSL=requir`, with `PGSQL_PORT=abc` + `PGSQL_HOST=` (both problems in one message), and
+  with valid values; importing `config/session.js` with `SESSION_ANON_TTL=soon` / `0s`.
+- Base profile: `node scripts/new-project.mjs --name envbase --profile base` into the scratchpad,
+  `pnpm install`, full `make check`: EXIT 0 (backend 288 files / 4007 passed + 21 skipped,
+  frontend 1633 + 3 skipped, landing 103, scripts 269 pass). The config slot is empty and the
+  module env lines are gone.
+- Full profile: same, `make check`: one failure, the known flaky
+  `upload-limits.transport.spec.ts` (backend 4691/4692, frontend 2172); rerun alone: 7/7.
+  Both projects deleted.
+- After the review fix, `docs:build` + `docs:verify`: all checks passed; `make check` on the branch
+  (at c44e300e, merges cleanly with origin/dev):
+  EXIT 0; backend 4693/4693, frontend 2172, landing 103, shared 177, documentation 51, scripts 311.
+
 ## Notes for Next Session
 
-- Not verified: `make check` of a project made with `make new-project PROFILE=base` (the module
-  env lines are removed there by `removeEnvVariables`, so the template coverage test should hold).
+- None.
