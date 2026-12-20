@@ -6,7 +6,7 @@ sidebar:
 
 # Акаунт, профіль і сесії
 
-Користувач, що увійшов, змінює своє ім'я, мову інтерфейсу й часовий пояс, а тема, колір і розмір шрифту зберігаються на сервері, тож вони однакові на всіх його пристроях; відкрита вкладка чи пристрій отримує зміну без перезавантаження (feat-232). Це роблять два маршрути: `GET /api/account/profile` і `PATCH /api/account/profile`. `GET /api/main/init` несе ті самі налаштування, тож застосунок застосовує їх одразу після старту.
+Користувач, що увійшов, змінює своє ім'я, мову інтерфейсу й часовий пояс, а тема, колір і розмір шрифту зберігаються на сервері, тож вони однакові на всіх його пристроях; відкрита вкладка чи пристрій отримує зміну без перезавантаження. Це роблять два маршрути: `GET /api/account/profile` і `PATCH /api/account/profile`. `GET /api/main/init` несе ті самі налаштування, тож застосунок застосовує їх одразу після старту.
 
 Джерела: контракт [`contracts/account.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/account.ts), тіло [`schemas/account/update-profile.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/update-profile.ts) і правило імені [`profile-name.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/account/profile-name.ts), відповідь [`responses/account-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/account-controller.ts), правило поясу [`utils/time-zone.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/utils/time-zone.ts); у бекенді [`account-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-controller.ts), [`account-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-service.ts), [`user-preferences-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-preferences-repository.ts) і [`profile-transformer.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/profile-transformer.ts).
 
@@ -41,7 +41,7 @@ sidebar:
 
 ## Роль поточного користувача
 
-`GET /api/account/access` відповідає `{ "status": "success", "role": Role }` (feat-240), роль читається з `users.role` на кожен запит; видалений користувач — `404`. Вкладка ([`useAccessSync.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAccessSync.ts)) перечитує роль на кожен `ws_ready` і коли вкладка знову стає видимою; відповідь застосовується, лише якщо відтоді не прийшло `access_changed` і обліківка не змінилася. Ролі й дозволи — [Ролі та можливості](/reference/roles-capabilities).
+`GET /api/account/access` відповідає `{ "status": "success", "role": Role }`, роль читається з `users.role` на кожен запит; видалений користувач — `404`. Вкладка ([`useAccessSync.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useAccessSync.ts)) перечитує роль на кожен `ws_ready` і коли вкладка знову стає видимою; відповідь застосовується, лише якщо відтоді не прийшло `access_changed` і обліківка не змінилася. Ролі й дозволи — [Ролі та можливості](/reference/roles-capabilities).
 
 ## Тіло PATCH: відсутнє поле, `null` і значення
 
@@ -112,7 +112,7 @@ curl -s -b cookies.txt -X PATCH -H "$O" -H 'content-type: application/json' -H "
 
 ## Активні сесії
 
-На сторінці акаунта користувач бачить усі свої активні входи: браузер, операційну систему, IP-адресу, як і коли увійшов, коли сесія була активна, яка з них — цей пристрій і які онлайн. Він завершує будь-яку іншу сесію або всі інші одразу, не виходячи сам (feat-233).
+На сторінці акаунта користувач бачить усі свої активні входи: браузер, операційну систему, IP-адресу, як і коли увійшов, коли сесія була активна, яка з них — цей пристрій і які онлайн. Він завершує будь-яку іншу сесію або всі інші одразу, не виходячи сам.
 
 Джерела: контракт у [`contracts/account.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/account.ts), відповіді в [`responses/account-sessions-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/account-sessions-controller.ts), парсер User-Agent [`utils/user-agent.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/utils/user-agent.ts); у бекенді [`account-sessions-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-sessions-controller.ts), [`session-list-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/session-list-service.ts) та індекс у [`session-index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/session-index.ts) ([Автентифікація → Список сесій](/backend/auth#список-сесіи)).
 
@@ -158,14 +158,14 @@ curl -s -b cookies.txt -X PATCH -H "$O" -H 'content-type: application/json' -H "
 
 ### Завершення однієї сесії
 
-Так само, як вихід із цієї сесії (feat-210): її запис зникає разом із членом індексу, сокети на цьому інстансі закриваються одразу (4001), на інших — на наступній повторній перевірці (≤ `WS_SESSION_RECHECK_INTERVAL_MS`). Токен не ротується, тому запис видаляється під блокуванням рядка користувача (`FOR UPDATE`): зміна ролі чи скидання MFA іншого акаунта, надіслані із завершеної сесії, читають її запис під тим самим блокуванням і або бачать, що його вже нема (`401 session_revoked`, нічого не записано), або встигають закомітитися до видалення запису (див. [MFA](/backend/mfa)). Невідомий id, id іншого користувача і вже завершена сесія відповідають `404`, і ці випадки не розрізняються; фронтенд вважає `404` успіхом. Запис сесії, що просить, має ще існувати (вихід в іншій вкладці його видаляє), інакше `401 session_revoked`. Усі пристрої отримують push `session_revoked`.
+Так само, як вихід із цієї сесії: її запис зникає разом із членом індексу, сокети на цьому інстансі закриваються одразу (4001), на інших — на наступній повторній перевірці (≤ `WS_SESSION_RECHECK_INTERVAL_MS`). Токен не ротується, тому запис видаляється під блокуванням рядка користувача (`FOR UPDATE`): зміна ролі чи скидання MFA іншого акаунта, надіслані із завершеної сесії, читають її запис під тим самим блокуванням і або бачать, що його вже нема (`401 session_revoked`, нічого не записано), або встигають закомітитися до видалення запису (див. [MFA](/backend/mfa)). Невідомий id, id іншого користувача і вже завершена сесія відповідають `404`, і ці випадки не розрізняються; фронтенд вважає `404` успіхом. Запис сесії, що просить, має ще існувати (вихід в іншій вкладці його видаляє), інакше `401 session_revoked`. Усі пристрої отримують push `session_revoked`.
 
 ### Завершення всіх інших сесій
 
 Шлях зміни пароля, але без пароля:
 
 1. запис сесії, що просить, має ще існувати, інакше `401 session_revoked`;
-2. одна транзакція: `users.session_token` ротується лише тоді, коли він дорівнює пред'явленому (`updateIfSessionToken`, ADR 0002, feat-096), і разом з цим гасяться посилання скидання пароля та SMS-челенджі телефону (`retirePendingResets`, спільний із «вийти всюди» і зміною пароля). Якщо рядок не оновлено: користувача немає (`404`) або токен уже ротовано (`401 session_revoked`);
+2. одна транзакція: `users.session_token` ротується лише тоді, коли він дорівнює пред'явленому (`updateIfSessionToken`, ADR 0002), і разом з цим гасяться посилання скидання пароля та SMS-челенджі телефону (`retirePendingResets`, спільний із «вийти всюди» і зміною пароля). Якщо рядок не оновлено: користувача немає (`404`) або токен уже ротовано (`401 session_revoked`);
 3. сокети всіх інших сесій закриваються; сокети цієї лишаються, клієнт замінить їх сам;
 4. записи старого токена видаляються (лише прибирання пам'яті: ротація вже їх відкликала);
 5. ця сесія перевипускається під ротованим токеном зі збереженим пристроєм.
@@ -183,7 +183,7 @@ curl -s -b cookies.txt -X PATCH -H "$O" -H 'content-type: application/json' -H "
 | `change-password` | `revoke-others`   | те саме                                                                                            |
 | `change-password` | `change-password` | `409` «Password was changed by another request», без змін                                          |
 
-**Запити з однієї сесії.** Перевипуск видаляє сесію, з якої пішли інші запити сторінки, тож вони отримують `401`, який не означає, що користувач вийшов. Фронтенд (`base-api.ts`, опція `renewsSession` у `revoke-others` і `change-password`) вважає `401` застарілим, якщо CSRF-токен, з яким запит надіслано, замінив перевипуск: такий `401` доходить до викликача як `clientCode: "session_renewed"`, безпечний `GET` один раз повторюється з новою сесією, а зміна — ні («Спробуйте ще раз»). `401`, що прийшов, поки перевипуск у польоті, чекає на нього, тож порядок відповідей не має значення; якщо перевипуск не вдався, ці `401` виводять користувача як звичайно. Зміна, що прийшла до `csrf_guard` уже після видалення старого запису, отримує `403 token_mismatch`; її відновлення CSRF теж чекає на перевипуск у польоті, перш ніж читати `main/init` (feat-234), а потім надсилає зміну ще раз із нової сесії.
+**Запити з однієї сесії.** Перевипуск видаляє сесію, з якої пішли інші запити сторінки, тож вони отримують `401`, який не означає, що користувач вийшов. Фронтенд (`base-api.ts`, опція `renewsSession` у `revoke-others` і `change-password`) вважає `401` застарілим, якщо CSRF-токен, з яким запит надіслано, замінив перевипуск: такий `401` доходить до викликача як `clientCode: "session_renewed"`, безпечний `GET` один раз повторюється з новою сесією, а зміна — ні («Спробуйте ще раз»). `401`, що прийшов, поки перевипуск у польоті, чекає на нього, тож порядок відповідей не має значення; якщо перевипуск не вдався, ці `401` виводять користувача як звичайно. Зміна, що прийшла до `csrf_guard` уже після видалення старого запису, отримує `403 token_mismatch`; її відновлення CSRF теж чекає на перевипуск у польоті, перш ніж читати `main/init`, а потім надсилає зміну ще раз із нової сесії.
 
 ### Живе оновлення
 
