@@ -6,7 +6,7 @@ sidebar:
 
 # Журнал дій
 
-Адміністратор (а через нього підтримка) може відповісти, хто, коли і що змінив у способах входу акаунта, у його сесіях (масове відкликання), у базі знань і в AI-промптах. Кожен запис має виконавця, дію, об'єкт, час, request ID і перевірений у рантаймі набір значень «до/після». Журнал фільтрується, доступний ролям із дозволом `audit.read.account` (повністю — з `audit.read`, див. [Ролі та можливості](/reference/roles-capabilities)), не містить секретів, IP-адрес і контактних даних, а старі записи видаляються за конфігурованим строком (feat-235).
+Підтримка (`support_operator`, журнал одного акаунта) і адміністратори (`user_admin`, `admin`, увесь журнал) можуть відповісти, хто, коли і що змінив у ролях, способах входу й двоетапному вході акаунта, у його сесіях (масове відкликання), у базі знань і в AI-промптах. Кожен запис має виконавця, дію, об'єкт, час, request ID і перевірений у рантаймі набір значень «до/після». Журнал фільтрується, доступний ролям із дозволом `audit.read.account` (повністю — з `audit.read`, див. [Ролі та можливості](/reference/roles-capabilities)), не містить секретів, IP-адрес і контактних даних, а старі записи видаляються за конфігурованим строком.
 
 Джерела: каталог [`shared/src/audit/audit-actions.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/audit/audit-actions.ts), сервіс [`audit-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/audit/audit-service.ts), репозиторій [`audit-events-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/audit/audit-events-repository.ts), сторінка [`AdminAuditLogView.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/views/admin/AdminAuditLogView.vue).
 
@@ -31,30 +31,39 @@ sidebar:
 
 ## Каталог дій
 
-| Група    | Дія                                  | Виконавець               | Об'єкт       | Вміст                                                                                            |
-| -------- | ------------------------------------ | ------------------------ | ------------ | ------------------------------------------------------------------------------------------------ |
-| rights   | `user.admin.created`                 | `system` (`seed`)        | `user`       | `changes.role: { from: null, to: 'admin' }`                                                      |
-| rights   | `user.role.changed`                  | `user`, `system` (`cli`) | `user`       | `changes.role: { from, to }`; для `system` — `metadata.source`                                   |
-| sign-in  | `auth.password.changed`              | `user`                   | `user`       | `{ sessionsRevoked: 'others' }`                                                                  |
-| sign-in  | `auth.password.reset`                | `proof_holder`           | `user`       | `{ proof: 'email_link' \| 'sms_code', claimed }`                                                 |
-| sign-in  | `auth.account.claimed`               | `proof_holder`           | `user`       | `{ proof, passwordCleared, phoneRemoved, oauthRemoved: [провайдери], pushSubscriptionsRemoved }` |
-| sign-in  | `auth.phone.linked`                  | `user`                   | `user`       | `{ method: 'phone', proof: 'sms_code' }`                                                         |
-| sign-in  | `auth.email.linked`                  | `user`                   | `user`       | `{ method: 'email', proof: 'email_link' }`                                                       |
-| sign-in  | `auth.oauth.linked`                  | `proof_holder`           | `user`       | `{ method: 'oauth', provider, proof: 'oauth_email_link' \| 'oauth_provider_email' }`             |
-| sign-in  | `auth.sign_in_method.unlinked`       | `user`                   | `user`       | `{ method, provider }`                                                                           |
-| sessions | `auth.sessions.revoked_all`          | `user`                   | `user`       | без полів                                                                                        |
-| sessions | `auth.sessions.revoked_others`       | `user`                   | `user`       | без полів                                                                                        |
-| kb       | `kb.article.created/updated/deleted` | `user`                   | `kb_article` | `title`, `category`, `isActive`; текст як відбиток                                               |
-| kb       | `kb.screenshot.uploaded/removed`     | `user`                   | `kb_article` | `{ screenshot: { from, to } }` (лише наявність), `mime`                                          |
-| ai       | `ai.prompt.updated`                  | `user`                   | `llm_prompt` | `model`, `temperature`, `maxTokens`, `topic`; текст як відбиток                                  |
+Дії згруповано за `group` (`AUDIT_GROUPS`); фільтр `group` в [API](#api) розгортається в дії групи (`auditActionsOfGroup`).
+
+| Група      | Що записується                                                                              | Приклади дій і вмісту                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rights`   | роль користувача і перший адміністратор                                                     | `user.role.changed`: `changes.role: { from, to }`, виконавець `user` із доказом step-up або `system` з `metadata.source: 'cli'`; `user.admin.created`: `system` (`seed`)                                                                            |
+| `sign-in`  | пароль, прив'язки телефону, email і соцмереж, захоплення акаунта, двоетапний вхід, passkeys | `auth.password.reset`: `proof_holder`, `{ proof: 'email_link' \| 'sms_code', claimed }`; `auth.oauth.linked`: `{ method: 'oauth', provider, proof }`; `auth.mfa.totp.enabled`: `{ recoveryCodesIssued }`; `auth.passkey.removed`: `{ mfaDisabled }` |
+| `sessions` | масове відкликання сесій                                                                    | `auth.sessions.revoked_all`, `auth.sessions.revoked_others`                                                                                                                                                                                         |
+| `kb`       | статті бази знань і їхні скріншоти (об'єкт `kb_article`)                                    | `kb.article.updated`: `title`, `category`, `isActive` як `{ from, to }`, текст як відбиток; `kb.screenshot.removed`: лише наявність і `mime`                                                                                                        |
+| `ai`       | системні промпти AI (об'єкт `llm_prompt`)                                                   | `ai.prompt.updated`: `model`, `temperature`, `maxTokens`, `topic`, текст як відбиток                                                                                                                                                                |
+
+Повний перелік дій — `AUDIT_ACTIONS` у каталозі [`shared/src/audit/audit-actions.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/audit/audit-actions.ts): для кожної дії він задає групу, тип об'єкта, допустимих виконавців, докази й дозволені ключі `changes` і `metadata` (вхідні дані проєкцій — тип `AuditInputs` у тому самому файлі). Нова дія додається туди; підписи дій у трьох локалях фронтенду перевіряє тип ([`locale-catalog-keys.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/types/locale-catalog-keys.ts)).
 
 `auth.account.claimed` пишеться поряд із подією, що спричинила підтвердження (скидання за посиланням, прив'язка OAuth), з тим самим `request_id` і `occurred_at`. `user.role.changed` пише сервіс [`role-assignment-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/role-assignment-service.ts) у транзакції зміни ролі; його викликають `PATCH /admin/users/:id/role` (виконавець `user`) і CLI `user:set-role` (виконавець `system`, джерело `cli`, див. [Скрипти](/reference/scripts)). Поки не записуються: реєстрація, відкликання однієї сесії, невдалі спроби.
 
 ## Виконавці й докази
 
 - `user` — запит з автентифікованою сесією; `actor_user_id` — користувач сесії. Дія, що додатково вимагає одноразового доказу, записує його в `metadata.proof` (посилання з листа, відкрите з сесії акаунта, SMS-код челенджу, прив'язаного до сесії).
-- `proof_holder` — сесії акаунта немає, лише доказ. `actor_user_id` — `NULL`, доказ обов'язковий: `email_link` (відновлення пароля за посиланням), `sms_code` (відновлення через SMS), `oauth_email_link` (прив'язка OAuth, підтверджена листом у браузері входу), `oauth_provider_email` (провайдер підтвердив адресу).
+- `proof_holder` — сесії акаунта немає, лише доказ. `actor_user_id` — `NULL`, доказ обов'язковий (див. таблицю нижче).
 - `system` — seed або CLI; `request_id` — `NULL`, `metadata.source` називає джерело: `seed` або `cli` (`AUDIT_SYSTEM_SOURCES`).
+
+Усі докази (`AUDIT_PROOFS`, пишуться в `metadata.proof`):
+
+| Доказ                  | Що це                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `email_link`           | посилання з листа: скидання пароля, прив'язка email, claim                                 |
+| `sms_code`             | SMS-код: скидання пароля за телефоном, прив'язка телефону                                  |
+| `oauth_email_link`     | прив'язка OAuth, підтверджена листом у браузері входу                                      |
+| `oauth_provider_email` | провайдер сам є власником скриньки (авторитетний Google)                                   |
+| `password`             | пароль повторного підтвердження (step-up)                                                  |
+| `totp`                 | код TOTP повторного підтвердження (step-up)                                                |
+| `passkey`              | passkey: step-up; у `auth.passkey.counter_regressed` — сам ключ, чий лічильник пішов назад |
+| `recovery_code`        | код відновлення MFA: сесія відновлення, `auth.mfa.recovery_code.used`                      |
+| `recent_sign_in`       | свіжий вхід через соцмережу акаунта без пароля (≤ 10 хв)                                   |
 
 Зміну ролі через `PATCH /admin/users/:id/role` журнал записує з виконавцем `user` (його роль прочитано під блокуванням зміни ролей) і `request_id` запиту; через CLI — з виконавцем `system` і `metadata.source = cli`.
 
@@ -92,7 +101,7 @@ sidebar:
 | `cursor`                 | `nextCursor` попередньої сторінки                                          |
 | `limit`                  | розмір сторінки, 1–200 (типово 50)                                         |
 
-[Курсорна сторінка](/backend/repositories#pagination) `{ items, nextCursor }`, типово по 50, новіші першими за `(occurred_at, id)`; загальна кількість не рахується. Курсор несе `occurred_at` у вигляді, який друкує PostgreSQL, тож мікросекунди не губляться в JS `Date`, а запит порівнює його як `::timestamp`, тип колонки, тож сторінки не залежать від часового поясу сесії; невалідний курсор — `400` `invalid_cursor`, як і курсор з неіснуючою датою чи з id поза діапазоном `bigint` PostgreSQL. Запит неправильної форми — `422`, зокрема `actorUserId` / `targetUserId`, що не є id рядка (`0`, `007`, поза діапазоном `bigint`; feat-262). `from` і `to` мають точність до мілісекунди: `from` включає всю свою мілісекунду, `to` — виключає свою. Виконавець і акаунт отримують імена одним запитом до `users`; видалений акаунт приходить як `deleted: true` з id. Email не повертається.
+[Курсорна сторінка](/backend/repositories#pagination) `{ items, nextCursor }`, типово по 50, новіші першими за `(occurred_at, id)`; загальна кількість не рахується. Курсор несе `occurred_at` у вигляді, який друкує PostgreSQL, тож мікросекунди не губляться в JS `Date`, а запит порівнює його як `::timestamp`, тип колонки, тож сторінки не залежать від часового поясу сесії; невалідний курсор — `400` `invalid_cursor`, як і курсор з неіснуючою датою чи з id поза діапазоном `bigint` PostgreSQL. Запит неправильної форми — `422`, зокрема `actorUserId` / `targetUserId`, що не є id рядка (`0`, `007`, поза діапазоном `bigint`). `from` і `to` мають точність до мілісекунди: `from` включає всю свою мілісекунду, `to` — виключає свою. Виконавець і акаунт отримують імена одним запитом до `users`; видалений акаунт приходить як `deleted: true` з id. Email не повертається.
 
 ## Строк зберігання
 

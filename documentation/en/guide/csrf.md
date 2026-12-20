@@ -7,7 +7,7 @@ sidebar:
 # CSRF in plain words
 
 ::: info Before you read
-You don't need to know anything. It helps to have an idea of what a [cookie](/en/reference/glossary#cookie) and a [session](/en/reference/glossary#session) are; both terms are explained in the glossary. The technical reference with all variables and error codes is the [CSRF](/en/backend/security#csrf) section on the "Authentication and security" page.
+You don't need to know anything. It helps to have an idea of what a [cookie](/en/reference/glossary#cookie) and a [session](/en/reference/glossary#session) are; both terms are explained in the glossary. The technical reference with all variables and error codes is the [CSRF](/en/backend/security#csrf) section on the "Security" page.
 :::
 
 This page explains what a CSRF attack is, why you need to defend against it specifically in an app with cookie sessions, and how the protection is built in this template. Most of the protection works by itself: the frontend and backend already do everything. At the end: what you need to know when you add your own routes or test the API with curl.
@@ -151,7 +151,7 @@ The full scenario is in the [Quick start](/en/guide/getting-started#the-same-wit
 
 ## What next
 
-- [Authentication and security → CSRF](/en/backend/security#csrf): the exact order of checks, session rotation, all the details.
+- [Security → CSRF](/en/backend/security#csrf): the exact order of checks, session rotation, all the details.
 - [How the backend works](/en/guide/how-backend-works): where `csrf_guard` stands among the other middleware.
 
 ::: tip Check it yourself
