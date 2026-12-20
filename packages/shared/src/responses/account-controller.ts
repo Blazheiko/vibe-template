@@ -23,12 +23,14 @@ export type ProfilePreferences = typeof ProfilePreferencesSchema.infer
  */
 export const ProfileRevisionSchema = type(/^(?:0|[1-9]\d*)$/)
 
+// #region profile-schema
 export const ProfileSchema = type({
     name: 'string',
     preferences: ProfilePreferencesSchema,
     revision: ProfileRevisionSchema,
 })
 export type Profile = typeof ProfileSchema.infer
+// #endregion profile-schema
 
 export const GetProfileResponseSchema = type.or(
     { status: "'success'", profile: ProfileSchema },
@@ -46,8 +48,10 @@ export const GetAccessResponseSchema = type.or(
 )
 export type GetAccessResponse = WithCanonicalError<typeof GetAccessResponseSchema.infer>
 
+// #region update-profile-response
 export const UpdateProfileResponseSchema = type.or(
     { status: "'success'", profile: ProfileSchema },
     CanonicalErrorResponseSchema,
 )
 export type UpdateProfileResponse = WithCanonicalError<typeof UpdateProfileResponseSchema.infer>
+// #endregion update-profile-response

@@ -7,11 +7,21 @@ sidebar:
 
 # Від контролера до HTTP-відповіді
 
-::: info Перед читанням
-Це продовження сторінки [Від HTTP-запиту до контролера](/guide/http-request). Там запит дійшов до контролера. Тут — зворотний шлях: як те, що повернув контролер, стає HTTP-відповіддю, яку отримує браузер.
-:::
+Ця сторінка пояснює, як те, що повернув контролер, стає HTTP-відповіддю, яку отримує браузер. Вона знадобиться, коли ви вирішуєте, що повернути з контролера: дані, помилку, інший статус чи cookie.
 
-Контролер у шаблоні не пише у відповідь напряму. Він просто **повертає об'єкт** — тіло відповіді. Статус, заголовки, cookie, перевірку за схемою і перетворення на JSON бере на себе ядро сервера. Нижче розібрано той самий запит `PUT /api/push-subscriptions/42`.
+Це продовження сторінки [Від HTTP-запиту до контролера](/guide/http-request), де запит дійшов до контролера.
+
+## Коротко: зворотний шлях
+
+```text
+сервіс (Result) → контролер (respond) → перевірка за ResponseSchema → сесія → запис відповіді
+```
+
+- **Сервіс** не кидає виняток, а повертає результат: дані або помилку.
+- **Контролер** не пише у відповідь напряму. Він **повертає об'єкт** — тіло відповіді.
+- **Ядро сервера** бере на себе статус, заголовки, [cookie](/reference/glossary#cookie), перевірку за схемою і перетворення на [JSON](/reference/glossary#json).
+
+Шари бекенду пояснено на сторінці [Як влаштований бекенд](/guide/how-backend-works). Нижче розібрано той самий запит `PATCH /api/account/profile`.
 
 ## Приклад відповіді
 
@@ -31,32 +41,35 @@ Access-Control-Allow-Credentials: true
 
 {
   "status": "success",
-  "subscription": {
-    "id": "42",
-    "userId": "7",
-    "isActive": false,
-    "timezone": "Europe/Kyiv",
-    "created_at": "2026-11-01T10:15:00.000Z",
-    ...
+  "profile": {
+    "name": "Admin",
+    "preferences": {
+      "locale": null,
+      "timeZone": "Europe/Kyiv",
+      "theme": null,
+      "colorTheme": null,
+      "fontSize": 16
+    },
+    "revision": "1"
   }
 }
 ```
 
-А так виглядає відповідь, якщо підписки `42` немає або вона належить іншому користувачу:
+А так виглядає відповідь, якщо сервер не знає такого часового поясу (`"timeZone": "Mars/Base"` проходить схему, бо це рядок, але сервіс його відхиляє):
 
 ```http
-HTTP/1.1 404 Not Found
+HTTP/1.1 400 Bad Request
 Content-Type: application/json
 ...ті самі службові заголовки...
 
-{ "status": "error", "code": "not_found", "message": "Subscription not found" }
+{ "status": "error", "message": "Unknown time zone", "code": "bad_request", "reason": "unknown_time_zone" }
 ```
 
 ## З чого складається відповідь
 
 | Частина відповіді             | У прикладі                                        | Хто задає                                                                                  |
 | ----------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| **Статус**                    | `200`, `404`                                      | За замовчуванням `200`. Помилку задає `mapControllerError` за типом помилки                |
+| **Статус**                    | `200`, `400`                                      | За замовчуванням `200`. Помилку задає `mapControllerError` за типом помилки                |
 | **`Content-Type`**            | `application/json`                                | Ядро, якщо в відповіді є тіло                                                              |
 | **Заголовки безпеки**         | `X-Frame-Options`, `Strict-Transport-Security`, … | Ядро, на кожну відповідь ([Заголовки безпеки](/backend/security#заголовки-безпеки-та-csp)) |
 | **`Content-Security-Policy`** | `default-src 'none'; …`                           | Ядро; для API — найсуворіша політика                                                       |
@@ -73,12 +86,12 @@ flowchart TD
 
   subgraph CTL["Контролер"]
     R{"respond(context, result, toBody)"}
-    OK["toBody: формує тіло<br/>{ status: 'success', subscription }"]
-    ERR["mapControllerError<br/>статус 404 + тіло помилки"]
+    OK["toBody: формує тіло<br/>{ status: 'success', profile }"]
+    ERR["mapControllerError<br/>статус 400 + тіло помилки"]
   end
 
   subgraph RD["context.responseData"]
-    ST["status: 200 / 404"]
+    ST["status: 200 / 400"]
     PL["payload: повернений об'єкт"]
     HD["headers, cookies"]
   end
@@ -110,33 +123,20 @@ flowchart TD
 
 ### 1. Сервіс повертає результат, а не кидає виняток
 
-Сервіс не знає про HTTP. Він повертає `Result`: або `ok` з даними, або `err` з описом помилки ([Помилки без винятків](/guide/how-backend-works#помилки-без-винятків)). Перед поверненням рядок з бази проходить через **transformer**, який готує його для JSON ([push-subscription-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-transformer.ts)):
+Сервіс не знає про HTTP. Він повертає `Result`: або `ok` з даними, або `err` з описом помилки ([Помилки без винятків](/guide/how-backend-works#помилки-без-винятків)). Перед поверненням рядок з бази проходить через **transformer** — функцію, яка готує рядок для JSON ([profile-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/profile-transformer.ts)):
 
 ```ts
-serialize(subscription: PushSubscriptionRow): SerializedPushSubscription {
-    const { createdAt, updatedAt, lastUsedAt, id, userId, ...rest } = subscription
-    return {
-        ...rest,
-        id: String(id),                     // bigint з БД → рядок
-        userId: String(userId),
-        created_at: createdAt.toISOString(), // Date → рядок ISO
-        updated_at: updatedAt.toISOString(),
-        lastUsedAt: lastUsedAt !== null ? lastUsedAt.toISOString() : null,
-    }
-}
+<!--@include: ../../packages/backend/src/app/features/account/profile-transformer.ts#serialize-->
 ```
 
-Навіщо: JSON не вміє `bigint` і `Date`. Transformer явно вирішує, які поля й у якому вигляді піде клієнту.
+Навіщо: JSON не вміє `bigint` (`revision` у базі — `bigint`, тому `String(...)`), а клієнту потрібні не всі колонки. Transformer явно вирішує, які поля й у якому вигляді піде клієнту; `serializePreferences` поруч ще й перетворює збережене значення, якого код уже не приймає, на `null`.
 
 ### 2. Контролер перетворює результат на тіло
 
 Кінець майже кожного методу контролера — виклик `respond` ([controller-error.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/controller-error.ts)):
 
 ```ts
-return respond(context, result, (value) => ({
-    status: 'success',
-    subscription: value.subscription,
-}))
+return respond(context, result, (profile) => ({ status: 'success', profile }))
 ```
 
 - **Успіх.** `respond` викликає функцію `toBody` і повертає її результат. Статус лишається `200`.
@@ -156,7 +156,7 @@ return respond(context, result, (value) => ({
 
 Повний список — в [errors.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/errors/errors.ts).
 
-Тип, який повертає метод контролера, — `Promise<UpdateSubscriptionResponse>`, виведений зі схеми відповіді в `shared`. Тому TypeScript не дасть повернути поле, якого в схемі немає, або забути обов'язкове.
+Тип, який повертає метод контролера, — `Promise<UpdateProfileResponse>`, виведений зі схеми відповіді в `shared`. Тому TypeScript не дасть повернути поле, якого в схемі немає, або забути обов'язкове.
 
 ::: tip Middleware можуть відповісти раніше
 Якщо `auth_guard` бачить, що користувач не увійшов, він сам пише в `responseData` статус `401` і тіло помилки й не викликає `next()`. Контролер тоді взагалі не запускається, а далі відповідь іде тим самим шляхом, що описано нижче.
@@ -167,17 +167,12 @@ return respond(context, result, (value) => ({
 Повернений об'єкт ядро кладе в `responseData.payload` і, якщо маршрут оголосив `ResponseSchema`, перевіряє його за цією схемою — тією самою arktype-схемою з `shared`:
 
 ```ts
-// packages/shared/src/responses/push-subscription-controller.ts
-export const UpdateSubscriptionResponseSchema = type.or(
-    {
-        status: "'success'",
-        'message?': 'string',
-        'subscription?': SerializedPushSubscriptionSchema,
-    },
-    CanonicalErrorResponseSchema, // будь-яка стандартна помилка
-)
-export type UpdateSubscriptionResponse = typeof UpdateSubscriptionResponseSchema.infer
+<!--@include: ../../packages/shared/src/responses/account-controller.ts#profile-schema-->
+
+<!--@include: ../../packages/shared/src/responses/account-controller.ts#update-profile-response-->
 ```
+
+`CanonicalErrorResponseSchema` — будь-яка стандартна помилка, тож схема описує і успіх, і помилку ([responses/account-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/account-controller.ts)).
 
 Схема працює як список дозволених полів. Що буває, якщо відповідь з нею не збігається:
 

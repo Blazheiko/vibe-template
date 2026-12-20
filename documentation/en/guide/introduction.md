@@ -13,20 +13,37 @@ Follow the [application architecture diagram](/en/guide/architecture) to see wha
 
 ## What it is for
 
-The template is meant for a quick start on production-ready SPA applications: instead of building the same foundation every time, you start from a working application that already has:
+The template is meant for a quick start on production-ready SPA applications: instead of building the same foundation every time, you start from a working application. Some of its features come as **modules**: optional parts that a project may leave out ([Modules](/en/backend/modules)). A project made with the `base` profile (the set without modules) has none of them; the `full` profile has them all, and a module can be [added later](/en/guide/template-add).
 
-- **Authentication** — sign-in via email, phone (SMS) and social providers; sessions, CSRF protection and throttling.
-- **Real-time** — a configured WebSocket layer on uWebSockets.js (live updates, presence, two-way messages).
-- **Push notifications** — server-side web push delivery.
-- **PWA** — the frontend is set up as a Progressive Web App.
-- **More** — S3-compatible file storage (local SeaweedFS), transactional email, i18n, AI provider integrations, error monitoring and a type-safe contracts layer.
+### What the base profile has
 
-Ready-made product flows: registration/email confirmation, login/logout (including logout-all), password change and reset, optional phone authentication, the OAuth foundation (`auth/oauth/:provider/redirect` and `/callback`), an account page with an avatar, push subscription management, an admin area (users, online, knowledge base), an AI support chat and a route map for the external [API Playground](/en/playground/) ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
+- **Authentication** — sign-in via email and phone (SMS), [sessions](/en/reference/glossary#session), protection against [CSRF](/en/reference/glossary#csrf) (a request forged from another site) and throttling (a limit on the number of sign-in and code attempts). Two-step sign-in: an authenticator app (TOTP), passkeys and recovery codes.
+- **Response security** — CSP (Content Security Policy: a header that tells the browser where a page may load scripts and styles from) and other security headers, CORS, request limits.
+- **Real-time** — a WebSocket layer on uWebSockets.js: live updates, two-way messages and presence (tracking which users are online right now).
+- **More** — S3-compatible file storage (local SeaweedFS), transactional email, i18n, a notification center, roles and permissions, an audit log and a type-safe contracts layer.
+
+Ready-made product flows of the base profile: registration and email confirmation, login/logout (including signing out of every device), password change and reset, optional phone authentication, an account page with an avatar and the active sessions, two-step sign-in, the notification center, an admin area (users, who is online, the audit log, roles) and a route map for the external [API Playground](/en/playground/) ([README.md](https://github.com/Blazheiko/vibe-template/blob/main/README.md)).
+
+### What the modules add
+
+The module manifests are in [`modules/`](https://github.com/Blazheiko/vibe-template/tree/main/modules), the profiles in [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json).
+
+| Module    | What it adds                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `oauth`   | Sign-in through Google, GitHub, GitLab and Facebook (`auth/oauth/:provider/redirect` and `/callback`)                     |
+| `pwa`     | PWA (Progressive Web App: a site installed on a device like an app): the Service Worker, offline start, an "install" item |
+| `push`    | Web Push: server-side delivery of notifications to the browser, subscription management; needs `pwa`                      |
+| `ai`      | Prompts, token accounting and the OpenAI, xAI, Mistral providers                                                          |
+| `support` | The AI support chat and the knowledge base in the admin area; needs `ai`                                                  |
+| `themes`  | The extra colour palettes                                                                                                 |
+| `sentry`  | Error reports to Sentry from the backend and the frontend                                                                 |
+
+The terms of this page are collected in the [glossary](/en/reference/glossary).
 
 ### Who it is for
 
 - SaaS dashboards and products with accounts, admin panels with real-time activity;
-- PWAs with authentication, push and offline mode;
+- PWAs with authentication, push and offline mode (the `pwa` and `push` modules);
 - applications that need shared frontend and backend contracts from day one;
 - **backend-only / API services**: you can remove the `frontend` package, disable static file serving (`SERVE_STATIC=false`) and session/CSRF handling, and use the external [API Playground](/en/playground/) for manual API testing.
 
@@ -34,18 +51,18 @@ Probably overkill for static landing pages, serverless/edge-first applications a
 
 ## Stack
 
-| Area          | What is used                                                                        |
-| ------------- | ----------------------------------------------------------------------------------- |
-| API           | uWebSockets.js, route validation (arktype), WebSocket                               |
-| DB            | PostgreSQL, Drizzle ORM / drizzle-kit `1.0.0-rc.5` (migrations + seed)              |
-| Auth/security | cookies, CSRF, CORS, throttling, CSP                                                |
-| Frontend      | Vue 3, Pinia, vue-router, vue-i18n, PWA, Vitest, Playwright                         |
-| Observability | Sentry (`@sentry/node`, `@sentry/vue`), Pino                                        |
-| Integrations  | S3 / SeaweedFS (`@aws-sdk/client-s3`), nodemailer, web-push, OpenAI / Mistral / xAI |
+| Area          | What is used                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| API           | uWebSockets.js, route validation (arktype), WebSocket                                              |
+| DB            | PostgreSQL, Drizzle ORM / drizzle-kit `1.0.0-rc.5` (migrations + seed)                             |
+| Auth/security | cookies, CSRF, CORS, throttling, CSP                                                               |
+| Frontend      | Vue 3, Pinia, vue-router, vue-i18n, PWA (the `pwa` module), Vitest, Playwright                     |
+| Observability | Pino; Sentry (`@sentry/node`, `@sentry/vue`) is the `sentry` module                                |
+| Integrations  | S3 / SeaweedFS (`@aws-sdk/client-s3`), nodemailer; web-push and OpenAI / Mistral / xAI are modules |
 
 Sources: [package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json), [packages/backend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/package.json), [packages/frontend/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/package.json), [packages/shared/package.json](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/package.json).
 
-Requirements: Node.js `^24.22.2` and pnpm `>=9` (pinned to `pnpm@9.15.0` via `packageManager`), TypeScript `6.0.3`.
+Requirements: Node.js, pnpm and TypeScript of the versions named on the [Toolchain](/en/reference/toolchain) page.
 
 ```mermaid
 flowchart LR
@@ -56,8 +73,8 @@ flowchart LR
   Backend --> Redis[(Redis)]
   Backend --> S3[S3 / SeaweedFS]
   Backend --> SMTP[SMTP]
-  Backend --> AI[AI providers]
-  Backend --> Sentry[Sentry]
+  Backend -.->|ai module| AI[AI providers]
+  Backend -.->|sentry module| Sentry[Sentry]
 ```
 
 ::: tip Next step

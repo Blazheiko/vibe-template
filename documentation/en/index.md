@@ -125,7 +125,7 @@ The correctness of business logic is verified by **tests**: if a behavior is des
 4. **Architecture is checked by tests, not by agreement.** [`layering.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/architecture/layering.spec.ts) fails if a controller imports a repository directly or a service goes to the DB bypassing the repository. [`route-access.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/route-access.spec.ts) checks that the admin and push routes have guards and that the response schemas describe the real JSON. An agent that cut a corner learns about it from a test.
 5. **Server responses are validated at runtime.** A route with a `ResponseSchema` checks every response against this schema, and the schema works as an allow-list of fields. In development, CI and e2e the `strict` mode applies: if the agent forgot a field, got a type wrong or accidentally returned an extra field (for example, a password hash from a DB row), the request fails with `500` and an error in the log. In production `log` applies by default: extra fields are stripped, and a mismatch with the schema still gives `500`. The mode is set by `RESPONSE_VALIDATION_CONTRACT`; the validation cannot be turned off. More in [Response validation](/en/backend/response-validation).
 6. **The same structure means less context.** Every backend feature consists of the same layers route → controller → service → repository. The agent does not have to read the whole project: it is enough to open a neighboring feature as a sample.
-7. **One command to check everything.** [`init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh) runs install, typecheck, lint, test and build. CI runs the same checks (plus `format:check` and Playwright) on every PR, so the agent's "it works for me" is verified the same way as a human's code.
+7. **One command to check everything.** [`init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh) wraps `make init`: it installs the dependencies, builds `shared`, runs `make check` (formatting, typecheck, lint, architecture checks, tests) and builds every package. The agent runs the same `make check` locally before every PR, and CI repeats these checks (plus Playwright) on the release PR to `main`, so the agent's "it works for me" is verified the same way as a human's code.
 8. **The working rules are written for the agent.** [`AGENTS.md`](https://github.com/Blazheiko/vibe-template/blob/main/AGENTS.md) describes the session start order, the Definition of Done and the documentation rules. `feature_list.json` records who works on which feature, and `progress.md` and `session-handoff.md` on the feature branch carry the state between sessions. The agent starts a new session from files, not from the memory of the previous conversation. More in [Workflow](/en/guide/workflow).
 9. **A ready skill for a new feature.** The Claude Code skill [`backend-feature`](https://github.com/Blazheiko/vibe-template/blob/main/.claude/skills/backend-feature/SKILL.md) lives in the repository (`.claude/skills/`) and walks the agent through every backend layer: `shared` schemas, the table and migration, repository, transformer, service, controller, contract and route, test. It follows the [How to add a feature](/en/backend/adding-a-feature) tutorial and is updated in the same PR that changes those patterns.
 
@@ -155,22 +155,30 @@ The user list in the admin panel is described by one schema in `shared` ([admin-
 
 ```ts
 export const AdminUserListItemSchema = type({
-    id: 'string',
+    id: EntityIdSchema,
     name: 'string', // we will rename it to fullName
     email: 'string',
-    registeredAt: 'string',
+    registeredAt: IsoDateTimeSchema,
+    // The role, and whether the email is verified (a staff role needs it).
+    role: RoleSchema,
+    emailVerified: 'boolean',
 })
 export type AdminUserListItem = typeof AdminUserListItemSchema.infer
 ```
 
-After renaming `name` → `fullName`, TypeScript shows both sides:
+After renaming `name` → `fullName`, TypeScript shows both sides (the output of the backend `tsc` and the frontend `vue-tsc`, long types shortened to `...`):
 
 ```text
-packages/backend typecheck: src/app/features/admin/admin-user-controller.ts(60,13):
-  error TS2322: Type 'AdminUserListItem[]' is not assignable to type
-  '{ id: string; fullName: string; email: string; registeredAt: string; }[]'.
-src/views/admin/AdminUsersView.vue(165,37): error TS2339: Property 'name' does not exist on type
-  '{ id: string; fullName: string; email: string; registeredAt: string; }'.
+src/app/features/admin/admin-user-controller.ts(48,9): error TS2322: Type 'AppErrorPayload | { total: number;
+  items: AdminUserListItem[]; ... }' is not assignable to type 'AdminUserListResponse'.
+  ...
+    Property 'fullName' is missing in type 'AdminUserListItem' but required in type '{ id: Brand<string, "EntityId">;
+    fullName: string; email: string; ... }'.
+
+src/views/admin/AdminUsersView.vue(263,14): error TS2322: Type '{ id: Brand<string, "EntityId">; fullName: string; ... }
+  | null' is not assignable to type '(RoleTarget & { name: string; }) | null'.
+    Property 'name' is missing in type '{ id: Brand<string, "EntityId">; fullName: string; ... }' but required in
+    type '{ name: string; }'.
 ```
 
 `pnpm typecheck` stops at the first package with an error, so the frontend error is visible after you fix the backend or in `pnpm --filter frontend typecheck`.
@@ -183,7 +191,7 @@ Protection by types works only where both sides really import the type from `sha
 
 ### One service for HTTP and WebSocket
 
-The support chat works over two transports: messages go over WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), and the chat history is loaded over HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Both controllers are thin and call the same `supportService`:
+The support chat (the `support` module) works over two transports: messages go over WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), and the chat history is loaded over HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Both controllers are thin and call the same `supportService`:
 
 ```ts
 // WebSocket: a new message in the chat
@@ -200,7 +208,7 @@ void supportService.runChat(
 )
 
 // HTTP: chat history
-const result = await supportService.getChatHistory(userId, { before, limit })
+const result = await supportService.getChatHistory(userId, { cursor, limit })
 ```
 
 The chat rules (limits, history storage, calls to AI) live in one place. If you change them, the behavior of both transports changes.
@@ -228,6 +236,20 @@ The test checks the avatar upload logic in milliseconds, without PostgreSQL, Red
 Account scenarios (profile, sessions, audit log, notifications, roles, MFA) and the admin pages are summarized on a separate page, [What is implemented: account and admin area](/en/reference/implemented-features), together with what is not built yet.
 
 Below is the functionality you can use right away. The API prefix by default is `/api` (`appConfig.pathPrefix`).
+
+::: info Modules
+Some of the features below are **modules**: optional parts of the template that a project may leave out. A project with the `base` profile (`make new-project NAME=acme PROFILE=base`) has none of them, the `full` profile has them all, and a module can be added later with [`pnpm template:add`](/en/guide/template-add):
+
+- `oauth` — sign-in through Google, GitHub, GitLab and Facebook;
+- `pwa` — the Service Worker, the offline start and the "install" item of the menu;
+- `push` (needs `pwa`) — Web Push: browser subscriptions, a test push, the push log;
+- `ai` — prompts, token accounting, the OpenAI, xAI and Mistral providers;
+- `support` (needs `ai`) — the support chat and the knowledge base;
+- `themes` — the extra colour palettes;
+- `sentry` — error reports to Sentry.
+
+Manifests and profiles: [Modules](/en/backend/modules).
+:::
 
 ### Authentication and account
 

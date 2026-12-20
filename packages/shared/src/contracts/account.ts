@@ -17,12 +17,14 @@ export const accountContracts = {
     getProfile: contract<undefined, undefined, GetProfileResponse>()('get', '/account/profile'),
     // The current role, read again on reconnect and when the tab is shown.
     getAccess: contract<undefined, undefined, GetAccessResponse>()('get', '/account/access'),
+    // #region update-profile
     // Partial body: an absent field is unchanged, `null` resets a preference.
     updateProfile: contract<
         typeof UpdateProfileInputSchema.inferIn,
         undefined,
         UpdateProfileResponse
     >()('patch', '/account/profile'),
+    // #endregion update-profile
     // The current session apart, then pages of the others, newest first.
     listSessions: contract<undefined, ListSessionsQueryInput, ListSessionsResponse>()(
         'get',

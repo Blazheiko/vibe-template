@@ -34,6 +34,20 @@ make new-project NAME=acme PROFILE=base
 cd ../acme
 ```
 
+**What you should see:** at the end `make new-project` prints
+
+```text
+Created /…/acme
+  profile base, modules: none
+  …
+  packages/backend/.env: new APP_KEY, MFA_ENCRYPTION_KEYS, QUEUE_PAYLOAD_KEYS and QUEUE_DEDUPE_KEY; demo accounts:
+    admin  admin@example.com  <password>
+    user   user@example.com  <password>
+
+Next: cd into it, then make setup, make services-up, make db-create db-migrate,
+make db-seed ARGS=--demo and make dev (documentation/en/guide/new-project.md).
+```
+
 You now have two folders side by side. Keep `vibe-template` for future projects. **Run all remaining commands inside `acme`**. It already has its own `packages/backend/.env` file.
 
 **Start the app.**
@@ -43,13 +57,30 @@ make first-run
 make dev
 ```
 
-`make first-run` installs the new project's dependencies, starts the services and creates the database and demo accounts. It runs the steps that `make new-project` prints at the end (`make setup`, `make services-up`, `make db-create db-migrate`, `make db-seed ARGS=--demo`), so you do not type them one by one. Once `make dev` starts the servers, open `http://localhost:5173`. Leave the terminal running.
+`make first-run` installs the new project's dependencies, starts the services and creates the database and demo accounts. It runs the steps that `make new-project` prints at the end (`make setup`, `make services-up`, `make db-create db-migrate`, `make db-seed ARGS=--demo`), so you do not type them one by one.
+
+**What you should see after `make first-run`:** the seed report and a hint
+
+```text
+admin: inserted
+admin TOTP: inserted (generated)
+  secret:  <base32 secret>
+  otpauth: otpauth://totp/…
+user: inserted
+
+Ready. Start the app with: make dev (SPA http://localhost:5173, landing http://localhost:5175)
+Demo accounts: SEED_* in packages/backend/.env. Mail, S3, AI and more: .env.optional.example
+```
+
+Keep the `secret` (or `otpauth`) line: the demo admin signs in with a second step, a code from an authenticator app (TOTP, a one-time 6-digit code that changes every 30 seconds). Add the secret to any such app (Google Authenticator, 1Password, Aegis). The demo user signs in with the password only. Why: [Two-step sign-in (MFA)](/en/backend/mfa).
+
+**What you should see after `make dev`:** the backend log prints `Listening http://0.0.0.0:3000` and `start success`, the Vite log `Local: http://localhost:5173/`. Then open `http://localhost:5173`. Leave the terminal running.
 
 **Can you see the sign-in page?** Continue with [step 5](#_5-health-check) in a second terminal or [sign in](#sign-in) now. Steps 2–4 explain how to set up and run the app manually. You can skip them for now.
 
 ## 2. The `.env` file for the backend
 
-For manual setup, run `make setup` after `cd ../acme`. It installs dependencies and builds the shared package. It preserves your existing `packages/backend/.env` file.
+For manual setup, run `make setup` after `cd ../acme`. It checks the tools (the `ok` lines of `make doctor`), installs dependencies and builds the shared package. It preserves your existing `packages/backend/.env` file: the output says `… .env already exists, left as is`.
 
 The generator has already written application keys and demo passwords to that file. Keep the generated values for your first Docker run. The example below is for reference. Do not copy the placeholders in angle brackets over your passwords. See [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example) for optional settings.
 
@@ -102,7 +133,7 @@ make db-migrate         # create tables and apply schema changes
 make db-seed ARGS=--demo  # add the accounts used in step 6
 ```
 
-For the `acme` project, `Database "acme" already exists.` means the database is already there. Continue with `make db-migrate`. Read more about [migrations and seed data](/en/backend/database).
+**What you should see:** `make db-create` prints `Database "acme" created successfully.`, and `make db-seed ARGS=--demo` the same report as `make first-run` above (`admin: inserted`, `admin TOTP: …`, `user: inserted`). `Database "acme" already exists.` means the database is already there. Continue with `make db-migrate`. Read more about [migrations and seed data](/en/backend/database).
 
 ## 4. Run
 
@@ -134,7 +165,7 @@ Packages can also be started separately: `make dev-backend` / `make dev-frontend
 
 ## 5. Health check
 
-The `GET /ping` route is declared in [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts). HTTP routes have the prefix `API_PATH_PREFIX`, `api` by default:
+The `GET /ping` route is declared in the `health` feature ([features/health/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)); [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) only includes its group. HTTP routes have the prefix `API_PATH_PREFIX`, `api` by default:
 
 ```bash
 curl -i http://127.0.0.1:3000/api/ping
@@ -155,7 +186,7 @@ Through the Vite proxy, the same request works at `http://localhost:5173/api/pin
 
 ### Sign in
 
-Open `http://localhost:5173`, click **Sign In** and enter `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` from your `.env`.
+Open `http://localhost:5173`, click **Sign In** and enter `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` from your `.env`. After the password the form asks for an **Authenticator code**: enter the 6-digit code from the authenticator app you added the seed's secret to. Without an app, sign in as the demo user (`SEED_USER_EMAIL`, `SEED_USER_PASSWORD`): it sees the same, except the admin area.
 
 ![Login form](/screenshots/login.jpg)
 
@@ -169,12 +200,12 @@ The Account card or "My Account" in the menu opens the account page. It already 
 
 Open DevTools → **Network** and refresh the page.
 
-| What to find                | What you will see there                                                                                                                                                                                                             |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/auth/login`      | Request body with email and password. The response has `{"status":"success","user":{...},"wsUrl":...,"wsToken":...,"csrfToken":...}` and the [header](/en/reference/glossary#header) `Set-Cookie: uapi=...; HttpOnly; SameSite=Lax` |
-| `GET /api/main/init`        | A request on every app load. The browser sends the `uapi` cookie by itself. The response is the user data, `wsUrl`, `wsToken`, a new `csrfToken`                                                                                    |
-| `websocket` (filter **WS**) | A connection `ws://127.0.0.1:3000/api/websocket` with status `101`. The **Messages** tab shows the messages the client and server exchange                                                                                          |
-| any `POST` after login      | The `x-csrf-token` header: the frontend adds it by itself                                                                                                                                                                           |
+| What to find                | What you will see there                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/auth/login`      | Request body with `identifier` (an email or a phone) and the password. For the demo user the response has `{"status":"success","user":{...},"wsUrl":...,"wsToken":...,"csrfToken":...}` and the [header](/en/reference/glossary#header) `Set-Cookie: uapi=...; HttpOnly; SameSite=Lax`. For the admin with TOTP it is `{"status":"mfa_required","methods":["totp",...]}`: the session comes from a second request, `POST /api/auth/mfa/verify` with the code |
+| `GET /api/main/init`        | A request on every app load. The browser sends the `uapi` cookie by itself. The response is the user data, `wsUrl`, `wsToken`, a new `csrfToken`                                                                                                                                                                                                                                                                                                             |
+| `websocket` (filter **WS**) | A connection `ws://127.0.0.1:3000/api/websocket` with status `101`. The **Messages** tab shows the messages the client and server exchange                                                                                                                                                                                                                                                                                                                   |
+| any `POST` after login      | The `x-csrf-token` header: the frontend adds it by itself                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 The `GET /api/main/init` response for a logged-in user (tokens shortened):
 
@@ -269,21 +300,24 @@ curl -s -b cookies.txt -c cookies.txt -X POST -H "$O" -H "x-csrf-token: $CSRF" $
 curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt $B/main/init
 ```
 
-The login body is described by the schema [`login.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts): `identifier` is an email or a phone, `password` is the password. The schema rejects unknown fields: with the old `email` field instead of `identifier` the server responds `422 validation_failed`.
+**What you should see:** step 1 answers JSON with `"status":"success"`, step 2 the user data (`"status":"ok"`), step 4 prints `401`.
+
+The login body is described by the schema [`login.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts): `identifier` is an email or a phone, `password` is the password. The schema rejects unknown fields: with an unknown field such as `email` the server responds `422 validation_failed`.
 
 ## Troubleshooting
 
-| Symptom                                                                                                                               | Cause and solution                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The log says `SERVE_STATIC=true, but the static directory is missing`, pages on `:3000` are not served                                | `SERVE_STATIC=true` is enabled, but the `packages/backend/public` directory does not exist ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). The API works. Set `SERVE_STATIC=false` or build the frontend into `packages/backend/public`. |
-| `db:migrate` stops with `support module: the PostgreSQL server has no pgvector extension` or `… may not install the vector extension` | PostgreSQL has no pgvector (use the `pgvector/pgvector` image, `POSTGRES_IMAGE`) or the role may not install the extension (the DB administrator runs `CREATE EXTENSION vector`). See [Database → pgvector](/en/backend/database#pgvector)                                                                              |
-| `ECONNREFUSED` / authentication error during `db:*`                                                                                   | Check `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                                       |
-| Redis errors (`NOAUTH`, `ECONNREFUSED`)                                                                                               | `REDIS_PASSWORD` and `REDIS_PORT` must match the Redis server settings.                                                                                                                                                                                                                                                 |
-| `bind: address already in use` for 5432/6379/3000/5173                                                                                | The port is already taken. Free it or change the port (`-p <host-port>:5432` in Docker plus the matching variable in `.env`, `PORT` for the backend).                                                                                                                                                                   |
-| The server prints `start success`, but `curl /api/ping` gives `connection refused`, the log says `Listening unix socket:`             | `APP_UNIX_PATH=` is empty, and your code version does not include the fix yet. Remove the `APP_UNIX_PATH` line from `.env`.                                                                                                                                                                                             |
-| After login the header shows **Disconnected**, the console shows `WebSocket error`, `1006`                                            | `DOMAIN` without a port. Set `DOMAIN=127.0.0.1:3000` and restart the backend.                                                                                                                                                                                                                                           |
-| `pnpm install` complains about engines                                                                                                | Switch to the Node from `.nvmrc` (`nvm use`) and pnpm `>=9`.                                                                                                                                                                                                                                                            |
-| Phone-auth does not start because of the OTP secret                                                                                   | Set `APP_KEY` or `AUTH_OTP_HMAC_KEY` with a length of at least 32 characters.                                                                                                                                                                                                                                           |
+| Symptom                                                                                                                               | Cause and solution                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The log says `SERVE_STATIC=true, but the static directory is missing`, pages on `:3000` are not served                                | `SERVE_STATIC=true` is enabled, but the `packages/backend/public` directory does not exist ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). The API works. Set `SERVE_STATIC=false` or build the frontend into `packages/backend/public`.              |
+| `db:migrate` stops with `support module: the PostgreSQL server has no pgvector extension` or `… may not install the vector extension` | Only with the `support` module. PostgreSQL has no pgvector (use the `pgvector/pgvector` image, `POSTGRES_IMAGE`) or the role may not install the extension (the DB administrator runs `CREATE EXTENSION vector`). See [Database → pgvector](/en/backend/database#pgvector)                                                           |
+| `ECONNREFUSED` / authentication error during `db:*`                                                                                   | Check `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                                                    |
+| Redis errors (`NOAUTH`, `ECONNREFUSED`)                                                                                               | `REDIS_PASSWORD` and `REDIS_PORT` must match the Redis server settings.                                                                                                                                                                                                                                                              |
+| `bind: address already in use` for 5432/6379/3000/5173                                                                                | The port is already taken. Free it or change the port (`-p <host-port>:5432` in Docker plus the matching variable in `.env`, `PORT` for the backend).                                                                                                                                                                                |
+| The server prints `start success`, but `curl /api/ping` gives `connection refused`, the log says `Listening unix socket …`            | `.env` sets `APP_UNIX_PATH`: the server listens on a unix socket instead of `HOST:PORT`. Remove the `APP_UNIX_PATH` line from `.env` (an empty value means `HOST:PORT`).                                                                                                                                                             |
+| After the admin's password the form asks for an **Authenticator code**, and you have no secret                                        | `make db-seed ARGS=--demo` prints the secret (the `secret:` and `otpauth:` lines) only when it creates the admin. Sign in as the demo user, or set a new `SEED_ADMIN_EMAIL` address in `.env` and run `make db-seed ARGS=--demo` again: the seed creates a new admin and prints its secret (it does not change an existing account). |
+| After login the header shows **Disconnected**, the console shows `WebSocket error`, `1006`                                            | `DOMAIN` without a port. Set `DOMAIN=127.0.0.1:3000` and restart the backend.                                                                                                                                                                                                                                                        |
+| `pnpm install` complains about engines                                                                                                | Switch to the Node from `.nvmrc` (`nvm use`) and pnpm `>=9`.                                                                                                                                                                                                                                                                         |
+| Phone-auth does not start because of the OTP secret                                                                                   | Set `APP_KEY` or `AUTH_OTP_HMAC_KEY` with a length of at least 32 characters.                                                                                                                                                                                                                                                        |
 
 ::: tip Next step
 [How the backend works](/en/guide/how-backend-works): what happened with each request you just saw in DevTools.
