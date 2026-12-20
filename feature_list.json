@@ -56,16 +56,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-497",
-            "name": "Docs: backend core pages accurate",
-            "description": "Step feat-497 of plan docs/plan/documentation-accuracy-plan.md: fix backend/index, architecture, routing, middlewares, request-lifecycle, controllers, services, repositories, validation, errors (both locales) against the code; repository and Session tables shortened to links.",
-            "owner": "claude-agent",
-            "branch": "chore/feat-497-docs-backend-core",
-            "dependencies": ["feat-496"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-500",
             "name": "Docs content check in docs:verify",
             "description": "Step feat-500 of plan docs/plan/documentation-accuracy-plan.md: a documentation/scripts check run by docs:verify that fails on a make target, pnpm script, repo file path or @include region named in the docs that does not exist; fixtures for each failure; described in workflow.md and the docs-page skill.",
