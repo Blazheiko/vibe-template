@@ -948,15 +948,20 @@ test('guards every change and delete with the revision the client read', async (
             read(root, 'packages/backend/src/database/schema.ts'),
             /^ {8}revision: integer\('revision'\)\.notNull\(\)\.default\(1\),$/m,
         )
-        // UPDATE and DELETE name the revision next to the id and the owner; UPDATE adds one to it
-        // in the same statement.
+        // UPDATE and DELETE name the revision next to the id and the owner; UPDATE moves it on in
+        // the same statement, back to 1 at the int4 maximum instead of failing with 22003.
         const repository = withoutComments(read(root, `${feature}/probe-widget-repository.ts`))
         const guarded =
             /eq\(probeWidgets\.id, id\),\s*eq\(probeWidgets\.userId, userId\),\s*eq\(probeWidgets\.revision, revision\),?\s*\)/g
         assert.equal(repository.match(guarded)?.length, 2)
         assert.match(
             repository,
-            /\.update\(probeWidgets\)\s*\.set\(\{ \.\.\.data, revision: sql`\$\{probeWidgets\.revision\} \+ 1` \}\)/,
+            /\.update\(probeWidgets\)\s*\.set\(\{\s*\.\.\.data,\s*revision: sql`CASE WHEN \$\{probeWidgets\.revision\} >= \$\{INT4_MAX\} THEN 1 ELSE \$\{probeWidgets\.revision\} \+ 1 END`,\s*\}\)/,
+        )
+        assert.match(repository, /^const INT4_MAX = 2147483647$/m)
+        assert.match(
+            read(root, `${feature}/probe-widget-repository.pg.test.ts`),
+            /it\('wraps the revision to 1 past the int4 maximum instead of failing, and deletes there'/,
         )
         assert.match(repository, /\.delete\(probeWidgets\)\s*\.where\(\s*and\(/)
 

@@ -29,6 +29,20 @@ describe('resolveDatabaseConfig', () => {
         })
     })
 
+    it('takes a whitespace-only password as no password, like an empty one', () => {
+        for (const blank of [' ', '   ', '\t', ' \n ']) {
+            expect(readDatabaseConfig({ PGSQL_PASSWORD: blank })).toEqual({
+                config: DATABASE_DEFAULTS,
+                error: null,
+            })
+        }
+    })
+
+    it('keeps a password exactly as written, spaces around it included', () => {
+        expect(resolveDatabaseConfig({ PGSQL_PASSWORD: ' secret ' }).password).toBe(' secret ')
+        expect(resolveDatabaseConfig({ PGSQL_PASSWORD: 'a b' }).password).toBe('a b')
+    })
+
     it('reports a bad port and a bad SSL mode together', () => {
         expect(readDatabaseConfig({ PGSQL_PORT: 'x', PGSQL_SSL: 'maybe' }).error).toBe(
             'PGSQL_PORT must be an integer from 1 to 65535, got "x"; ' +

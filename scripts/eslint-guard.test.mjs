@@ -5,10 +5,12 @@
 // back at `error` fails too, so the lists only shrink.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
+import ts from 'typescript'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -376,4 +378,183 @@ test('suppressionProblems names a missing file, an ignored file, a foreign rule 
             `c.ts: ${UNSAFE_ASSERTION} has count 0, expected >= 1`,
         ],
     )
+})
+
+// docs/quality/code-quality-gaps.md, "P1. Небезпечні приведення типів": a disable directive is a
+// way out of every rule above, so each one names its rules and says why after ` -- `. This check
+// reads the comments of every file `eslint .` lints, outside ESLint: a bare block
+// `/* eslint-disable */` turns off local/disable-reason too, so the rule alone cannot report it.
+// An inline config comment (`/* eslint rule: off */`) is banned: rules are set in eslint.config.ts.
+// The comments come from the TypeScript parser (strings and templates are not comments); a .vue
+// file is read as its <script> blocks plus the HTML comments of its template, which
+// vue-eslint-parser also reads as directives.
+const LINTED_FILE = /\.(?:ts|mts|cts|tsx|js|mjs|cjs|jsx|vue)$/
+const DIRECTIVE_COMMENT = /^\s*(eslint-disable(?:-next-line|-line)?|eslint-enable|eslint)(?:\s|$)/
+const DESCRIPTION = /\s-{2,}\s/
+
+/** The comments of a script: `{ text, pos }`, text without the comment markers. */
+function scriptComments(text, fileName) {
+    const kind = /\.[jt]sx$/.test(fileName) ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+    const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, false, kind)
+    const ranges = new Map()
+    const collect = (found) => {
+        for (const range of found ?? []) ranges.set(range.pos, range)
+    }
+    const visit = (node) => {
+        collect(ts.getLeadingCommentRanges(text, node.getFullStart()))
+        collect(ts.getTrailingCommentRanges(text, node.end))
+        for (const child of node.getChildren(source)) visit(child)
+    }
+    visit(source)
+    return [...ranges.values()].map(({ pos, end, kind: commentKind }) => ({
+        pos,
+        text:
+            commentKind === ts.SyntaxKind.SingleLineCommentTrivia
+                ? text.slice(pos + 2, end)
+                : text.slice(pos + 2, end - 2),
+    }))
+}
+
+/** The comments of a file, by its extension. */
+function fileComments(text, fileName) {
+    if (!fileName.endsWith('.vue')) return scriptComments(text, fileName)
+    const comments = []
+    const scripts = /(<script\b[^>]*>)([\s\S]*?)<\/script>/g
+    let template = text
+    for (const match of text.matchAll(scripts)) {
+        const offset = match.index + match[1].length
+        const lang = /\blang=["']?(tsx|jsx)/.exec(match[1])?.[1]
+        for (const comment of scriptComments(match[2], `block.${lang ?? 'ts'}`)) {
+            comments.push({ pos: comment.pos + offset, text: comment.text })
+        }
+        template = template.replace(match[0], ' '.repeat(match[0].length))
+    }
+    for (const match of template.matchAll(/<!--([\s\S]*?)-->/g)) {
+        comments.push({ pos: match.index, text: match[1] })
+    }
+    return comments
+}
+
+/** The problems of the directive comments of one file. */
+function directiveProblems(file, text) {
+    const problems = []
+    const comments = fileComments(text, file).sort((a, b) => a.pos - b.pos)
+    for (const { pos, text: comment } of comments) {
+        const match = DIRECTIVE_COMMENT.exec(comment)
+        if (match === null) continue
+        const where = `${file}:${String(text.slice(0, pos).split('\n').length)}`
+        const [, directive] = match
+        if (directive === 'eslint-enable') continue
+        if (directive === 'eslint') {
+            problems.push(
+                `${where}: inline ESLint config comment; set rules in eslint.config.ts, or disable one rule with a reason`,
+            )
+            continue
+        }
+        // The white space after the directive word stays, so ` -- why` right after it splits too.
+        const rest = comment.slice(match[1].length + comment.indexOf(match[1]))
+        const split = DESCRIPTION.exec(rest)
+        const list = split === null ? rest : rest.slice(0, split.index)
+        const reason = split === null ? '' : rest.slice(split.index + split[0].length)
+        if (list.trim() === '') {
+            problems.push(
+                `${where}: ${directive} without a rule list turns off every rule; name the rules and add \` -- <why>\``,
+            )
+        } else if (reason.trim() === '') {
+            problems.push(
+                `${where}: ${directive} without a reason; add \` -- <why>\` or fix the code`,
+            )
+        }
+    }
+    return problems
+}
+
+test('every disable directive in a linted file names its rules and a reason', async () => {
+    const listed = execFileSync(
+        'git',
+        ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+        { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    )
+        .split('\0')
+        .filter((file) => LINTED_FILE.test(file) && existsSync(join(ROOT, file)))
+    const eslint = new ESLint({ cwd: ROOT })
+    const problems = []
+    let checked = 0
+    for (const file of listed) {
+        if (await eslint.isPathIgnored(join(ROOT, file))) continue
+        checked += 1
+        problems.push(...directiveProblems(file, readFileSync(join(ROOT, file), 'utf8')))
+    }
+    assert.ok(checked > 500, `only ${String(checked)} linted files found; the file list is wrong`)
+    assert.deepEqual(problems, [], `\n${problems.join('\n')}`)
+})
+
+test('directiveProblems names a bare directive, a missing reason and an inline config', () => {
+    const rule = UNSAFE_ASSERTION
+    assert.deepEqual(
+        directiveProblems(
+            'a.ts',
+            [
+                `// eslint-disable-next-line ${rule} -- validated by the schema above`,
+                `const a = b // eslint-disable-line no-console, ${rule} --- three dashes`,
+                `/* eslint-disable no-console -- a CLI */`,
+                `/* eslint-enable no-console */`,
+                `const s = '/* eslint-disable */ // eslint-disable-line'`,
+                'const t = `// eslint-disable-next-line ${s}`',
+                `// see eslint-disable in the docs`,
+            ].join('\n'),
+        ),
+        [],
+    )
+    assert.deepEqual(
+        directiveProblems(
+            'a.ts',
+            [
+                '/* eslint-disable */',
+                'const a = b // eslint-disable-line',
+                '// eslint-disable-next-line -- a reason without rules',
+                `// eslint-disable-next-line ${rule}`,
+                '/* eslint-disable no-console */',
+                `const c = d /* eslint-disable-line no-console -- */`,
+                '/* eslint no-console: off */',
+                '/*eslint-disable*/',
+            ].join('\n'),
+        ),
+        [
+            'a.ts:1: eslint-disable without a rule list turns off every rule; name the rules and add ` -- <why>`',
+            'a.ts:2: eslint-disable-line without a rule list turns off every rule; name the rules and add ` -- <why>`',
+            'a.ts:3: eslint-disable-next-line without a rule list turns off every rule; name the rules and add ` -- <why>`',
+            'a.ts:4: eslint-disable-next-line without a reason; add ` -- <why>` or fix the code',
+            'a.ts:5: eslint-disable without a reason; add ` -- <why>` or fix the code',
+            'a.ts:6: eslint-disable-line without a reason; add ` -- <why>` or fix the code',
+            'a.ts:7: inline ESLint config comment; set rules in eslint.config.ts, or disable one rule with a reason',
+            'a.ts:8: eslint-disable without a rule list turns off every rule; name the rules and add ` -- <why>`',
+        ],
+    )
+})
+
+test('directiveProblems reads a bare directive at the top of a file and in .vue blocks', () => {
+    assert.deepEqual(
+        directiveProblems('top.ts', '/* eslint-disable */\nexport const a = 1 as never\n'),
+        [
+            'top.ts:1: eslint-disable without a rule list turns off every rule; name the rules and add ` -- <why>`',
+        ],
+    )
+    assert.deepEqual(directiveProblems('top.mjs', '// eslint-disable-next-line\nfoo()\n'), [
+        'top.mjs:1: eslint-disable-next-line without a rule list turns off every rule; name the rules and add ` -- <why>`',
+    ])
+    const vue = [
+        '<template>',
+        '    <!-- eslint-disable-next-line -->',
+        '    <div v-html="x" />',
+        '</template>',
+        '<script setup lang="ts">',
+        '/* eslint-disable */',
+        "const s = '<!-- eslint-disable -->'",
+        '</script>',
+    ].join('\n')
+    assert.deepEqual(directiveProblems('A.vue', vue), [
+        'A.vue:2: eslint-disable-next-line without a rule list turns off every rule; name the rules and add ` -- <why>`',
+        'A.vue:6: eslint-disable without a rule list turns off every rule; name the rules and add ` -- <why>`',
+    ])
 })

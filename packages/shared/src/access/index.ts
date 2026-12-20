@@ -4,6 +4,7 @@
 // (`can:<permission>`, `ws_can:<permission>`); the frontend uses the same catalog only to hide
 // what a role cannot use. No ArkType here: the frontend bundle imports this module at runtime
 // (the role schema is in role-schema.ts).
+import { catalogIsStaffRole, catalogRoleHasPermission } from './catalog-policy.js'
 
 /** Every role, in the order of the `user_role` enum. */
 export const ROLES = ['user', 'support_operator', 'kb_editor', 'user_admin', 'admin'] as const
@@ -36,7 +37,7 @@ export interface RoleDefinition {
     readonly assignableRoles: readonly Role[]
 }
 
-/** The roles and what each may do: `ROLE_DEFINITIONS`, or another catalog of the same shape. */
+/** The shape of `ROLE_DEFINITIONS`: every role and what it may do. */
 export type RoleCatalog = Readonly<Record<Role, RoleDefinition>>
 
 export const ROLE_DEFINITIONS: RoleCatalog = {
@@ -58,26 +59,14 @@ export function isRole(value: unknown): value is Role {
     return typeof value === 'string' && (ROLES as readonly string[]).includes(value)
 }
 
-/**
- * Whether `role` has `permission` in `catalog` (`ROLE_DEFINITIONS` unless given: the property
- * tests pass generated catalogs to check that a permission added never takes access away).
- */
-export function roleHasPermission(
-    role: Role | null | undefined,
-    permission: Permission,
-    catalog: RoleCatalog = ROLE_DEFINITIONS,
-): boolean {
-    if (role === null || role === undefined) return false
-    return catalog[role].permissions.includes(permission)
+/** Whether `role` has `permission` in `ROLE_DEFINITIONS`; a missing role has none. */
+export function roleHasPermission(role: Role | null | undefined, permission: Permission): boolean {
+    return catalogRoleHasPermission(ROLE_DEFINITIONS, role, permission)
 }
 
-/** A role with at least one permission in `catalog`: it may enter the admin area. */
-export function isStaffRole(
-    role: Role | null | undefined,
-    catalog: RoleCatalog = ROLE_DEFINITIONS,
-): boolean {
-    if (role === null || role === undefined) return false
-    return catalog[role].permissions.length > 0
+/** A role with at least one permission in `ROLE_DEFINITIONS`: it may enter the admin area. */
+export function isStaffRole(role: Role | null | undefined): boolean {
+    return catalogIsStaffRole(ROLE_DEFINITIONS, role)
 }
 
 export const STAFF_ROLES: readonly Role[] = ROLES.filter((role) => isStaffRole(role))

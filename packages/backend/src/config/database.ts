@@ -38,7 +38,7 @@ export const DATABASE_ENV_SPEC = Object.freeze({
     PGSQL_HOST: 'error',
     PGSQL_PORT: 'error',
     PGSQL_USER: 'error',
-    // Empty: no password (the default).
+    // Empty or only whitespace: no password (the default); any other value is kept untrimmed.
     PGSQL_PASSWORD: 'default',
     PGSQL_DB_NAME: 'error',
     PGSQL_SSL: 'default',
@@ -73,6 +73,16 @@ const read = (
         )
     }
     return undefined
+}
+
+/**
+ * The password as written: a secret is never trimmed, so leading or trailing spaces are part of
+ * it. Missing, empty or only whitespace: the default (no password), the `default` semantics of
+ * `DATABASE_ENV_SPEC`.
+ */
+const readPassword = (source: Source): string => {
+    const raw = source['PGSQL_PASSWORD']
+    return raw === undefined || raw.trim() === '' ? DATABASE_DEFAULTS.password : raw
 }
 
 // Decimal digits only (the integer contract of documentation/backend/configuration.md); no import
@@ -115,7 +125,7 @@ export function readDatabaseConfig(source: Source = env): {
         host: read(source, 'PGSQL_HOST', problems) ?? DATABASE_DEFAULTS.host,
         port: parsePort(read(source, 'PGSQL_PORT', problems), problems),
         user: read(source, 'PGSQL_USER', problems) ?? DATABASE_DEFAULTS.user,
-        password: source['PGSQL_PASSWORD'] ?? DATABASE_DEFAULTS.password,
+        password: readPassword(source),
         database: read(source, 'PGSQL_DB_NAME', problems) ?? DATABASE_DEFAULTS.database,
         ssl: parseSsl(read(source, 'PGSQL_SSL', problems), problems),
     })

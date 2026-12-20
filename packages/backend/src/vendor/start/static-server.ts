@@ -377,7 +377,7 @@ const streamFile = (
 }
 
 // async on purpose: a synchronous throw becomes a rejection the caller's .catch handles.
-/* eslint-disable @typescript-eslint/require-await */
+/* eslint-disable @typescript-eslint/require-await -- a sync throw must become a rejection */
 const staticCacheHandler = async (
     res: HttpResponse,
     req: HttpRequest,
@@ -440,7 +440,7 @@ const staticCacheHandler = async (
 /* eslint-enable @typescript-eslint/require-await */
 
 // async on purpose: a synchronous throw becomes a rejection the caller's .catch handles.
-/* eslint-disable @typescript-eslint/require-await */
+/* eslint-disable @typescript-eslint/require-await -- a sync throw must become a rejection */
 const staticHandler = async (res: HttpResponse, req: HttpRequest): Promise<void> => {
     const url = req.getUrl()
 

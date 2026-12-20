@@ -59,7 +59,7 @@ describe('supportQueryTranslationService.translateToEnglish: what a failure logs
 
     it('logs the failure without the text of the message', async () => {
         const { default: logger } = await import('#logger')
-        // eslint-disable-next-line require-yield
+        // eslint-disable-next-line require-yield -- a stream that fails before its first chunk
         adapter.streamText.mockImplementation(async function* () {
             await Promise.resolve()
             throw new Error('provider answered 500')
@@ -79,7 +79,7 @@ describe('supportQueryTranslationService.translateToEnglish: what a failure logs
 
     it('does not log an error when the client went away during the translation', async () => {
         const { default: logger } = await import('#logger')
-        // eslint-disable-next-line require-yield
+        // eslint-disable-next-line require-yield -- a stream that fails before its first chunk
         adapter.streamText.mockImplementation(async function* () {
             await Promise.resolve()
             throw new DOMException('The operation was aborted', 'AbortError')

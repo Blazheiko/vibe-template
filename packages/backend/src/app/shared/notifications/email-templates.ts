@@ -39,7 +39,7 @@ const DISPLAY_NAME_MAX_LENGTH = 60
  * quoted at all; the rest is one line, trimmed and cut short.
  */
 export function mailSafeDisplayName(value: string): string | null {
-    // eslint-disable-next-line no-control-regex
+    // eslint-disable-next-line no-control-regex -- control characters are what it rejects
     if (/[\u0000-\u001f\u007f\u2028\u2029]/.test(value)) return null
     const name = value.replace(/\s+/g, ' ').trim()
     if (name === '') return null

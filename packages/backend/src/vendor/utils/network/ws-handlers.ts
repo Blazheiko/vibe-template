@@ -218,7 +218,7 @@ const __acceptUpgradesForTests = (): void => {
 }
 
 // Async for its callers: the shutdown awaits it between its other steps.
-// eslint-disable-next-line @typescript-eslint/require-await
+// eslint-disable-next-line @typescript-eslint/require-await -- callers await it in the shutdown sequence
 const closeAllWs = async (): Promise<void> => {
     acceptingUpgrades = false
     for (const ws of [...wsStorage]) {

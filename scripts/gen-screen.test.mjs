@@ -318,6 +318,24 @@ test('the screen sends the revision it opened with, and binds the conflict text 
     assert.doesNotMatch(e2e.replace(/Page as PwPage|Route as PwRoute/g, ''), /\b(Page|Route)\b/)
 })
 
+test('the faked server of the mock e2e spec takes the collection and its rows, not a sibling path', () => {
+    const paths = pathsOf(screenNamesOf('notes'))
+    const e2e = renderFiles(screenNamesOf('notes')).find((file) => file.path === paths.e2e).content
+    const matcher =
+        /await tab\.route\(\n\s+\(url\) =>\n([\s\S]*?),\n\s+async \(route: PwRoute\)/.exec(e2e)
+    assert.ok(matcher, 'the tab.route matcher of the stale-revision test')
+    const expression = matcher[1]
+    const owns = new Function('MOCK_API_PREFIX', 'url', `return ${expression}`)
+    const at = (path) => owns('api', new URL(`http://localhost${path}`))
+    assert.equal(at('/api/notes'), true)
+    assert.equal(at('/api/notes/1'), true)
+    assert.equal(at('/api/notes?cursor=x'), true)
+    assert.equal(at('/api/notes-extra'), false)
+    assert.equal(at('/api/notesx/1'), false)
+    assert.equal(at('/api/other/notes'), false)
+    assert.doesNotMatch(e2e, /pathname\.startsWith\(`\/\$\{MOCK_API_PREFIX\}\/notes`\)/)
+})
+
 test('the mock e2e spec checks the requests of a save: none read again after a refusal, one create on a double click', () => {
     const paths = pathsOf(screenNamesOf('notes'))
     const e2e = renderFiles(screenNamesOf('notes')).find((file) => file.path === paths.e2e).content

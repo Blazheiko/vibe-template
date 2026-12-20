@@ -71,7 +71,7 @@ function headFor(page: PageId, ctx: RenderContext): string {
 export async function renderPage(page: PageId, ctx: RenderContext): Promise<RenderedPage> {
     // typescript-eslint reads a .vue import from a .ts file without its component type (vue-tsc
     // checks this call with the real one): the case allowComponentTypeUnsafety exists for.
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- a .vue import reads untyped here; vue-tsc checks it
     const app = createSSRApp(App, { page, appUrl: ctx.appUrl })
     const body = await renderToString(app)
     return { lang: page === 'not-found' ? 'en' : page, head: headFor(page, ctx), body }
