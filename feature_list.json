@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-485",
-            "name": "Explicit e2e network checks and UI test helpers",
-            "description": "Plan docs/quality/code-quality-gaps.md, stage 7 (P2 e2e network checks + P3 UI test helpers): a shared Playwright helper with explicit expectations per action (request, status, UI result); double-click and API-error tests for key forms, stable in repeated runs; reusable helpers for tables, forms and confirmation dialogs where lookups repeat; role/label/testid queries over CSS selectors.",
-            "owner": "claude",
-            "branch": "chore/feat-485-e2e-network-ui-helpers",
-            "dependencies": ["feat-479"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-487",
             "name": "Frontend noPropertyAccessFromIndexSignature",
             "description": "Follow-up of feat-482 (plan docs/quality/code-quality-gaps.md, P1 TS/ESLint guard): noPropertyAccessFromIndexSignature stays off in packages/frontend tsconfig.app.json and tsconfig.vitest.json as a recorded exception in scripts/tsconfig-flags.test.mjs (157 errors in 30 files at feat-482: Vue $slots.x in templates, import.meta.env reads, Record<string, unknown> payload guards). Fix the code without casts or non-null assertions, enable the flag, drop the exception.",
