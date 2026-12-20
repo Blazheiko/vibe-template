@@ -199,7 +199,7 @@ The decision on the validator abstraction is recorded in [ADR 0001](https://gith
 - the WS envelope schema in `ws-message-validator.ts`.
 
 ::: warning Plan
-Not implemented (see ADR 0001): exporting `InputSchema` from `vendor/validation/index.ts` (§3.6); a demonstration `nativeValidator(predicate)` (§9); moving `RouteConfig`/`ResponseSchema` from `vendor/types` to `app/http/types.ts` (§5.6, a separate PR).
+Not implemented (see ADR 0001): exporting `InputSchema` from `vendor/validation/index.ts` (§3.6); a demonstration `nativeValidator(predicate)` (§9); moving `RouteConfig`/`ResponseSchema` from `vendor/types` to `app/http/types.ts` (§5.6).
 :::
 
 ## Recipe: validation for a new route

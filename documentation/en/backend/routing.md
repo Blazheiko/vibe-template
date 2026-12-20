@@ -193,11 +193,11 @@ There is no table to keep: [`success-status.spec.ts`](https://github.com/Blazhei
 
 These fields exist in the `RouteConfig` type, but **you do not set them by hand**:
 
-| Field            | Who fills it in                                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `parametersKey`  | the router — the list of `:param` names from the path                                                  |
-| `groupRateLimit` | the router — the group limit inherited by the route                                                    |
-| `requestBody`    | nobody: a deprecated field of the old request description format, the router and server do not read it |
+| Field            | Who fills it in                                                           |
+| ---------------- | ------------------------------------------------------------------------- |
+| `parametersKey`  | the router — the list of `:param` names from the path                     |
+| `groupRateLimit` | the router — the group limit inherited by the route                       |
+| `requestBody`    | nobody: the field stays in the type, the router and server do not read it |
 
 ## Handler response type
 

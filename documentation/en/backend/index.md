@@ -28,7 +28,7 @@ flowchart LR
 
 - **Route** says which URL and which body schema lead to which controller.
 - **Controller** takes the validated data from `context` and calls the service.
-- **Service** holds the business rules; it returns a `Result` instead of throwing.
+- **Service** holds the business rules; it returns expected errors as a `Result` instead of throwing (only a DB or Redis failure throws).
 - **Repository** runs the database queries through Drizzle.
 - **Transformer** builds the response object from a database row, without sensitive fields.
 

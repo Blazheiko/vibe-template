@@ -199,7 +199,7 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 - схема WS-конверта в `ws-message-validator.ts`.
 
 ::: warning План
-Не реалізовано (див. ADR 0001): експорт `InputSchema` з `vendor/validation/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/http/types.ts` (§5.6, окремий PR).
+Не реалізовано (див. ADR 0001): експорт `InputSchema` з `vendor/validation/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/http/types.ts` (§5.6).
 :::
 
 ## Рецепт: валідація для нового маршруту
