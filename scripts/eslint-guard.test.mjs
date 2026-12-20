@@ -5,8 +5,7 @@
 // back at `error` fails too, so the lists only shrink.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
@@ -469,23 +468,39 @@ function directiveProblems(file, text) {
     return problems
 }
 
+/**
+ * The files ESLint lints under ROOT, found on disk: a project made by new-project has no Git
+ * history unless --git is given, so the list cannot come from Git. A directory is skipped
+ * when ESLint ignores a file in it (the global ignores: dist, node_modules, reports).
+ */
+async function lintedFiles(eslint) {
+    const files = []
+    const walk = async (dir) => {
+        for (const entry of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+            const path = dir === '' ? entry.name : `${dir}/${entry.name}`
+            if (entry.isDirectory()) {
+                if (entry.name === '.git' || entry.name === 'node_modules') continue
+                if (await eslint.isPathIgnored(join(ROOT, path, '__guard_probe__.ts'))) continue
+                await walk(path)
+            } else if (entry.isFile() && LINTED_FILE.test(entry.name)) {
+                if (!(await eslint.isPathIgnored(join(ROOT, path)))) files.push(path)
+            }
+        }
+    }
+    await walk('')
+    return files.sort()
+}
+
 test('every disable directive in a linted file names its rules and a reason', async () => {
-    const listed = execFileSync(
-        'git',
-        ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
-        { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
-    )
-        .split('\0')
-        .filter((file) => LINTED_FILE.test(file) && existsSync(join(ROOT, file)))
-    const eslint = new ESLint({ cwd: ROOT })
+    const files = await lintedFiles(new ESLint({ cwd: ROOT }))
     const problems = []
-    let checked = 0
-    for (const file of listed) {
-        if (await eslint.isPathIgnored(join(ROOT, file))) continue
-        checked += 1
+    for (const file of files) {
         problems.push(...directiveProblems(file, readFileSync(join(ROOT, file), 'utf8')))
     }
-    assert.ok(checked > 500, `only ${String(checked)} linted files found; the file list is wrong`)
+    assert.ok(
+        files.length > 500,
+        `only ${String(files.length)} linted files found; the file list is wrong`,
+    )
     assert.deepEqual(problems, [], `\n${problems.join('\n')}`)
 })
 
