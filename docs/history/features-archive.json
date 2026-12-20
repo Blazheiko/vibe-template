@@ -3056,6 +3056,13 @@
             "status": "done",
             "prs": ["#1341"],
             "evidence": "PR #1341: suppressions follow module strip/add, base layer file, pwa tsconfigs per module; real base project without .git make check green (scripts 319), template make check green (scripts 362), docs verify"
+        },
+        {
+            "id": "feat-494",
+            "name": "WebSocket URL follows isProductionLike",
+            "status": "done",
+            "prs": ["#1344"],
+            "evidence": "PR #1344: wsUrlOf reads isProductionLike, ws-url.spec red before fix; make check green (backend 4727, frontend 2177, landing 103 tests); docs:build+verify ok"
         }
     ]
 }
