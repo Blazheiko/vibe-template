@@ -59,10 +59,10 @@
             "id": "feat-497",
             "name": "Docs: backend core pages accurate",
             "description": "Step feat-497 of plan docs/plan/documentation-accuracy-plan.md: fix backend/index, architecture, routing, middlewares, request-lifecycle, controllers, services, repositories, validation, errors (both locales) against the code; repository and Session tables shortened to links.",
-            "owner": "",
+            "owner": "claude-agent",
             "branch": "chore/feat-497-docs-backend-core",
             "dependencies": ["feat-496"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
