@@ -1,3 +1,6 @@
+import { accountContracts, authContracts } from 'shared/contracts'
+import { mockContract, mockContractError } from './mock-contract.js'
+import { expectRequests, requestOf } from './network.js'
 import { expect, NO_PREFERENCES, sessionUser, test } from './support.js'
 
 // feat-232 T13: the profile form of the account page against faked answers. The real backend
@@ -133,5 +136,147 @@ test.describe('account profile form', () => {
         })
         await expect(error).not.toHaveText(typeMessage ?? '')
         await expect(page.getByRole('dialog')).toHaveCount(0)
+    })
+})
+
+// The two forms of the account page that write: one request per submit, whatever the user does
+// meanwhile, and a refusal that reads as one, never as a success.
+test.describe('account forms against the network', () => {
+    test.use({ locale: 'en-GB' })
+
+    const changePassword = requestOf(authContracts.changePassword)
+    const saveProfile = requestOf(accountContracts.updateProfile)
+    const saved = (name: string) => ({
+        status: 'success' as const,
+        profile: { name, preferences: { ...NO_PREFERENCES }, revision: '1' },
+    })
+
+    test.beforeEach(async ({ api }) => {
+        api.ignoreOtherRequests()
+        api.setSession(USER)
+        await api.answer('auth/sign-in-methods', 200, {
+            status: 'success',
+            hasPassword: true,
+            methods: [],
+        })
+    })
+
+    test('the profile: a double click, then Enter twice, send one save each', async ({
+        page,
+        api,
+    }) => {
+        await mockContract(api, accountContracts.updateProfile, saved('Ann'), { delayMs: 400 })
+        await page.goto('/account')
+        const form = page.getByTestId('profile-form')
+        const name = form.getByLabel('Name')
+        const save = form.getByRole('button', { name: 'Save profile' })
+
+        await name.fill('Ann')
+        await expectRequests(page, [{ ...saveProfile, status: 200 }], async () => {
+            await save.dblclick()
+            await expect(save).toHaveAttribute('aria-busy', 'true')
+            await expect(form.getByRole('status')).toHaveText('Profile saved')
+        })
+
+        await name.fill('Bob')
+        await expectRequests(page, [{ ...saveProfile, status: 200 }], async () => {
+            await name.press('Enter')
+            await name.press('Enter')
+            await expect(save).toHaveAttribute('aria-busy', 'true')
+            await expect(save).not.toHaveAttribute('aria-busy')
+            await expect(form.getByRole('status')).toHaveText('Profile saved')
+        })
+    })
+
+    test('the profile: a failed save says so, keeps the input and the name shown', async ({
+        page,
+        api,
+    }) => {
+        await mockContractError(api, accountContracts.updateProfile, 503, {
+            status: 'error',
+            code: 'service_unavailable',
+            message: 'Service temporarily unavailable. Try again later.',
+        })
+        await page.goto('/account')
+        const form = page.getByTestId('profile-form')
+        await form.getByLabel('Name').fill('Ann')
+
+        await expectRequests(page, [{ ...saveProfile, status: 503 }], async () => {
+            await form.getByRole('button', { name: 'Save profile' }).click()
+            await expect(form.getByRole('status')).toHaveText(
+                'Service temporarily unavailable. Try again later.',
+            )
+        })
+        await expect(form.getByRole('status')).not.toHaveText('Profile saved')
+        await expect(form.getByLabel('Name')).toHaveValue('Ann')
+        await expect(
+            page.getByTestId('account-profile').getByRole('heading', { level: 1 }),
+        ).toHaveText('Jane')
+    })
+
+    test('the password: a double click changes it once; the button is busy meanwhile', async ({
+        page,
+        api,
+    }) => {
+        await mockContract(
+            api,
+            authContracts.changePassword,
+            { status: 'success', sessionRenewed: true },
+            { delayMs: 400 },
+        )
+        await page.goto('/account')
+        const section = page.getByRole('region', { name: 'Security' })
+        await section.getByLabel('New password', { exact: true }).fill('new-pass-word-1')
+        await section.getByLabel('Confirm new password').fill('new-pass-word-1')
+        const update = section.getByRole('button', { name: 'Update password' })
+
+        await expectRequests(page, [{ ...changePassword, status: 200 }], async () => {
+            await update.dblclick()
+            await expect(update).toHaveAttribute('aria-busy', 'true')
+            await expect(section.getByText('Password updated', { exact: true })).toBeVisible()
+        })
+        // A success empties the fields.
+        await expect(section.getByLabel('New password', { exact: true })).toHaveValue('')
+    })
+
+    test('the password: a refusal shows the server message, not the success, and keeps the input', async ({
+        page,
+        api,
+    }) => {
+        await mockContract(api, authContracts.changePassword, {
+            status: 'success',
+            sessionRenewed: true,
+        })
+        await mockContractError(
+            api,
+            authContracts.changePassword,
+            422,
+            {
+                status: 'error',
+                code: 'validation_failed',
+                message: 'The password is too common',
+            },
+            { times: 1 },
+        )
+        await page.goto('/account')
+        const section = page.getByRole('region', { name: 'Security' })
+        const password = section.getByLabel('New password', { exact: true })
+        await password.fill('password-123')
+        await section.getByLabel('Confirm new password').fill('password-123')
+        const update = section.getByRole('button', { name: 'Update password' })
+
+        await expectRequests(page, [{ ...changePassword, status: 422 }], async () => {
+            await update.click()
+            await expect(section.getByText('The password is too common')).toBeVisible()
+        })
+        await expect(section.getByText('Password updated', { exact: true })).toHaveCount(0)
+        await expect(password).toHaveValue('password-123')
+
+        // Sent again, the answer is a success now: the message is replaced by the success.
+        await expectRequests(page, [{ ...changePassword, status: 200 }], async () => {
+            await update.click()
+            await expect(section.getByText('Password updated', { exact: true })).toBeVisible()
+        })
+        await expect(section.getByText('The password is too common')).toHaveCount(0)
     })
 })

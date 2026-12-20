@@ -318,6 +318,17 @@ test('the screen sends the revision it opened with, and binds the conflict text 
     assert.doesNotMatch(e2e.replace(/Page as PwPage|Route as PwRoute/g, ''), /\b(Page|Route)\b/)
 })
 
+test('the mock e2e spec checks the requests of a save: none read again after a refusal, one create on a double click', () => {
+    const paths = pathsOf(screenNamesOf('notes'))
+    const e2e = renderFiles(screenNamesOf('notes')).find((file) => file.path === paths.e2e).content
+    assert.match(e2e, /import \{ expectRequests, requestOf \} from '\.\/network\.js'/)
+    assert.match(e2e, /mockContractError\(\n\s+api,\n\s+noteContracts\.create,\n\s+500,/)
+    assert.match(e2e, /\{ times: 1 \}/)
+    assert.match(e2e, /\[\{ \.\.\.create, status: 500 \}, \{ \.\.\.list, times: 0 \}\]/)
+    assert.match(e2e, /\[\{ \.\.\.create, status: 200 \}, \{ \.\.\.list, times: 1 \}\]/)
+    assert.match(e2e, /await save\.dblclick\(\)/)
+})
+
 test('a resource named routes gets its screen: its Route type and the Playwright route apart', () => {
     const files = renderFiles(screenNamesOf('routes'))
     const e2e = files.find((file) => file.path.endsWith('e2e/mock/routes.spec.ts')).content

@@ -1,5 +1,7 @@
+import type { Locator, Page } from '@playwright/test'
 import { adminContracts } from 'shared/contracts'
-import { mockContract } from './mock-contract.js'
+import { mockContract, mockContractError } from './mock-contract.js'
+import { expectRequests, requestOf } from './network.js'
 import { expect, sessionUser, test } from './support.js'
 
 // feat-155 (review 2026-11-10, M4): the admin user list is paged. The first page says there is
@@ -133,4 +135,154 @@ test('a user_admin changes the role of a user from the list', async ({ page, api
     await expect(
         page.getByRole('dialog', { name: 'Change role' }).getByLabel('Support operator'),
     ).toBeDisabled()
+})
+
+// The role dialog submits through useApiForm: a submit while one runs sends nothing, a refusal
+// is the form's error and closes nothing. Checked by the requests of each action.
+test.describe('the role dialog against the network', () => {
+    const USER_ADMIN = sessionUser({
+        id: '1',
+        name: 'People',
+        email: 'people@example.test',
+        role: 'user_admin',
+    })
+    const LIST = { status: 'success' as const, items: [user(7)], total: 1, nextCursor: null }
+    const CHANGED = {
+        status: 'success' as const,
+        user: { id: '7', role: 'kb_editor' as const },
+        changed: true,
+    }
+    const users = requestOf(adminContracts.users)
+    const setRole = requestOf(adminContracts.setUserRole, { id: '7' })
+
+    test.beforeEach(async ({ api }) => {
+        api.setSession(USER_ADMIN)
+        api.ignoreOtherRequests()
+        await mockContract(api, adminContracts.users, LIST, { query: true })
+    })
+
+    const openDialog = async (page: Page): Promise<Locator> => {
+        await page.goto('/admin/users')
+        await page
+            .getByRole('row', { name: /user-7@example\.test/ })
+            .getByRole('button', { name: 'Change role' })
+            .click()
+        const dialog = page.getByRole('dialog', { name: 'Change role' })
+        await dialog.getByLabel('Knowledge base editor').check()
+        return dialog
+    }
+
+    test('a double click changes the role once; the dialog is busy until the answer', async ({
+        page,
+        api,
+    }) => {
+        await mockContract(api, adminContracts.setUserRole, CHANGED, {
+            params: { id: '7' },
+            delayMs: 400,
+        })
+        const dialog = await openDialog(page)
+        await mockContract(
+            api,
+            adminContracts.users,
+            { ...LIST, items: [{ ...user(7), role: 'kb_editor' }] },
+            { query: true },
+        )
+
+        await expectRequests(
+            page,
+            [
+                { ...setRole, status: 200 },
+                { ...users, times: 1 },
+            ],
+            async () => {
+                await dialog.getByRole('button', { name: 'Change role' }).dblclick()
+                await expect(dialog.getByRole('button', { name: 'Saving...' })).toBeDisabled()
+                await expect(dialog).toHaveCount(0)
+                await expect(
+                    page
+                        .getByRole('row', { name: /user-7@example\.test/ })
+                        .getByRole('cell', { name: 'Knowledge base editor' }),
+                ).toBeVisible()
+            },
+        )
+    })
+
+    test('a refusal is the error of the dialog: it stays open, the list is not read again', async ({
+        page,
+        api,
+    }) => {
+        await mockContract(api, adminContracts.setUserRole, CHANGED, { params: { id: '7' } })
+        await mockContractError(
+            api,
+            adminContracts.setUserRole,
+            409,
+            { status: 'error', code: 'conflict', message: 'Last admin', reason: 'last_admin' },
+            { params: { id: '7' }, times: 1 },
+        )
+        const dialog = await openDialog(page)
+        const submit = dialog.getByRole('button', { name: 'Change role' })
+
+        await expectRequests(
+            page,
+            [
+                { ...setRole, status: 409 },
+                { ...users, times: 0 },
+            ],
+            async () => {
+                await submit.click()
+                await expect(dialog.getByRole('alert')).toHaveText(
+                    'The last administrator keeps the role.',
+                )
+            },
+        )
+        await expect(dialog.getByLabel('Knowledge base editor')).toBeChecked()
+        await expect(submit).toBeEnabled()
+
+        // The same choice again: the answer is a success now, and only now the list is read again.
+        await expectRequests(
+            page,
+            [
+                { ...setRole, status: 200 },
+                { ...users, times: 1 },
+            ],
+            async () => {
+                await submit.click()
+                await expect(dialog).toHaveCount(0)
+            },
+        )
+    })
+})
+
+// The request budget of the page: going to the user list from another admin page asks for its
+// first page once, and for nothing else. Measured after the app has started, so the requests of
+// the start (the session, the socket token) are not the page's.
+test('opening the user list sends one request, for its first page', async ({ page, api }) => {
+    api.setSession(ADMIN)
+    api.ignoreOtherRequests()
+    await mockContract(
+        api,
+        adminContracts.auditEvents,
+        { status: 'success', items: [], nextCursor: null },
+        { query: 'optional' },
+    )
+    await mockContract(
+        api,
+        adminContracts.users,
+        { status: 'success', items: [user(7)], total: 1, nextCursor: null },
+        { query: true },
+    )
+    await page.goto('/admin/audit-log')
+    await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible()
+
+    await expectRequests(
+        page,
+        [{ ...requestOf(adminContracts.users), status: 200 }],
+        async () => {
+            await page.getByRole('link', { name: 'Users', exact: true }).click()
+            await expect(
+                page.getByRole('cell', { name: 'user-7@example.test', exact: true }),
+            ).toBeVisible()
+        },
+        { exclusive: true },
+    )
 })
