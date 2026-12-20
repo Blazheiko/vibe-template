@@ -29,7 +29,7 @@ cd ../acme
 
 Генератор завершує роботу переліком команд Make. Кроки 2 і 3 — це той самий перелік у вигляді pnpm: `make setup` — це встановлення, `env-init.mjs` і `build:shared` нижче, `make services-up` — `pnpm services:up`, а `make db-create db-migrate` і `make db-seed` — скрипти `db:`.
 
-Тепер ви в окремій папці `acme`. Встановіть залежності самого застосунку. Скрипт [env-init.mjs](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs) створює `packages/backend/.env`, лише якщо його немає. Значення, записані генератором, збережуться.
+Тепер ви в окремій папці `acme`. Встановіть залежності самого застосунку. Скрипт [env-init.mjs](https://github.com/Blazheiko/vibe-template/blob/main/scripts/env-init.mjs) створює `packages/backend/.env`, якщо його немає. Наявний файл він не переписує, лише дописує ключі черги (`QUEUE_PAYLOAD_KEYS`, `QUEUE_DEDUPE_KEY`), яких у ньому бракує. Значення, записані генератором, збережуться: у виводі буде `… .env already exists, left as is`.
 
 ```bash
 pnpm install
@@ -39,7 +39,7 @@ pnpm build:shared
 
 ## 3. Запустіть сервіси та створіть базу
 
-Виконуйте команди по черзі. Дочекайтеся запуску контейнерів Docker. Остання команда додає демонстраційні облікові записи.
+Виконуйте команди по черзі. Дочекайтеся запуску контейнерів Docker. Остання команда додає демонстраційні облікові записи. **Що має з'явитися:** `Database "acme" created successfully.` після `db:create` і звіт сіду (`admin: inserted`, `admin TOTP: inserted (generated)` з рядками `secret:` і `otpauth:`, `user: inserted`). Секрет потрібен для входу демо-адміна — див. [Швидкий старт](/guide/getting-started#_1-створіть-власнии-застосунок).
 
 ```bash
 pnpm services:up

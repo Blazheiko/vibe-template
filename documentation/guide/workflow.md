@@ -28,7 +28,7 @@ sidebar:
     - відповідної фічі немає: не розширювати обсяг; робота, про яку просить запит, стає новою фічею (наступний вільний id).
 3. Почати фічу: гілка від `origin/dev` (назва з `branch`), перший коміт якої ставить рядку `in_progress` (або додає його) і створює `feature-state/<feat-id>/progress.md`.
 4. Під час продовження прочитати `progress.md` (стан, блокери, «Notes for Next Session») і `session-handoff.md`, якщо він є.
-5. Запустити [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). Це обгортка над `make init`: `pnpm install`, збірка `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `verify-skills`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test` — ті самі кроки, що в CI) і `pnpm build`. Він зупиняється на першій помилці. Якщо він падає, записати збій (команду й вивід) у `progress.md`; далі або виправити його, якщо запит саме про це, або зупинитися й повідомити. Не будувати фічі на червоному baseline. Решта команд: [команди make](/reference/make).
+5. Запустити [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). Це обгортка над `make init`: `pnpm install`, збірка `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `verify-skills`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-i18n`, `check-migration-drift`, `test` — ті самі кроки, що CI-джоба `quality` на релізному PR у `main`) і `pnpm build`. Він зупиняється на першій помилці. Якщо він падає, записати збій (команду й вивід) у `progress.md`; далі або виправити його, якщо запит саме про це, або зупинитися й повідомити. Не будувати фічі на червоному baseline. Решта команд: [команди make](/reference/make).
 6. Кожен owner веде одну фічу за раз. Нова робота — нова фіча, а не розширення поточної.
 
 ## `feature_list.json`
@@ -75,7 +75,7 @@ stateDiagram-v2
 
 Фіча завершена, коли `feature-state/<feat-id>/progress.md` фіксує в розділі **Evidence of Completion** (а опис PR повторює):
 
-- чистий `make check` (збірка `shared`, перевірки Makefile, compose і модулів, `format:check`, `typecheck`, `lint`, граф бандла, холодний старт, дрейф міграцій, `test`);
+- чистий `make check` (збірка `shared`, перевірки Makefile, compose, модулів і скілів, `format:check`, `typecheck`, `lint`, граф бандла, холодний старт, `check-i18n`, дрейф міграцій, `test`);
 - перевірки за обсягом зміни: `pnpm --filter frontend test:e2e` для UI, `make test-e2e-landing` для лендингу, `make test-pg` / `make test-redis` для коду бекенду з БД чи Redis, `pnpm docs:build && pnpm docs:verify` для документації;
 - для PG і Redis — локальний вивід тестів із кількістю виконаних і пропущених (CI на PR у `dev` не запускається): набори пропускаються без `PG_TEST_URL` / `REDIS_TEST_URL`, тож запущений сервіс чи зелений `pnpm test` нічого не доводять;
 - описано ручну перевірку golden path.
@@ -108,6 +108,18 @@ stateDiagram-v2
 - Якщо сторінка використовує `<!--@include-->`, шлях до джерела має бути в `paths` у `docs.yml`.
 - Перед merge запускають `pnpm docs:build && pnpm docs:verify`.
 
+### Зрозуміло початківцю
+
+Правила для сторінок маршруту «Перший день» (`group: first-day`) і вступних абзаців решти сторінок:
+
+1. **Термін пояснюється при першій появі** короткою вставкою і посиланням на [глосарій](/reference/glossary): «throttling (обмеження кількості спроб)».
+2. **Спочатку навіщо, потім як.** Сторінка починається з 2–3 речень: яку задачу вона розв'язує і коли знадобиться. Внутрішні деталі (ключі Redis, порядок middleware) — нижче, під окремим заголовком.
+3. **Кожен крок перевіряється.** Після команди — що має з'явитися (рядок логу, відповідь `curl`, сторінка), а типова помилка — рядком у таблиці «якщо не так». Рядок логу чи вивід звіряють із кодом, що його друкує.
+4. **Приклади компілюються як є.** Реальний код підключається через директиву `<!--@include-->` з суфіксом `#<назва>` і маркерами `// #region <назва>` / `// #endregion <назва>` у джерелі, а не копіюється. Джерело має бути в базовому профілі (файли модуля зникають у проєкті `base`) і в `paths` `docs.yml`; частковому include потрібен запис у `INCLUDE_MARKERS` у `verify-dist.mjs` (заголовок над прикладом і один токен коду). Навчальний код, якого немає в репозиторії, лишається текстом, але кожен імпорт і виклик у ньому існує.
+5. **Модульність видно одразу.** Те, чого немає в профілі `base`, позначено блоком `::: info Модуль`; вступні сторінки не обіцяють модульних можливостей як базових.
+6. **Без історії розробки.** Номери фіч, «раніше було», «виправлення ще не у вашій версії» не потрапляють у публічні сторінки.
+7. **Короткі абзаци й прямі речення.** Один абзац — одна думка; списки замість довгих переліків через кому.
+
 ## Беклог наступних фіч
 
-Проблеми в коді, знайдені під час написання документації, зібрано в [`docs/plan/archive/code-issues-found-during-docs.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/code-issues-found-during-docs.md). Це джерело для майбутніх записів `feat-XXX`: кожен пункт, який вирішили виправляти, оформлюють новим рядком у `feature_list.json` через PR у `dev`.
+Окремого файлу-беклогу немає. Проблему в коді, знайдену під час роботи (зокрема під час написання документації), оформлюють як нову фічу: рядок `not-started` у `feature_list.json` через PR у `dev`, а більшу роботу — планом у [`docs/plan/`](https://github.com/Blazheiko/vibe-template/tree/main/docs/plan), чиї кроки реєструються фічами. Як вести реєстр — [`docs/agents/issue-tracker.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/agents/issue-tracker.md).

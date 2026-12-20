@@ -33,6 +33,7 @@ export const accountRoutes = authenticatedGroup({
             handler: AccountController.getAccess,
             description: 'Role of the current user, read again by a tab',
         }),
+        // #region update-profile-route
         defineAuthenticatedRoute({
             contract: contracts.updateProfile,
             schemas: { body: UpdateProfileInputSchema, response: UpdateProfileResponseSchema },
@@ -40,6 +41,7 @@ export const accountRoutes = authenticatedGroup({
             description:
                 'Change the name and preferences of the current user (absent field unchanged, null resets)',
         }),
+        // #endregion update-profile-route
         defineAuthenticatedRoute({
             contract: contracts.listSessions,
             schemas: { query: ListSessionsQuerySchema, response: ListSessionsResponseSchema },
