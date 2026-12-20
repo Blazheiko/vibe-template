@@ -54,16 +54,6 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-492",
-            "name": "Directive guard without Git",
-            "description": "External review of feat-491 (HIGH): the disable-directive check in scripts/eslint-guard.test.mjs listed files with git ls-files, so make check failed in a project made by new-project without --git. List the linted files from disk, filtered by ESLint.isPathIgnored.",
-            "owner": "Blazheiko",
-            "branch": "fix/feat-492-guard-without-git",
-            "dependencies": [],
-            "status": "in-progress",
-            "evidence": ""
         }
     ]
 }
