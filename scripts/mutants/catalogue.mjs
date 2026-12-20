@@ -169,18 +169,39 @@ export const MUTANTS = [
                 replace: "middlewares: ['session_web'],",
             },
         ],
-        checks: {
-            tsc: true,
-            lint: true,
-            unit: [
-                'src/app/http/route-access.spec.ts',
-                'src/app/features/avatar/avatar-controller.spec.ts',
-            ],
-        },
+        // The CSRF rule over the whole route table lives in web-and-api-routes.spec.ts (feat-486).
+        checks: { tsc: true, lint: true, unit: ['src/app/http/web-and-api-routes.spec.ts'] },
         targets: [
             {
-                file: 'src/app/http/route-access.spec.ts',
-                name: 'only session_web and csrf_guard run before auth_guard on any route',
+                file: 'src/app/http/web-and-api-routes.spec.ts',
+                name: 'every route with session_web also has csrf_guard right after it',
+            },
+            {
+                file: 'src/app/http/web-and-api-routes.spec.ts',
+                name: 'every route that changes data is a web route',
+            },
+        ],
+    },
+    {
+        id: 'route-csrf-notifications',
+        category: 'route middleware',
+        description: 'the notification center group (mark read, preferences) loses csrf_guard',
+        file: 'packages/backend/src/app/features/notifications/routes.ts',
+        edits: [
+            {
+                search: "middlewares: ['session_web', 'csrf_guard'],",
+                replace: "middlewares: ['session_web'],",
+            },
+        ],
+        checks: { tsc: true, lint: true, unit: ['src/app/http/web-and-api-routes.spec.ts'] },
+        targets: [
+            {
+                file: 'src/app/http/web-and-api-routes.spec.ts',
+                name: 'every route with session_web also has csrf_guard right after it',
+            },
+            {
+                file: 'src/app/http/web-and-api-routes.spec.ts',
+                name: 'every route that changes data is a web route',
             },
         ],
     },

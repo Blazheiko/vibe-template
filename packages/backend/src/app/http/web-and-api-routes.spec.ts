@@ -74,6 +74,11 @@ const requestWithoutSession = (method: string, headers: [string, string][] = [])
         },
     )
 
+// The CSRF rule for the whole HTTP route table: the two tests below and OUTSIDE_WEB. Together they
+// make every route with an unsafe method, and every route with a cookie session (also an anonymous
+// one: login and register need the token), start with session_web, csrf_guard; the mutants
+// route-csrf-* in scripts/mutants/catalogue.mjs check that they fail. WebSocket routes are not
+// in this table: the upgrade carries a one-time token in Sec-WebSocket-Protocol, not the cookie.
 describe('web routes in http-routes.ts', () => {
     const routes = routesHandler(httpRoutes)
 
