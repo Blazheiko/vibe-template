@@ -72,3 +72,20 @@ off → set to false, one justified `eslint-disable` (`createSSRApp(App)`); land
   suites and the e2e run above. Not checked by hand in a browser.
 - Not run: `make test-pg` / `make test-redis` (no backend code changed); the live, CSP, security
   and stale-build Playwright suites (only their tsconfigs and env reads changed; typechecked).
+
+### Review fix (load-order leak of `configureVueProject`)
+
+`configureVueProject` keeps its options in module state shared by the landing and frontend
+configs (one `@vue/eslint-config-typescript` 14.9.0 instance) and overwrites only the keys it is
+given, so landing's `allowComponentTypeUnsafety: false` leaked into frontend when one process
+loaded landing first. Both configs now set every key it stores (`rootDir`,
+`allowComponentTypeUnsafety`, `tsSyntaxInTemplates`, `scriptLangs`); `eslint-guard` resolves the
+landing layers before the frontend ones, so a leak shows as a stale frontend relaxation.
+
+- Before the fix, with landing resolved first: `eslint-guard` fails with "frontend .ts
+  (packages/frontend/src/utils/base-api.ts): @typescript-eslint/no-unsafe-argument is error, but
+  the layer still lists it as relaxed" (and the other four, for each frontend layer).
+- `pnpm exec eslint packages/landing/src/App.vue packages/frontend/src/App.vue` (one process,
+  landing first): 1 `no-unsafe-*` report on frontend before the fix, 0 after.
+- `make check` after the fix (code at `18cb452a`, under the shared lock): exit 0; backend 4633,
+  frontend 2172, landing 103, `test:scripts` 319.
