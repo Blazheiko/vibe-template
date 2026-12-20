@@ -51,17 +51,21 @@ sidebar:
 
 ### Production-like режим
 
-`appConfig.isProductionLike` дорівнює `APP_IS_PRODUCTION`, якщо змінну задано. Інакше він дорівнює true, коли `APP_ENV` (або `NODE_ENV`, якщо `APP_ENV` відсутня) після `trim().toLowerCase()` має значення `production` або `prod`. Це єдине місце, де визначається режим: усі споживачі читають `isProductionLike`, а не сирий `APP_ENV`. Назва production (`production`/`prod`) разом з `APP_IS_PRODUCTION=false` суперечлива: старт завершується помилкою `APP_IS_PRODUCTION=false contradicts APP_ENV=…`. Для локального запуску production-збірки задайте `APP_ENV=local` (як `docker-compose.yml` і `prod-local.sh`: `NODE_ENV=production` лишається, а `APP_ENV` має пріоритет). Зворотне дозволено: `APP_IS_PRODUCTION=true` під іншою назвою (наприклад, `staging`) вмикає production-like режим. Від режиму залежить таке:
+`appConfig.isProductionLike` дорівнює `APP_IS_PRODUCTION`, якщо змінну задано. Інакше він дорівнює true, коли `APP_ENV` (або `NODE_ENV`, якщо `APP_ENV` відсутня) після `trim().toLowerCase()` має значення `production` або `prod`. Це єдине місце, де визначається режим ([`config/app.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/app.ts)): усе, що залежить від режиму, читає `isProductionLike`, а сиру назву `APP_ENV` читають лише пункти зі списку нижче. Назва production (`production`/`prod`) разом з `APP_IS_PRODUCTION=false` суперечлива: старт завершується помилкою `APP_IS_PRODUCTION=false contradicts APP_ENV=…`. Для локального запуску production-збірки задайте `APP_ENV=local` (як `docker-compose.yml` і `prod-local.sh`: `NODE_ENV=production` лишається, а `APP_ENV` має пріоритет). Зворотне дозволено: `APP_IS_PRODUCTION=true` під іншою назвою (наприклад, `staging`) вмикає production-like режим. Від режиму залежить таке:
 
 - Cookie сесії отримує назву `__Host-uapi` і завжди має `Secure`, навіть коли `APP_ENV=local`. `APP_URL` має починатися з `https://`, а `SESSION_COOKIE_HOST_PREFIX=false` заборонено: в обох випадках на старті буде throw.
 - `AUTH_SMS_PROVIDER=fake` заборонено: на старті буде throw.
 - Формат логів: JSON замість `pino-pretty`.
 - CSP `connect-src` не пропускає `ws:` та `http:`.
+- WebSocket-адреса, яку API віддає клієнтам, має схему `wss://` замість `ws://` ([`ws-url.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/ws-url.ts)). Тому `APP_ENV=staging` з `APP_IS_PRODUCTION=true` дає `wss://`, а `APP_ENV=staging` без прапорця — `ws://`.
 - Деталі внутрішніх помилок не потрапляють у відповідь (вони показуються лише за `APP_ENV=local` без production-like режиму).
 
-Окремо від `isProductionLike`, назва `APP_ENV` впливає ще на таке:
+Окремо від `isProductionLike`, сиру назву `APP_ENV` читають лише такі місця:
 
 - `secure` у cookie ([`cookies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/cookies.ts), [`session.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/session.ts)) дорівнює `appConfig.secureCookies`: `isProductionLike || APP_ENV !== 'local'`. Без `APP_ENV` cookie теж `Secure`.
+- Деталі внутрішніх помилок у відповіді: лише за `APP_ENV=local` і без production-like режиму ([`server.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts)).
+- Карта маршрутів `DOC_PAGE`: лише за `APP_ENV` `local`, `development` або `dev` ([`doc-routes-policy.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/doc-routes-policy.ts)).
+- Назва оточення в Sentry: `SENTRY_ENVIRONMENT`, інакше значення `APP_ENV` ([`sentry.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/sentry.ts)).
 
 ## Застосунок і сервер
 

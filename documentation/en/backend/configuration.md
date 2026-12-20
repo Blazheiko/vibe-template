@@ -51,17 +51,21 @@ Silent fallbacks are checked this way only at the configuration boundary; there 
 
 ### Production-like mode
 
-`appConfig.isProductionLike` equals `APP_IS_PRODUCTION` if that variable is set. Otherwise it is true when `APP_ENV` (or `NODE_ENV` if `APP_ENV` is absent), after `trim().toLowerCase()`, is `production` or `prod`. This is the only place where the mode is decided: every consumer reads `isProductionLike`, not the raw `APP_ENV`. A production name (`production`/`prod`) together with `APP_IS_PRODUCTION=false` is contradictory: startup fails with `APP_IS_PRODUCTION=false contradicts APP_ENV=…`. To run a production build locally, set `APP_ENV=local` (as `docker-compose.yml` and `prod-local.sh` do: `NODE_ENV=production` stays, and `APP_ENV` takes precedence). The reverse is allowed: `APP_IS_PRODUCTION=true` under another name (for example `staging`) turns the production-like mode on. The following depends on the mode:
+`appConfig.isProductionLike` equals `APP_IS_PRODUCTION` if that variable is set. Otherwise it is true when `APP_ENV` (or `NODE_ENV` if `APP_ENV` is absent), after `trim().toLowerCase()`, is `production` or `prod`. This is the only place where the mode is decided ([`config/app.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/app.ts)): everything that depends on the mode reads `isProductionLike`, and only the items listed below read the raw `APP_ENV` name. A production name (`production`/`prod`) together with `APP_IS_PRODUCTION=false` is contradictory: startup fails with `APP_IS_PRODUCTION=false contradicts APP_ENV=…`. To run a production build locally, set `APP_ENV=local` (as `docker-compose.yml` and `prod-local.sh` do: `NODE_ENV=production` stays, and `APP_ENV` takes precedence). The reverse is allowed: `APP_IS_PRODUCTION=true` under another name (for example `staging`) turns the production-like mode on. The following depends on the mode:
 
 - The session cookie is named `__Host-uapi` and is always `Secure`, even with `APP_ENV=local`. `APP_URL` must start with `https://`, and `SESSION_COOKIE_HOST_PREFIX=false` is forbidden: startup throws in both cases.
 - `AUTH_SMS_PROVIDER=fake` is forbidden: startup throws.
 - Log format: JSON instead of `pino-pretty`.
 - CSP `connect-src` does not allow `ws:` and `http:`.
+- The WebSocket address the API hands to clients uses `wss://` instead of `ws://` ([`ws-url.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/ws-url.ts)). So `APP_ENV=staging` with `APP_IS_PRODUCTION=true` gives `wss://`, and `APP_ENV=staging` without the flag gives `ws://`.
 - Internal error details are not sent in responses (they are shown only with `APP_ENV=local` outside the production-like mode).
 
-Separately from `isProductionLike`, the name in `APP_ENV` still affects this:
+Separately from `isProductionLike`, only these places read the raw `APP_ENV` name:
 
 - `secure` in cookies ([`cookies.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/cookies.ts), [`session.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/session.ts)) equals `appConfig.secureCookies`: `isProductionLike || APP_ENV !== 'local'`. Without `APP_ENV` cookies are `Secure` too.
+- Internal error details in responses: only with `APP_ENV=local` and outside the production-like mode ([`server.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/server.ts)).
+- The `DOC_PAGE` route map: only with an `APP_ENV` of `local`, `development` or `dev` ([`doc-routes-policy.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/doc-routes-policy.ts)).
+- The Sentry environment name: `SENTRY_ENVIRONMENT`, else the value of `APP_ENV` ([`sentry.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/sentry.ts)).
 
 ## Application and server
 
