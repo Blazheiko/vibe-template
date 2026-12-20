@@ -84,16 +84,6 @@
             "dependencies": ["feat-479"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-486",
-            "name": "Every state-changing authenticated route declares csrf_guard",
-            "description": "Plan docs/quality/code-quality-gaps.md (P0 Mutation testing): the survived mutant route-csrf-avatar (csrf_guard removed from POST/DELETE /avatar passes every check). A rule over the whole HTTP route table in route-access.spec.ts: every cookie-session route with an unsafe method declares session_web and csrf_guard before auth_guard, exceptions listed with a reason; the partial /notifications and /account lists it subsumes go; the mutant targets the new test and is KILLED. session_web/csrf_guard stay explicit per group (no global wiring).",
-            "owner": "claude",
-            "branch": "fix/feat-486-csrf-route-rule",
-            "dependencies": ["feat-479"],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
