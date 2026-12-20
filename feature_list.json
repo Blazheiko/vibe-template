@@ -46,16 +46,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-482",
-            "name": "Guard TypeScript flags and ESLint rules",
-            "description": "Plan docs/quality/code-quality-gaps.md, stage 4 (P1 TS/ESLint guard): enable the missing strict flags in frontend and landing where feasible (recorded exceptions with reasons otherwise); scripts/tsconfig-flags.test.mjs checks the effective compilerOptions of every tsconfig, an unknown tsconfig fails; a test over eslint --print-config checks key rules (no-explicit-any, no-unsafe-*, no-brand-cast) stay error. Weakening one fails make check and names it.",
-            "owner": "claude",
-            "branch": "chore/feat-482-tsconfig-eslint-guard",
-            "dependencies": ["feat-479"],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-483",
             "name": "Unsafe type assertion ratchet",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 5 (P1 Unsafe casts): enable @typescript-eslint/no-unsafe-type-assertion, record current violations per file with counts in a ratchet that fails on a new file, a grown count or a stale entry; replace casts of external data (DB rows, Redis JSON, third-party responses) with ArkType parsing where touched.",

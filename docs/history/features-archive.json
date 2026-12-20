@@ -2986,6 +2986,13 @@
             "status": "done",
             "prs": ["#1329"],
             "evidence": "PR #1329: rule already in web-and-api-routes.spec.ts; mutants route-csrf-avatar and route-csrf-notifications KILLED (unit); make check green (backend 4633, frontend 2172, scripts 311)"
+        },
+        {
+            "id": "feat-482",
+            "name": "Guard TypeScript flags and ESLint rules",
+            "status": "done",
+            "prs": ["#1331"],
+            "evidence": "PR #1331: tsconfig-flags + eslint-guard tests (23 tsconfigs, 14 layers); frontend/landing flags on except recorded exceptions; make check green (scripts 319), frontend e2e 279, landing e2e 36"
         }
     ]
 }
