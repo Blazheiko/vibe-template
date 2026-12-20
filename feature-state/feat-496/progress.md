@@ -27,6 +27,6 @@ security, audit-log, web-push-notification, websocket, reference/roles-capabilit
     - `security.md`: added `mfaVerifyUser` row; `changePasswordUser` is spent by the step-up password.
     - `audit-log.md`, `web-push-notification.md`: no test parses their tables (grep of `*.spec.ts`/`*.test.*`), so
       the incomplete tables became group tables with examples + links to the catalogs.
-- Not applied: `websocket.md` "wsUrl: wss for production/prod" stays until feat-494 (code change) lands.
+- After merging origin/dev (feat-494): `websocket.md` says `wss` in production-like mode (`isProductionLike`).
 - No `@include` regions: a code include needs `.github/workflows/docs.yml` `paths`, a workflow change that
   must be run by hand (AGENTS.md); the samples here are short and corrected by hand.
