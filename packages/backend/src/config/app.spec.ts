@@ -28,10 +28,18 @@ describe('parseSize via APP_MAX_JSON_BODY_SIZE', () => {
         expect(await loadJsonLimit(' 12 ')).toBe(12)
     })
 
-    it.each(['abc', '', '0', '-1', '1.5', '1e6', 'Infinity', '9007199254740993', '0x10', '1 024'])(
-        'falls back to the default for %j',
+    it('takes an empty value as the default', async () => {
+        expect(await loadJsonLimit('')).toBe(DEFAULT)
+        const { default: config } = await import('./app.js')
+        expect(config.configError).toBeNull()
+    })
+
+    it.each(['abc', '0', '-1', '1.5', '1e6', 'Infinity', '9007199254740993', '0x10', '1 024'])(
+        'keeps the default for %j and reports it',
         async (value) => {
             expect(await loadJsonLimit(value)).toBe(DEFAULT)
+            const { default: config } = await import('./app.js')
+            expect(config.configError).toContain(`${NAME} must be an integer >= 1, got "${value}"`)
         },
     )
 })
@@ -55,7 +63,7 @@ describe('APP_DEFAULT_JSON_BODY_SIZE', () => {
         expect(await load(undefined)).toBe(102_400)
     })
 
-    it('reads a number of bytes and falls back to the default for anything else', async () => {
+    it('reads a number of bytes and keeps the default for anything else', async () => {
         expect(await load('4096')).toBe(4096)
         expect(await load('0')).toBe(102_400)
         expect(await load('abc')).toBe(102_400)
@@ -101,7 +109,7 @@ describe('APP_MAX_INFLIGHT_BODY_BYTES and APP_MAX_INFLIGHT_BODY_BYTES_PER_IP', (
         expect(await load('0', '00')).toEqual([0, 0])
     })
 
-    it.each(['abc', '', '-1', '1.5', '1e6'])('fall back to the default for %j', async (value) => {
+    it.each(['abc', '', '-1', '1.5', '1e6'])('keep the default for %j', async (value) => {
         expect(await load(value, value)).toEqual([268_435_456, 67_108_864])
     })
 })
@@ -163,5 +171,58 @@ describe('API_PATH_PREFIX', () => {
         ['internal/v2', 'internal/v2'],
     ])('keeps %j as %j', async (value, expected) => {
         expect(await loadPrefix(value)).toBe(expected)
+    })
+})
+
+// The empty-value semantics of the addresses (APP_ENV_SPEC): an absent variable is the default, a
+// variable written empty is a config error, except where empty means the default or off.
+describe('empty values of the app variables', () => {
+    const NAMES = ['PORT', 'HOST', 'DOMAIN', 'APP_URL', 'FRONTEND_URL', 'APP_ENV'] as const
+    const saved = NAMES.map((name) => process.env[name])
+
+    const load = async (values: Partial<Record<(typeof NAMES)[number], string | undefined>>) => {
+        for (const name of NAMES) {
+            const value = name in values ? values[name] : saved[NAMES.indexOf(name)]
+            if (value === undefined) delete process.env[name]
+            else process.env[name] = value
+        }
+        vi.resetModules()
+        const { default: config } = await import('./app.js')
+        return config
+    }
+
+    afterEach(() => {
+        NAMES.forEach((name, index) => {
+            const value = saved[index]
+            if (value === undefined) delete process.env[name]
+            else process.env[name] = value
+        })
+    })
+
+    it('PORT absent is 3000, PORT= is an error', async () => {
+        const absent = await load({ PORT: undefined })
+        expect(absent.port).toBe(3000)
+        expect(absent.configError ?? '').not.toContain('PORT')
+        const empty = await load({ PORT: '' })
+        expect(empty.port).toBe(3000)
+        expect(empty.configError).toContain(
+            'PORT is empty: set an integer from 1 to 65535 or remove the line to use the default 3000',
+        )
+    })
+
+    it.each(['HOST', 'DOMAIN', 'APP_URL', 'APP_ENV'] as const)('%s= is an error', async (name) => {
+        const config = await load({ [name]: ' ' })
+        expect(config.configError).toContain(`${name} is empty: set `)
+    })
+
+    it('FRONTEND_URL= is APP_URL, as an absent one', async () => {
+        const config = await load({ APP_URL: 'http://app.test/', FRONTEND_URL: '' })
+        expect(config.frontendUrl).toBe('http://app.test')
+        expect(config.configError).toBeNull()
+    })
+
+    it('reports several wrongly empty variables at once', async () => {
+        const config = await load({ PORT: '', HOST: '' })
+        expect(config.configError).toMatch(/HOST is empty.*; PORT is empty/)
     })
 })

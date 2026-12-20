@@ -13,3 +13,5 @@ documentation/.vitepress/cache/
 documentation/.vitepress/dist/
 pnpm-lock.yaml
 graphify-out/
+# written by eslint --suppress-rule / --prune-suppressions (two-space JSON)
+eslint-suppressions.json

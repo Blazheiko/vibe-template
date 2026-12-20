@@ -1,3 +1,4 @@
+import { type } from '@arktype/type'
 import { ErrorReason } from 'shared/errors'
 import {
     CodeChallengeMethod,
@@ -59,10 +60,18 @@ import { notifyNewSignIn } from '#app/shared/auth/new-sign-in-notice.js'
 import type { OAuthProvider } from 'shared/responses'
 import { toEntityId, type UserId } from '#app/shared/domain/ids.js'
 
-type JsonObject = Record<string, unknown>
+// The provider's JSON answer: an object whose fields are read defensively, each only as
+// trustworthy as the provider.
+const ProviderObject = type('Record<string, unknown>')
+type JsonObject = typeof ProviderObject.infer
 
-// The provider's JSON answer, typed by the caller: it is only as trustworthy as the provider, so
-// every use reads the fields it needs defensively.
+// One entry of GitHub's /user/emails (https://docs.github.com/en/rest/users/emails). An entry of
+// another shape is skipped, as one that is not primary or not verified.
+const GitHubEmail = type({ email: 'string', primary: 'boolean', verified: 'boolean' })
+
+// Facebook's `picture` field with `picture.type(large)`; another shape is no avatar.
+const FacebookPicture = type({ data: { url: 'string' } })
+
 /**
  * A provider that hangs must not hold the callback (and its browser) until the HTTP
  * client gives up (undici waits ~300 s for the headers). The request is cancelled after this.
@@ -91,7 +100,7 @@ async function withinProviderDeadline<T>(exchange: Promise<T>): Promise<T> {
     }
 }
 
-async function fetchJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
+async function fetchJson(url: string, headers?: Record<string, string>): Promise<unknown> {
     const response = await fetch(url, {
         ...(headers !== undefined ? { headers } : {}),
         signal: AbortSignal.timeout(OAUTH_PROVIDER_TIMEOUT_MS),
@@ -105,7 +114,16 @@ async function fetchJson<T>(url: string, headers?: Record<string, string>): Prom
     }
 
     const data: unknown = await response.json()
-    return data as T
+    return data
+}
+
+/** A provider answer that must be a JSON object; anything else fails the sign-in. */
+async function fetchJsonObject(url: string, headers?: Record<string, string>): Promise<JsonObject> {
+    const data = ProviderObject(await fetchJson(url, headers))
+    if (data instanceof type.errors) {
+        throw new Error(`OAuth provider ${new URL(url).host} answered ${data.summary}`)
+    }
+    return data
 }
 
 // The providers of shared (the type of the stored identities), each with a client here.
@@ -239,7 +257,7 @@ export function googleEmailTrust(data: {
 }
 
 async function fetchGoogleUserInfo(accessToken: string): Promise<OAuthUserInfo> {
-    const data = await fetchJson<JsonObject>('https://www.googleapis.com/oauth2/v2/userinfo', {
+    const data = await fetchJsonObject('https://www.googleapis.com/oauth2/v2/userinfo', {
         Authorization: `Bearer ${accessToken}`,
     })
     return {
@@ -261,12 +279,11 @@ async function fetchGoogleUserInfo(accessToken: string): Promise<OAuthUserInfo> 
 async function fetchFacebookUserInfo(accessToken: string): Promise<OAuthUserInfo> {
     // The token goes in the header: in the query string it lands in proxy and CDN logs and
     // in Referer headers.
-    const data = await fetchJson<JsonObject>(
+    const data = await fetchJsonObject(
         'https://graph.facebook.com/me?fields=id,name,email,picture.type(large)',
         { Authorization: `Bearer ${accessToken}` },
     )
-    const picture = data['picture'] as Record<string, unknown> | undefined
-    const pictureData = picture?.['data'] as Record<string, unknown> | undefined
+    const picture = FacebookPicture(data['picture'])
     return {
         id:
             typeof data['id'] === 'string' || typeof data['id'] === 'number'
@@ -274,7 +291,7 @@ async function fetchFacebookUserInfo(accessToken: string): Promise<OAuthUserInfo
                 : '',
         email: typeof data['email'] === 'string' ? data['email'] : '',
         name: typeof data['name'] === 'string' ? data['name'] : '',
-        avatar: typeof pictureData?.['url'] === 'string' ? pictureData['url'] : null,
+        avatar: picture instanceof type.errors ? null : picture.data.url,
         // The Graph API has no "email confirmed" flag (`verified` is about the account).
         emailTrust: 'unverified',
     }
@@ -282,14 +299,17 @@ async function fetchFacebookUserInfo(accessToken: string): Promise<OAuthUserInfo
 
 async function fetchGitHubUserInfo(accessToken: string): Promise<OAuthUserInfo> {
     const headers = { Authorization: `Bearer ${accessToken}` }
-    const data = await fetchJson<JsonObject>('https://api.github.com/user', headers)
+    const data = await fetchJsonObject('https://api.github.com/user', headers)
 
     // The public `email` of /user is not guaranteed to be verified, so the address
     // always comes from /user/emails: the primary one, and only when verified.
-    const answer = await fetchJson<unknown>('https://api.github.com/user/emails', headers)
-    const emails = Array.isArray(answer) ? (answer as JsonObject[]) : []
-    const primary = emails.find((e) => e['primary'] === true && e['verified'] === true)
-    const email = typeof primary?.['email'] === 'string' ? primary['email'] : ''
+    const answer = await fetchJson('https://api.github.com/user/emails', headers)
+    const emails = (Array.isArray(answer) ? answer : []).flatMap((entry: unknown) => {
+        const parsed = GitHubEmail(entry)
+        return parsed instanceof type.errors ? [] : [parsed]
+    })
+    const primary = emails.find((e) => e.primary && e.verified)
+    const email = primary?.email ?? ''
 
     return {
         id:
@@ -311,10 +331,10 @@ async function fetchGitHubUserInfo(accessToken: string): Promise<OAuthUserInfo> 
 
 async function fetchGitLabUserInfo(accessToken: string): Promise<OAuthUserInfo> {
     const headers = { Authorization: `Bearer ${accessToken}` }
-    const data = await fetchJson<JsonObject>('https://gitlab.com/api/v4/user', headers)
+    const data = await fetchJsonObject('https://gitlab.com/api/v4/user', headers)
     // /api/v4/user has no verification flag; the OIDC userinfo endpoint does (needs the
     // `openid email` scopes). The address GitLab verified is the one to mail, when there is one.
-    const userinfo = await fetchJson<JsonObject>('https://gitlab.com/oauth/userinfo', headers)
+    const userinfo = await fetchJsonObject('https://gitlab.com/oauth/userinfo', headers)
     // An address GitLab does not call verified is no address, as for GitHub. The
     // profile's `email` used to be taken instead: it got a mail in the product's name and was
     // used to look an account up.

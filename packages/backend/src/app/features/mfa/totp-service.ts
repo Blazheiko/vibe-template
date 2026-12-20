@@ -1,3 +1,4 @@
+import { type } from '@arktype/type'
 import { Result } from 'better-result'
 import { asIsoDateTime } from '#app/shared/domain/wire.js'
 import { type IsoDateTime, nowUnixMs, type UnixMs, addMs, toIsoDateTime, toMs } from 'shared/brand'
@@ -86,12 +87,19 @@ interface TotpEnrollment {
     proof?: AcceptedProof
 }
 
-const isEnrollment = (value: unknown): value is TotpEnrollment =>
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as TotpEnrollment).enrollmentId === 'string' &&
-    typeof (value as TotpEnrollment).secret === 'string' &&
-    typeof (value as TotpEnrollment).expiresAt === 'string'
+// A setup as read back from the session record; its `proof` is checked where it is used
+// (isAcceptedProof).
+const StoredEnrollment = type({
+    enrollmentId: 'string',
+    secret: 'string',
+    expiresAt: 'string',
+    'proof?': 'unknown',
+})
+
+const storedEnrollmentOf = (value: unknown): typeof StoredEnrollment.infer | null => {
+    const parsed = StoredEnrollment(value)
+    return parsed instanceof type.errors ? null : parsed
+}
 
 export interface TotpRequest {
     userId: UserId
@@ -222,13 +230,13 @@ export const totpService = {
         const { userId, session } = request
         const now = request.now ?? nowUnixMs()
         const data = session.sessionInfo?.data
-        const pending = data?.[TOTP_ENROLLMENT_KEY]
+        const pending = storedEnrollmentOf(data?.[TOTP_ENROLLMENT_KEY])
         // A setup not written yet is taken
         // only with its id key too, so a refusal can always remove it for that id; one stored
         // without it is set up again. A committed enrollment is finished below
         // whatever the session holds.
         const held =
-            isEnrollment(pending) && pending.enrollmentId === input.enrollmentId ? pending : null
+            pending !== null && pending.enrollmentId === input.enrollmentId ? pending : null
         const enrollment =
             held !== null && data?.[TOTP_ENROLLMENT_ID_KEY] === held.enrollmentId ? held : null
 

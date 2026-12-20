@@ -383,7 +383,7 @@ test('the check names a slot whose lines are missing or moved', () => {
         writeFileSync(
             join(root, file),
             text.replace(
-                '    // @module-slot config\n    aiModuleConfigCheck()\n',
+                '    // @module-slot config\n    aiModuleConfigCheck,\n',
                 '    // @module-slot config\n',
             ),
         )

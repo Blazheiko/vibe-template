@@ -7,6 +7,7 @@
         "packages/backend/src/database/modules/oauth.ts",
         "packages/backend/src/app/features/oauth/",
         "packages/backend/src/config/oauth.ts",
+        "packages/backend/src/config/oauth.spec.ts",
         "packages/frontend/src/modules/oauth/",
         "packages/frontend/src/components/SocialAuthButtons.vue",
         "packages/frontend/src/components/__tests__/SocialAuthButtons.spec.ts",
@@ -17,6 +18,18 @@
         "packages/frontend/e2e/mock/oauth-link.spec.ts"
     ],
     "slots": [
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "imports",
+            "lines": ["import { oauthModuleConfigCheck } from '#app/modules/oauth/config.js'"],
+            "after": ["ai", "support", "push", "sentry"]
+        },
+        {
+            "file": "packages/backend/src/app/start/validate-runtime-config.ts",
+            "slot": "config",
+            "lines": ["    oauthModuleConfigCheck,"],
+            "after": ["ai", "support", "push", "sentry"]
+        },
         {
             "file": "packages/backend/src/app/http/http-routes.ts",
             "slot": "imports",

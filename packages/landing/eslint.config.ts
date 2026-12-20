@@ -10,12 +10,13 @@ import pluginVitest from '@vitest/eslint-plugin'
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import disableReason from '../../scripts/eslint-rules/disable-reason.mjs'
 import noBrandCast from '../../scripts/eslint-rules/no-brand-cast.mjs'
 import noJsonParseCast from '../../scripts/eslint-rules/no-json-parse-cast.mjs'
 
 // The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
 // under the same plugin name for one file.
-const localRules = { rules: { 'no-brand-cast': noBrandCast } }
+const localRules = { rules: { 'disable-reason': disableReason, 'no-brand-cast': noBrandCast } }
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const monorepoRootDir = resolve(__dirname, '../..')
@@ -68,6 +69,10 @@ export default defineConfigWithVueTs(
         files: ['**/*.{ts,mts,tsx,vue}'],
         rules: {
             '@typescript-eslint/switch-exhaustiveness-check': 'error',
+            // An `as` that narrows is a claim the compiler cannot check; the files that had reports
+            // when the rule was enabled are counted in the root eslint-suppressions.json, which
+            // only shrinks (documentation/reference/toolchain.md).
+            '@typescript-eslint/no-unsafe-type-assertion': 'error',
             '@typescript-eslint/strict-boolean-expressions': [
                 'error',
                 { allowString: false, allowNumber: false, allowNullableObject: false },
@@ -176,6 +181,19 @@ export default defineConfigWithVueTs(
             'vitest/no-identical-title': 'error',
             'vitest/no-conditional-expect': 'error',
         },
+    },
+    {
+        // A test narrows the fixtures and mocks it has just built (partial fakes, `as never`).
+        files: ['src/**/__tests__/**', 'build/**/__tests__/**', 'e2e/**'],
+        rules: { '@typescript-eslint/no-unsafe-type-assertion': 'off' },
+    },
+    {
+        // A disable of no-unsafe-type-assertion says why after ` -- ` (scripts/eslint-rules/
+        // disable-reason.mjs): leaving the ratchet takes a fix or a reason a reviewer can weigh.
+        // Tests too: the rule is off there, so such a directive would be unused anyway.
+        files: ['**/*.{ts,mts,tsx,vue}'],
+        plugins: { local: localRules },
+        rules: { 'local/disable-reason': 'error' },
     },
     skipFormatting,
 )

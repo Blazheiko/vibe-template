@@ -1,6 +1,7 @@
 import { env } from 'node:process'
 
 import { createEnvReader } from '#vendor/utils/env/env-reader.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
 import { DB_POOL_MAX } from '#config/database-pool.js'
 import { decodeKey, parseKeyList } from '#vendor/utils/crypto/key-list.js'
 import type { SecretKey } from '#vendor/utils/crypto/secret-box.js'
@@ -8,6 +9,20 @@ import type { SecretKey } from '#vendor/utils/crypto/secret-box.js'
 // The background job queue (app/queue, documentation/backend/queue.md). Whether a key is
 // required depends on the registry and the environment: validateRuntimeConfig decides it
 // (getQueueKeysError in app/queue/queue-config-check.ts).
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts). The keys are
+// `error`: an empty key is refused by getQueueKeysError wherever a registered job needs it, which
+// in this template is everywhere (the mail jobs are sensitive); `make env` fills both.
+export const QUEUE_ENV_SPEC = declareEnv({
+    QUEUE_ENABLED: 'default',
+    QUEUE_CONCURRENCY: 'default',
+    QUEUE_POLL_MS: 'default',
+    QUEUE_PAYLOAD_KEYS: 'error',
+    QUEUE_DEDUPE_KEY: 'error',
+    QUEUE_DONE_RETENTION_DAYS: 'default',
+    QUEUE_DEAD_RETENTION_DAYS: 'default',
+    QUEUE_PURGE_BATCH_SIZE: 'default',
+})
 
 export interface QueueConfig {
     /** QUEUE_ENABLED: whether this process runs the worker (default true); enqueue always writes. */
@@ -36,7 +51,7 @@ export interface QueueConfig {
 export const QUEUE_CONCURRENCY_MAX = Math.floor(DB_POOL_MAX / 2)
 
 export function readQueueConfig(source: NodeJS.ProcessEnv = env): QueueConfig {
-    const reader = createEnvReader(source)
+    const reader = createEnvReader(source, QUEUE_ENV_SPEC)
     const errors: string[] = []
 
     const enabled = reader.bool('QUEUE_ENABLED', true)
@@ -47,6 +62,7 @@ export function readQueueConfig(source: NodeJS.ProcessEnv = env): QueueConfig {
     const purgeBatchSize = reader.int('QUEUE_PURGE_BATCH_SIZE', 1000, { min: 1, max: 10_000 })
 
     let payloadKeys: SecretKey[] = []
+    // Blank reads as missing here; getQueueKeysError, which knows the jobs, refuses it.
     const rawKeys = source['QUEUE_PAYLOAD_KEYS']?.trim() ?? ''
     if (rawKeys !== '') {
         const parsed = parseKeyList('QUEUE_PAYLOAD_KEYS', rawKeys)

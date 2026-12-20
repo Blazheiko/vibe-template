@@ -27,12 +27,12 @@
         "build-only": "vite build",
         "build-sw": "vite build --config vite.sw.config.ts",
         "type-check": "vue-tsc --build",
-        "lint": "eslint . --fix",
+        "lint": "cd ../.. && eslint packages/frontend --fix",
         "format": "prettier --write src/",
         "typecheck": "vue-tsc --build --force && tsc --noEmit -p e2e/tsconfig.json && tsc --noEmit -p e2e-csp/tsconfig.json && tsc --noEmit -p e2e-security/tsconfig.json && tsc --noEmit -p e2e-live/tsconfig.json && tsc --noEmit -p e2e-stale-build/tsconfig.json",
         "test": "vitest run --allowOnly=false",
         "test:coverage": "vitest run --allowOnly=false --coverage --coverage.reporter=text-summary --coverage.reporter=html",
-        "lint:check": "eslint ."
+        "lint:check": "cd ../.. && eslint packages/frontend"
     },
     "dependencies": {
         "@sentry/vue": "^11.10.0",

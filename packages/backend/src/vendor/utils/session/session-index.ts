@@ -1,3 +1,4 @@
+import { type } from '@arktype/type'
 import type { SessionInfo } from '#vendor/types/types.js'
 import redis, { withRedis } from '#database/redis.js'
 import sessionConfig from '#config/session.js'
@@ -152,17 +153,27 @@ interface SessionMeta {
     seen: number | null
 }
 
+// The meta field as written; `seen` that is not a finite number reads as unknown (null).
+const StoredMeta = type({ sid: 'string > 0', 'seen?': 'unknown' })
+
+// The replies of ZREVRANGEBYSCORE in a pipeline and of the pending-session scripts. Any
+// other reply is a fault (a script and its caller out of step), so it throws.
+const MemberIds = type('string[]')
+const PrepareReply = type("'created' | 'exists' | 'conflict'")
+const ActivateReply = type(['string', 'number'])
+
 const parseMeta = (raw: string | null): SessionMeta | null => {
     if (raw === null) return null
+    let value: unknown
     try {
-        const value = JSON.parse(raw) as unknown
-        if (typeof value !== 'object' || value === null) return null
-        const { sid, seen } = value as Record<string, unknown>
-        if (typeof sid !== 'string' || sid === '') return null
-        return { sid, seen: typeof seen === 'number' && Number.isFinite(seen) ? seen : null }
+        value = JSON.parse(raw)
     } catch {
         return null
     }
+    const meta = StoredMeta(value)
+    if (meta instanceof type.errors) return null
+    const { sid, seen } = meta
+    return { sid, seen: typeof seen === 'number' && Number.isFinite(seen) ? seen : null }
 }
 
 const serialize = (sessionInfo: SessionInfo): string =>
@@ -324,10 +335,10 @@ const nextBatch = async (
     }
     if (equalReply[0] !== null) throw equalReply[0]
     if (restReply[0] !== null) throw restReply[0]
-    const equal = (equalReply[1] as string[])
+    const equal = MemberIds.assert(equalReply[1])
         .map((publicId) => ({ publicId, createdAtMs: after.createdAtMs }))
         .filter((member) => isAfter(member, after))
-    const members = [...equal, ...toMembers(restReply[1] as string[])]
+    const members = [...equal, ...toMembers(MemberIds.assert(restReply[1]))]
     return { members: members.slice(0, limit), more: members.length > limit }
 }
 
@@ -534,7 +545,7 @@ export const preparePendingSession = async (
             completionId,
         ),
     )
-    return outcome as 'created' | 'exists' | 'conflict'
+    return PrepareReply.assert(outcome)
 }
 
 export type ActivationOutcome =
@@ -551,7 +562,7 @@ export const activatePendingSession = async (input: {
 }): Promise<ActivationOutcome> => {
     const maxAge = sessionMaxAge()
     const { session, userToken, publicId, createdAtMs, sanitize } = input
-    const result = (await withRedis(() =>
+    const reply = await withRedis(() =>
         redis.eval(
             PENDING_ACTIVATE_LUA,
             4,
@@ -569,7 +580,8 @@ export const activatePendingSession = async (input: {
             secondsArg(maxAge),
             session.id,
         ),
-    )) as [string, number]
+    )
+    const result = ActivateReply.assert(reply)
     if (result[0] === 'activated') return { kind: 'activated' }
     if (result[0] === 'already') return { kind: 'already', recordExists: result[1] === 1 }
     return { kind: 'gone' }

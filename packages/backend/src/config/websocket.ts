@@ -1,6 +1,17 @@
 import { env } from 'node:process'
 
 import { parseInteger } from '#vendor/utils/env/read-int.js'
+import { declareEnv } from '#vendor/utils/env/env-semantics.js'
+
+// The empty-value semantics of each variable (vendor/utils/env/env-semantics.ts).
+export const WEBSOCKET_ENV_SPEC = declareEnv({
+    WS_ROLE_RECHECK_INTERVAL_MS: 'default',
+    WS_SESSION_RECHECK_INTERVAL_MS: 'default',
+    WS_MESSAGES_PER_MINUTE: 'default',
+    WS_MAX_CONCURRENT_HANDLERS: 'default',
+    WS_MAX_CONNECTIONS_PER_USER: 'default',
+    WS_MAX_CONNECTIONS_PER_IP: 'default',
+})
 
 // How often a server instance re-reads, from the database, the role of
 // every open WebSocket connection it holds. A role change is applied at once through the server
