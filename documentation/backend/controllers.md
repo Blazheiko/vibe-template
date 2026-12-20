@@ -172,22 +172,24 @@ await context.session.updateSessionData({ locale: 'uk' })
 
 Автентифікація поверх сесії.
 
-| Метод                      | Опис                                                                                                                                                                                                                                                                                         |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getUserId()`              | `userId` поточного користувача як **рядок** або `null`. Контролер бере id як `UserId` через `requireUserId(context)`.                                                                                                                                                                        |
-| `check()`                  | `true`, якщо користувач залогінений.                                                                                                                                                                                                                                                         |
-| `login(userId, userToken)` | Знищує стару сесію, створює нову з `userId`/`userToken` і ставить нову cookie (захист від session fixation). Повертає `false`, якщо аргумент `undefined`.                                                                                                                                    |
-| `logout()`                 | Видаляє поточну сесію і видає нову анонімну. Повертає `true`.                                                                                                                                                                                                                                |
-| `logoutAll()`              | Видаляє записи всіх сесій користувача і завжди видає нову анонімну; повертає `{ deleted, complete }` (`complete: false` — Redis недоступний або вичерпано дедлайн). Відкликання — ротація `users.session_token`, яку маршрут `logout-all` робить у `authService.logoutAll` до цього виклику. |
+| Метод                                     | Опис                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getUserId()`                             | `userId` поточного користувача як **рядок** або `null`. Контролер бере id як `UserId` через `requireUserId(context)`.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `check()`                                 | `true`, якщо користувач залогінений.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `login(userId, userToken, origin, auth?)` | Знищує стару сесію, створює нову з `userId`/`userToken` і пристроєм `origin` (`{ method: 'password' \| 'register' \| 'passkey' }`, `{ method: 'oauth', provider }` або `{ inherit: device }`) і ставить нову cookie (захист від session fixation). Повертає `Promise<SessionDevice \| null>`: пристрій нової сесії або `null`, якщо `userId` чи `userToken` `undefined`. Викликає його сервіс, а не контролер: облікові дані, ліміти й другий фактор перевіряються до нього ([Автентифікація](/backend/auth#context-auth)). |
+| `logout()`                                | Видаляє поточну сесію і видає нову анонімну. Повертає `true`.                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `logoutAll()`                             | Видаляє записи всіх сесій користувача і завжди видає нову анонімну; повертає `{ deleted, complete }` (`complete: false` — Redis недоступний або вичерпано дедлайн). Відкликання — ротація `users.session_token`, яку маршрут `logout-all` робить у `authService.logoutAll` до цього виклику.                                                                                                                                                                                                                                |
+
+Контролер вхід не робить: він передає `context.auth` і `context.session` у сервіс, а `auth.login` викликає сервіс, коли пароль, ліміти й другий фактор уже перевірено ([`sign-in-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/sign-in-controller.ts)):
 
 ```ts
-const userId = context.auth.getUserId()
-if (userId === null) return mapControllerError(context, unauthorized())
-
-const result = await authService.login(payload)
-// A second action follows the success, so the check stays explicit (no respond()).
-if (Result.isError(result)) return mapControllerError(context, result.error)
-await context.auth.login(result.value.userId, result.value.userToken)
+login: async (context: HttpContext<LoginInput>): Promise<LoginResponse> => {
+    const payload = getTypedPayload(context)
+    const result = await authService.login(payload, context.auth, context.session, {
+        ipAddress: context.httpData.ip ?? '',
+    })
+    return respond(context, result)
+},
 ```
 
 Перевірку «чи залогінений» на рівні маршруту зазвичай робить auth-middleware (див. [Маршрутизація](/backend/routing) і [Middleware](/backend/middlewares)); у контролері `getUserId()` потрібен, щоб передати id у сервіс.

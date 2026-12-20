@@ -44,7 +44,7 @@ sequenceDiagram
     API-->>B: 302 → OAUTH_FRONTEND_SUCCESS_URL
 ```
 
-First the controller compares the `state` from the query with the stored one in constant time (`safeEqual`, feat-123). A mismatch is an `OAuth state mismatch` redirect **without** consuming: a navigation that another site makes to the callback with a forged `state` (SameSite=Lax sends the cookie on navigation) does not break a login that is already in progress. Only then, before doing anything on behalf of the callback, the controller compares the provider of the URL with the `oauthProvider` stored with the `state` (feat-200: a `state` issued for one provider is not accepted on the callback of another; a mismatch is the same `OAuth state mismatch`, with nothing consumed) and **consumes** `oauthState`, `oauthCodeVerifier` and `oauthProvider` with a single atomic `consumeSessionData` operation ([`redis-session-storage.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/redis-session-storage.ts), feat-119/120). It removes them only if the stored record still holds the **same** `state` that this request read (compare-and-set; after a conflict the check is repeated on the fresh record). There are three possible outcomes:
+First the controller compares the `state` from the query with the stored one in constant time (`safeEqual`). A mismatch is an `OAuth state mismatch` redirect **without** consuming: a navigation that another site makes to the callback with a forged `state` (SameSite=Lax sends the cookie on navigation) does not break a login that is already in progress. Only then, before doing anything on behalf of the callback, the controller compares the provider of the URL with the `oauthProvider` stored with the `state` (a `state` issued for one provider is not accepted on the callback of another; a mismatch is the same `OAuth state mismatch`, with nothing consumed) and **consumes** `oauthState`, `oauthCodeVerifier` and `oauthProvider` with a single atomic `consumeSessionData` operation ([`redis-session-storage.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/redis-session-storage.ts)). It removes them only if the stored record still holds the **same** `state` that this request read (compare-and-set; after a conflict the check is repeated on the fresh record). There are three possible outcomes:
 
 - **no session** (logout in another tab after the read) → redirect to the `session_revoked` error, `handleCallback` is not called: no accounts, no emails, no new session;
 - **`state` is already different**: another callback consumed the same `state` (a double request), or a new OAuth start wrote its own → redirect to the `OAuth state was already used or replaced` error; the new `state` stays in place;
@@ -55,21 +55,21 @@ If Redis does not respond, that is also an error redirect without a login. A nar
 What happens in the callback ([`oauthService.handleCallback`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)):
 
 1. **`state` check.** The value from the query is compared in constant time with what was stored in the session at the redirect step ([`safeEqual`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/safe-equal.ts)). A mismatch is `OAuth state mismatch`: this rejects a forged callback (CSRF on login). By this point `oauthState` and `oauthCodeVerifier` have already been consumed (see above).
-2. **Exchange `code` for tokens** through `arctic` and request the profile from the provider API. The `code` exchange and the profile request are limited to 10 s (`OAUTH_PROVIDER_TIMEOUT_MS`, feat-125, feat-130; `arctic` sends the exchange with its own `fetch` without a signal, so the deadline is applied from outside: the callback stops waiting, and the request itself ends with an undici timeout): a provider that hangs makes the login fail with an error instead of holding the callback (and the browser) until the HTTP client timeout, about 300 s. The access token is used **once**, for this request, and is not stored afterwards (see [below](#what-is-stored)). Facebook receives the token in the `Authorization: Bearer` header rather than in the query string: in a URL it ends up in proxy and CDN logs and in `Referer`. A profile API response with a non-`2xx` code (expired token, rate limit, failure) is an error, not a profile: `fetchJson` throws, and the login ends with `Failed to exchange authorization code` (feat-108). A GitHub address list that is not an array is read as "no verified address".
-3. **The identifier is required.** An empty or non-string/non-numeric profile `id` is rejected before any lookup (`Could not retrieve account id from provider`, feat-108): the account is looked up by `(provider, provider_user_id)`, and an empty `id` would become one shared account for everyone whose profile the provider did not return.
+2. **Exchange `code` for tokens** through `arctic` and request the profile from the provider API. The `code` exchange and the profile request are limited to 10 s (`OAUTH_PROVIDER_TIMEOUT_MS`; `arctic` sends the exchange with its own `fetch` without a signal, so the deadline is applied from outside: the callback stops waiting, and the request itself ends with an undici timeout): a provider that hangs makes the login fail with an error instead of holding the callback (and the browser) until the HTTP client timeout, about 300 s. The access token is used **once**, for this request, and is not stored afterwards (see [below](#what-is-stored)). Facebook receives the token in the `Authorization: Bearer` header rather than in the query string: in a URL it ends up in proxy and CDN logs and in `Referer`. A profile API response with a non-`2xx` code (expired token, rate limit, failure) is an error, not a profile: `fetchJson` throws, and the login ends with `Failed to exchange authorization code`. A GitHub address list that is not an array is read as "no verified address".
+3. **The identifier is required.** An empty or non-string/non-numeric profile `id` is rejected before any lookup (`Could not retrieve account id from provider`): the account is looked up by `(provider, provider_user_id)`, and an empty `id` would become one shared account for everyone whose profile the provider did not return.
 4. **Email is required.** If the provider did not return an email, the login does not happen (`Could not retrieve email from provider`). The email is lowercased. Together with the email, the backend determines whether the provider is the **owner of the mailbox** (`emailTrust`, see [below](#trust-in-the-address)).
 5. **User lookup** (see the table in [Linking by email](#linking-by-email)):
     - there is a record in `oauth_accounts` with this provider and the user's id at the provider → login. The link and `session_token` are read **again under a lock on the user row** (`FOR UPDATE`): if a claim has just deleted the link, the login is rejected with the reason `oauth_link_revoked`;
     - otherwise, if there is a user with this email → linking (Google mailbox owner) or an email with a confirmation link (everyone else);
     - otherwise a new user is created without a password (`password: null`) with the name and avatar from the profile. The user and their first link are created in **one transaction**: if a parallel callback for the same identity committed first, the unique `provider` + `provider_user_id` pair rolls back this transaction together with the user, and the decision is made again, now based on the winner's link (login to the same account). No extra user is left behind.
 6. **Login.** `auth.login(...)` is called, the same function as for password login (see [Authentication](/en/backend/auth#signing-in-and-out-in-code)): a new session, a new cookie. The user receives a "new login" push.
-7. **Redirect to the frontend**, always with status `302`: success is `OAUTH_FRONTEND_SUCCESS_URL` (`/?oauth=success`); a link waiting for email confirmation is `OAUTH_FRONTEND_LINK_PENDING_URL` (`/?oauth=link_pending`, the login did **not** happen); an error is `OAUTH_FRONTEND_ERROR_URL` (`/?error=oauth_failed`). `reason=` is appended to the error URL for `oauth_link_revoked`, `email_changed`, `oauth_already_linked` and `too_many_attempts`; all other errors get a generic message.
+7. **Redirect to the frontend**, always with status `302`: success is `OAUTH_FRONTEND_SUCCESS_URL` (`/?oauth=success`); a link waiting for email confirmation is `OAUTH_FRONTEND_LINK_PENDING_URL` (`/?oauth=link_pending`, the login did **not** happen); an account with a second factor is `OAUTH_FRONTEND_MFA_URL` (`/login?mfa=required`) with `methods=` appended (for example `webauthn,totp,recovery_code`), and only the [second step](/en/backend/mfa#the-second-sign-in-step) creates the session (`secondStepUrl` in [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)); an error is `OAUTH_FRONTEND_ERROR_URL` (`/?error=oauth_failed`). `reason=` is appended to the error URL for `oauth_link_revoked`, `email_changed`, `oauth_already_linked` and `too_many_attempts`; all other errors get a generic message.
 
 **Where the user lands after signing in.** The router guard sends an anonymous visitor of a protected page to `/login?redirect=<path>`. After a form sign-in the frontend goes to that path ([`useCompleteSignIn.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useCompleteSignIn.ts)), not to `/account`. An OAuth sign-in leaves the application and comes back to `/?oauth=success`, so a click on a provider button puts the path into the tab's `sessionStorage` ([`post-sign-in-target.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/post-sign-in-target.ts)), and it is taken from there once after the return. In both cases only a path inside the application is accepted ([`safe-redirect.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/safe-redirect.ts): it starts with a single `/`, has no `\` and no control characters); the stored value is checked again when read and is good for 10 minutes. Without `redirect` and a stored target a sign-in leads to the Dashboard (`/dashboard`). After the return to `/?oauth=success` only the application's initialization picks the target ([`resolveSignedInTarget`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/navigation-target.ts)): a safe `redirect`, then the stored target, then `/dashboard`; the sign-in page only clears the query. Confirming a link from the email finishes the sign-in the same way: the stored target or `/dashboard`. A recovery session always opens `/account`.
 
 ## What is stored
 
-The `oauth_accounts` table holds `provider`, `provider_user_id`, `provider_email`, `provider_name`, `provider_avatar` and the creation/update time. The `provider` + `provider_user_id` pair is unique. The name of a new account (`users.name`, 100 characters) is the name from the provider's profile cut to the length of the column; in `oauth_accounts.provider_name` it is cut to 255 characters (feat-200). The profile picture is stored only as an `https://` URL of at most 500 characters; anything else (a longer address, `http://`, a relative path) becomes `null`: a value that was too long used to fail the INSERT, and with it every sign-in of that person. When `users.avatar` holds the provider's picture URL rather than a storage key, replacing or deleting the avatar makes no storage request for that value. **Provider tokens (`access_token`, `refresh_token`) are not stored**: no code ever read them, and a plain-text token in the DB is a risk with no benefit (a leaked backup or dump gives access to accounts at the providers). There are no such columns: the module migration does not create them (the historical `drop_oauth_tokens` migration that dropped them left the chain in feat-406, ADR 0008 addendum).
+The `oauth_accounts` table holds `provider`, `provider_user_id`, `provider_email`, `provider_name`, `provider_avatar` and the creation/update time. The `provider` + `provider_user_id` pair is unique. The name of a new account (`users.name`, 100 characters) is the name from the provider's profile cut to the length of the column; in `oauth_accounts.provider_name` it is cut to 255 characters. The profile picture is stored only as an `https://` URL of at most 500 characters; anything else (a longer address, `http://`, a relative path) becomes `null`: a value that is too long would fail the INSERT, and with it every sign-in of that person. When `users.avatar` holds the provider's picture URL rather than a storage key, replacing or deleting the avatar makes no storage request for that value. **Provider tokens (`access_token`, `refresh_token`) are not stored**: no code ever read them, and a plain-text token in the DB is a risk with no benefit (a leaked backup or dump gives access to accounts at the providers). There are no such columns: the module migration does not create them.
 
 If you need access to the provider API on behalf of the user (offline), the tokens must be stored **encrypted** with a key separate from `APP_KEY`, and only when there is code that reads them.
 
@@ -83,12 +83,12 @@ Protection against account pre-hijacking ([plan](https://github.com/Blazheiko/vi
 
 ### Trust in the address
 
-| Provider | `emailTrust`                                                                                                                                                                                                                                                                                                   |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Google   | `authoritative` only for `@gmail.com` / `@googlemail.com` with `verified_email: true` or for Google Workspace (`hd` equals the address domain) with `verified_email: true` ([Google documentation](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)); otherwise `unverified`      |
-| GitHub   | `unverified`; the address is taken from `/user/emails` (primary and verified) only as an address to send an email to                                                                                                                                                                                           |
-| GitLab   | `unverified`; the address comes only from OpenID Connect `/oauth/userinfo` and only with `email_verified: true`; without it there is no address and the sign-in ends with "Could not retrieve email from provider" (feat-200: the address of `/api/v4/user`, not marked as verified, used to be taken instead) |
-| Facebook | `unverified`: the Graph API has no "email verified" flag                                                                                                                                                                                                                                                       |
+| Provider | `emailTrust`                                                                                                                                                                                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google   | `authoritative` only for `@gmail.com` / `@googlemail.com` with `verified_email: true` or for Google Workspace (`hd` equals the address domain) with `verified_email: true` ([Google documentation](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token)); otherwise `unverified` |
+| GitHub   | `unverified`; the address is taken from `/user/emails` (primary and verified) only as an address to send an email to                                                                                                                                                                                      |
+| GitLab   | `unverified`; the address comes only from OpenID Connect `/oauth/userinfo` and only with `email_verified: true`; without it there is no address and the sign-in ends with "Could not retrieve email from provider" (the address of `/api/v4/user` is not marked as verified, so it is not taken)          |
+| Facebook | `unverified`: the Graph API has no "email verified" flag                                                                                                                                                                                                                                                  |
 
 ### What happens
 
@@ -98,9 +98,9 @@ Protection against account pre-hijacking ([plan](https://github.com/Blazheiko/vi
 | A user with this email exists, address not verified | **claim** (see below), linking and login      | same email; confirmation performs the claim                                                                                                                                                             |
 | No such user                                        | new user with `email` and `email_verified_at` | new user with **`email = null`**; the address stays in `oauth_accounts.provider_email`, and the first-address confirmation email goes there (`email_link_verifications`); the login happens immediately |
 
-- **The "link provider" email** (`oauth_link_verifications`, TTL 30 min) works only in the browser session where the login started: the token stores a hash of the session id, and confirmation compares it with the hash of the current session in constant time ([`safeEqual`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/safe-equal.ts)). The link leads to the frontend `/oauth/link/confirm?token=…`, which calls `POST /api/auth/oauth/link/confirm` with `{ token }`. Opened in another browser, it gives `403 oauth_link_wrong_session`, and the token stays valid. If the account address changed after sending, `409 email_changed`; if this identity is already linked, `409 oauth_already_linked`. A pending link for one provider does not cancel a pending link for another. The token and the email are written in one transaction: the email is the job `oauth.verify-link` of the `oauth` module in the [queue](/en/backend/mail#mails-through-the-queue) (the `queue-jobs` slot, [`queue-jobs.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/oauth/queue-jobs.ts)), sent by the worker only while the token is valid; an SMTP failure no longer decides the callback's answer, and with the mail off the callback answers the configuration error without issuing a token.
-- **The "sign-in method added" notice** (feat-198, [`sign-in-method-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/sign-in-method-notice.ts)). A linked identity signs in to the account after a password change or reset and after "log out everywhere" too, so a link to an account that is already verified (a confirmed link or an authoritative Google) is announced on its own, not as an ordinary "new sign-in": the `sign_in_method_added` push and an email to the account's address with the provider's name. The provider's profile name is quoted only when it does not look like an address or a link and has no control characters (`mailSafeDisplayName`); otherwise the email says just "a GitHub account". After the link is committed the email is enqueued as `email.notice` (no dedupe: a second identity of the same provider gets its own notice) before the sign-in goes on: a failure to enqueue or to push is only logged, and the notice goes out even if the session after the link could not be created. A claim is announced as `account_claimed`, without this email.
-- **Email limits.** Every path that sends an address confirmation email (the "link provider" email, the first email of a new OAuth user and its `resend`) charges the same budgets as [email linking from the account page](/en/backend/security) before issuing a token and sending: `linkEmailTarget` (address), `linkEmailUser` and `linkEmailUserCooldown` (account). When a budget is exhausted: the callback redirects with `reason=too_many_attempts`, without a token and without cancelling the owner's pending link; `resend` returns `429 rate_limited` with `reason: too_many_attempts` (feat-134); the first email is simply not sent (the login stays). The general OAuth route limit per IP does not replace this: an attacker with many IPs cannot flood the victim's mailbox or cancel their link again and again.
+- **The "link provider" email** (`oauth_link_verifications`, TTL 30 min) works only in the browser session where the login started: the token stores a hash of the session id, and confirmation compares it with the hash of the current session in constant time ([`safeEqual`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/helpers/safe-equal.ts)). The link leads to the frontend `/oauth/link/confirm?token=…`, which calls `POST /api/auth/oauth/link/confirm` with `{ token }`. Opened in another browser, it gives `403 oauth_link_wrong_session`, and the token stays valid. If the account address changed after sending, `409 email_changed`; if this identity is already linked, `409 oauth_already_linked`. A pending link for one provider does not cancel a pending link for another. The token and the email are written in one transaction: the email is the job `oauth.verify-link` of the `oauth` module in the [queue](/en/backend/mail#mails-through-the-queue) (the `queue-jobs` slot, [`queue-jobs.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/oauth/queue-jobs.ts)), sent by the worker only while the token is valid; an SMTP failure does not decide the callback's answer, and with the mail off the callback answers the configuration error without issuing a token.
+- **The "sign-in method added" notice** ([`sign-in-method-notice.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/sign-in-method-notice.ts)). A linked identity signs in to the account after a password change or reset and after "log out everywhere" too, so a link to an account that is already verified (a confirmed link or an authoritative Google) is announced on its own, not as an ordinary "new sign-in": the `sign_in_method_added` push and an email to the account's address with the provider's name. The provider's profile name is quoted only when it does not look like an address or a link and has no control characters (`mailSafeDisplayName`); otherwise the email says just "a GitHub account". After the link is committed the email is enqueued as `email.notice` (no dedupe: a second identity of the same provider gets its own notice) before the sign-in goes on: a failure to enqueue or to push is only logged, and the notice goes out even if the session after the link could not be created. A claim is announced as `account_claimed`, without this email.
+- **Email limits.** Every path that sends an address confirmation email (the "link provider" email, the first email of a new OAuth user and its `resend`) charges the same budgets as [email linking from the account page](/en/backend/security) before issuing a token and sending: `linkEmailTarget` (address), `linkEmailUser` and `linkEmailUserCooldown` (account). When a budget is exhausted: the callback redirects with `reason=too_many_attempts`, without a token and without cancelling the owner's pending link; `resend` returns `429 rate_limited` with `reason: too_many_attempts`; the first email is simply not sent (the login stays). The general OAuth route limit per IP does not replace this: an attacker with many IPs cannot flood the victim's mailbox or cancel their link again and again.
 - **The first address** of a new user is confirmed by the `/verify-email` link only from this account's session (`403 email_link_wrong_session` otherwise), so a click by the victim on an email the attacker initiated does nothing. To resend the email: `POST /api/auth/oauth/email/resend` (a logged-in user without an email; the address is taken from `provider_email`, there is no need to enter it).
 - **Claim** is the first proof of mailbox ownership on an account with an unverified email (authoritative Google, a confirmed link, [password reset by email](/en/backend/auth)). In one transaction under a row lock: the address is checked again, `email_verified_at` is set, the password and phone are cleared, all OAuth links and push subscriptions are deleted, all pending tokens and SMS challenges are invalidated, `session_token` is rotated (old sessions are revoked, ADR 0002). The account data stays.
 
@@ -119,7 +119,7 @@ For a confirmed candidate: delete the suspicious link, reset `email_verified_at`
 
 ## Managing sign-in methods
 
-A linked identity signs in to the account whatever happens to the password: neither a password change, nor a reset, nor "log out everywhere" removes it. So the owner sees the links and can remove one (feat-199, [`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/sign-in-methods-service.ts)); on the frontend this is the "Sign-in methods" block on the account page.
+A linked identity signs in to the account whatever happens to the password: neither a password change, nor a reset, nor "log out everywhere" removes it. So the owner sees the links and can remove one ([`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/sign-in-methods-service.ts)); on the frontend this is the "Sign-in methods" block on the account page.
 
 | Route                                   | What it does                                                                                                                  |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -128,7 +128,7 @@ A linked identity signs in to the account whatever happens to the password: neit
 
 Both routes are in a group of their own in [`features/oauth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/routes.ts) with the middleware and the limit of the `auth` web group (`session_web`, `csrf_guard`, `auth_guard`; 10 requests per minute per route). Unlinking checks:
 
-- **Who is asking** (feat-245). The step-up matrix ([two-step sign-in](./mfa#step-up)): an account without MFA gives a fresh password (`POST /api/auth/reauth`), an account without a password a social sign-in within the last 10 minutes, an account with MFA a fresh TOTP code. Otherwise `403` with `reason: reauth_required` and the proofs in `details.proofs` (or `sign_in_again_required`).
+- **Who is asking**. The step-up matrix ([two-step sign-in](./mfa#step-up)): an account without MFA gives a fresh password (`POST /api/auth/reauth`), an account without a password a social sign-in within the last 10 minutes, an account with MFA a fresh TOTP code. Otherwise `403` with `reason: reauth_required` and the proofs in `details.proofs` (or `sign_in_again_required`).
 - **Whose link it is.** The link is looked up among this user's links; another account's `id` gives `404`, like one that does not exist.
 - **Whether it is the last one.** An account without a password cannot remove its last link: `409` with `reason: last_sign_in_method`. The decision is made on the user row under a lock (`FOR UPDATE`), so two requests at once cannot remove both links. A phone or an email without a password does not count as a way to sign in: set a password first.
 - **Whether the session is still valid.** A revoked session (`users.session_token` is already different) or a deleted session record gets `401`.
@@ -150,7 +150,7 @@ In each provider's developer console, create an OAuth application and get a **Cl
 | GitHub   | [GitHub → Settings → Developer settings → OAuth Apps](https://github.com/settings/developers)                   | `user:email` (+ PKCE)                   |
 | GitLab   | [GitLab → Preferences → Applications](https://gitlab.com/-/user_settings/applications)                          | `openid`, `email`, `read_user` (+ PKCE) |
 
-GitLab is connected to `https://gitlab.com`. For a self-hosted GitLab instance, change the address in `createGitLabClient()` and `fetchGitLabUserInfo()`.
+GitLab is connected to `https://gitlab.com`. For a self-hosted GitLab instance, change the addresses in the constants `GITLAB_AUTHORIZATION_ENDPOINT`, `GITLAB_TOKEN_ENDPOINT` and in `fetchGitLabUserInfo()` ([`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)).
 
 ::: warning GitLab: enable the `openid` and `email` scopes
 The backend requests `openid`, `email` and `read_user` from GitLab: GitLab exposes the email verification flag (`email_verified`) only through OpenID Connect. In the GitLab OAuth application settings (**Preferences → Applications** → your application) all three scopes must be checked.
@@ -189,8 +189,12 @@ The same goes for `FACEBOOK_*`, `GITHUB_*` and `GITLAB_*`. The full list of vari
 Restart the backend and open `http://localhost:5173/api/auth/oauth/google/redirect`: you should be redirected to the Google sign-in page.
 
 ::: info Unconfigured provider
-A provider is considered configured when all three variables are set: `*_CLIENT_ID`, `*_CLIENT_SECRET` and `*_REDIRECT_URI`. An unconfigured provider is not in `GET /api/auth/oauth/providers`, so there is no button for it, and going directly to `/api/auth/oauth/<provider>/redirect` returns `404 Provider not configured`.
-:::
+The three variables of a provider are one [group](/en/backend/configuration#empty-values) (`readOAuthConfig` in [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts)):
+
+- **all three set** (`*_CLIENT_ID`, `*_CLIENT_SECRET`, `*_REDIRECT_URI`): the provider is on;
+- **none set**: the provider is off. It is not in `GET /api/auth/oauth/providers`, so there is no button for it, and going directly to `/api/auth/oauth/<provider>/redirect` returns `404 Provider not configured`;
+- **only some set**: the server does not start, `Invalid OAuth configuration: OAuth provider <name> is partly configured: …` (the check of the module, [`app/modules/oauth/config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/oauth/config.ts)).
+  :::
 
 ### Common errors
 
@@ -202,39 +206,79 @@ All callback errors lead to `OAUTH_FRONTEND_ERROR_URL` (status `302`); the cause
 | `OAuth state mismatch`                | `state` did not match: an old link or a callback from someone else's session                                                                                                                                                |
 | `OAuth code exchange failed`          | wrong Client Secret, Redirect URI does not match the registered one, `code` already used                                                                                                                                    |
 | `oauth provider returned empty email` | the user did not grant access to the email or has no verified address                                                                                                                                                       |
-| `oauth link mailed`                   | a user with this email already exists and the provider is not the mailbox owner: a link confirmation email went to the account address, the frontend gets `?oauth=link_pending` (see [Linking by email](#linking-by-email)) |
-| `Provider not configured: <name>`     | not all three variables `*_CLIENT_ID`, `*_CLIENT_SECRET`, `*_REDIRECT_URI` are set for the provider                                                                                                                         |
+| `oauth link mail enqueued`            | a user with this email already exists and the provider is not the mailbox owner: a link confirmation email went to the account address, the frontend gets `?oauth=link_pending` (see [Linking by email](#linking-by-email)) |
+| `Provider not configured: <name>`     | none of the three variables `*_CLIENT_ID`, `*_CLIENT_SECRET`, `*_REDIRECT_URI` is set for the provider (a partly configured provider stops the server from starting)                                                        |
 | `Unsupported provider: <name>`        | the URL has a provider that is not in `SUPPORTED_PROVIDERS`                                                                                                                                                                 |
 
 ## How to add a new provider
 
-The example below is for **Discord**. `arctic` supports more than 50 providers ([list](https://arcticjs.dev/)), and the steps are the same for each. All backend changes are in two files: `config/oauth.ts` and `oauth-service.ts`. There is no need to change the routes: `:provider` in the URL already accepts any name.
+Below is an example for **Discord**. `arctic` supports more than 50 providers ([list](https://arcticjs.dev/)), and the steps are the same for each. For the build to pass, four code files must change: the shared type in `shared`, the config [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), the service [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts) and the frontend button. Also update what the build does not check: the `.env.optional.example` template, the module manifest `modules/oauth/module.json`, the [Configuration](/en/backend/configuration#oauth) page (step 2) and two name maps (step 4). The routes need no change: `:provider` in the URL already accepts any name, and the service refuses an unknown one. After steps 1–4, `pnpm --filter backend typecheck` and `pnpm --filter frontend typecheck` pass.
 
-### 1. Config and environment variables
+### 1. Provider type
 
-[`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts):
+Start with the shared type: the backend and the frontend depend on it. Add `'discord'` to `OAuthProviderSchema` in [`shared/src/responses/oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/oauth-controller.ts):
 
 ```ts
-discord: {
-    clientId: env['DISCORD_CLIENT_ID'] ?? '',
-    clientSecret: env['DISCORD_CLIENT_SECRET'] ?? '',
-    redirectUri: env['DISCORD_REDIRECT_URI'] ?? '',
-},
+export const OAuthProviderSchema = type.enumerated(
+    'google',
+    'facebook',
+    'github',
+    'gitlab',
+    'discord',
+)
 ```
 
-Add these three variables to `packages/backend/.env.optional.example` and to the table on the [Configuration](/en/backend/configuration#oauth) page.
+Then `GET /api/auth/oauth/providers` can return `discord`, and the "sign-in method added / removed" notifications accept it as `provider`.
 
-### 2. Service
+### 2. Config and environment variables
 
-In [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts):
+Four places in [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts):
 
 ```ts
-import { Discord /* , Google, ... */ } from 'arctic'
+export const OAUTH_ENV_SPEC = declareEnv({
+    // ...
+    DISCORD_CLIENT_ID: 'disable',
+    DISCORD_CLIENT_SECRET: 'disable',
+    DISCORD_REDIRECT_URI: 'disable',
+    // ...
+})
 
-// 1. allow the provider
-const SUPPORTED_PROVIDERS = ['google', 'facebook', 'github', 'gitlab', 'discord'] as const
+type Provider = 'google' | 'facebook' | 'github' | 'gitlab' | 'discord'
 
-// 2. client factory
+export interface OAuthConfig {
+    // ...
+    discord: OAuthProviderConfig
+}
+
+export function readOAuthConfig(source: NodeJS.ProcessEnv = env): OAuthConfig {
+    // ...
+    return {
+        // ...
+        discord: provider('discord'),
+        // ...
+    }
+}
+```
+
+`provider('discord')` reads `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `DISCORD_REDIRECT_URI` as one group: all three means on, none means off, some means the server does not start (see [Unconfigured provider](#_3-fill-in-env)). The `'disable'` semantics is required for the variables of a group: any other throws while the config loads.
+
+Add these three variables to `packages/backend/.env.optional.example`, to `env.variables` of the module manifest [`modules/oauth/module.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/oauth/module.json) and to the table on the [Configuration](/en/backend/configuration#oauth) page.
+
+### 3. Service
+
+In [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts) add the `Discord` class to the import from `arctic`, the name to `SUPPORTED_PROVIDERS` (it is typed `satisfies readonly OAuthProvider[]`, so it does not compile without step 1), a client factory and the profile read:
+
+```ts
+import { CodeChallengeMethod, Discord, Facebook, Google, OAuth2Client /* , ... */ } from 'arctic'
+
+const SUPPORTED_PROVIDERS = [
+    'google',
+    'facebook',
+    'github',
+    'gitlab',
+    'discord',
+] as const satisfies readonly OAuthProvider[]
+
 function createDiscordClient(): Discord {
     return new Discord(
         oauthConfig.discord.clientId,
@@ -243,9 +287,9 @@ function createDiscordClient(): Discord {
     )
 }
 
-// 3. user profile → OAuthUserInfo
+// user profile → OAuthUserInfo
 async function fetchDiscordUserInfo(accessToken: string): Promise<OAuthUserInfo> {
-    const data = await fetchJson<JsonObject>('https://discord.com/api/users/@me', {
+    const data = await fetchJsonObject('https://discord.com/api/users/@me', {
         Authorization: `Bearer ${accessToken}`,
     })
     const id = typeof data['id'] === 'string' ? data['id'] : ''
@@ -253,57 +297,55 @@ async function fetchDiscordUserInfo(accessToken: string): Promise<OAuthUserInfo>
     return {
         id,
         email: typeof data['email'] === 'string' ? data['email'] : '',
-        name:
-            typeof data['global_name'] === 'string'
-                ? data['global_name']
-                : typeof data['username'] === 'string'
-                  ? data['username']
-                  : '',
+        name: typeof data['global_name'] === 'string' ? data['global_name'] : '',
         avatar:
             avatarHash !== null
                 ? `https://cdn.discordapp.com/avatars/${id}/${avatarHash}.png`
                 : null,
-        // Discord's `verified` says the address was checked once, not that Discord hosts the
-        // mailbox: a mailed link proves it (feat-097).
+        // Discord's `verified` says the address was checked once, not that the mailbox is
+        // theirs: a mailed link confirms the address.
         emailTrust: 'unverified',
     }
 }
 ```
 
-The `emailTrust` field is required: it decides whether the login is linked to an existing user with the same email right away or only through a confirmation email (see [Linking by email](#linking-by-email)). Set `authoritative` only when the provider itself hosts the mailbox (as Google does for Gmail and Workspace); an "email verified" flag is not enough for that, so everyone else gets `unverified`, like GitHub, GitLab and Facebook.
+`fetchJsonObject` already bounds the request by `OAUTH_PROVIDER_TIMEOUT_MS` and turns an answer outside `2xx` or a non-object into a failed sign-in. The `emailTrust` field is required: it decides whether the login can be linked to an existing user with the same email right away, or only through a confirmation email (see [Linking by email](#linking-by-email)). Set `authoritative` only when the provider itself owns the mailbox (like Google for Gmail and Workspace); an "email verified" flag is not enough for that, so for the rest use `unverified`, as for GitHub, GitLab and Facebook.
 
-In `getAuthorizationUrl`, add a branch before GitLab (it comes last as the "otherwise" case):
+In `getAuthorizationUrl` add a branch before GitLab (it comes last as the "else"):
 
 ```ts
 if (provider === 'discord') {
-    const url = createDiscordClient().createAuthorizationURL(state, null, ['identify', 'email'])
-    return Result.ok({ url: url.toString(), state, codeVerifier: null })
+    const codeVerifier = generateCodeVerifier()
+    const url = createDiscordClient().createAuthorizationURL(state, codeVerifier, [
+        'identify',
+        'email',
+    ])
+    return Result.ok({ url: url.toString(), state, codeVerifier })
 }
 ```
 
-In `handleCallback`, add the code exchange branch before GitLab; as for the other providers, the exchange is wrapped in `withinProviderDeadline` so a hung provider does not hold the request:
+In `handleCallback`, a code exchange branch before GitLab; as for the other providers, the exchange is wrapped in `withinProviderDeadline` so that a hung provider does not hold the request:
 
 ```ts
 } else if (provider === 'discord') {
     logger.info('provider discord')
     const tokens = await withinProviderDeadline(
-        createDiscordClient().validateAuthorizationCode(code, null),
+        createDiscordClient().validateAuthorizationCode(code, codeVerifier),
     )
     userInfo = await fetchDiscordUserInfo(tokens.accessToken())
 } else {
-    // gitlab
+    logger.info('provider gitlab')
+    // ...
 }
 ```
 
-The signatures of `createAuthorizationURL` and `validateAuthorizationCode` differ between providers: some require PKCE (`codeVerifier`, like Google), others do not take it (Facebook), and for a third kind it can be passed or `null` (Discord). For GitHub and GitLab the ready-made `arctic` classes do not send PKCE, so the service uses the generic `OAuth2Client` of the same library (`createAuthorizationURLWithPKCE`, `validateAuthorizationCode` with the verifier). See the provider's page in the `arctic` documentation. If the provider requires PKCE, generate a `codeVerifier` with `generateCodeVerifier()` and return it from `getAuthorizationUrl`: the controller will store it in the session, as for Google.
+**PKCE.** `handleCallback` requires a stored `codeVerifier` for every provider except `facebook` (otherwise `Missing OAuth parameters`), so a new provider must send PKCE: generate a `codeVerifier` with `generateCodeVerifier()` and return it from `getAuthorizationUrl`; the controller stores it in the session. The signatures of `createAuthorizationURL` and `validateAuthorizationCode` differ between the `arctic` classes: Google requires a verifier, Facebook takes none, Discord takes a verifier or `null`. For GitHub and GitLab the ready-made `arctic` classes do not send PKCE, so the service uses the generic `OAuth2Client` of the same library (`createAuthorizationURLWithPKCE`, `validateAuthorizationCode` with the verifier). A provider without PKCE also needs a change to the `provider !== 'facebook'` check in `handleCallback`. See the provider's page in the `arctic` documentation.
 
-The shared code does the rest: finding or creating the user, writing to `oauth_accounts` with `provider = 'discord'`, `auth.login` and the redirect. The `provider` column is 50 characters long, so no DB migration is needed.
+The shared code does the rest: finding or creating the user, a row in `oauth_accounts` with `provider = 'discord'`, `auth.login` and the redirect. The `provider` column is 50 characters long, so no DB migration is needed.
 
-### 3. Provider type and frontend
+### 4. Frontend and names
 
-The provider list also exists in a shared type: add `'discord'` to `OAuthProviderSchema` in [`shared/src/responses/oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/oauth-controller.ts). Then `GET /api/auth/oauth/providers` will be able to return it.
-
-In [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue), add the name to `LABELS` (TypeScript will remind you, because `LABELS` has the type `Record<OAuthProvider, string>`) and, optionally, an icon:
+In [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue) add the name to `LABELS` (without it `pnpm --filter frontend typecheck` fails, because `LABELS` has the type `Record<OAuthProvider, string>`) and an icon if you like:
 
 ```ts
 const LABELS: Record<OAuthProvider, string> = {
@@ -313,11 +355,13 @@ const LABELS: Record<OAuthProvider, string> = {
 }
 ```
 
-There is no need to add the button separately: it appears on its own as soon as the `DISCORD_*` variables are set on the backend. The component builds the link (`/api/auth/oauth/discord/redirect`); it is a plain link, not a `fetch`, because the browser has to navigate to the provider page itself.
+Two more name maps are not checked by the type, and without an entry there people see the raw `discord`: [`oauth-provider-label.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/oauth-provider-label.ts) (the account page, notifications) and [`oauth-provider-titles.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/oauth-provider-titles.ts) (backend mails).
 
-### 4. Verification
+No need to add the button separately: it appears by itself as soon as the `DISCORD_*` variables are set on the backend. The component builds the link (`/api/auth/oauth/discord/redirect`); it is a plain link, not a `fetch`, because the browser must navigate to the provider page itself.
 
-1. Register the application in the [Discord Developer Portal](https://discord.com/developers/applications), with the Redirect URI `http://localhost:5173/api/auth/oauth/discord/callback`.
-2. Fill in `DISCORD_*` in `.env`, restart the backend.
-3. Make sure `GET /api/auth/oauth/providers` returns `discord`, click the button, grant access: you will be sent back to `/?oauth=success`, already logged in. A row with `provider = 'discord'` will appear in the `oauth_accounts` table.
-4. Run `pnpm --filter backend typecheck` and `pnpm --filter backend test`.
+### 5. Verification
+
+1. Register an application in the [Discord Developer Portal](https://discord.com/developers/applications), Redirect URI `http://localhost:5173/api/auth/oauth/discord/callback`.
+2. Fill in `DISCORD_*` in `.env`, restart the backend. The server starts without `Invalid OAuth configuration`.
+3. Make sure `GET /api/auth/oauth/providers` returns `discord`, click the button, grant access: you are returned to `/?oauth=success` already logged in. A row with `provider = 'discord'` appears in the `oauth_accounts` table.
+4. Run `pnpm --filter backend typecheck`, `pnpm --filter frontend typecheck` and `pnpm --filter backend test`.
