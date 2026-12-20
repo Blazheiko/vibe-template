@@ -30,6 +30,7 @@ import AdminUserController from './admin-user-controller.js'
 // (the delegation policy, the own account, the last admin, a fresh proof, the audit scope) are the
 // services'.
 export const adminRoutes: HttpRouteList = [
+    // #region users-read-group
     authenticatedGroup({
         group: [
             defineAuthenticatedRoute({
@@ -53,6 +54,7 @@ export const adminRoutes: HttpRouteList = [
         permissions: ['users.read'],
         prefix: 'admin',
     }),
+    // #endregion users-read-group
     authenticatedGroup({
         group: [
             defineAuthenticatedRoute({

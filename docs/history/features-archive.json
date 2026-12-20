@@ -3091,6 +3091,13 @@
             "status": "done",
             "prs": ["#1347"],
             "evidence": "PR #1347: config/infra pages match code, two vars added to .env.optional.example, env-semantics spec checks code->templates (red before, green after; also green in a base-profile project), oauth/support manifests aligned; review fixed; make check green (backend 4729, frontend 2177, landing 103); docs:build+verify ok"
+        },
+        {
+            "id": "feat-497",
+            "name": "Docs: backend core pages accurate",
+            "status": "done",
+            "prs": ["#1349"],
+            "evidence": "PR #1349: backend core pages match code (routing fields, middlewares, errors, repositories as file list), samples via @include; review fixed; make check green (backend 4729, frontend 2177, landing 103); docs:build+verify ok; docs.yml manual run 50670393990 success"
         }
     ]
 }

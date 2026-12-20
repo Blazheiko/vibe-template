@@ -138,20 +138,10 @@ flowchart LR
 Приклад схеми ([shared/src/schemas/auth/register-email.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/register-email.ts)):
 
 ```ts
-import { type } from '@arktype/type'
-import { PasswordSchema } from './password.js'
-
-export const RegisterEmailInputSchema = type({
-    name: 'string >= 1 & string <= 100',
-    email: 'string.email & string <= 255',
-    password: PasswordSchema,
-    '+': 'reject',
-})
-
-export type RegisterEmailInput = typeof RegisterEmailInputSchema.infer
+<!--@include: ../../packages/shared/src/schemas/auth/register-email.ts-->
 ```
 
-`PasswordSchema` ([auth/password.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/password.ts)) задає межі довжини пароля з [`shared/limits`](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/limits), які перевіряє й браузер; кожне поле пароля використовує цю схему. `'+': 'reject'` забороняє невідомі ключі. Query-схеми приходять рядками, тому використовують морфи-парсери, напр. `type('string.integer.parse').pipe(type('number > 0'))` у [query/common.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/common.ts); значення за замовчуванням задає `.default('50')` (раніше для цього були касти кортежів `[схема, '=', '50']`, які `@arktype/type` 2.2.9 більше не потребує), а те, що схема виводить для обробника, зафіксовано в [`type-checks.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/type-checks.ts) і порівнюється під час компіляції. Тип того, що надсилає клієнт (`*QueryInput`), не пишеться вручну: його виводить [`QueryInputOf<typeof Схема>`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts) — ключі й необов'язковість беруться зі входу схеми (поле з `.default()` необов'язкове), значення — з виходу: `number` → `number | string`, `Date` → рядок, `boolean` → `boolean | 'true' | 'false'`. Ці типи теж зафіксовано в `type-checks.ts`, а `defineRoute` (`EntryCheck`) вимагає, щоб query контракту дорівнював `QueryInputOf` схеми.
+`EmailInputSchema` ([auth/email.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/email.ts)) — це `'string.email & string <= 255'`: адреса не довша за колонку `users.email`; нормалізує її вже бекенд (`normalizeEmail`). `PasswordSchema` ([auth/password.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/password.ts)) задає межі довжини пароля з [`shared/limits`](https://github.com/Blazheiko/vibe-template/tree/main/packages/shared/src/limits), які перевіряє й браузер; кожне поле пароля використовує цю схему. `'+': 'reject'` забороняє невідомі ключі. Query-схеми приходять рядками, тому використовують морфи-парсери, напр. `type('string.integer.parse').pipe(type('number > 0'))` у [query/common.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/common.ts); значення за замовчуванням задає `.default('50')`, а те, що схема виводить для обробника, зафіксовано в [`type-checks.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/type-checks.ts) і порівнюється під час компіляції. Тип того, що надсилає клієнт (`*QueryInput`), не пишеться вручну: його виводить [`QueryInputOf<typeof Схема>`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/query/types.ts) — ключі й необов'язковість беруться зі входу схеми (поле з `.default()` необов'язкове), значення — з виходу: `number` → `number | string`, `Date` → рядок, `boolean` → `boolean | 'true' | 'false'`. Ці типи теж зафіксовано в `type-checks.ts`, а `defineRoute` (`EntryCheck`) вимагає, щоб query контракту дорівнював `QueryInputOf` схеми.
 
 ## Checkers: заголовки, cookies, параметри
 
@@ -188,7 +178,7 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 }
 ```
 
-`messages` — по рядку на кожне поле (раніше — один рядок `summary` з усіма помилками); клієнти, що показують `messages`, працюють як і раніше. Для підсвічування полів у формі беріть `issues[].path`. Тип — `ValidationErrorDetails` у [`shared/src/errors/error-codes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/errors/error-codes.ts).
+`messages` — по рядку на кожне поле. Для підсвічування полів у формі беріть `issues[].path`. Тип — `ValidationErrorDetails` у [`shared/src/errors/error-codes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/errors/error-codes.ts).
 
 Помилка параметра шляху — статус **400**, `code: "bad_request"`, `details.kind: "parameter_validation"`, `details.parameter`.
 
@@ -209,12 +199,12 @@ HTTP-відповідь (обробник помилок у [server.ts](https://
 - схема WS-конверта в `ws-message-validator.ts`.
 
 ::: warning План
-Не реалізовано з початкового плану (див. ADR 0001): експорт `InputSchema` з `vendor/validation/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/http/types.ts` (§5.6, окремий PR).
+Не реалізовано (див. ADR 0001): експорт `InputSchema` з `vendor/validation/index.ts` (§3.6); демонстраційний `nativeValidator(predicate)` (§9); перенесення `RouteConfig`/`ResponseSchema` з `vendor/types` в `app/http/types.ts` (§5.6).
 :::
 
 ## Рецепт: валідація для нового маршруту
 
-1. Опишіть схему через `type({...})` з `'+': 'reject'` і експортуйте її разом з типом: у новій фічі — в `packages/shared/src/features/<name>/schemas.ts` (імпорт `shared/features/<name>/schemas`, без правки index); у розділі, написаному раніше, — в `packages/shared/src/schemas/<домен>/` з рядком в `index.ts` розділу.
+1. Опишіть схему через `type({...})` з `'+': 'reject'` і експортуйте її разом з типом: у новій фічі — в `packages/shared/src/features/<name>/schemas.ts` (імпорт `shared/features/<name>/schemas`, без правки index); у наявному розділі — в `packages/shared/src/schemas/<домен>/` з рядком в `index.ts` розділу.
 2. Для HTTP назвіть схему як `body` (і/або `query`) у `schemas` маршруту, у `defineRoute` з `routes.ts` фічі; для WS — як `body` у `schemas` маршруту, у `defineWsRoute` з `ws-routes.ts` фічі. Не обгортайте вручну.
 3. Типізуйте handler: тип payload виводиться автоматично; для окремо оголошених обробників — `InferQuery<typeof Schema>` або тип зі схеми.
 4. Перевірте 422 з `validation_failed` на невалідному тілі. Повний сценарій — [Додавання фічі](/backend/adding-a-feature).
