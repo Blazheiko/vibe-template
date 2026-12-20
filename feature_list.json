@@ -56,16 +56,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-494",
-            "name": "WebSocket URL follows isProductionLike",
-            "description": "Step feat-494 of plan docs/plan/documentation-accuracy-plan.md: wsUrlOf (config/ws-url.ts) picks wss from the raw APP_ENV, so APP_ENV=staging + APP_IS_PRODUCTION=true hands out ws:// while CSP treats the mode as production-like. Read isProductionLike, add the spec, update configuration.md and deployment.md (both locales).",
-            "owner": "claude-agent",
-            "branch": "fix/feat-494-ws-url-production-like",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
-        },
-        {
             "id": "feat-495",
             "name": "Docs: first-day path accurate and beginner-friendly",
             "description": "Step feat-495 of plan docs/plan/documentation-accuracy-plan.md: fix index, guide/introduction, getting-started, project-structure, guide/architecture, http-request, http-response, pnpm, workflow (both locales): stale code samples via @include, CI claims, module vs base profile; beginner rules (terms explained, expected result per step) added to the docs-page skill and workflow.md.",
