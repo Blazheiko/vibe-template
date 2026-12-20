@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
     DATABASE_DEFAULTS,
@@ -91,5 +91,46 @@ describe('PGSQL_SSL', () => {
         expect(toPgSsl('false')).toBe(false)
         expect(toPgSsl('true')).toBe(true)
         expect(toPgSsl('require')).toEqual({ rejectUnauthorized: false })
+    })
+})
+
+// What every pool reads (database/pool-options.ts), in the server and in the CLI scripts that never
+// run validateRuntimeConfig: a bad value throws at import, it is never replaced by a default.
+describe('the PostgreSQL settings of the process', () => {
+    const NAMES = ['PGSQL_SSL', 'PGSQL_PORT', 'PGSQL_HOST'] as const
+    const saved = NAMES.map((name) => process.env[name])
+
+    afterEach(() => {
+        NAMES.forEach((name, index) => {
+            const value = saved[index]
+            if (value === undefined) delete process.env[name]
+            else process.env[name] = value
+        })
+        vi.resetModules()
+    })
+
+    const load = async (values: Partial<Record<(typeof NAMES)[number], string>>) => {
+        for (const name of NAMES) delete process.env[name]
+        Object.assign(process.env, values)
+        vi.resetModules()
+        return import('../database/pool-options.js')
+    }
+
+    it('a misspelt PGSQL_SSL stops a pool from being built, never a plain connection', async () => {
+        await expect(load({ PGSQL_SSL: 'requir' })).rejects.toThrow(
+            'Invalid database configuration: PGSQL_SSL must be one of false, true, require, got "requir"',
+        )
+        await expect(import('./database.js')).rejects.toThrow(/PGSQL_SSL/)
+    })
+
+    it('names every problem at once', async () => {
+        await expect(load({ PGSQL_PORT: 'abc', PGSQL_HOST: '' })).rejects.toThrow(
+            /PGSQL_HOST is empty.*; PGSQL_PORT must be an integer from 1 to 65535, got "abc"/,
+        )
+    })
+
+    it('builds the pool options from valid settings', async () => {
+        const { connectionOptions } = await load({ PGSQL_SSL: 'require', PGSQL_PORT: '6543' })
+        expect(connectionOptions).toMatchObject({ port: 6543, ssl: { rejectUnauthorized: false } })
     })
 })

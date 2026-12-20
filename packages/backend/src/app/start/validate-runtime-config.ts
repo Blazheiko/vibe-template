@@ -2,7 +2,7 @@ import loggingConfig from '#config/logging.js'
 import responseValidationConfig from '#config/response-validation.js'
 import healthConfig from '#config/health.js'
 import appConfig from '#config/app.js'
-import databaseConfig, { databaseConfigError } from '#config/database.js'
+import databaseConfig from '#config/database.js'
 import databasePoolConfig from '#config/database-pool.js'
 import diskConfig from '#config/disk.js'
 import turnConfig from '#config/turn.js'
@@ -151,7 +151,6 @@ export function collectRuntimeConfigProblems(inputs: RuntimeConfigInputs = {}): 
         ['auth', authConfig.configError],
         ['mail', mailConfig.configError],
         ['CORS', corsConfig.configError],
-        ['database', databaseConfigError],
         ['database', databasePoolConfig.configError],
         ['S3', diskConfig.configError],
         ['TURN', turnConfig.configError],

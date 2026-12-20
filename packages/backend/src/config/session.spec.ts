@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import sessionConfig, { readTokenCheckTimeoutMs } from './session.js'
 
@@ -26,5 +26,31 @@ describe('readTokenCheckTimeoutMs (SESSION_TOKEN_CHECK_TIMEOUT_MS)', () => {
         expect(() => readTokenCheckTimeoutMs({ SESSION_TOKEN_CHECK_TIMEOUT_MS: value })).toThrow(
             /SESSION_TOKEN_CHECK_TIMEOUT_MS/,
         )
+    })
+})
+
+// Read by the session store without the startup check: a bad value throws at import.
+describe('SESSION_ANON_TTL', () => {
+    const saved = process.env['SESSION_ANON_TTL']
+
+    afterEach(() => {
+        if (saved === undefined) delete process.env['SESSION_ANON_TTL']
+        else process.env['SESSION_ANON_TTL'] = saved
+        vi.resetModules()
+    })
+
+    it.each(['soon', '0s'])('%j stops the import', async (value) => {
+        process.env['SESSION_ANON_TTL'] = value
+        vi.resetModules()
+        await expect(import('./session.js')).rejects.toThrow(
+            `SESSION_ANON_TTL must be a positive duration (e.g. 2h, 30m), got "${value}"`,
+        )
+    })
+
+    it('empty is the default 2h', async () => {
+        process.env['SESSION_ANON_TTL'] = ''
+        vi.resetModules()
+        const { default: config } = await import('./session.js')
+        expect(config.anonAgeSeconds).toBe(7200)
     })
 })

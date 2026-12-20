@@ -122,16 +122,14 @@ export function readDatabaseConfig(source: Source = env): {
     return { config, error: problems.length > 0 ? problems.join('; ') : null }
 }
 
-/** The settings, for the scripts and drizzle-kit: throws with every problem at once. */
+/** The settings, or a throw with every problem at once: never a default in place of a bad value. */
 export const resolveDatabaseConfig = (source: Source = env): DatabaseConfig => {
     const { config, error } = readDatabaseConfig(source)
-    if (error !== null) throw new Error(error)
+    if (error !== null) throw new Error(`Invalid database configuration: ${error}`)
     return config
 }
 
-const processConfig = readDatabaseConfig()
-
-/** Every problem of the PGSQL_* variables of this process, or `null`; validateRuntimeConfig reports it. */
-export const databaseConfigError: string | null = processConfig.error
-
-export default processConfig.config
+// Throws at import: every pool (database/pool-options.ts) reads this, in the server and in the
+// CLI scripts that never run validateRuntimeConfig, so a typo in PGSQL_SSL can never become an
+// unencrypted connection, nor PGSQL_HOST= a connection to 127.0.0.1.
+export default resolveDatabaseConfig()

@@ -33,10 +33,10 @@ const readAnonAge = (): Seconds => {
     // A duration is rounded up into seconds; under one second it is refused, as
     // it was when it rounded down to 0.
     if (!Number.isFinite(anonMs) || anonMs < 1000) {
-        reader.report(
+        // Thrown at import, as the session store and the CLI scripts read it without the startup check.
+        throw new Error(
             `SESSION_ANON_TTL must be a positive duration (e.g. 2h, 30m), got "${String(raw)}"`,
         )
-        return toSecondsCeil(ms(duration(ANON_AGE_DEFAULT)))
     }
     return toSecondsCeil(anonMs)
 }
