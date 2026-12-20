@@ -69,10 +69,10 @@
             "id": "feat-495",
             "name": "Docs: first-day path accurate and beginner-friendly",
             "description": "Step feat-495 of plan docs/plan/documentation-accuracy-plan.md: fix index, guide/introduction, getting-started, project-structure, guide/architecture, http-request, http-response, pnpm, workflow (both locales): stale code samples via @include, CI claims, module vs base profile; beginner rules (terms explained, expected result per step) added to the docs-page skill and workflow.md.",
-            "owner": "",
+            "owner": "claude-agent",
             "branch": "chore/feat-495-docs-first-day",
             "dependencies": [],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
