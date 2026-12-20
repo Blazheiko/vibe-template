@@ -110,7 +110,7 @@ sequenceDiagram
 
 ## Локальна розробка
 
-У [`docker-compose.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) є сервіс `s3`: SeaweedFS у режимі `weed mini` на порту `8333` (`make services-up` або `pnpm services:up` піднімає його разом із PostgreSQL, Redis і Mailpit). Бакет `S3_BUCKET` створюється на старті, ключ — `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (dev-значення за замовчуванням `devaccesskey` / `devsecretkey`), а анонімне читання дозволене лише під `S3_BUCKET/S3_PREFIX/`, тож аватари й скриншоти відкриваються з `CDN_URL`. Для бекенда на хості пропишіть у `packages/backend/.env` (так само підказує [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example)):
+У [`docker-compose.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) є сервіс `s3`: SeaweedFS у режимі `weed mini` на порту `8333` (`make services-up` або `pnpm services:up` піднімає його разом із PostgreSQL, Redis і Mailpit). Бакет `S3_BUCKET` створюється на старті, ключ — `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (dev-значення за замовчуванням `devaccesskey` / `devsecretkey`), а анонімне читання дозволене лише під `S3_BUCKET/S3_PREFIX/`, тож аватари й скриншоти відкриваються з `CDN_URL`. Для бекенда на хості пропишіть у `packages/backend/.env` (так само підказує [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example)):
 
 ```bash
 S3_ENDPOINT=http://127.0.0.1:8333   # без схеми буде https://

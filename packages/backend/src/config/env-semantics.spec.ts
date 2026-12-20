@@ -1,10 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+import { DATABASE_ENV_SPEC } from '#config/database.js'
 import { declaredEnv, envDeclarationConflicts } from '#vendor/utils/env/env-semantics.js'
 
 // Every variable of the env templates has a declared empty-value semantics
-// (vendor/utils/env/env-semantics.ts): a new variable without one fails here.
+// (vendor/utils/env/env-semantics.ts), and every variable the code declares is listed in one of
+// the templates: a new variable without either fails here.
 
 const BACKEND = new URL('../../', import.meta.url)
 const TEMPLATES = ['.env.example', '.env.optional.example'] as const
@@ -28,6 +30,16 @@ const filledByMakeEnv = (): Set<string> => {
     return new Set([...body.matchAll(/^\s+([A-Z][A-Z0-9_]*):/gm)].map((match) => match[1] ?? ''))
 }
 
+/**
+ * Variables the code declares that no template lists, with the reason: each is set by the
+ * runtime or a test harness, never by a copy of a template. A variable a module's manifest
+ * strips from a template (modules/NAME/module.json `env`) is declared in that module's own
+ * config file, so a project without the module neither declares nor lists it.
+ */
+const NOT_IN_TEMPLATES: ReadonlyMap<string, string> = new Map([
+    ['NODE_ENV', 'set by the Dockerfile and the compose files; APP_ENV is the template setting'],
+])
+
 beforeAll(async () => {
     // Every config module declares its variables when it is loaded.
     const dir = new URL('./', import.meta.url)
@@ -43,6 +55,23 @@ describe('empty-value semantics of the env templates', () => {
             (name) => !declaredEnv().has(name),
         )
         expect(missing, `declare them with declareEnv in the module that reads them`).toEqual([])
+    })
+
+    it('lists every declared variable in one of the templates', () => {
+        const listed = new Set(TEMPLATES.flatMap((file) => [...templateVariables(file).keys()]))
+        const declared = new Set([...declaredEnv().keys(), ...Object.keys(DATABASE_ENV_SPEC)])
+        const missing = [...declared]
+            .filter((name) => !listed.has(name) && !NOT_IN_TEMPLATES.has(name))
+            .sort()
+        expect(missing, `add them to .env.example (required) or .env.optional.example`).toEqual([])
+    })
+
+    it('keeps the allow-list of unlisted variables to declared, unlisted ones', () => {
+        const listed = new Set(TEMPLATES.flatMap((file) => [...templateVariables(file).keys()]))
+        const stale = [...NOT_IN_TEMPLATES.keys()].filter(
+            (name) => !declaredEnv().has(name) || listed.has(name),
+        )
+        expect(stale).toEqual([])
     })
 
     it('declares no variable twice with different semantics', () => {

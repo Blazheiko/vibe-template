@@ -37,16 +37,16 @@ The backend works with PostgreSQL through Drizzle ORM. The `drizzle-orm` and `dr
 
 ## Connection
 
-The parameters come from the `PGSQL_*` env variables (see [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) and [Configuration](/en/backend/configuration)):
+The parameters come from the `PGSQL_*` env variables (see [Configuration](/en/backend/configuration#database)). The connection is in [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), the `PGSQL_SSL` encryption in [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example):
 
-| Variable         | Example in `.env.example` |
-| ---------------- | ------------------------- |
-| `PGSQL_HOST`     | `127.0.0.1`               |
-| `PGSQL_PORT`     | `5432`                    |
-| `PGSQL_USER`     | `postgres`                |
-| `PGSQL_PASSWORD` | `postgres`                |
-| `PGSQL_DB_NAME`  | `vibe_template`           |
-| `PGSQL_SSL`      | `false`                   |
+| Variable         | Value in the template |
+| ---------------- | --------------------- |
+| `PGSQL_HOST`     | `127.0.0.1`           |
+| `PGSQL_PORT`     | `5432`                |
+| `PGSQL_USER`     | `postgres`            |
+| `PGSQL_PASSWORD` | `postgres`            |
+| `PGSQL_DB_NAME`  | `vibe_template`       |
+| `PGSQL_SSL`      | `false`               |
 
 The runtime config is [`src/config/database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts); the pool and the Drizzle client are created in [`src/database/db.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/db.ts):
 

@@ -37,16 +37,16 @@ sidebar:
 
 ## Підключення
 
-Параметри беруться з env-змінних `PGSQL_*` (див. [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) та [Конфігурацію](/backend/configuration)):
+Параметри беруться з env-змінних `PGSQL_*` (див. [Конфігурацію](/backend/configuration#база-даних)). З'єднання — у [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example), шифрування `PGSQL_SSL` — у [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example):
 
-| Змінна           | Приклад у `.env.example` |
-| ---------------- | ------------------------ |
-| `PGSQL_HOST`     | `127.0.0.1`              |
-| `PGSQL_PORT`     | `5432`                   |
-| `PGSQL_USER`     | `postgres`               |
-| `PGSQL_PASSWORD` | `postgres`               |
-| `PGSQL_DB_NAME`  | `vibe_template`          |
-| `PGSQL_SSL`      | `false`                  |
+| Змінна           | Значення в шаблоні |
+| ---------------- | ------------------ |
+| `PGSQL_HOST`     | `127.0.0.1`        |
+| `PGSQL_PORT`     | `5432`             |
+| `PGSQL_USER`     | `postgres`         |
+| `PGSQL_PASSWORD` | `postgres`         |
+| `PGSQL_DB_NAME`  | `vibe_template`    |
+| `PGSQL_SSL`      | `false`            |
 
 Runtime-конфіг — [`src/config/database.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/database.ts); пул і клієнт Drizzle створюються в [`src/database/db.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/db.ts):
 

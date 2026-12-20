@@ -6,7 +6,7 @@ sidebar:
 
 # Тестування
 
-У монорепозиторії кожен пакет тестується окремо: backend і frontend — через Vitest, `shared` і `documentation` — через вбудований `node:test`. Кореневий скрипт `pnpm test` запускає `pnpm -r test` для всіх пакетів ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). Нижче основна увага — backend.
+У монорепозиторії кожен пакет тестується окремо: backend і frontend — через Vitest, `shared` і `documentation` — через вбудований `node:test`. Кореневий скрипт `pnpm test` запускає `pnpm -r test && pnpm test:scripts` ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)): тести всіх пакетів, а потім тести кореневих скриптів (`scripts/*.test.mjs`, `scripts/eslint-rules/*.test.mjs`) через `node:test`. Нижче основна увага — backend.
 
 ## Backend: конфігурація Vitest
 

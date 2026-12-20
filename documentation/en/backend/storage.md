@@ -110,7 +110,7 @@ Previously, avatars went into the bucket without `public-read`. If the bucket or
 
 ## Local development
 
-[`docker-compose.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) has an `s3` service: SeaweedFS in `weed mini` mode on port `8333` (`make services-up` or `pnpm services:up` starts it together with PostgreSQL, Redis and Mailpit). The `S3_BUCKET` bucket is created on start, the key is `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (dev defaults `devaccesskey` / `devsecretkey`), and anonymous reads are allowed only under `S3_BUCKET/S3_PREFIX/`, so avatars and screenshots open from `CDN_URL`. For a backend on the host, set this in `packages/backend/.env` (as [`.env.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.example) suggests too):
+[`docker-compose.yml`](https://github.com/Blazheiko/vibe-template/blob/main/docker-compose.yml) has an `s3` service: SeaweedFS in `weed mini` mode on port `8333` (`make services-up` or `pnpm services:up` starts it together with PostgreSQL, Redis and Mailpit). The `S3_BUCKET` bucket is created on start, the key is `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (dev defaults `devaccesskey` / `devsecretkey`), and anonymous reads are allowed only under `S3_BUCKET/S3_PREFIX/`, so avatars and screenshots open from `CDN_URL`. For a backend on the host, set this in `packages/backend/.env` (as [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example) suggests too):
 
 ```bash
 S3_ENDPOINT=http://127.0.0.1:8333   # without a scheme it will be https://

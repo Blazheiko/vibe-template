@@ -6,7 +6,7 @@ sidebar:
 
 # Testing
 
-In the monorepo, each package is tested separately: backend and frontend use Vitest, while `shared` and `documentation` use the built-in `node:test`. The root script `pnpm test` runs `pnpm -r test` for all packages ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)). The main focus below is the backend.
+In the monorepo, each package is tested separately: backend and frontend use Vitest, while `shared` and `documentation` use the built-in `node:test`. The root script `pnpm test` runs `pnpm -r test && pnpm test:scripts` ([package.json](https://github.com/Blazheiko/vibe-template/blob/main/package.json)): the tests of every package, then the tests of the root scripts (`scripts/*.test.mjs`, `scripts/eslint-rules/*.test.mjs`) with `node:test`. The main focus below is the backend.
 
 ## Backend: Vitest configuration
 
