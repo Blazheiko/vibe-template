@@ -17,7 +17,8 @@ const FORMS = [
 
 interface Attr {
     name: string
-    value?: string
+    /** Undefined for an attribute written without a value. */
+    value: string | undefined
 }
 interface TemplateNode {
     type: number

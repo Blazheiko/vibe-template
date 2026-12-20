@@ -57,7 +57,7 @@ export const buildTimestamp = ({
     name: 'build-timestamp',
     config(_config, { command }: ConfigEnv) {
         // An empty value counts as unset.
-        const value = env.BUILD_TIMESTAMP
+        const value = env['BUILD_TIMESTAMP']
         if (value === undefined || value === '') return defineTimestamp(now())
         if (command === 'build') return defineTimestamp(checkMsEpoch(value, 'BUILD_TIMESTAMP'))
         try {

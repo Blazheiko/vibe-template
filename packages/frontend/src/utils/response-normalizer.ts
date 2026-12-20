@@ -157,12 +157,15 @@ export const normalizeResponseError = (
 ): NormalizedResponseError => {
     const transportCode = getTransportCode(value, fallbackCode) ?? fallbackCode ?? 0
 
+    const code = getErrorCode(value)
+    const status = isRecord(value) ? (value.status as number | string | undefined) : undefined
+    const messages = getResponseMessages(value)
     return {
-        code: getErrorCode(value),
+        ...(code !== undefined && { code }),
         transportCode,
-        status: isRecord(value) ? (value.status as number | string | undefined) : undefined,
+        ...(status !== undefined && { status }),
         message: getResponseMessage(value, fallbackMessage),
-        messages: getResponseMessages(value),
+        ...(messages !== undefined && { messages }),
     }
 }
 

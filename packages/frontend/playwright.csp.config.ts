@@ -13,15 +13,15 @@ const PORT = 3000
 // The CDN stub plays CDN_URL, the only media origin allowed by img-src.
 const CDN_PORT = 3901
 export const CDN_URL = `http://127.0.0.1:${CDN_PORT}/cdn`
-const MODE = process.env.CSP_E2E_MODE === 'report-only' ? 'report-only' : 'enforce'
+const MODE = process.env['CSP_E2E_MODE'] === 'report-only' ? 'report-only' : 'enforce'
 
 export default defineConfig({
     testDir: './e2e-csp',
     timeout: 30 * 1000,
-    forbidOnly: !!process.env.CI,
+    forbidOnly: !!process.env['CI'],
     workers: 1,
     // CI keeps an HTML report per mode for the artifact of a failed run (e2e-extra.yml).
-    reporter: process.env.CI
+    reporter: process.env['CI']
         ? [['list'], ['html', { open: 'never', outputFolder: `playwright-report/csp-${MODE}` }]]
         : 'list',
     outputDir: `test-results/csp-${MODE}`,

@@ -22,9 +22,9 @@ export const buildMeta = (): Plugin => {
         apply: 'build',
         configResolved(config) {
             apiPathPrefix = normalizeApiPrefix(
-                config.env.VITE_API_PATH_PREFIX as string | undefined,
+                config.env['VITE_API_PATH_PREFIX'] as string | undefined,
             )
-            const defined = config.define?.BUILD_TIMESTAMP
+            const defined = config.define?.['BUILD_TIMESTAMP']
             buildTimestamp = typeof defined === 'string' ? (JSON.parse(defined) as unknown) : null
         },
         generateBundle() {

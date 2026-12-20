@@ -69,7 +69,7 @@ async function reportServiceWorkerError(error: unknown): Promise<void> {
         type: 'SW_ERROR',
         err: {
             message: normalizedError.message,
-            stack: normalizedError.stack,
+            ...(normalizedError.stack !== undefined && { stack: normalizedError.stack }),
             name: normalizedError.name,
         },
     }
@@ -458,8 +458,9 @@ self.addEventListener('push', (event: PushEvent) => {
                 options.data = { ...options.data, ...payload.data }
             }
         } catch {
-            console.log('[ServiceWorker] Push payload not JSON:', event.data.text())
-            options.body = event.data.text() || options.body
+            const text = event.data.text()
+            console.log('[ServiceWorker] Push payload not JSON:', text)
+            if (text !== '') options.body = text
         }
     }
 

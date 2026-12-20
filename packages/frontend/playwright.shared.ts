@@ -14,7 +14,7 @@ import type { PlaywrightTestConfig } from '@playwright/test'
 // base from a developer's .env would make the browser enforce CORS on the faked answers).
 // Its own port, its own output directory: the dev/preview server of the other projects is not
 // touched.
-export const MOCK_API_PREFIX = normalizeApiPrefix(process.env.API_PATH_PREFIX)
+export const MOCK_API_PREFIX = normalizeApiPrefix(process.env['API_PATH_PREFIX'])
 export const MOCK_PORT = 4174
 export const MOCK_ORIGIN = `http://localhost:${String(MOCK_PORT)}`
 
@@ -64,12 +64,13 @@ export const BASE_CONFIG = {
     timeout: 30 * 1000,
     expect: { timeout: 5000 },
     // Fail the build on CI if a test.only is left in the source code.
-    forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : undefined,
+    forbidOnly: !!process.env['CI'],
+    retries: process.env['CI'] ? 2 : 0,
+    // One worker on CI; locally Playwright picks the count (the key stays unset).
+    ...(process.env['CI'] ? { workers: 1 } : {}),
     use: {
         actionTimeout: 0,
-        baseURL: process.env.CI ? 'http://localhost:4173' : 'http://localhost:5173',
+        baseURL: process.env['CI'] ? 'http://localhost:4173' : 'http://localhost:5173',
         // Collect a trace when a failed test is retried.
         trace: 'on-first-retry',
         // Headless everywhere, so local runs open no windows; watch a run with `--headed` or `--ui`.
@@ -83,9 +84,9 @@ export const BASE_CONFIG = {
  * built before the suite.
  */
 export const APP_SERVER = {
-    command: process.env.CI ? 'pnpm run build && pnpm run preview' : 'pnpm run dev',
-    port: process.env.CI ? 4173 : 5173,
-    reuseExistingServer: !process.env.CI,
+    command: process.env['CI'] ? 'pnpm run build && pnpm run preview' : 'pnpm run dev',
+    port: process.env['CI'] ? 4173 : 5173,
+    reuseExistingServer: !process.env['CI'],
     timeout: 300 * 1000,
 }
 

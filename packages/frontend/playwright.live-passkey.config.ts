@@ -24,7 +24,8 @@ if (server === undefined || Array.isArray(server)) {
 
 export default defineConfig({
     ...live,
-    testIgnore: undefined,
+    // The main run ignores the specs of this run; here nothing is ignored.
+    testIgnore: [],
     testMatch: ['staff-passkey-mode.spec.ts', 'reauth-step-up.spec.ts'],
     reporter: liveReporter('live-passkey'),
     outputDir: 'test-results/live-passkey',

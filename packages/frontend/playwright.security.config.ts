@@ -15,10 +15,10 @@ import { ORIGIN, PORT } from './e2e-security/fixtures'
 export default defineConfig({
     testDir: './e2e-security',
     timeout: 30 * 1000,
-    forbidOnly: !!process.env.CI,
+    forbidOnly: !!process.env['CI'],
     workers: 1,
     // CI keeps an HTML report for the artifact of a failed run (.github/workflows/e2e-extra.yml).
-    reporter: process.env.CI
+    reporter: process.env['CI']
         ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report/security' }]]
         : 'list',
     outputDir: 'test-results/security',

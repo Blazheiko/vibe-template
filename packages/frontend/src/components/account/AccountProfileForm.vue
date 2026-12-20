@@ -95,7 +95,8 @@ async function saveProfile(): Promise<void> {
         sent.set(field, profileForm[field])
         if (field === 'name') changes.name = value
         else if (field === 'locale') {
-            changes.locale = (value === '' ? null : value) as ProfileChanges['locale']
+            // '' is "no preference"; the select offers only the shipped codes.
+            changes.locale = SHIPPED_LOCALE_CODES.find((code) => code === value) ?? null
         } else changes.timeZone = value === '' ? null : value
     }
     if (sent.size === 0) {

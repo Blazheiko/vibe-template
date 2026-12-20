@@ -16,7 +16,7 @@ export const REAUTH_WINDOW_SECONDS_SHORT = 30
 // The API path of the run. The default
 // run serves `/api`; playwright.live-prefix.config.ts builds and starts one with another prefix
 // (API_PATH_PREFIX), so the MFA cookies are shown to work whatever the prefix.
-export const API_PREFIX = process.env.E2E_API_PREFIX ?? 'api'
+export const API_PREFIX = process.env['E2E_API_PREFIX'] ?? 'api'
 export const API = `/${API_PREFIX}`
 // That run's database.
 export const DB_NAME_PREFIX = 'vibe_e2e_live_prefix'
