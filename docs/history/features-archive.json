@@ -3077,6 +3077,13 @@
             "status": "done",
             "prs": ["#1346"],
             "evidence": "PR #1346: auth/session/WS/OAuth/MFA/security/audit/push pages match code, catalogs as groups+links, feat numbers removed; independent review fixed; make check green (backend 4727, frontend 2177, landing 103); docs:build+verify ok"
+        },
+        {
+            "id": "feat-499",
+            "name": "Docs: reference, frontend, shared, landing accurate",
+            "status": "done",
+            "prs": ["#1348"],
+            "evidence": "PR #1348: reference/frontend/shared/landing pages match code, glossary synced with GLOSSARY.md plus beginner terms; independent review fixed; make check green (backend 4727, frontend 2177, landing 103); docs:build+verify ok after merging dev"
         }
     ]
 }
