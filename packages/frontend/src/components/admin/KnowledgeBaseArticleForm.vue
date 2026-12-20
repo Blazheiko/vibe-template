@@ -38,10 +38,11 @@ async function saveForm(): Promise<void> {
     isSaving.value = true
     formError.value = null
     try {
+        const category = formCategory.value.trim()
         const payload = {
             title: formTitle.value.trim(),
             content: formContent.value.trim(),
-            category: formCategory.value.trim() || undefined,
+            ...(category === '' ? {} : { category }),
             isActive: formIsActive.value,
         }
         const saved =

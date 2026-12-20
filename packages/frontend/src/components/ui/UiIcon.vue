@@ -87,7 +87,7 @@ const props = withDefaults(
         /** A meaningful icon's accessible name; without it the icon is decorative. */
         label?: string
     }>(),
-    { size: 24, label: undefined },
+    { size: 24 },
 )
 
 const paths = computed(() => ICONS[props.name])

@@ -41,10 +41,11 @@ async function startPhoneLink(): Promise<void> {
 
     isLinkingPhone.value = true
     try {
+        const defaultCountry = linkPhoneCountry.value.trim()
         const outcome = await withReauth(() =>
             authApi.startPhoneLink({
                 phone: linkPhone.value.trim(),
-                defaultCountry: linkPhoneCountry.value.trim() || undefined,
+                ...(defaultCountry === '' ? {} : { defaultCountry }),
             }),
         )
         if (outcome.signInAgain) {

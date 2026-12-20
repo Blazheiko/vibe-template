@@ -14,7 +14,11 @@ import { expect, sessionUser, test, type Api } from './support.js'
 
 /** The e2e tsconfig has no DOM lib: the browser global, typed. */
 interface StyleReader {
-    getComputedStyle: (element: unknown) => Record<string, string>
+    getComputedStyle: (element: unknown) => {
+        paddingTop: string
+        paddingLeft: string
+        fontSize: string
+    }
 }
 
 // feat-301 (story 62): the admin tables share one density, keep their column headers on screen

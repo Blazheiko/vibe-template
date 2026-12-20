@@ -53,7 +53,7 @@ const popstate = (): Promise<void> =>
 const page = (name: string, leave?: () => Promise<boolean>) =>
     defineComponent({
         name,
-        beforeRouteLeave: leave === undefined ? undefined : () => leave(),
+        ...(leave !== undefined && { beforeRouteLeave: () => leave() }),
         render: () =>
             h(
                 'div',

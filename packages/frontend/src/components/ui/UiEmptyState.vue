@@ -7,7 +7,7 @@ withDefaults(
         description?: string
         headingLevel?: 2 | 3
     }>(),
-    { description: undefined, headingLevel: 2 },
+    { headingLevel: 2 },
 )
 </script>
 

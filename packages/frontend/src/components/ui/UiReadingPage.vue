@@ -6,10 +6,7 @@
 // (`--app-header-offset`, App.vue) and does not scroll.
 import UiPageHeader from './UiPageHeader.vue'
 
-withDefaults(defineProps<{ title?: string; subtitle?: string }>(), {
-    title: undefined,
-    subtitle: undefined,
-})
+defineProps<{ title?: string; subtitle?: string }>()
 </script>
 
 <template>
