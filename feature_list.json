@@ -89,10 +89,10 @@
             "id": "feat-499",
             "name": "Docs: reference, frontend, shared, landing accurate",
             "description": "Step feat-499 of plan docs/plan/documentation-accuracy-plan.md: fix reference/toolchain, scripts, make, glossary, frontend/index, shared/index, landing/index (both locales); glossary synced with GLOSSARY.md and covers the terms the first-day pages link to.",
-            "owner": "",
+            "owner": "claude-agent",
             "branch": "chore/feat-499-docs-reference-frontend",
             "dependencies": ["feat-495"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
