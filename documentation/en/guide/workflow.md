@@ -28,7 +28,7 @@ This applies to **implementation** sessions. Analysis, code review and questions
     - no matching feature: do not expand scope; work the request asks for becomes a new feature (the next free id).
 3. Start a feature: a branch from `origin/dev` (the name from `branch`), whose first commit sets the row to `in_progress` (or adds it) and creates `feature-state/<feat-id>/progress.md`.
 4. When resuming, read `progress.md` (state, blockers, "Notes for Next Session") and `session-handoff.md`, if present.
-5. Run [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). It is a wrapper around `make init`: `pnpm install`, building `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `verify-skills`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-migration-drift`, `test`, the same steps as in CI) and `pnpm build`. It stops at the first error. If it fails, record the failure (command and output) in `progress.md`; then either fix it, when fixing the baseline is the request, or stop and report. Do not build features on a red baseline. The remaining commands: [make commands](/en/reference/make).
+5. Run [`./init.sh`](https://github.com/Blazheiko/vibe-template/blob/main/init.sh). It is a wrapper around `make init`: `pnpm install`, building `shared`, `make check` (`verify-makefile`, `verify-compose`, `verify-modules`, `verify-skills`, `format:check`, `typecheck`, `lint`, `check-bundle-graph`, `check-cold-start`, `check-i18n`, `check-migration-drift`, `test`, the same steps as the CI `quality` job on the release PR to `main`) and `pnpm build`. It stops at the first error. If it fails, record the failure (command and output) in `progress.md`; then either fix it, when fixing the baseline is the request, or stop and report. Do not build features on a red baseline. The remaining commands: [make commands](/en/reference/make).
 6. Each owner works on one feature at a time. New work is a new feature, not an expansion of the current one.
 
 ## `feature_list.json`
@@ -75,7 +75,7 @@ Dependencies are mandatory: a feature cannot be started until its `dependencies`
 
 A feature is complete when `feature-state/<feat-id>/progress.md` records, under **Evidence of Completion** (and the PR description repeats it):
 
-- `make check` is clean (build of `shared`, Makefile, compose and module checks, `format:check`, `typecheck`, `lint`, bundle graph, cold start, migration drift, `test`);
+- `make check` is clean (build of `shared`, Makefile, compose, module and skill checks, `format:check`, `typecheck`, `lint`, bundle graph, cold start, `check-i18n`, migration drift, `test`);
 - the checks by scope of the change: `pnpm --filter frontend test:e2e` for UI, `make test-e2e-landing` for the landing, `make test-pg` / `make test-redis` for backend DB or Redis code, `pnpm docs:build && pnpm docs:verify` for documentation;
 - for PG and Redis, the local test output with the executed and skipped counts (CI does not run on PRs to `dev`): the suites skip without `PG_TEST_URL` / `REDIS_TEST_URL`, so a running service or a green `pnpm test` proves nothing;
 - the manual verification of the golden path is described.
@@ -108,6 +108,18 @@ The site in `documentation/` is published to GitHub Pages from `main` via [`.git
 - If a page uses `<!--@include-->`, the source path must be in `paths` in `docs.yml`.
 - Before merging, run `pnpm docs:build && pnpm docs:verify`.
 
+### Readable for a beginner
+
+Rules for the pages of the "First day" path (`group: first-day`) and for the opening paragraphs of the other pages:
+
+1. **A term is explained on first use** in a short clause, with a link to the [glossary](/en/reference/glossary): "throttling (a limit on the number of attempts)".
+2. **Why first, then how.** A page opens with 2–3 sentences: what task it solves and when you will need it. Internal details (Redis keys, the middleware order) come below, under a heading of their own.
+3. **Every step can be checked.** After a command comes what you should see (a log line, a `curl` answer, a page), and a typical failure is a row of an "if not" table. A log line or an output is checked against the code that prints it.
+4. **Samples compile as they are.** Real code is included with the `<!--@include-->` directive with a `#<name>` suffix and `// #region <name>` / `// #endregion <name>` markers in the source, not copied. The source must be in the base profile (module files are gone in a `base` project) and in the `paths` of `docs.yml`; a partial include needs an entry in `INCLUDE_MARKERS` in `verify-dist.mjs` (the heading above the sample and one token of the code). Tutorial code that is not in the repository stays text, but every import and call in it exists.
+5. **Modularity is visible at once.** What the `base` profile lacks is marked with a `::: info Module` block; introductory pages do not promise module features as base ones.
+6. **No development history.** Feature numbers, "it used to be", "the fix is not in your version yet" stay out of public pages.
+7. **Short paragraphs, direct sentences.** One paragraph, one idea; lists instead of long comma-separated enumerations.
+
 ## Backlog of upcoming features
 
-Code issues found while writing the documentation are collected in [`docs/plan/archive/code-issues-found-during-docs.md`](https://github.com/Blazheiko/vibe-template/blob/history-2026-12/docs/plan/archive/code-issues-found-during-docs.md). This is the source for future `feat-XXX` entries: each item that is decided to be fixed is recorded as a new row in `feature_list.json` via a PR to `dev`.
+There is no separate backlog file. A code issue found during the work (writing documentation included) becomes a new feature: a `not-started` row in `feature_list.json` through a PR to `dev`, and larger work a plan in [`docs/plan/`](https://github.com/Blazheiko/vibe-template/tree/main/docs/plan) whose steps are registered as features. How the registry is kept: [`docs/agents/issue-tracker.md`](https://github.com/Blazheiko/vibe-template/blob/main/docs/agents/issue-tracker.md).

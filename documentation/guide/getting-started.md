@@ -34,6 +34,20 @@ make new-project NAME=acme PROFILE=base
 cd ../acme
 ```
 
+**Що має з'явитися:** наприкінці `make new-project` друкує
+
+```text
+Created /…/acme
+  profile base, modules: none
+  …
+  packages/backend/.env: new APP_KEY, MFA_ENCRYPTION_KEYS, QUEUE_PAYLOAD_KEYS and QUEUE_DEDUPE_KEY; demo accounts:
+    admin  admin@example.com  <пароль>
+    user   user@example.com  <пароль>
+
+Next: cd into it, then make setup, make services-up, make db-create db-migrate,
+make db-seed ARGS=--demo and make dev (documentation/en/guide/new-project.md).
+```
+
 Тепер поруч є дві папки. `vibe-template` можна використати для наступного проєкту. **Усі подальші команди виконуйте в `acme`**. Там уже є власний файл `packages/backend/.env`.
 
 **Запустіть застосунок.**
@@ -43,13 +57,29 @@ make first-run
 make dev
 ```
 
-`make first-run` встановлює залежності нового проєкту, запускає сервіси, створює базу даних і демонстраційні облікові записи. Він виконує кроки, які `make new-project` друкує наприкінці (`make setup`, `make services-up`, `make db-create db-migrate`, `make db-seed ARGS=--demo`), тож вводити їх по одному не потрібно. Коли `make dev` запустить сервери, відкрийте `http://localhost:5173`. Залиште термінал відкритим.
+`make first-run` встановлює залежності нового проєкту, запускає сервіси, створює базу даних і демонстраційні облікові записи. Він виконує кроки, які `make new-project` друкує наприкінці (`make setup`, `make services-up`, `make db-create db-migrate`, `make db-seed ARGS=--demo`), тож вводити їх по одному не потрібно.
+
+**Що має з'явитися після `make first-run`:** звіт сіду і підказка
+
+```text
+admin: inserted
+admin TOTP: inserted (generated)
+  secret:  <base32-секрет>
+  otpauth: otpauth://totp/…
+user: inserted
+
+Ready. Start the app with: make dev (SPA http://localhost:5173, landing http://localhost:5175)
+```
+
+Збережіть рядок `secret` (або `otpauth`): демо-адмін входить з другим кроком — кодом із застосунку-автентифікатора (TOTP, одноразовий 6-значний код, що змінюється кожні 30 секунд). Додайте секрет у будь-який такий застосунок (Google Authenticator, 1Password, Aegis). Демо-користувач входить лише паролем. Чому так — [Двоетапний вхід (MFA)](/backend/mfa).
+
+**Що має з'явитися після `make dev`:** у лозі бекенду рядки `Listening http://0.0.0.0:3000` і `start success`, у лозі Vite — `Local: http://localhost:5173/`. Тоді відкрийте `http://localhost:5173`. Залиште термінал відкритим.
 
 **Бачите сторінку входу?** Перейдіть до [кроку 5](#_5-перевірка-health) у другому терміналі або одразу [увійдіть у застосунок](#увіити). Кроки 2–4 пояснюють, як виконати підготовку й запуск вручну. Повторювати їх зараз не потрібно.
 
 ## 2. Файл `.env` для backend
 
-Якщо виконуєте кроки вручну, після `cd ../acme` запустіть `make setup`. Команда встановить залежності й збере спільний пакет. Наявний файл `packages/backend/.env` залишиться без змін.
+Якщо виконуєте кроки вручну, після `cd ../acme` запустіть `make setup`. Команда перевірить інструменти (рядки `ok` від `make doctor`), встановить залежності й збере спільний пакет. Наявний файл `packages/backend/.env` залишиться без змін: у виводі буде `… .env already exists, left as is`.
 
 Генератор уже записав у цей файл ключі застосунку й паролі демонстраційних користувачів. Для першого запуску з Docker залиште готові значення. Нижче наведено приклад для орієнтації. Не копіюйте позначки в кутових дужках поверх своїх паролів. Додаткові параметри зібрано в [`.env.optional.example`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/.env.optional.example).
 
@@ -102,7 +132,7 @@ make db-migrate         # створює таблиці та застосову�
 make db-seed ARGS=--demo  # додає облікові записи для кроку 6
 ```
 
-Для проєкту `acme` повідомлення `Database "acme" already exists.` означає, що база вже є. Продовжуйте з `make db-migrate`. Докладніше про [міграції та початкові дані](/backend/database).
+**Що має з'явитися:** `make db-create` друкує `Database "acme" created successfully.`, а `make db-seed ARGS=--demo` — той самий звіт, що й `make first-run` вище (`admin: inserted`, `admin TOTP: …`, `user: inserted`). Повідомлення `Database "acme" already exists.` означає, що база вже є. Продовжуйте з `make db-migrate`. Докладніше про [міграції та початкові дані](/backend/database).
 
 ## 4. Запуск
 
@@ -134,7 +164,7 @@ make dev
 
 ## 5. Перевірка health
 
-Маршрут `GET /ping` оголошено в [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts). HTTP-маршрути мають префікс `API_PATH_PREFIX`, за замовчуванням `api`:
+Маршрут `GET /ping` оголошено у фічі `health` ([features/health/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/health/routes.ts)); [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts) лише підключає його групу. HTTP-маршрути мають префікс `API_PATH_PREFIX`, за замовчуванням `api`:
 
 ```bash
 curl -i http://127.0.0.1:3000/api/ping
@@ -155,7 +185,7 @@ content-type: application/json
 
 ### Увійти
 
-Відкрийте `http://localhost:5173`, натисніть **Sign In** і введіть `SEED_ADMIN_EMAIL` та `SEED_ADMIN_PASSWORD` з вашого `.env`.
+Відкрийте `http://localhost:5173`, натисніть **Sign In** і введіть `SEED_ADMIN_EMAIL` та `SEED_ADMIN_PASSWORD` з вашого `.env`. Після пароля форма просить **Authenticator code**: введіть 6-значний код із застосунку-автентифікатора, куди ви додали секрет з виводу сіду. Без застосунку увійдіть як демо-користувач (`SEED_USER_EMAIL`, `SEED_USER_PASSWORD`): він бачить те саме, крім адмінки.
 
 ![Форма входу](/screenshots/login.jpg)
 
@@ -269,21 +299,24 @@ curl -s -b cookies.txt -c cookies.txt -X POST -H "$O" -H "x-csrf-token: $CSRF" $
 curl -s -o /dev/null -w '%{http_code}\n' -b cookies.txt $B/main/init
 ```
 
+**Що має з'явитися:** крок 1 відповідає JSON з `"status":"success"`, крок 2 — даними користувача (`"status":"ok"`), крок 4 друкує `401`.
+
 Тіло входу описує схема [`login.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts): `identifier` — email або телефон, `password` — пароль. Невідомі поля схема відхиляє: зі старим полем `email` замість `identifier` сервер відповість `422 validation_failed`.
 
 ## Усунення проблем
 
-| Симптом                                                                                                                                   | Причина та рішення                                                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| У лозі `SERVE_STATIC=true, but the static directory is missing`, сторінки на `:3000` не віддаються                                        | Увімкнено `SERVE_STATIC=true`, а каталогу `packages/backend/public` немає ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). API працює. Встановіть `SERVE_STATIC=false` або зберіть фронтенд у `packages/backend/public`. |
-| `db:migrate` зупиняється з `support module: the PostgreSQL server has no pgvector extension` або `… may not install the vector extension` | У PostgreSQL немає pgvector (візьміть образ `pgvector/pgvector`, `POSTGRES_IMAGE`) або роль не може встановити розширення (адміністратор БД виконує `CREATE EXTENSION vector`). Див. [База даних → pgvector](/backend/database#pgvector)                                                               |
-| `ECONNREFUSED` / помилка автентифікації під час `db:*`                                                                                    | Перевірте `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                  |
-| Помилки Redis (`NOAUTH`, `ECONNREFUSED`)                                                                                                  | `REDIS_PASSWORD` і `REDIS_PORT` мають збігатися з налаштуваннями сервера Redis.                                                                                                                                                                                                                        |
-| `bind: address already in use` для 5432/6379/3000/5173                                                                                    | Порт уже зайнятий. Звільніть його або змініть порт (`-p <host-port>:5432` у Docker плюс відповідна змінна в `.env`, `PORT` для backend).                                                                                                                                                               |
-| Сервер пише `start success`, але `curl /api/ping` дає `connection refused`, у лозі `Listening unix socket:`                               | `APP_UNIX_PATH=` порожнє, а версія коду ще не містить виправлення. Видаліть рядок `APP_UNIX_PATH` з `.env`.                                                                                                                                                                                            |
-| Після входу в шапці **Disconnected**, у консолі `WebSocket error`, `1006`                                                                 | `DOMAIN` без порту. Встановіть `DOMAIN=127.0.0.1:3000` і перезапустіть backend.                                                                                                                                                                                                                        |
-| `pnpm install` скаржиться на engines                                                                                                      | Перемкніться на Node із `.nvmrc` (`nvm use`) і pnpm `>=9`.                                                                                                                                                                                                                                             |
-| Phone-auth не стартує через OTP-секрет                                                                                                    | Задайте `APP_KEY` або `AUTH_OTP_HMAC_KEY` довжиною від 32 символів.                                                                                                                                                                                                                                    |
+| Симптом                                                                                                                                   | Причина та рішення                                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| У лозі `SERVE_STATIC=true, but the static directory is missing`, сторінки на `:3000` не віддаються                                        | Увімкнено `SERVE_STATIC=true`, а каталогу `packages/backend/public` немає ([static-server.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/start/static-server.ts)). API працює. Встановіть `SERVE_STATIC=false` або зберіть фронтенд у `packages/backend/public`.           |
+| `db:migrate` зупиняється з `support module: the PostgreSQL server has no pgvector extension` або `… may not install the vector extension` | Лише з модулем `support`. У PostgreSQL немає pgvector (візьміть образ `pgvector/pgvector`, `POSTGRES_IMAGE`) або роль не може встановити розширення (адміністратор БД виконує `CREATE EXTENSION vector`). Див. [База даних → pgvector](/backend/database#pgvector)                                               |
+| `ECONNREFUSED` / помилка автентифікації під час `db:*`                                                                                    | Перевірте `PGSQL_HOST`, `PGSQL_PORT`, `PGSQL_USER`, `PGSQL_PASSWORD`.                                                                                                                                                                                                                                            |
+| Помилки Redis (`NOAUTH`, `ECONNREFUSED`)                                                                                                  | `REDIS_PASSWORD` і `REDIS_PORT` мають збігатися з налаштуваннями сервера Redis.                                                                                                                                                                                                                                  |
+| `bind: address already in use` для 5432/6379/3000/5173                                                                                    | Порт уже зайнятий. Звільніть його або змініть порт (`-p <host-port>:5432` у Docker плюс відповідна змінна в `.env`, `PORT` для backend).                                                                                                                                                                         |
+| Сервер пише `start success`, але `curl /api/ping` дає `connection refused`, у лозі `Listening unix socket …`                              | У `.env` задано `APP_UNIX_PATH`: сервер слухає unix-сокет замість `HOST:PORT`. Видаліть рядок `APP_UNIX_PATH` з `.env` (порожнє значення означає `HOST:PORT`).                                                                                                                                                   |
+| Після пароля адміна форма просить **Authenticator code**, а секрету немає                                                                 | Секрет друкує `make db-seed ARGS=--demo` (рядки `secret:` і `otpauth:`) лише під час створення адміна. Увійдіть як демо-користувач або задайте в `.env` нову адресу `SEED_ADMIN_EMAIL` і повторіть `make db-seed ARGS=--demo`: сід створить нового адміна й надрукує його секрет (наявний акаунт він не змінює). |
+| Після входу в шапці **Disconnected**, у консолі `WebSocket error`, `1006`                                                                 | `DOMAIN` без порту. Встановіть `DOMAIN=127.0.0.1:3000` і перезапустіть backend.                                                                                                                                                                                                                                  |
+| `pnpm install` скаржиться на engines                                                                                                      | Перемкніться на Node із `.nvmrc` (`nvm use`) і pnpm `>=9`.                                                                                                                                                                                                                                                       |
+| Phone-auth не стартує через OTP-секрет                                                                                                    | Задайте `APP_KEY` або `AUTH_OTP_HMAC_KEY` довжиною від 32 символів.                                                                                                                                                                                                                                              |
 
 ::: tip Наступний крок
 [Як влаштований бекенд](/guide/how-backend-works): що відбулося з кожним запитом, який ви щойно бачили в DevTools.
