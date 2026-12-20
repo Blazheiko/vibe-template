@@ -6,7 +6,7 @@ interface ViteTypeOptions {
     strictImportMetaEnv: unknown
 }
 
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- Vite augments it by declaration merging
 interface ImportMetaEnv {}
 
 interface ImportMeta {

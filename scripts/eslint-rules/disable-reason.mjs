@@ -3,9 +3,10 @@
 // (eslint-suppressions.json, docs/quality/code-quality-gaps.md "P1. Небезпечні приведення
 // типів"): a file leaves the ratchet only by fixing the code or by a disable whose reason a
 // reviewer can weigh. A directive without a rule list turns off every rule, the listed ones
-// included, so it needs a reason too. Limit: a bare block `/* eslint-disable */` also turns off
-// this rule, so its report on that comment is hidden; a line-level bare directive is reported.
-// No type information is needed.
+// included, so it needs a reason too. This rule is the editor's quick feedback, not the guarantee:
+// a bare block `/* eslint-disable */` also turns off this rule and hides its report. The guarantee
+// is the directive check of scripts/eslint-guard.test.mjs, outside ESLint, which requires a rule
+// list and a reason on every disable directive. No type information is needed.
 
 const DEFAULT_RULES = ['@typescript-eslint/no-unsafe-type-assertion']
 

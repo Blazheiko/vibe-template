@@ -18,7 +18,7 @@ const replaySent = async (page: Page, bodies: string[]): Promise<string> => {
     // A segment goes out after the minimum replay duration; leaving the page flushes it.
     // A fixed wait on purpose: the SDK holds a segment back for its minimum duration (5 s),
     // and nothing on the page says when that has passed.
-    // eslint-disable-next-line playwright/no-wait-for-timeout
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- the SDK holds a segment for 5 s with no signal
     await page.waitForTimeout(6000)
     // As a string: the e2e TypeScript project has no DOM types.
     await page.evaluate(

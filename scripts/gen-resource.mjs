@@ -336,6 +336,11 @@ import type { DbExecutor } from '#database/transaction.js'
 import type { ${n.idBrand}, UserId } from '#app/shared/domain/ids.js'
 import { keysetAfter } from '#app/shared/db/keyset-sql.js'
 
+// The revision is an int4 column: a write at its maximum wraps it to 1, so it never fails with
+// 22003 (a 500). A client that read revision 1 some 2^31 writes before could match again (ABA);
+// optimistic locking accepts that: no read is kept open across two billion writes.
+const INT4_MAX = 2147483647
+
 export type ${n.One}Row = InferSelectModel<typeof ${n.tableConst}>
 export type ${n.One}Insert = InferInsertModel<typeof ${n.tableConst}>
 export type ${n.One}Update = Partial<Pick<${n.One}Insert, 'title' | 'body'>>
@@ -353,8 +358,9 @@ export interface I${n.One}Repository {
         page: { after: ${n.idBrand} | null; limit: number },
     ): Promise<${n.One}Row[]>
     /**
-     * Changes the row while it is still at \`revision\` and adds one to the revision in the same
-     * statement (optimistic locking): of two writes that read the same revision, one wins.
+     * Changes the row while it is still at \`revision\` and moves the revision on in the same
+     * statement (one up; at the int4 maximum back to 1): of two writes that read the same
+     * revision, one wins.
      * \`undefined\` when no row matched: missing, foreign or stale alike.
      */
     update(
@@ -401,7 +407,10 @@ export const ${n.repository}: I${n.One}Repository = {
     async update(userId, id, revision, data, executor = db) {
         const [updated] = await executor
             .update(${n.tableConst})
-            .set({ ...data, revision: sql\`\${${n.tableConst}.revision} + 1\` })
+            .set({
+                ...data,
+                revision: sql\`CASE WHEN \${${n.tableConst}.revision} >= \${INT4_MAX} THEN 1 ELSE \${${n.tableConst}.revision} + 1 END\`,
+            })
             .where(
                 and(
                     eq(${n.tableConst}.id, id),
@@ -435,7 +444,7 @@ function constName(n) {
 }
 
 const repositoryPgTestTs = (n) => `import { Result } from 'better-result'
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { afterAll, expect, it, vi } from 'vitest'
 
 import type { UserId } from '#app/shared/domain/ids.js'
@@ -453,7 +462,7 @@ vi.mock('#logger', () => ({
 // (optimistic locking): of two writes from the same read, one wins and the other gets 409.
 describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
     const { db, pool } = await import('#database/db.js')
-    const { users } = await import('#database/schema.js')
+    const { users, ${n.tableConst} } = await import('#database/schema.js')
     const { ${n.repository} } = await import('./${n.singular}-repository.js')
     const { ${n.service} } = await import('./${n.singular}-service.js')
 
@@ -573,6 +582,27 @@ describeIf(hasPg)('${n.oneWords} repository on PostgreSQL', async () => {
         expect(Result.isOk(removed) ? removed.value.id : removed).toBe(String(row.id))
         const again = await ${n.service}.remove(owner, row.id, 2)
         expect(Result.isError(again) ? again.error._tag : again).toBe('NotFound')
+    })
+
+    it('wraps the revision to 1 past the int4 maximum instead of failing, and deletes there', async () => {
+        const INT4_MAX = 2147483647
+        const owner = await newUser()
+        const row = await ${n.repository}.create({ userId: owner, title: 'Old', body: null })
+        const atMax = { revision: INT4_MAX }
+        await db.update(${n.tableConst}).set(atMax).where(eq(${n.tableConst}.id, row.id))
+
+        const changed = await ${n.service}.update(owner, row.id, { revision: INT4_MAX, title: 'New' })
+        expect(Result.isOk(changed) ? changed.value.item : changed).toMatchObject({
+            title: 'New',
+            revision: 1,
+        })
+        // The old maximum is a stale read now; the wrapped revision is the current one.
+        const stale = await ${n.service}.update(owner, row.id, { revision: INT4_MAX, title: 'Old' })
+        expect(Result.isError(stale) ? stale.error : stale).toMatchObject(STALE)
+
+        await db.update(${n.tableConst}).set(atMax).where(eq(${n.tableConst}.id, row.id))
+        const removed = await ${n.service}.remove(owner, row.id, INT4_MAX)
+        expect(Result.isOk(removed) ? removed.value.id : removed).toBe(String(row.id))
     })
 })
 `

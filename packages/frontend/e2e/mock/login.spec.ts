@@ -194,7 +194,7 @@ test.describe('login modal', () => {
         await modal.locator('#login-password').press('Enter')
 
         // A fixed wait is the point: nothing is to happen, so there is nothing to wait for.
-        // eslint-disable-next-line playwright/no-wait-for-timeout
+        // eslint-disable-next-line playwright/no-wait-for-timeout -- asserts that nothing happens
         await page.waitForTimeout(300)
         expect(api.callsTo('auth/login')).toHaveLength(0)
     })

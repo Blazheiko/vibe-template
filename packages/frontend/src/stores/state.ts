@@ -164,7 +164,7 @@ export const useStateStore = defineStore('state', () => {
         document.documentElement.style.fontSize = `${String(size)}px`
 
         // document.body is null while the <head> is still being parsed.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- null while <head> is parsed
         if (document.body) {
             // Never scale the whole page; font size setting should only affect typography.
             document.body.style.zoom = ''

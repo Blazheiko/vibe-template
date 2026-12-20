@@ -767,8 +767,11 @@ test.describe('${s.plural}', () => {
         // and refuses a change that names another revision with 409 stale_revision.
         let stored = row('1', 'First')
         const serveRows = async (tab: PwPage): Promise<void> => {
+            // The collection and its rows, not a sibling path such as /${s.plural}-extra.
             await tab.route(
-                (url) => url.pathname.startsWith(\`/\${MOCK_API_PREFIX}/${s.plural}\`),
+                (url) =>
+                    url.pathname === \`/\${MOCK_API_PREFIX}/${s.plural}\` ||
+                    url.pathname.startsWith(\`/\${MOCK_API_PREFIX}/${s.plural}/\`),
                 async (route: PwRoute) => {
                     const request = route.request()
                     const answer = (status: number, data: unknown) =>

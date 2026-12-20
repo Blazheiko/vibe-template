@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
     DATABASE_DEFAULTS,
+    PGSQL_PASSWORD_BLANK_ERROR,
     readDatabaseConfig,
     resolveDatabaseConfig,
     toPgSsl,
@@ -27,6 +28,26 @@ describe('resolveDatabaseConfig', () => {
             config: DATABASE_DEFAULTS,
             error: null,
         })
+    })
+
+    it('refuses a password of only whitespace, with the other problems at once', () => {
+        for (const blank of [' ', '   ', '\t', ' \n ']) {
+            const { config, error } = readDatabaseConfig({ PGSQL_PASSWORD: blank })
+            expect(error).toBe(PGSQL_PASSWORD_BLANK_ERROR)
+            expect(config.password).toBe(blank)
+        }
+        expect(readDatabaseConfig({ PGSQL_PASSWORD: ' ', PGSQL_HOST: '' }).error).toBe(
+            'PGSQL_HOST is empty: set a value or remove the line to use the default 127.0.0.1; ' +
+                PGSQL_PASSWORD_BLANK_ERROR,
+        )
+        expect(() => resolveDatabaseConfig({ PGSQL_PASSWORD: '  ' })).toThrow(
+            /PGSQL_PASSWORD is only whitespace: remove the line for no password/,
+        )
+    })
+
+    it('keeps a password exactly as written, spaces around it included', () => {
+        expect(resolveDatabaseConfig({ PGSQL_PASSWORD: ' secret ' }).password).toBe(' secret ')
+        expect(resolveDatabaseConfig({ PGSQL_PASSWORD: 'a b' }).password).toBe('a b')
     })
 
     it('reports a bad port and a bad SSL mode together', () => {

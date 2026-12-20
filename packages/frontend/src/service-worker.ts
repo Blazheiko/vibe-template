@@ -92,7 +92,7 @@ async function queueServiceWorkerError(payload: ServiceWorkerErrorPayload): Prom
     const cache = await caches.open(serviceWorkerErrorQueueCacheName)
     await pruneQueuedServiceWorkerErrors(cache)
     // randomUUID is missing in older service worker runtimes.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing in older service worker runtimes
     const requestId = `${Date.now()}-${crypto.randomUUID?.() ?? Math.random().toString(16).slice(2)}`
     const request = new Request(`${serviceWorkerErrorQueueRequestPrefix}${requestId}`)
     await cache.put(
@@ -495,7 +495,7 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
                 }
                 // Otherwise open a new one
                 // openWindow is missing in some browsers.
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing in some browsers
                 if (self.clients.openWindow) {
                     return self.clients.openWindow(url)
                 }
