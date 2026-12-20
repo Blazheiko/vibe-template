@@ -3028,6 +3028,13 @@
             "status": "done",
             "prs": ["#1336"],
             "evidence": "PR #1336: expectRequests/mockContractError helpers, double-submit + API-error tests on 6 forms incl. gen:screen template, request budget, role/region locators; make check green on merge with dev (frontend 2177, backend 4718, scripts 356), frontend e2e 288, repeat-each=5 205/0 flaky"
+        },
+        {
+            "id": "feat-490",
+            "name": "Mutant rerun after the code-quality stages",
+            "status": "done",
+            "prs": ["#1337"],
+            "evidence": "PR #1337: full mutant rerun on dev after feat-479…486: 17 mutants, KILLED 17, SURVIVED 0 (baseline 14: KILLED 13, SURVIVED 1)"
         }
     ]
 }
