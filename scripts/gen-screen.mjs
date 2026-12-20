@@ -322,7 +322,7 @@ async function confirmDelete(): Promise<void> {
             @close="closeForm"
         >
             <form class="screen__form" @submit.prevent="save">
-                <UiField :label="t('${s.locale}.form.fieldTitle')" :error="fieldErrors.title">
+                <UiField :label="t('${s.locale}.form.fieldTitle')" :error="fieldErrors.title ?? ''">
                     <template #default="{ describedBy, invalid }">
                         <UiInput
                             v-model="title"
@@ -334,7 +334,7 @@ async function confirmDelete(): Promise<void> {
                         />
                     </template>
                 </UiField>
-                <UiField :label="t('${s.locale}.form.fieldBody')" :error="fieldErrors.body">
+                <UiField :label="t('${s.locale}.form.fieldBody')" :error="fieldErrors.body ?? ''">
                     <template #default="{ describedBy, invalid }">
                         <textarea
                             v-model="body"

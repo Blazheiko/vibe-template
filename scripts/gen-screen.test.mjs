@@ -289,6 +289,9 @@ test('the screen sends the revision it opened with, and binds the conflict text 
     assert.match(view, /isStale\(error\) \? t\('errors\.reason\.stale_revision'\) : undefined/)
     assert.doesNotMatch(view, /transportCode === 409/)
     assert.equal(view.match(/errorText: staleText/g)?.length, 2)
+    // exactOptionalPropertyTypes: UiField's optional `error` takes a string, '' for none.
+    assert.match(view, /:error="fieldErrors\.title \?\? ''"/)
+    assert.match(view, /:error="fieldErrors\.body \?\? ''"/)
     assert.equal(
         view.match(
             /if \(result\.status === 'error' && isStale\(result\.error\)\) await list\.reload/g,
