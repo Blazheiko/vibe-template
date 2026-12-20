@@ -7,7 +7,8 @@
 // Changed = committed since the merge base with the base, staged (even when undone in the working
 // tree), unstaged, untracked and deleted files. The base: BASE when set, else origin/dev, else the remote's default branch (origin/HEAD).
 // A change to a workspace-wide input (root package.json, lockfile, tsconfig, .nvmrc) checks every
-// package; a change to an ESLint or Prettier config runs the full lint or format check.
+// package; a change to an ESLint or Prettier config (or eslint-suppressions.json) runs the full lint
+// or format check.
 //
 // Usage: node scripts/check-fast.mjs [--dry-run]   (BASE=<ref> to compare with another ref)
 import { spawnSync } from 'node:child_process'
@@ -27,7 +28,8 @@ const WORKSPACE_INPUTS = new Set([
     'tsconfig.json',
     '.nvmrc',
 ])
-const LINT_CONFIG = /(^|\/)eslint\.config\.[cm]?[jt]s$|^scripts\/eslint-rules\//
+const LINT_CONFIG =
+    /(^|\/)eslint\.config\.[cm]?[jt]s$|^scripts\/eslint-rules\/|^eslint-suppressions\.json$/
 const FORMAT_CONFIG = /^\.prettier(rc[^/]*|ignore)$/
 
 /**

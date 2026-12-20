@@ -2210,6 +2210,59 @@ describe('oauthService.handleCallback provider answers (feat-108)', () => {
             message: 'Could not retrieve email from provider',
         })
     })
+
+    it('an e-mail entry of another shape is skipped, the verified primary one still counts', async () => {
+        githubValidateAuthorizationCodeMock.mockResolvedValue(tokens('github-access-token'))
+        stubGitHubUserInfoFetch([
+            null,
+            { email: 42, primary: true, verified: true },
+            { email: 'user@example.com', primary: true, verified: true },
+        ])
+        givenNewUser()
+
+        await callback('github')
+
+        expect(userRepositoryMock.findByEmail).toHaveBeenCalledWith('user@example.com')
+    })
+
+    it('a profile answer that is not a JSON object fails the sign-in and creates nothing', async () => {
+        githubValidateAuthorizationCodeMock.mockResolvedValue(tokens('github-access-token'))
+        stubFetch({
+            'https://api.github.com/user/emails': [
+                { email: 'user@example.com', primary: true, verified: true },
+            ],
+            'https://api.github.com/user': null,
+        })
+
+        const result = await callback('github')
+
+        expect(Result.isError(result) && result.error).toEqual({
+            _tag: 'BadRequest',
+            message: 'Failed to exchange authorization code',
+        })
+        expect(userRepositoryMock.create).not.toHaveBeenCalled()
+    })
+
+    it('a Facebook picture of another shape is no avatar', async () => {
+        facebookValidateAuthorizationCodeMock.mockResolvedValue(tokens('fb-token'))
+        stubFetch({
+            'https://graph.facebook.com/me': {
+                id: 'fb-1',
+                email: 'user@example.com',
+                name: 'Jane',
+                picture: { data: { url: 7 } },
+            },
+        })
+        givenNewUser()
+
+        const result = await callback('facebook')
+
+        expect(Result.isOk(result)).toBe(true)
+        expect(oauthAccountRepositoryMock.create).toHaveBeenCalledWith(
+            expect.objectContaining({ providerUserId: 'fb-1', providerAvatar: null }),
+            TX,
+        )
+    })
 })
 
 // feat-200 (security review 2026-11-12, L-7, L-8, L-9, I-2).

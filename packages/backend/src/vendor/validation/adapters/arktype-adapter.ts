@@ -17,6 +17,9 @@ export function arkValidator<T>(schema: Type<T>): Validator<T> {
                 return { ok: false, messages, issues }
             }
 
+            // The schema has just accepted `input`; for a generic T, ArkType types its output as
+            // T's output distillation, which TypeScript cannot relate back to T.
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- validated by `schema` above
             return { ok: true, value: result as T }
         },
         describe: () => schema,

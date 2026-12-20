@@ -113,6 +113,11 @@ export default tseslint.config(
             '@typescript-eslint/no-unsafe-call': 'error',
             '@typescript-eslint/no-unsafe-member-access': 'error',
             '@typescript-eslint/no-unsafe-return': 'error',
+            // An `as` that narrows (unknown or a wider type to a narrower one) is a claim the
+            // compiler cannot check. The files that had reports when the rule was enabled are
+            // listed with their counts in eslint-suppressions.json, which only shrinks
+            // (documentation/reference/toolchain.md, "Ratchet небезпечних приведень").
+            '@typescript-eslint/no-unsafe-type-assertion': 'error',
             '@typescript-eslint/strict-boolean-expressions': [
                 'error',
                 {
@@ -150,6 +155,19 @@ export default tseslint.config(
         ],
         plugins: { local: localRules },
         rules: { 'local/no-brand-cast': 'error' },
+    },
+    {
+        // ADR 0007: the brand constructor modules (CONSTRUCTOR_MODULES of no-brand-cast, backend and
+        // shared) are where a branded value is made, and making it is an `as Brand`: the cast is
+        // their contract, checked by their guards and tests. These modules hold constructors and
+        // guards only; any other code with a cast belongs elsewhere.
+        files: [
+            'packages/shared/src/brand/**/*.ts',
+            'packages/shared/src/brands/**/*.ts',
+            'packages/backend/src/app/shared/domain/**/*.ts',
+            'packages/backend/src/database/ids.ts',
+        ],
+        rules: { '@typescript-eslint/no-unsafe-type-assertion': 'off' },
     },
     {
         // ADR 0004: a better-result Result that is computed and dropped is an
@@ -226,6 +244,9 @@ export default tseslint.config(
             '@typescript-eslint/no-non-null-assertion': 'off',
             // Resetting env and mock registries between tests.
             '@typescript-eslint/no-dynamic-delete': 'off',
+            // Narrowing the fakes and fixtures a test has just built (partial uWS, drizzle and
+            // ioredis objects, `as never`); test-support is left out of the build.
+            '@typescript-eslint/no-unsafe-type-assertion': 'off',
         },
     },
     {
@@ -430,6 +451,8 @@ export default tseslint.config(
             '@typescript-eslint/no-unsafe-member-access': 'off',
             '@typescript-eslint/no-unsafe-argument': 'off',
             '@typescript-eslint/no-unsafe-return': 'off',
+            // A test narrows the fixtures and mocks it has just built (partial fakes, `as never`).
+            '@typescript-eslint/no-unsafe-type-assertion': 'off',
         },
     },
 )

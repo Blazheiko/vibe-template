@@ -68,6 +68,10 @@ export default defineConfigWithVueTs(
         files: ['**/*.{ts,mts,tsx,vue}'],
         rules: {
             '@typescript-eslint/switch-exhaustiveness-check': 'error',
+            // An `as` that narrows is a claim the compiler cannot check; the files that had reports
+            // when the rule was enabled are counted in the root eslint-suppressions.json, which
+            // only shrinks (documentation/reference/toolchain.md).
+            '@typescript-eslint/no-unsafe-type-assertion': 'error',
             '@typescript-eslint/strict-boolean-expressions': [
                 'error',
                 { allowString: false, allowNumber: false, allowNullableObject: false },
@@ -176,6 +180,11 @@ export default defineConfigWithVueTs(
             'vitest/no-identical-title': 'error',
             'vitest/no-conditional-expect': 'error',
         },
+    },
+    {
+        // A test narrows the fixtures and mocks it has just built (partial fakes, `as never`).
+        files: ['src/**/__tests__/**', 'build/**/__tests__/**', 'e2e/**'],
+        rules: { '@typescript-eslint/no-unsafe-type-assertion': 'off' },
     },
     skipFormatting,
 )
