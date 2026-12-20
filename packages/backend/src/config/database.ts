@@ -38,7 +38,8 @@ export const DATABASE_ENV_SPEC = Object.freeze({
     PGSQL_HOST: 'error',
     PGSQL_PORT: 'error',
     PGSQL_USER: 'error',
-    // Empty or only whitespace: no password (the default); any other value is kept untrimmed.
+    // Empty: no password (the default). Only whitespace is refused (readPassword); any other
+    // value is kept untrimmed.
     PGSQL_PASSWORD: 'default',
     PGSQL_DB_NAME: 'error',
     PGSQL_SSL: 'default',
@@ -75,14 +76,21 @@ const read = (
     return undefined
 }
 
+/** The problem of a PGSQL_PASSWORD of only whitespace; scripts/template-add.mjs says the same. */
+export const PGSQL_PASSWORD_BLANK_ERROR =
+    'PGSQL_PASSWORD is only whitespace: remove the line for no password, or set the real password'
+
 /**
- * The password as written: a secret is never trimmed, so leading or trailing spaces are part of
- * it. Missing, empty or only whitespace: the default (no password), the `default` semantics of
- * `DATABASE_ENV_SPEC`.
+ * The password as written: a secret is never trimmed, so spaces around it are part of it. Missing
+ * or empty: no password (the `default` semantics of `DATABASE_ENV_SPEC`). Only whitespace is a
+ * problem: docker-compose.yml and scripts/template-add.mjs pass the raw value, so neither reading
+ * of it could be relied on to match the server.
  */
-const readPassword = (source: Source): string => {
+const readPassword = (source: Source, problems: string[]): string => {
     const raw = source['PGSQL_PASSWORD']
-    return raw === undefined || raw.trim() === '' ? DATABASE_DEFAULTS.password : raw
+    if (raw === undefined || raw === '') return DATABASE_DEFAULTS.password
+    if (raw.trim() === '') problems.push(PGSQL_PASSWORD_BLANK_ERROR)
+    return raw
 }
 
 // Decimal digits only (the integer contract of documentation/backend/configuration.md); no import
@@ -125,7 +133,7 @@ export function readDatabaseConfig(source: Source = env): {
         host: read(source, 'PGSQL_HOST', problems) ?? DATABASE_DEFAULTS.host,
         port: parsePort(read(source, 'PGSQL_PORT', problems), problems),
         user: read(source, 'PGSQL_USER', problems) ?? DATABASE_DEFAULTS.user,
-        password: readPassword(source),
+        password: readPassword(source, problems),
         database: read(source, 'PGSQL_DB_NAME', problems) ?? DATABASE_DEFAULTS.database,
         ssl: parseSsl(read(source, 'PGSQL_SSL', problems), problems),
     })

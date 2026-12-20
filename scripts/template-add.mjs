@@ -234,6 +234,20 @@ function readEnvFile(file) {
     return values
 }
 
+/** PGSQL_PASSWORD_BLANK_ERROR of packages/backend/src/config/database.ts, word for word. */
+export const PGSQL_PASSWORD_BLANK_ERROR =
+    'PGSQL_PASSWORD is only whitespace: remove the line for no password, or set the real password'
+
+/**
+ * The password as config/database.ts reads it: missing or empty is none, any other value is kept
+ * untrimmed, only whitespace is refused.
+ */
+function passwordOf(raw) {
+    if (raw === undefined || raw === '') return ''
+    if (raw.trim() === '') throw new Error(PGSQL_PASSWORD_BLANK_ERROR)
+    return raw
+}
+
 /**
  * The connection the app's migrations use (PGSQL_* of the environment, then packages/backend/.env,
  * then the defaults of config/database.ts).
@@ -249,7 +263,7 @@ export function databaseSettings(root, env = process.env) {
         host: get('PGSQL_HOST') ?? '127.0.0.1',
         port: Number(get('PGSQL_PORT') ?? 5432),
         user: get('PGSQL_USER') ?? 'postgres',
-        password: env.PGSQL_PASSWORD ?? file.PGSQL_PASSWORD ?? '',
+        password: passwordOf(env.PGSQL_PASSWORD ?? file.PGSQL_PASSWORD),
         database: get('PGSQL_DB_NAME'),
         ssl: ssl === 'true' ? true : ssl === 'require' ? { rejectUnauthorized: false } : false,
     }
