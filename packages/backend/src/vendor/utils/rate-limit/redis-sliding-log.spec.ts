@@ -44,6 +44,16 @@ describe('consumeRedisSlidingLog', () => {
         })
     })
 
+    it.each([[null], [['1', 59, 0]], [[1, 59]]])(
+        'throws on a reply of another shape (%j) instead of reading it as a decision',
+        async (reply) => {
+            const evalMock = vi.fn().mockResolvedValue(reply)
+            await expect(
+                consumeRedisSlidingLog({ eval: evalMock }, 'k', { windowMs: ms(1), max: 1 }),
+            ).rejects.toThrow()
+        },
+    )
+
     it('uses a fresh nonce per call by default', async () => {
         const evalMock = vi.fn().mockResolvedValue([1, 0, 0])
         await consumeRedisSlidingLog({ eval: evalMock }, 'k', {

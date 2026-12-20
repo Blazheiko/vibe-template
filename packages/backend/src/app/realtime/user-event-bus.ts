@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { type } from '@arktype/type'
 import { Redis } from 'ioredis'
 import logger from '#vendor/utils/logger.js'
 import redisConfig from '#config/redis.js'
@@ -21,7 +22,7 @@ import type { BroadcastEventName, BroadcastMessage } from 'shared/schemas'
  */
 
 /** The events allowed on the bus; others go through `broadcastService` of their instance. */
-const BUS_EVENTS: ReadonlySet<BroadcastEventName> = new Set([
+const BUS_EVENTS: ReadonlySet<string> = new Set<BroadcastEventName>([
     'user_profile_updated',
     'user_sessions_changed',
     'notifications_changed',
@@ -60,6 +61,12 @@ export type ServerEventHandler = (
 
 const SESSION_ID_MAX = 256
 
+/** `session_auth_changed` carries exactly one key, a session id of 1 to SESSION_ID_MAX chars. */
+const SessionAuthChangedPayload = type({
+    '+': 'reject',
+    sessionId: type.string.atLeastLength(1).atMostLength(SESSION_ID_MAX),
+})
+
 /**
  * The payload of a received server event, checked against its event; `invalid` when it does not
  * match (the event is ignored). An event without data ignores what its envelope holds.
@@ -69,21 +76,9 @@ export const parseServerPayload = (
     payload: unknown,
 ): { ok: true; payload: ServerEventPayload } | { ok: false } => {
     if (event === 'user_role_changed') return { ok: true, payload: undefined }
-    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
-        return { ok: false }
-    }
-    const record = payload as Record<string, unknown>
-    const keys = Object.keys(record)
-    const { sessionId } = record
-    if (
-        keys.length !== 1 ||
-        typeof sessionId !== 'string' ||
-        sessionId === '' ||
-        sessionId.length > SESSION_ID_MAX
-    ) {
-        return { ok: false }
-    }
-    return { ok: true, payload: { sessionId } }
+    const parsed = SessionAuthChangedPayload(payload)
+    if (parsed instanceof type.errors) return { ok: false }
+    return { ok: true, payload: { sessionId: parsed.sessionId } }
 }
 
 interface BusEnvelope {
@@ -96,8 +91,16 @@ interface BusEnvelope {
 }
 
 const isServerEvent = (event: string): event is ServerBusEvent => SERVER_EVENTS.has(event)
+const isBusEvent = (event: string): event is BroadcastEventName => BUS_EVENTS.has(event)
 
-const USER_ID = /^[1-9]\d{0,19}$/
+/** A message as published on the channel; the event name is checked against the lists above. */
+const PublishedEnvelope = type({
+    v: '1',
+    origin: 'string > 0',
+    userId: /^[1-9]\d{0,19}$/,
+    event: 'string',
+    'payload?': 'unknown',
+})
 
 export const parseEnvelope = (raw: string): BusEnvelope | null => {
     let value: unknown
@@ -106,21 +109,11 @@ export const parseEnvelope = (raw: string): BusEnvelope | null => {
     } catch {
         return null
     }
-    if (typeof value !== 'object' || value === null) return null
-    const record = value as Record<string, unknown>
-    if (record['v'] !== 1) return null
-    const { origin, userId, event } = record
-    if (typeof origin !== 'string' || origin === '') return null
-    if (typeof userId !== 'string' || !USER_ID.test(userId)) return null
-    if (typeof event !== 'string') return null
-    if (!BUS_EVENTS.has(event as BroadcastEventName) && !isServerEvent(event)) return null
-    return {
-        v: 1,
-        origin,
-        userId,
-        event: event as BroadcastEventName | ServerBusEvent,
-        payload: record['payload'],
-    }
+    const envelope = PublishedEnvelope(value)
+    if (envelope instanceof type.errors) return null
+    const { origin, userId, event, payload } = envelope
+    if (!isBusEvent(event) && !isServerEvent(event)) return null
+    return { v: 1, origin, userId, event, payload }
 }
 
 export interface UserEventBusDeps {
@@ -238,9 +231,9 @@ export function createUserEventBus(deps: UserEventBusDeps): UserEventBus {
             runServerHandler(envelope.event, envelope.userId, parsed.payload)
             return
         }
-        // The payload is checked against the event schema by the broadcast service.
         deps.deliverLocally(
             envelope.userId,
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the payload is checked against the event's schema by the broadcast service (serialize), which drops one that breaks it
             ...([envelope.event, envelope.payload] as BroadcastMessage),
         )
     }

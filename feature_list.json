@@ -26,16 +26,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-483",
-            "name": "Unsafe type assertion ratchet",
-            "description": "Plan docs/quality/code-quality-gaps.md, stage 5 (P1 Unsafe casts): enable @typescript-eslint/no-unsafe-type-assertion, record current violations per file with counts in a ratchet that fails on a new file, a grown count or a stale entry; replace casts of external data (DB rows, Redis JSON, third-party responses) with ArkType parsing where touched.",
-            "owner": "",
-            "branch": "chore/feat-483-unsafe-assertion-ratchet",
-            "dependencies": ["feat-482"],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-485",
             "name": "Explicit e2e network checks and UI test helpers",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 7 (P2 e2e network checks + P3 UI test helpers): a shared Playwright helper with explicit expectations per action (request, status, UI result); double-click and API-error tests for key forms, stable in repeated runs; reusable helpers for tables, forms and confirmation dialogs where lookups repeat; role/label/testid queries over CSS selectors.",

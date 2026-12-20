@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { type } from '@arktype/type'
 import type { Redis } from 'ioredis'
 import { ms, type Milliseconds } from 'shared/brand'
 import { msArg } from '#vendor/utils/redis/redis-ttl.js'
@@ -35,21 +36,17 @@ export interface SlidingLogOptions {
 
 export const slidingLogKey = (scope: string, id: string): string => `rl:${scope}:${id}`
 
+// SLIDING_LOG_LUA answers {allowed, remaining or retry-after, resetAt}; any other reply is a fault.
+const SlidingLogReply = type(['number', 'number', 'number'])
+
 export async function consumeRedisSlidingLog(
     client: Pick<Redis, 'eval'>,
     key: string,
     { windowMs, max }: SlidingLogOptions,
     nonce: string = randomUUID(),
 ): Promise<RateLimitDecision> {
-    const reply = (await client.eval(
-        SLIDING_LOG_LUA,
-        1,
-        key,
-        msArg(windowMs),
-        String(max),
-        nonce,
-    )) as [number, number, number]
-    const [allowed, value, resetAt] = reply
+    const reply = await client.eval(SLIDING_LOG_LUA, 1, key, msArg(windowMs), String(max), nonce)
+    const [allowed, value, resetAt] = SlidingLogReply.assert(reply)
     return allowed === 1
         ? { allowed: true, limit: max, remaining: value, resetAt }
         : { allowed: false, limit: max, retryAfterMs: ms(value), resetAt }

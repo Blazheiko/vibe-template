@@ -5,6 +5,7 @@ import pluginVitest from '@vitest/eslint-plugin'
 
 import { builtinModules } from 'node:module'
 
+import disableReason from './scripts/eslint-rules/disable-reason.mjs'
 import noBrandCast from './scripts/eslint-rules/no-brand-cast.mjs'
 import noFloatingResult from './scripts/eslint-rules/no-floating-result.mjs'
 import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
@@ -12,7 +13,11 @@ import noJsonParseCast from './scripts/eslint-rules/no-json-parse-cast.mjs'
 // The local rules (scripts/eslint-rules) as one plugin: ESLint refuses two different objects
 // under the same plugin name for one file.
 const localRules = {
-    rules: { 'no-brand-cast': noBrandCast, 'no-floating-result': noFloatingResult },
+    rules: {
+        'disable-reason': disableReason,
+        'no-brand-cast': noBrandCast,
+        'no-floating-result': noFloatingResult,
+    },
 }
 
 // docs/adr/0005-route-contracts.md, 0006: a route of the application is declared through its
@@ -113,6 +118,11 @@ export default tseslint.config(
             '@typescript-eslint/no-unsafe-call': 'error',
             '@typescript-eslint/no-unsafe-member-access': 'error',
             '@typescript-eslint/no-unsafe-return': 'error',
+            // An `as` that narrows (unknown or a wider type to a narrower one) is a claim the
+            // compiler cannot check. The files that had reports when the rule was enabled are
+            // listed with their counts in eslint-suppressions.json, which only shrinks
+            // (documentation/reference/toolchain.md, "Ratchet небезпечних приведень").
+            '@typescript-eslint/no-unsafe-type-assertion': 'error',
             '@typescript-eslint/strict-boolean-expressions': [
                 'error',
                 {
@@ -152,6 +162,19 @@ export default tseslint.config(
         rules: { 'local/no-brand-cast': 'error' },
     },
     {
+        // ADR 0007: the brand constructor modules (CONSTRUCTOR_MODULES of no-brand-cast, backend and
+        // shared) are where a branded value is made, and making it is an `as Brand`: the cast is
+        // their contract, checked by their guards and tests. These modules hold constructors and
+        // guards only; any other code with a cast belongs elsewhere.
+        files: [
+            'packages/shared/src/brand/**/*.ts',
+            'packages/shared/src/brands/**/*.ts',
+            'packages/backend/src/app/shared/domain/**/*.ts',
+            'packages/backend/src/database/ids.ts',
+        ],
+        rules: { '@typescript-eslint/no-unsafe-type-assertion': 'off' },
+    },
+    {
         // ADR 0004: a better-result Result that is computed and dropped is an
         // unhandled expected error. `shared` has no Results. Tests are out of scope: there a
         // service call made only for its side effect (the "arrange" step) is deliberate, and a
@@ -164,6 +187,14 @@ export default tseslint.config(
         ],
         plugins: { local: localRules },
         rules: { 'local/no-floating-result': 'error' },
+    },
+    {
+        // A disable of no-unsafe-type-assertion says why after ` -- ` (scripts/eslint-rules/
+        // disable-reason.mjs): leaving the ratchet takes a fix or a reason a reviewer can weigh.
+        // Tests too: the rule is off there, so such a directive would be unused anyway.
+        files: ['**/*.{ts,mts,cts,tsx}'],
+        plugins: { local: localRules },
+        rules: { 'local/disable-reason': 'error' },
     },
     {
         // External JSON is parsed into `unknown` (parseJson of shared/utils) and narrowed,
@@ -226,6 +257,9 @@ export default tseslint.config(
             '@typescript-eslint/no-non-null-assertion': 'off',
             // Resetting env and mock registries between tests.
             '@typescript-eslint/no-dynamic-delete': 'off',
+            // Narrowing the fakes and fixtures a test has just built (partial uWS, drizzle and
+            // ioredis objects, `as never`); test-support is left out of the build.
+            '@typescript-eslint/no-unsafe-type-assertion': 'off',
         },
     },
     {
@@ -430,6 +464,8 @@ export default tseslint.config(
             '@typescript-eslint/no-unsafe-member-access': 'off',
             '@typescript-eslint/no-unsafe-argument': 'off',
             '@typescript-eslint/no-unsafe-return': 'off',
+            // A test narrows the fixtures and mocks it has just built (partial fakes, `as never`).
+            '@typescript-eslint/no-unsafe-type-assertion': 'off',
         },
     },
 )

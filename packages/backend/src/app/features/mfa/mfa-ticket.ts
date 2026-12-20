@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { type } from '@arktype/type'
 import {
     isValidEntityId,
     seconds,
@@ -475,6 +476,12 @@ export interface CheckedChallenge {
 
 export type SettleOutcome = 'ok' | 'deleted' | 'settled' | 'gone' | 'stale'
 
+// The replies of RESERVE_LUA, SETTLE_LUA and CAPTURE_LUA. Any other reply is a fault (a script
+// and its caller out of step), so it throws instead of reaching a branch as a state.
+const ReserveReply = type(['string', 'string'])
+const SettleReply = type("'ok' | 'deleted' | 'settled' | 'gone' | 'stale'")
+const CaptureReply = type("'ok' | 'used' | 'expired' | 'stale' | 'gone'")
+
 export const mfaTicketStore = {
     async create(ticketId: MfaTicketId, ticket: MfaTicket, ttlSeconds: Seconds): Promise<void> {
         await withRedis(() =>
@@ -502,19 +509,21 @@ export const mfaTicketStore = {
         /** The logical attempt; a repeat of the same request carries the same one. */
         attemptId: MfaAttemptId = mfaAttemptIdOf(reservationId),
     ): Promise<ReserveOutcome> {
-        const [outcome, json] = (await withRedis(() =>
-            redis.eval(
-                RESERVE_LUA,
-                1,
-                key(ticketId),
-                binding,
-                String(nowMs),
-                msArg(reservationTtlMs),
-                String(MFA_MAX_FAILURES),
-                reservationId,
-                attemptId,
+        const [outcome, json] = ReserveReply.assert(
+            await withRedis(() =>
+                redis.eval(
+                    RESERVE_LUA,
+                    1,
+                    key(ticketId),
+                    binding,
+                    String(nowMs),
+                    msArg(reservationTtlMs),
+                    String(MFA_MAX_FAILURES),
+                    reservationId,
+                    attemptId,
+                ),
             ),
-        )) as [string, string]
+        )
         if (outcome === 'busy') return { kind: 'busy' }
         if (outcome === 'failed') return { kind: 'failed' }
         if (outcome === 'invalid') return { kind: 'invalid' }
@@ -532,20 +541,22 @@ export const mfaTicketStore = {
         options: { attemptId?: MfaAttemptId; challenge?: CheckedChallenge | null } = {},
     ): Promise<SettleOutcome> {
         const challenge = options.challenge ?? null
-        return (await withRedis(() =>
-            redis.eval(
-                SETTLE_LUA,
-                2,
-                key(ticketId),
-                challenge?.key ?? key(ticketId),
-                reservationId,
-                outcome,
-                String(MFA_MAX_FAILURES),
-                options.attemptId ?? reservationId,
-                challenge?.value ?? '',
-                challenge === null ? '0' : '1',
+        return SettleReply.assert(
+            await withRedis(() =>
+                redis.eval(
+                    SETTLE_LUA,
+                    2,
+                    key(ticketId),
+                    challenge?.key ?? key(ticketId),
+                    reservationId,
+                    outcome,
+                    String(MFA_MAX_FAILURES),
+                    options.attemptId ?? reservationId,
+                    challenge?.value ?? '',
+                    challenge === null ? '0' : '1',
+                ),
             ),
-        )) as SettleOutcome
+        )
     },
 
     async capture(
@@ -556,22 +567,24 @@ export const mfaTicketStore = {
         completion: { completionId: MfaCompletionId; xid: string; plan: LoginPlan },
         challenge: CheckedChallenge | null = null,
     ): Promise<'ok' | 'used' | 'expired' | 'stale' | 'gone'> {
-        return (await withRedis(() =>
-            redis.eval(
-                CAPTURE_LUA,
-                2,
-                key(ticketId),
-                challenge?.key ?? key(ticketId),
-                reservationId,
-                String(nowMs),
-                msArg(reservationTtlMs),
-                completion.completionId,
-                completion.xid,
-                JSON.stringify(completion.plan),
-                challenge?.value ?? '',
-                challenge === null ? '0' : '1',
+        return CaptureReply.assert(
+            await withRedis(() =>
+                redis.eval(
+                    CAPTURE_LUA,
+                    2,
+                    key(ticketId),
+                    challenge?.key ?? key(ticketId),
+                    reservationId,
+                    String(nowMs),
+                    msArg(reservationTtlMs),
+                    completion.completionId,
+                    completion.xid,
+                    JSON.stringify(completion.plan),
+                    challenge?.value ?? '',
+                    challenge === null ? '0' : '1',
+                ),
             ),
-        )) as 'ok' | 'used' | 'expired' | 'stale' | 'gone'
+        )
     },
 
     async reopen(ticketId: MfaTicketId, completionId: MfaCompletionId): Promise<ReopenOutcome> {
