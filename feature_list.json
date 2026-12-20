@@ -59,10 +59,10 @@
             "id": "feat-485",
             "name": "Explicit e2e network checks and UI test helpers",
             "description": "Plan docs/quality/code-quality-gaps.md, stage 7 (P2 e2e network checks + P3 UI test helpers): a shared Playwright helper with explicit expectations per action (request, status, UI result); double-click and API-error tests for key forms, stable in repeated runs; reusable helpers for tables, forms and confirmation dialogs where lookups repeat; role/label/testid queries over CSS selectors.",
-            "owner": "",
+            "owner": "claude",
             "branch": "chore/feat-485-e2e-network-ui-helpers",
             "dependencies": ["feat-479"],
-            "status": "not-started",
+            "status": "in_progress",
             "evidence": ""
         },
         {
