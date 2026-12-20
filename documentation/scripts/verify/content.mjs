@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
@@ -79,7 +80,7 @@ const ALIASES = {
  * `*`, `{id}`, `$VAR`, `...`), a URL or another scheme (`:`), a relative specifier (`./x.ts`),
  * a site or absolute path (`/guide/x.md`, `~/x`), a package specifier (`@scope/x`).
  */
-const PLACEHOLDER = /[<>*…{}$\s[\]|]|\.\.\.|:|^\.|^\/|^~|^@(?!\/)/
+const PLACEHOLDER = /[<>*…{}$\s[\]|]|\.\.\.|:|^\.\.?\/|^\/|^~|^@(?!\/)/
 /** An upper-case word in a path is a placeholder: `features/NAME/routes.ts`, `feat-XXX/`. */
 const UPPER_PLACEHOLDER = /(^|[/._-])[A-Z]{3,}([/._-]|$)/
 /** Build output (`dist/`, `dist-e2e-mock/`): it exists only after a build. */
@@ -126,14 +127,40 @@ const REGION_MARKERS = [
 ]
 const INCLUDE = /<!--\s*@include:\s*(.*?)\s*-->/g
 
+/**
+ * The files of `root` (repository-relative, posix): tracked plus untracked-but-not-ignored ones from
+ * git, so a file that exists only as local output or scratch does not count; outside a git
+ * repository, every file on disk minus build output.
+ */
+function listFiles(root) {
+    try {
+        const out = execFileSync(
+            'git',
+            ['-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+            { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 },
+        )
+        const top = execFileSync('git', ['-C', root, 'rev-parse', '--show-prefix'], {
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim()
+        // Only a repository whose top is `root` itself; a temp dir inside another repo walks.
+        if (top === '') {
+            return out.split('\0').filter((path) => path !== '' && existsSync(join(root, path)))
+        }
+    } catch {
+        // Not a git repository: walk the tree.
+    }
+    return walkFiles(root)
+}
+
 /** Every file under `root` (repository-relative, posix), skipping build output. */
-function listFiles(root, dir = '') {
+function walkFiles(root, dir = '') {
     const absolute = join(root, dir)
     if (!existsSync(absolute)) return []
     return readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
         const path = dir === '' ? entry.name : `${dir}/${entry.name}`
         if (SKIPPED.has(entry.name) || SKIPPED_PATHS.has(path)) return []
-        return entry.isDirectory() ? listFiles(root, path) : [path]
+        return entry.isDirectory() ? walkFiles(root, path) : [path]
     })
 }
 
@@ -158,7 +185,7 @@ export function docPages(root) {
 export function pathOf(span) {
     const text = span
         .trim()
-        .replace(/#L?\d[\w-]*$/, '')
+        .replace(/#[^/]*$/, '')
         .replace(/:\d+(-\d+)?$/, '')
     if (!text.includes('/') || !PATH_EXTENSIONS.test(text) || PLACEHOLDER.test(text)) return null
     if (BUILD_OUTPUT.test(text)) return null

@@ -117,6 +117,23 @@ describe('the content check on a fixture page', () => {
         ])
     })
 
+    it('checks dot-folder paths and paths with an anchor', () => {
+        assert.deepEqual(
+            problemsOf('# Page\n\n`.github/workflows/nosuch.yml`, `docs/nosuch.md#section`\n'),
+            [
+                'documentation/guide/page.md:3 — `.github/workflows/nosuch.yml` does not exist',
+                'documentation/guide/page.md:3 — `docs/nosuch.md#section` does not exist',
+            ],
+        )
+    })
+
+    it('fails on a make target followed by a closing bracket or a mark', () => {
+        assert.deepEqual(problemsOf('# Page\n\n(run `make nope)` or `make chek!`)\n'), [
+            'documentation/guide/page.md:3 — make nope: no target nope in the Makefile',
+            'documentation/guide/page.md:3 — make chek: no target chek in the Makefile',
+        ])
+    })
+
     it('leaves placeholders, build output, plan blocks and tutorial files alone', () => {
         const page = [
             '# Page',

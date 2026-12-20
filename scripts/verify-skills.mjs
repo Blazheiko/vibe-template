@@ -206,7 +206,7 @@ export function commandsOf(command) {
             for (const raw of rest) {
                 if (raw.startsWith('-') || raw.includes('=')) continue
                 // Sentence punctuation after a target (`make init: install, …`) ends the command.
-                const word = raw.replace(/[:.,;]+$/, '')
+                const word = raw.replace(/[:.,;)!?]+$/, '')
                 if (!WORD.test(word)) break
                 found.push({ tool: 'make', name: word })
                 if (word !== raw) break
