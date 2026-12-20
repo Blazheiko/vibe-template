@@ -8,6 +8,12 @@ sidebar:
 
 Ця сторінка описує, як бекенд впізнає користувача: сесії в Redis з HMAC-підписаною cookie, способи входу, як залогінити й розлогінити користувача з коду, авторизацію WebSocket і ролі. Захист трафіку (rate limiting, CSRF, CORS, CSP, проксі) описано на сторінці [Безпека](/backend/security), вхід через Google, GitHub та інші — на сторінці [Вхід через соцмережі](/backend/oauth).
 
+## Як влаштований вхід
+
+Браузер не надсилає пароль з кожним запитом. Після успішного входу сервер створює [сесію](/reference/glossary#сесія): запис про те, хто увійшов, у сховищі Redis (швидка база «ключ — значення», яка тримає дані в пам'яті). Браузер отримує [cookie](/reference/glossary#cookie) з підписаним посиланням на цей запис і далі надсилає її автоматично. На кожному запиті [middleware](/reference/glossary#middleware) `session_web` читає cookie, перевіряє підпис і знаходить сесію. Маршрут, доступний лише тим, хто увійшов, має ще `auth_guard`: без сесії з користувачем він відповідає `401` ще до вашого коду. Вихід видаляє запис, і стара cookie більше нічого не відкриває.
+
+Тож у своєму коді ви не працюєте з cookie: id користувача дає маршрут (`defineAuthenticatedRoute`), а вхід і вихід роблять `context.auth.login()` і `context.auth.logout()` (див. [Вхід і вихід у коді](#вхід-і-вихід-у-коді)).
+
 ## Коротко на прикладі: що відбувається після входу
 
 Цей ланцюжок можна пройти в браузері (DevTools → Network) або через curl, див. [Перший сценарій](/guide/getting-started#_6-першии-сценаріи-від-входу-до-виходу).
@@ -28,7 +34,7 @@ sidebar:
 Що лежить у Redis після такого сценарію (ключі з префіксом `REDIS_PREFIX`):
 
 ```text
-uwebsocket:session:<userId>:<sessionId>          сесія залогіненого користувача
+uwebsocket:session:<userToken>:<sessionId>       сесія залогіненого користувача
 uwebsocket:session:anon_session:<sessionId>      гостьова сесія, лише якщо вона зберігає дані (OAuth state)
 uwebsocket:auth:throttle:login_ip:127.0.0.1      лічильник спроб входу з IP
 uwebsocket:auth:ws:<token>                       одноразовий WebSocket-токен (60 с)
@@ -44,14 +50,14 @@ uwebsocket:auth:ws:<token>                       одноразовий WebSocke
 
 ### `context.auth`
 
-| Метод                      | Повертає                         | Що робить                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| -------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `check()`                  | `boolean`                        | `true`, якщо в сесії є `userId`, тобто користувач залогінений. Те саме перевіряє `auth_guard`.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `getUserId()`              | `string \| null`                 | id користувача з сесії рядком або `null` для гостя. Контролер бере його як `UserId` через `requireUserId(context)` ([require-user-id.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/http/require-user-id.ts), ADR 0007), а не через `BigInt(userId)`.                                                                                                                                                                                                                                                     |
-| `getPresentedUserToken()`  | `string \| undefined`            | `userToken` сесії, з якою **прийшов** запит, якщо `session_web` перевірив її як актуальну (ADR 0002); `undefined` для гостя чи відкликаної сесії. Значення фіксується при відновленні сесії і не змінюється до кінця запиту: `login`, `logout` чи оновлення сесії його не замінюють. Сервіси порівнюють його з `users.session_token` під час зміни облікових даних (див. [Зміни облікових даних із сесії](#зміни-облікових-даних-із-сесіі)).                                                                                                        |
-| `login(userId, userToken)` | `Promise<boolean>`               | **Логінить** користувача: видаляє поточну сесію (гостьову чи іншого користувача), створює нову з новим `sessionId` і CSRF-токеном, ставить cookie у відповідь. `userId` — `String(user.id)`, `userToken` — `user.sessionToken` з таблиці `users`. Якщо будь-який аргумент `undefined`, нічого не робить і повертає `false`. Помилку Redis кидає далі.                                                                                                                                                                                               |
-| `logout()`                 | `Promise<boolean>`               | **Розлогінює** на цьому пристрої: видаляє поточну сесію і видає нову гостьову з новим CSRF-токеном.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `logoutAll()`              | `Promise<{ deleted, complete }>` | Виходить на **всіх** пристроях: видаляє записи всіх сесій користувача і видає нову гостьову сесію — **завжди**, навіть якщо очищення зупинилося чи впало. Сама по собі лише чистить Redis; відкликання забезпечує ротація `users.session_token`, яку маршрут `logout-all` робить у `authService.logoutAll` **перед** цим викликом. `deleted` — видалення, підтверджені Redis; `complete: false` — Redis недоступний або вичерпано дедлайн (див. [Redis як джерело істини](#redis-як-джерело-істини)). Для гостя — `{ deleted: 0, complete: true }`. |
+| Метод                                     | Повертає                         | Що робить                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `check()`                                 | `boolean`                        | `true`, якщо в сесії є `userId`, тобто користувач залогінений. Те саме перевіряє `auth_guard`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `getUserId()`                             | `string \| null`                 | id користувача з сесії рядком або `null` для гостя. Контролер бере його як `UserId` через `requireUserId(context)` ([require-user-id.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/http/require-user-id.ts), ADR 0007), а не через `BigInt(userId)`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `getPresentedUserToken()`                 | `string \| undefined`            | `userToken` сесії, з якою **прийшов** запит, якщо `session_web` перевірив її як актуальну (ADR 0002); `undefined` для гостя чи відкликаної сесії. Значення фіксується при відновленні сесії і не змінюється до кінця запиту: `login`, `logout` чи оновлення сесії його не замінюють. Сервіси порівнюють його з `users.session_token` під час зміни облікових даних (див. [Зміни облікових даних із сесії](#зміни-облікових-даних-із-сесіі)).                                                                                                                                                                                                                                                                                                                                        |
+| `login(userId, userToken, origin, auth?)` | `Promise<SessionDevice \| null>` | **Логінить** користувача: видаляє поточну сесію (гостьову чи іншого користувача), створює нову з новим `sessionId` і CSRF-токеном, ставить cookie у відповідь. `userId` — id рядка `users` рядком (`toEntityId(user.id)`), `userToken` — `user.sessionToken`, `origin` — як записати пристрій сесії (`{ method: 'password' \| 'register' \| 'passkey' }`, `{ method: 'oauth', provider }` або `{ inherit: device }` для перевипуску, див. [Список сесій](#список-сесіи)), `auth` — рівень входу для MFA (без нього — рівень 1 методом `origin`). Повертає пристрій нової сесії або `null`, якщо `userId` чи `userToken` `undefined` (тоді нічого не робить). Помилку Redis кидає далі. Пароль, ліміти й другий фактор перевіряє не `login`, а сервіс до нього (див. приклад нижче). |
+| `logout()`                                | `Promise<boolean>`               | **Розлогінює** на цьому пристрої: видаляє поточну сесію і видає нову гостьову з новим CSRF-токеном.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `logoutAll()`                             | `Promise<{ deleted, complete }>` | Виходить на **всіх** пристроях: видаляє записи всіх сесій користувача і видає нову гостьову сесію — **завжди**, навіть якщо очищення зупинилося чи впало. Сама по собі лише чистить Redis; відкликання забезпечує ротація `users.session_token`, яку маршрут `logout-all` робить у `authService.logoutAll` **перед** цим викликом. `deleted` — видалення, підтверджені Redis; `complete: false` — Redis недоступний або вичерпано дедлайн (див. [Redis як джерело істини](#redis-як-джерело-істини)). Для гостя — `{ deleted: 0, complete: true }`.                                                                                                                                                                                                                                 |
 
 Після `login`, `logout` і `logoutAll` об'єкти `context.auth` і `context.session` у тому ж запиті вже дивляться на **нову** сесію: `getUserId()` одразу повертає нового користувача, а `context.session.sessionInfo.data.csrfToken` — новий токен, який треба віддати клієнту.
 
@@ -66,19 +72,26 @@ uwebsocket:auth:ws:<token>                       одноразовий WebSocke
 
 ### Приклад: свій спосіб входу
 
-Типова схема — сервіс знаходить користувача, перевіряє облікові дані й викликає `auth.login`. Так влаштовано [`auth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts) (функція `buildAuthSuccess`, яка ще й видає `wsToken`); нижче спрощений варіант:
+Вхід робить сервіс, а не контролер: сервіс знаходить користувача, перевіряє облікові дані (ліміти спроб, пароль, чи потрібен другий фактор) і лише тоді викликає `auth.login`. Так влаштовано `authService.login` в [`auth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/auth-service.ts) (сесію створює функція `buildAuthSuccess`, яка ще й видає `wsToken`); нижче спрощений варіант без лімітів і MFA:
 
 ```ts
 import type { Auth, Session } from '#vendor/types/types.js'
 
 async function signIn(auth: Auth, session: Session, email: string, password: string) {
     const user = await userRepository.findByEmail(email)
-    if (user === undefined || !(await validatePassword(password, user.password))) {
+    if (
+        user === undefined ||
+        user.password === null ||
+        !(await validatePassword(password, user.password))
+    ) {
         return Result.err(unauthorized('Invalid email or password'))
     }
 
-    // нова сесія, нова cookie, новий CSRF-токен
-    await auth.login(String(user.id), user.sessionToken)
+    // нова сесія, нова cookie, новий CSRF-токен; origin записується як пристрій сесії
+    const device = await auth.login(toEntityId(user.id), user.sessionToken, { method: 'password' })
+    if (device === null) {
+        return Result.err(internalMessage('Failed to log in user'))
+    }
 
     return Result.ok({
         user: userTransformer.serialize(user),
@@ -92,13 +105,15 @@ async function signIn(auth: Auth, session: Session, email: string, password: str
 ### Приклад: вихід
 
 ```ts
-logout: async (context: HttpContext<EmptyFormInput>): Promise<LogoutResponse> => {
-    await context.auth.logout()
-    return { status: 'success', csrfToken: context.session.sessionInfo?.data.csrfToken }
+logout: async (context: HttpContext<LogoutInput>): Promise<LogoutResponse> => {
+    // Без `pushEndpoint` вихід не чіпає push-підписки.
+    const pushEndpoint = context.httpData.payload?.pushEndpoint
+    const result = await authService.logout(context.auth, context.session, { pushEndpoint })
+    return respond(context, result)
 },
 ```
 
-Реальний [`sign-in-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/sign-in-controller.ts) робить те саме через `authService.logout(context.auth, context.session)` і обробляє помилки через `Result`. Вихід на всіх пристроях — `authService.logoutAll`, який ще й надсилає push-сповіщення безпеки.
+Це реальний обробник із [`sign-in-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/sign-in-controller.ts). Тіло описує `LogoutInputSchema` ([`shared/src/schemas/auth/logout.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/logout.ts)): `{}` або `{ pushEndpoint }`. `authService.logout` викликає `context.auth.logout()`, закриває WebSocket-з'єднання цієї сесії і повертає новий `csrfToken` гостьової сесії; блокування, яке не вдалося взяти, дає `503 logout_retry`. Вихід на всіх пристроях — `authService.logoutAll`, який ще й надсилає push-сповіщення безпеки.
 
 ### Перевірити, хто робить запит
 
@@ -249,7 +264,7 @@ Middleware `session_web` ([`session-web.ts`](https://github.com/Blazheiko/vibe-t
 
 ### Ротація
 
-- `auth.login(userId, userToken)` видаляє попередню сесію з Redis (автентифіковану або збережену анонімну) і створює нову з новим `sessionId` та новим CSRF-токеном. Стара cookie сесії з Redis після цього відкриває нову анонімну сесію з іншим токеном, тож мутація зі старим токеном отримує `403 token_mismatch`. Анонімна cookie без Redis лишається дійсною до кінця свого строку, але відкриває лише анонімну сесію; токен з неї не підходить до сесії користувача. Це захищає від session fixation.
+- `auth.login(userId, userToken, origin)` видаляє попередню сесію з Redis (автентифіковану або збережену анонімну) і створює нову з новим `sessionId` та новим CSRF-токеном. Стара cookie сесії з Redis після цього відкриває нову анонімну сесію з іншим токеном, тож мутація зі старим токеном отримує `403 token_mismatch`. Анонімна cookie без Redis лишається дійсною до кінця свого строку, але відкриває лише анонімну сесію; токен з неї не підходить до сесії користувача. Це захищає від session fixation.
 - `auth.logout()` видаляє поточну сесію і видає нову анонімну (у cookie).
 - `auth.logoutAll()` видаляє записи всіх сесій користувача і видає нову анонімну (у cookie). Відкликання — це ротація `users.session_token` у `authService.logoutAll`, яка йде першою.
 - Після `login`/`logout`/`logoutAll` хелпери `context.session.*` у тому ж запиті працюють уже з новою сесією.
@@ -291,7 +306,7 @@ sequenceDiagram
 
 Від feat-233 сесія з входом містить свій пристрій, і сесії користувача можна перелічити ([Акаунт → Активні сесії](/backend/account#активні-сесіі)). Джерелом істини лишається запис сесії в Redis; таблиці в PostgreSQL немає.
 
-- **Пристрій** пишеться в запис під час створення, `SessionData.device = { publicId, ip, userAgent, method, provider?, signedInAt }`: IP так, як його дає `httpData.ip` (зважайте на `TRUST_PROXY`), User-Agent, обрізаний до 512 символів, і спосіб входу. Його приймає `auth.login(userId, userToken, origin)`: `{ method: 'password' | 'register' }`, `{ method: 'oauth', provider }` або `{ inherit: device }` для перевипуску (зміна пароля, «завершити всі інші»), який зберігає все, крім `publicId`. Повертає пристрій нової сесії або `null`.
+- **Пристрій** пишеться в запис під час створення, `SessionData.device = { publicId, ip, userAgent, method, provider?, signedInAt }`: IP так, як його дає `httpData.ip` (зважайте на `TRUST_PROXY`), User-Agent, обрізаний до 512 символів, і спосіб входу. Його приймає `auth.login(userId, userToken, origin)`: `{ method: 'password' | 'register' | 'passkey' }`, `{ method: 'oauth', provider }` або `{ inherit: device }` для перевипуску (зміна пароля, «завершити всі інші»), який зберігає все, крім `publicId`. Повертає пристрій нової сесії або `null`.
 - **Два ключі на `users.session_token`**: `session_index:<userToken>` — ZSET `publicId → createdAt (мс)`, і `session_meta:<userToken>` — HASH `publicId → { sid, seen }` (id сесії та `lastSeenAt`). Член і його поле завжди з'являються й зникають разом.
 - **Lua-скрипти, а не `MULTI`** ([`session-index.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/session/session-index.ts)). Жоден з них не відкочує вже виконаних команд, коли наступна падає (наприклад, з `WRONGTYPE`), але скрипт може спершу перевірити тип кожного ключа і лише потім писати. `SESSION_CREATE` перевіряє, пише запис із TTL, прибирає з індексу та meta члени, старші за `SESSION_MAX_AGE_DAYS`, додає новий член і поле та ставить обом ключам строк `SESSION_MAX_AGE_DAYS`. `SESSION_DESTROY` перевіряє, видаляє запис, член і поле (ним користуються `destroySession`, видалення сесії понад її вік і прибирання мертвих членів списком; анонімна сесія лишається на простому `DEL`). `SESSION_TOUCH` пише `seen` лише тоді, коли запис існує і поле є, TTL не змінює і нічого не створює, тож touch після видалення чи ротації нічого не відроджує. `destroyAllSessions` видаляє обидва ключі разом із записами.
 - **Гарантія і її передумови.** Створення чи видалення виконується повністю або не виконується зовсім, якщо (а) перевірка типів пройшла, (б) скрипт не перервано зупинкою сервера (скрипт, що вже писав, `SCRIPT KILL` не зупинить) і (в) Redis не впав посеред скрипта без персистентності. Поза ними сесія може опинитися поза списком; «завершити всі інші» однаково її завершує через ротацію токена.
@@ -326,7 +341,7 @@ sequenceDiagram
 
 Розкриття прийнятне, бо обмежене:
 
-- **Лише автентифікований користувач.** Маршрути `POST /api/auth/link-email/start`, `/api/auth/link-phone/start`, `/api/auth/link-phone/confirm` і `/api/auth/oauth/email/resend` мають `auth_guard`. Прив'язка email чи телефону ще й вимагає **поточний пароль**, а невдалі спроби витрачають бюджет `changePasswordUser`.
+- **Лише автентифікований користувач.** Маршрути `POST /api/auth/link-email/start`, `/api/auth/link-phone/start`, `/api/auth/link-phone/confirm` і `/api/auth/oauth/email/resend` мають `auth_guard`. Початок прив'язки email чи телефону ще й вимагає **свіжого повторного підтвердження** ([step-up](/backend/mfa#повторне-підтвердження-step-up)): пароль через `POST /api/auth/reauth` для акаунта без MFA (невдалі спроби витрачають бюджет `changePasswordUser`), TOTP чи passkey для акаунта з MFA.
 - **Ліміти на ціль і на користувача** списуються **до** перевірки зайнятості, тож заблокована спроба нічого не розкриває (див. [Безпека → ліміти](/backend/security)):
     - email: `linkEmailTarget` (3 на адресу за годину), `linkEmailUser` (3 на акаунт за годину) і пауза `linkEmailUserCooldown`;
     - телефон: `linkPhoneIp` (10 з IP), `linkPhoneUser` (3 на акаунт за годину, `AUTH_PHONE_LINK_MAX_ATTEMPTS_PER_USER_PER_HOUR`, feat-117). Ліміт SMS на номер `smsSendPhone` (3 за годину) списується пізніше, під блокуванням челенджа і лише стартом, що його відкриває (feat-214): відповідь «номер зайнятий» захищають `linkPhoneIp` і `linkPhoneUser`.

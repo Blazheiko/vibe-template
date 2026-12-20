@@ -63,7 +63,7 @@ sequenceDiagram
     - інакше є користувач з таким email → прив'язка (Google-власник скриньки) або лист із посиланням підтвердження (усі інші);
     - інакше створюється новий користувач без пароля (`password: null`) з ім'ям і аватаром із профілю. Користувач і його перша прив'язка створюються **однією транзакцією**: якщо паралельний callback тієї ж ідентичності закомітився першим, унікальна пара `provider` + `provider_user_id` відкочує цю транзакцію разом із користувачем, і рішення ухвалюється ще раз — уже за прив'язкою переможця (вхід у той самий акаунт). Зайвого користувача не лишається.
 6. **Вхід.** Викликається `auth.login(...)` — та сама функція, що й при вході за паролем (див. [Автентифікація](/backend/auth#вхід-і-вихід-у-коді)): нова сесія, нова cookie. Користувач отримує push «новий вхід».
-7. **Редирект на фронтенд**, завжди зі статусом `302`: успіх — `OAUTH_FRONTEND_SUCCESS_URL` (`/?oauth=success`); прив'язка чекає підтвердження листом — `OAUTH_FRONTEND_LINK_PENDING_URL` (`/?oauth=link_pending`, вхід **не** відбувся); помилка — `OAUTH_FRONTEND_ERROR_URL` (`/?error=oauth_failed`). До URL помилки додається `reason=` для `oauth_link_revoked`, `email_changed`, `oauth_already_linked` і `too_many_attempts`, решта помилок — загальне повідомлення.
+7. **Редирект на фронтенд**, завжди зі статусом `302`: успіх — `OAUTH_FRONTEND_SUCCESS_URL` (`/?oauth=success`); прив'язка чекає підтвердження листом — `OAUTH_FRONTEND_LINK_PENDING_URL` (`/?oauth=link_pending`, вхід **не** відбувся); акаунт має другий фактор — `OAUTH_FRONTEND_MFA_URL` (`/login?mfa=required`) з доданим `methods=` (наприклад, `webauthn,totp,recovery_code`), і сесію створить лише [другий крок](/backend/mfa#другии-крок-входу) (`secondStepUrl` в [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)); помилка — `OAUTH_FRONTEND_ERROR_URL` (`/?error=oauth_failed`). До URL помилки додається `reason=` для `oauth_link_revoked`, `email_changed`, `oauth_already_linked` і `too_many_attempts`, решта помилок — загальне повідомлення.
 
 **Куди потрапляє користувач після входу.** Guard роутера відправляє анонімного відвідувача захищеної сторінки на `/login?redirect=<шлях>`. Після входу через форму фронтенд переходить на цей шлях ([`useCompleteSignIn.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/composables/useCompleteSignIn.ts)), а не на `/account`. OAuth-вхід залишає застосунок і повертається на `/?oauth=success`, тому при кліку на кнопку провайдера шлях кладеться в `sessionStorage` вкладки ([`post-sign-in-target.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/post-sign-in-target.ts)) і після повернення забирається звідти один раз. В обох випадках приймається лише шлях усередині застосунку ([`safe-redirect.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/safe-redirect.ts): починається з одного `/`, без `\` і керівних символів); збережене значення перевіряється ще раз при читанні й дійсне 10 хвилин. Без `redirect` і збереженої цілі вхід веде на Dashboard (`/dashboard`). Ціль після повернення на `/?oauth=success` визначає лише ініціалізація застосунку ([`resolveSignedInTarget`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/navigation-target.ts)): безпечний `redirect`, потім збережена ціль, потім `/dashboard`; сторінка входу тільки чистить query. Підтвердження прив'язки за листом завершує вхід так само: збережена ціль або `/dashboard`. Сесія відновлення завжди відкриває `/account`.
 
@@ -150,7 +150,7 @@ WHERE o.provider <> 'google' AND (u.email_verified_at IS NULL OR o.created_at < 
 | GitHub    | [GitHub → Settings → Developer settings → OAuth Apps](https://github.com/settings/developers)                  | `user:email` (+ PKCE)                   |
 | GitLab    | [GitLab → Preferences → Applications](https://gitlab.com/-/user_settings/applications)                         | `openid`, `email`, `read_user` (+ PKCE) |
 
-GitLab підключено до `https://gitlab.com`. Для власного інстансу GitLab змініть адресу в `createGitLabClient()` і `fetchGitLabUserInfo()`.
+GitLab підключено до `https://gitlab.com`. Для власного інстансу GitLab змініть адреси в константах `GITLAB_AUTHORIZATION_ENDPOINT`, `GITLAB_TOKEN_ENDPOINT` і у `fetchGitLabUserInfo()` ([`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts)).
 
 ::: warning GitLab: увімкніть scopes `openid` і `email`
 Бекенд запитує в GitLab `openid`, `email` і `read_user`: ознаку підтвердження email (`email_verified`) GitLab віддає лише через OpenID Connect. У налаштуваннях OAuth-застосунку GitLab (**Preferences → Applications** → ваш застосунок) мають бути позначені всі три scopes.
@@ -189,8 +189,12 @@ OAUTH_FRONTEND_ERROR_URL=/?error=oauth_failed
 Перезапустіть бекенд і відкрийте `http://localhost:5173/api/auth/oauth/google/redirect` — вас має перекинути на сторінку входу Google.
 
 ::: info Ненастроєний провайдер
-Провайдер вважається налаштованим, коли задано всі три змінні: `*_CLIENT_ID`, `*_CLIENT_SECRET` і `*_REDIRECT_URI`. Ненастроєного провайдера немає в `GET /api/auth/oauth/providers`, тож і кнопки для нього немає, а прямий перехід на `/api/auth/oauth/<provider>/redirect` повертає `404 Provider not configured`.
-:::
+Три змінні провайдера — одна [група](/backend/configuration#порожні-значення) (`readOAuthConfig` у [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts)):
+
+- **задано всі три** (`*_CLIENT_ID`, `*_CLIENT_SECRET`, `*_REDIRECT_URI`) — провайдер увімкнено;
+- **не задано жодної** — провайдер вимкнено: його немає в `GET /api/auth/oauth/providers`, тож і кнопки немає, а прямий перехід на `/api/auth/oauth/<provider>/redirect` повертає `404 Provider not configured`;
+- **задано лише деякі** — сервер не стартує: `Invalid OAuth configuration: OAuth provider <name> is partly configured: …` (перевірка модуля [`app/modules/oauth/config.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/modules/oauth/config.ts)).
+  :::
 
 ### Типові помилки
 
@@ -202,39 +206,79 @@ OAUTH_FRONTEND_ERROR_URL=/?error=oauth_failed
 | `OAuth state mismatch`                | `state` не збігся: старе посилання або callback з чужої сесії                                                                                                                                                      |
 | `OAuth code exchange failed`          | невірний Client Secret, Redirect URI не збігається з зареєстрованим, `code` уже використаний                                                                                                                       |
 | `oauth provider returned empty email` | користувач не дав доступу до email або в нього немає підтвердженої адреси                                                                                                                                          |
-| `oauth link mailed`                   | користувач з таким email уже є, а провайдер не є власником скриньки: на адресу акаунта пішов лист підтвердження прив'язки, фронтенд отримує `?oauth=link_pending` (див. [Прив'язка за email](#прив-язка-за-email)) |
-| `Provider not configured: <name>`     | для провайдера не задано всі три змінні `*_CLIENT_ID`, `*_CLIENT_SECRET`, `*_REDIRECT_URI`                                                                                                                         |
+| `oauth link mail enqueued`            | користувач з таким email уже є, а провайдер не є власником скриньки: на адресу акаунта пішов лист підтвердження прив'язки, фронтенд отримує `?oauth=link_pending` (див. [Прив'язка за email](#прив-язка-за-email)) |
+| `Provider not configured: <name>`     | для провайдера не задано жодної з трьох змінних `*_CLIENT_ID`, `*_CLIENT_SECRET`, `*_REDIRECT_URI` (частково заданий провайдер не дає серверу стартувати)                                                          |
 | `Unsupported provider: <name>`        | у URL провайдер, якого немає в `SUPPORTED_PROVIDERS`                                                                                                                                                               |
 
 ## Як додати нового провайдера
 
-Нижче приклад для **Discord**. `arctic` підтримує понад 50 провайдерів ([список](https://arcticjs.dev/)), і для кожного кроки однакові. Усі зміни бекенду — у двох файлах: `config/oauth.ts` і `oauth-service.ts`. Маршрути змінювати не треба: `:provider` у URL уже приймає будь-яке ім'я.
+Нижче приклад для **Discord**. `arctic` підтримує понад 50 провайдерів ([список](https://arcticjs.dev/)), і для кожного кроки однакові. Змінюються чотири файли: спільний тип у `shared`, конфіг [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts), сервіс [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts) і кнопка у фронтенді. Маршрути змінювати не треба: `:provider` у URL уже приймає будь-яке ім'я, а невідоме відхиляє сервіс. Після кроків 1–4 `pnpm --filter backend typecheck` і `pnpm --filter frontend typecheck` проходять.
 
-### 1. Конфіг і змінні оточення
+### 1. Тип провайдера
 
-[`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts):
+Почніть зі спільного типу: від нього залежать бекенд і фронтенд. Додайте `'discord'` в `OAuthProviderSchema` у [`shared/src/responses/oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/oauth-controller.ts):
 
 ```ts
-discord: {
-    clientId: env['DISCORD_CLIENT_ID'] ?? '',
-    clientSecret: env['DISCORD_CLIENT_SECRET'] ?? '',
-    redirectUri: env['DISCORD_REDIRECT_URI'] ?? '',
-},
+export const OAuthProviderSchema = type.enumerated(
+    'google',
+    'facebook',
+    'github',
+    'gitlab',
+    'discord',
+)
 ```
 
-Додайте ці три змінні в `packages/backend/.env.optional.example` і в таблицю на сторінці [Конфігурація](/backend/configuration#oauth).
+Тоді `GET /api/auth/oauth/providers` зможе повернути `discord`, а сповіщення «додано / прибрано спосіб входу» приймуть його як `provider`.
 
-### 2. Сервіс
+### 2. Конфіг і змінні оточення
 
-У [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts):
+У [`config/oauth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/config/oauth.ts) чотири місця:
 
 ```ts
-import { Discord /* , Google, ... */ } from 'arctic'
+export const OAUTH_ENV_SPEC = declareEnv({
+    // ...
+    DISCORD_CLIENT_ID: 'disable',
+    DISCORD_CLIENT_SECRET: 'disable',
+    DISCORD_REDIRECT_URI: 'disable',
+    // ...
+})
 
-// 1. дозволити провайдера
-const SUPPORTED_PROVIDERS = ['google', 'facebook', 'github', 'gitlab', 'discord'] as const
+type Provider = 'google' | 'facebook' | 'github' | 'gitlab' | 'discord'
 
-// 2. фабрика клієнта
+export interface OAuthConfig {
+    // ...
+    discord: OAuthProviderConfig
+}
+
+export function readOAuthConfig(source: NodeJS.ProcessEnv = env): OAuthConfig {
+    // ...
+    return {
+        // ...
+        discord: provider('discord'),
+        // ...
+    }
+}
+```
+
+`provider('discord')` читає `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` і `DISCORD_REDIRECT_URI` як одну групу: усі три — увімкнено, жодної — вимкнено, частина — сервер не стартує (див. [Ненастроєний провайдер](#_3-заповнити-env)). Семантика `'disable'` обов'язкова для змінних групи: інша кидає помилку під час завантаження конфігу.
+
+Додайте ці три змінні в `packages/backend/.env.optional.example`, у `env.variables` маніфесту модуля [`modules/oauth/module.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/oauth/module.json) і в таблицю на сторінці [Конфігурація](/backend/configuration#oauth).
+
+### 3. Сервіс
+
+У [`oauth-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/oauth-service.ts) додайте клас `Discord` до імпорту з `arctic`, ім'я — до `SUPPORTED_PROVIDERS` (він має тип `satisfies readonly OAuthProvider[]`, тож без кроку 1 не компілюється), фабрику клієнта і читання профілю:
+
+```ts
+import { CodeChallengeMethod, Discord, Facebook, Google, OAuth2Client /* , ... */ } from 'arctic'
+
+const SUPPORTED_PROVIDERS = [
+    'google',
+    'facebook',
+    'github',
+    'gitlab',
+    'discord',
+] as const satisfies readonly OAuthProvider[]
+
 function createDiscordClient(): Discord {
     return new Discord(
         oauthConfig.discord.clientId,
@@ -243,9 +287,9 @@ function createDiscordClient(): Discord {
     )
 }
 
-// 3. профіль користувача → OAuthUserInfo
+// профіль користувача → OAuthUserInfo
 async function fetchDiscordUserInfo(accessToken: string): Promise<OAuthUserInfo> {
-    const data = await fetchJson<JsonObject>('https://discord.com/api/users/@me', {
+    const data = await fetchJsonObject('https://discord.com/api/users/@me', {
         Authorization: `Bearer ${accessToken}`,
     })
     const id = typeof data['id'] === 'string' ? data['id'] : ''
@@ -253,31 +297,30 @@ async function fetchDiscordUserInfo(accessToken: string): Promise<OAuthUserInfo>
     return {
         id,
         email: typeof data['email'] === 'string' ? data['email'] : '',
-        name:
-            typeof data['global_name'] === 'string'
-                ? data['global_name']
-                : typeof data['username'] === 'string'
-                  ? data['username']
-                  : '',
+        name: typeof data['global_name'] === 'string' ? data['global_name'] : '',
         avatar:
             avatarHash !== null
                 ? `https://cdn.discordapp.com/avatars/${id}/${avatarHash}.png`
                 : null,
         // `verified` у Discord каже, що адресу колись перевірили, а не що скринька його:
-        // адресу підтверджує лист (feat-097).
+        // адресу підтверджує лист.
         emailTrust: 'unverified',
     }
 }
 ```
 
-Поле `emailTrust` обов'язкове: воно вирішує, чи можна одразу прив'язати вхід до наявного користувача з тим самим email, чи лише через лист підтвердження (див. [Прив'язка за email](#прив-язка-за-email)). `authoritative` ставте, лише коли провайдер сам є власником скриньки (як Google для Gmail і Workspace); ознаки «email підтверджено» для цього замало, тож для решти — `unverified`, як для GitHub, GitLab і Facebook.
+`fetchJsonObject` уже обмежує запит дедлайном `OAUTH_PROVIDER_TIMEOUT_MS` і перетворює відповідь поза `2xx` чи не-об'єкт на помилку входу. Поле `emailTrust` обов'язкове: воно вирішує, чи можна одразу прив'язати вхід до наявного користувача з тим самим email, чи лише через лист підтвердження (див. [Прив'язка за email](#прив-язка-за-email)). `authoritative` ставте, лише коли провайдер сам є власником скриньки (як Google для Gmail і Workspace); ознаки «email підтверджено» для цього замало, тож для решти — `unverified`, як для GitHub, GitLab і Facebook.
 
 У `getAuthorizationUrl` додайте гілку перед GitLab (вона йде останньою як «інакше»):
 
 ```ts
 if (provider === 'discord') {
-    const url = createDiscordClient().createAuthorizationURL(state, null, ['identify', 'email'])
-    return Result.ok({ url: url.toString(), state, codeVerifier: null })
+    const codeVerifier = generateCodeVerifier()
+    const url = createDiscordClient().createAuthorizationURL(state, codeVerifier, [
+        'identify',
+        'email',
+    ])
+    return Result.ok({ url: url.toString(), state, codeVerifier })
 }
 ```
 
@@ -287,23 +330,22 @@ if (provider === 'discord') {
 } else if (provider === 'discord') {
     logger.info('provider discord')
     const tokens = await withinProviderDeadline(
-        createDiscordClient().validateAuthorizationCode(code, null),
+        createDiscordClient().validateAuthorizationCode(code, codeVerifier),
     )
     userInfo = await fetchDiscordUserInfo(tokens.accessToken())
 } else {
-    // gitlab
+    logger.info('provider gitlab')
+    // ...
 }
 ```
 
-Сигнатури `createAuthorizationURL` і `validateAuthorizationCode` у різних провайдерів відрізняються: одні вимагають PKCE (`codeVerifier`, як Google), інші його не приймають (Facebook), у треті його можна передати або `null` (Discord). Для GitHub і GitLab готові класи `arctic` PKCE не надсилають, тому сервіс бере загальний `OAuth2Client` тієї ж бібліотеки (`createAuthorizationURLWithPKCE`, `validateAuthorizationCode` з verifier). Дивіться сторінку провайдера в документації `arctic`. Якщо провайдер вимагає PKCE, згенеруйте `codeVerifier` через `generateCodeVerifier()` і поверніть його з `getAuthorizationUrl` — контролер збереже його в сесії, як для Google.
+**PKCE.** `handleCallback` вимагає збережений `codeVerifier` для кожного провайдера, крім `facebook` (інакше `Missing OAuth parameters`), тож новий провайдер має надсилати PKCE: згенеруйте `codeVerifier` через `generateCodeVerifier()` і поверніть його з `getAuthorizationUrl` — контролер збереже його в сесії. Сигнатури `createAuthorizationURL` і `validateAuthorizationCode` у класах `arctic` відрізняються: Google вимагає verifier, Facebook його не приймає, Discord приймає verifier або `null`. Для GitHub і GitLab готові класи `arctic` PKCE не надсилають, тому сервіс бере загальний `OAuth2Client` тієї ж бібліотеки (`createAuthorizationURLWithPKCE`, `validateAuthorizationCode` з verifier). Провайдер без PKCE потребує ще й зміни перевірки `provider !== 'facebook'` у `handleCallback`. Дивіться сторінку провайдера в документації `arctic`.
 
 Решту робить спільний код: пошук або створення користувача, запис у `oauth_accounts` з `provider = 'discord'`, `auth.login` і редирект. Колонка `provider` має довжину 50 символів, тож міграція БД не потрібна.
 
-### 3. Тип провайдера і фронтенд
+### 4. Фронтенд і назви
 
-Список провайдерів також є в спільному типі: додайте `'discord'` в `OAuthProviderSchema` у [`shared/src/responses/oauth-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/oauth-controller.ts). Тоді `GET /api/auth/oauth/providers` зможе його повернути.
-
-У [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue) додайте назву в `LABELS` (TypeScript підкаже, бо `LABELS` має тип `Record<OAuthProvider, string>`) і за бажанням іконку:
+У [`SocialAuthButtons.vue`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/components/SocialAuthButtons.vue) додайте назву в `LABELS` (без неї `pnpm --filter frontend typecheck` падає, бо `LABELS` має тип `Record<OAuthProvider, string>`) і за бажанням іконку:
 
 ```ts
 const LABELS: Record<OAuthProvider, string> = {
@@ -313,11 +355,13 @@ const LABELS: Record<OAuthProvider, string> = {
 }
 ```
 
+Ще два словники назв не перевіряються типом, і без запису в них користувач побачить сире `discord`: [`oauth-provider-label.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/utils/oauth-provider-label.ts) (сторінка акаунта, сповіщення) і [`oauth-provider-titles.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/oauth-provider-titles.ts) (листи бекенду).
+
 Окремо прописувати кнопку не треба: вона з'явиться сама, щойно на бекенді будуть задані змінні `DISCORD_*`. Посилання формує компонент (`/api/auth/oauth/discord/redirect`); це звичайне посилання, а не `fetch`, бо браузер має сам перейти на сторінку провайдера.
 
-### 4. Перевірка
+### 5. Перевірка
 
 1. Зареєструйте застосунок у [Discord Developer Portal](https://discord.com/developers/applications), Redirect URI — `http://localhost:5173/api/auth/oauth/discord/callback`.
-2. Заповніть `DISCORD_*` у `.env`, перезапустіть бекенд.
+2. Заповніть `DISCORD_*` у `.env`, перезапустіть бекенд. Сервер стартує без `Invalid OAuth configuration`.
 3. Переконайтесь, що `GET /api/auth/oauth/providers` повертає `discord`, натисніть кнопку, дозвольте доступ — вас поверне на `/?oauth=success` уже залогіненим. У таблиці `oauth_accounts` з'явиться рядок з `provider = 'discord'`.
-4. Запустіть `pnpm --filter backend typecheck` і `pnpm --filter backend test`.
+4. Запустіть `pnpm --filter backend typecheck`, `pnpm --filter frontend typecheck` і `pnpm --filter backend test`.
