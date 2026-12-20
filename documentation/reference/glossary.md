@@ -94,7 +94,7 @@ Cross-Site Request Forgery, «підробка міжсайтового запи
 
 ### CSP
 
-Content Security Policy — заголовок відповіді, який каже браузеру, звідки сторінці можна завантажувати скрипти, стилі й зображення; скрипт, вставлений зловмисником, браузер тоді не виконає. Бекенд ставить цей заголовок на кожну відповідь (див. [Content-Security-Policy](/backend/security#content-security-policy)).
+Content Security Policy — заголовок відповіді, який каже браузеру, звідки сторінці можна завантажувати скрипти, стилі й зображення; скрипт, вставлений зловмисником, браузер тоді не виконає. Бекенд ставить цей заголовок на свої HTML-сторінки й відповіді API (див. [Content-Security-Policy](/backend/security#content-security-policy)).
 
 ### PWA
 
@@ -122,7 +122,7 @@ Progressive Web App — вебзастосунок, який можна вста
 
 ### Профіль шаблону
 
-Набір модулів, з яким створюється новий проєкт: `base` — без модулів, `full` — з усіма. Профіль вибирають у `make new-project` (`--profile base|full`), а перелік модулів кожного профілю лежить у [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) (див. [Профілі](/backend/modules#профілі)). Не плутайте з [профілем користувача](#профіль-користувача).
+Набір модулів, з яким створюється новий проєкт: `base` — без модулів, `full` — з усіма. Профіль вибирають у `make new-project NAME=… PROFILE=base|full`, а перелік модулів кожного профілю лежить у [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) (див. [Профілі](/backend/modules#профілі)). Не плутайте з [профілем користувача](#профіль-користувача).
 
 ### Слот
 

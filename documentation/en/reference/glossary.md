@@ -94,7 +94,7 @@ A limit on the number of attempts: after a few failed sign-ins or codes within a
 
 ### CSP
 
-Content Security Policy: a response header that tells the browser where a page may load scripts, styles and images from; a script injected by an attacker is then not run. The backend sets this header on every response (see [Content-Security-Policy](/en/backend/security#content-security-policy)).
+Content Security Policy: a response header that tells the browser where a page may load scripts, styles and images from; a script injected by an attacker is then not run. The backend sets this header on its HTML pages and API responses (see [Content-Security-Policy](/en/backend/security#content-security-policy)).
 
 ### PWA
 
@@ -122,7 +122,7 @@ An optional part of the template (`ai`, `support`, `oauth`, `push`, `pwa`, `sent
 
 ### Template profile
 
-The set of modules a new project is created with: `base` has no modules, `full` has them all. The profile is chosen in `make new-project` (`--profile base|full`), and the modules of each profile are listed in [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) (see [Profiles](/en/backend/modules#profiles)). Not to be confused with the [user profile](#user-profile).
+The set of modules a new project is created with: `base` has no modules, `full` has them all. The profile is chosen with `make new-project NAME=… PROFILE=base|full`, and the modules of each profile are listed in [`modules/profiles.json`](https://github.com/Blazheiko/vibe-template/blob/main/modules/profiles.json) (see [Profiles](/en/backend/modules#profiles)). Not to be confused with the [user profile](#user-profile).
 
 ### Slot
 
