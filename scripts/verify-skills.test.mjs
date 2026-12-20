@@ -196,6 +196,12 @@ test('make targets and pnpm scripts of a command', () => {
     assert.deepEqual(commandsOf('make test PKG=backend'), [{ tool: 'make', name: 'test' }])
     assert.deepEqual(commandsOf('make -n check'), [{ tool: 'make', name: 'check' }])
     assert.deepEqual(commandsOf('make <target>'), [])
+    assert.deepEqual(commandsOf('make services-up ARGS="redis s3 mailpit"'), [
+        { tool: 'make', name: 'services-up' },
+    ])
+    assert.deepEqual(commandsOf('make init: install, build-shared, make check'), [
+        { tool: 'make', name: 'init' },
+    ])
     assert.deepEqual(commandsOf('pnpm docs:build && pnpm docs:verify'), [
         { tool: 'pnpm', name: 'docs:build', pkg: { kind: 'root' } },
         { tool: 'pnpm', name: 'docs:verify', pkg: { kind: 'root' } },

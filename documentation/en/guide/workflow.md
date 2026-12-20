@@ -108,6 +108,18 @@ The site in `documentation/` is published to GitHub Pages from `main` via [`.git
 - If a page uses `<!--@include-->`, the source path must be in `paths` in `docs.yml`.
 - Before merging, run `pnpm docs:build && pnpm docs:verify`.
 
+### Checking the content
+
+`pnpm docs:verify` first runs [`verify-content.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify-content.mjs) (the rules are in [`verify/content.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify/content.mjs)). It reads the Markdown sources of both locales without a build and fails with a `file:line — what is wrong` line when a page names something the repository does not have:
+
+- a `make <target>` (in backticks or in a shell block) that the root `Makefile` does not define;
+- a `pnpm <script>`, `pnpm run <script>`, `pnpm --filter <package> <script>` that the right `package.json` does not have. pnpm's own commands (`install`, `exec`, `dlx`…) are not scripts. A bare `pnpm <script>` that the root does not have passes when a workspace package has it: the pages also show commands run in a package folder (the container's working directory is `packages/backend`);
+- a path in backticks with a `/` and the extension `.ts`, `.mjs`, `.js`, `.json`, `.yml`, `.yaml`, `.sh`, `.vue`, `.md` or `.sql`. It is looked up from the root, from the package roots (`packages/backend/src/`, `packages/frontend/src/`, `packages/shared/src/`…), through the aliases (`#app/`, `@/`) and as the end of a repository path (`features/auth/routes.ts`);
+- an `<!--@include-->` directive whose file does not exist or, with a `#region` suffix, does not hold the `#region` / `#endregion` markers of that region (without them VitePress silently includes the whole file);
+- a GitHub link `…/blob/main/<path>` or `…/tree/main/<path>` to a path that does not exist.
+
+Not checked: placeholders (`<name>`, `…`, `*`, `{id}`, `NAME`, `XXX`), build output (`dist/`), the content of `::: warning Plan` blocks and the files a tutorial page has the reader create: they are listed in `TUTORIAL_PATHS` with a reason each. A page with a known temporary mismatch goes into `SKIPPED_PAGES` with its reason and leaves it with the fix. Tests for every kind of failure: [`content.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify/content.test.mjs) (`pnpm --filter documentation test`, part of `make check`).
+
 ### Readable for a beginner
 
 Rules for the pages of the "First day" path (`group: first-day`) and for the opening paragraphs of the other pages:

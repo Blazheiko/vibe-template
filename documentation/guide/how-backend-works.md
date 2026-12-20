@@ -292,7 +292,7 @@ export type LoginInput = typeof LoginInputSchema.infer // тип виведен�
 
 - **маршрут** `POST /api/auth/login` перевіряє тіло запиту: `schemas: { body: LoginInputSchema }` у [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts) поруч з контрактом `authContracts.login`, а контракт сам звірений з типом схеми;
 - **контролер** отримує вже типізовані дані: `login(context: HttpContext<LoginInput>)`;
-- **фронтенд** надсилає запит того самого типу: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` у [`api/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/endpoints/auth.ts).
+- **фронтенд** надсилає запит того самого типу: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` у [`endpoints/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/endpoints/auth.ts).
 
 Що це дає: перейменуйте в схемі `identifier` на `login` і запустіть `pnpm typecheck` (він сам збирає `shared`). Помилки з'являться з обох боків одразу (вивід скорочено):
 

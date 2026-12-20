@@ -7,7 +7,7 @@
         "docs:dev": "vitepress dev",
         "docs:build": "vitepress build",
         "docs:preview": "vitepress preview",
-        "docs:verify": "node scripts/verify-dist.mjs",
+        "docs:verify": "node scripts/verify-content.mjs && node scripts/verify-dist.mjs",
         "typecheck": "tsc --noEmit -p tsconfig.json",
         "test": "node --test \"scripts/verify/*.test.mjs\""
     },
