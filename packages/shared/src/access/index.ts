@@ -36,7 +36,10 @@ export interface RoleDefinition {
     readonly assignableRoles: readonly Role[]
 }
 
-export const ROLE_DEFINITIONS: Readonly<Record<Role, RoleDefinition>> = {
+/** The roles and what each may do: `ROLE_DEFINITIONS`, or another catalog of the same shape. */
+export type RoleCatalog = Readonly<Record<Role, RoleDefinition>>
+
+export const ROLE_DEFINITIONS: RoleCatalog = {
     user: { permissions: [], assignableRoles: [] },
     support_operator: {
         permissions: ['users.read', 'audit.read.account', 'kb.read'],
@@ -55,15 +58,26 @@ export function isRole(value: unknown): value is Role {
     return typeof value === 'string' && (ROLES as readonly string[]).includes(value)
 }
 
-export function roleHasPermission(role: Role | null | undefined, permission: Permission): boolean {
+/**
+ * Whether `role` has `permission` in `catalog` (`ROLE_DEFINITIONS` unless given: the property
+ * tests pass generated catalogs to check that a permission added never takes access away).
+ */
+export function roleHasPermission(
+    role: Role | null | undefined,
+    permission: Permission,
+    catalog: RoleCatalog = ROLE_DEFINITIONS,
+): boolean {
     if (role === null || role === undefined) return false
-    return ROLE_DEFINITIONS[role].permissions.includes(permission)
+    return catalog[role].permissions.includes(permission)
 }
 
-/** A role with at least one permission: it may enter the admin area. */
-export function isStaffRole(role: Role | null | undefined): boolean {
+/** A role with at least one permission in `catalog`: it may enter the admin area. */
+export function isStaffRole(
+    role: Role | null | undefined,
+    catalog: RoleCatalog = ROLE_DEFINITIONS,
+): boolean {
     if (role === null || role === undefined) return false
-    return ROLE_DEFINITIONS[role].permissions.length > 0
+    return catalog[role].permissions.length > 0
 }
 
 export const STAFF_ROLES: readonly Role[] = ROLES.filter((role) => isStaffRole(role))

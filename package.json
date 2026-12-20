@@ -54,6 +54,7 @@
         "test:pg": "node scripts/test-summary.mjs pg",
         "test:redis": "node scripts/test-summary.mjs redis",
         "mutants": "node scripts/mutants.mjs",
+        "invariants:render": "node scripts/invariants.mjs",
         "feature:next-id": "node scripts/feature-registry.mjs next-id",
         "feature:finish": "node scripts/feature-registry.mjs finish",
         "test:scripts": "node --test 'scripts/eslint-rules/*.test.mjs' 'scripts/*.test.mjs'",
