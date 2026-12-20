@@ -3014,6 +3014,13 @@
             "status": "done",
             "prs": ["#1334"],
             "evidence": "PR #1334: invariant map (20 rows, AST-checked in make check) + 30 fast-check properties (pagination, ids/brands, time windows, serialization, permission monotonicity); make check green (backend 4709, shared 192, scripts 336)"
+        },
+        {
+            "id": "feat-483",
+            "name": "Unsafe type assertion ratchet",
+            "status": "done",
+            "prs": ["#1335"],
+            "evidence": "PR #1335: no-unsafe-type-assertion at error with ESLint suppressions ratchet (187 in 95 files), local/disable-reason rule, external data casts to ArkType; make check green on merge with dev (backend 4718, scripts 355), test-pg 797, test-redis 259"
         }
     ]
 }
