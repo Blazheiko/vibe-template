@@ -108,6 +108,18 @@ stateDiagram-v2
 - Якщо сторінка використовує `<!--@include-->`, шлях до джерела має бути в `paths` у `docs.yml`.
 - Перед merge запускають `pnpm docs:build && pnpm docs:verify`.
 
+### Перевірка змісту
+
+`pnpm docs:verify` спершу запускає [`verify-content.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify-content.mjs) (правила — у [`verify/content.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify/content.mjs)). Він читає Markdown-джерела обох локалей без збірки й падає з рядком `файл:рядок — що не так`, якщо сторінка називає те, чого немає в репозиторії:
+
+- `make <ціль>` (у бектиках або в shell-блоці), якої немає в кореневому `Makefile`;
+- `pnpm <скрипт>`, `pnpm run <скрипт>`, `pnpm --filter <пакет> <скрипт>`, якого немає в потрібному `package.json`. Власні команди pnpm (`install`, `exec`, `dlx`…) — не скрипти. Голий `pnpm <скрипт>`, якого немає в корені, проходить, якщо він є в одному з пакетів workspace: сторінки показують і команди, що виконуються в каталозі пакета (у контейнері робочий каталог — `packages/backend`);
+- шлях у бектиках із `/` і розширенням `.ts`, `.mjs`, `.js`, `.json`, `.yml`, `.yaml`, `.sh`, `.vue`, `.md` або `.sql`. Його шукають від кореня, від коренів пакетів (`packages/backend/src/`, `packages/frontend/src/`, `packages/shared/src/`…), через аліаси (`#app/`, `@/`) і як кінець шляху в репозиторії (`features/auth/routes.ts`);
+- директива `<!--@include-->`, чий файл не існує або, із суфіксом `#регіон`, не містить маркерів `#region` / `#endregion` цього регіону (без них VitePress мовчки підключає весь файл);
+- GitHub-посилання `…/blob/main/<шлях>` або `…/tree/main/<шлях>` на шлях, якого немає.
+
+Не перевіряються: плейсхолдери (`<name>`, `…`, `*`, `{id}`, `NAME`, `XXX`), результат збірки (`dist/`), вміст блоків `::: warning План` і файли, які створює читач навчальної сторінки: їх перелічено в `TUTORIAL_PATHS` із причиною для кожного. Сторінка з відомою тимчасовою розбіжністю потрапляє в `SKIPPED_PAGES` з причиною і виходить звідти разом із виправленням. Тести на кожен вид помилки — [`content.test.mjs`](https://github.com/Blazheiko/vibe-template/blob/main/documentation/scripts/verify/content.test.mjs) (`pnpm --filter documentation test`, частина `make check`).
+
 ### Зрозуміло початківцю
 
 Правила для сторінок маршруту «Перший день» (`group: first-day`) і вступних абзаців решти сторінок:

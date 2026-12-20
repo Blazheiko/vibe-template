@@ -292,7 +292,7 @@ This single file is used in three places:
 
 - **the route** `POST /api/auth/login` validates the request body: `schemas: { body: LoginInputSchema }` in [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts) next to the contract `authContracts.login`, and the contract itself is checked against the schema's type;
 - **the controller** receives already typed data: `login(context: HttpContext<LoginInput>)`;
-- **the frontend** sends a request of the same type: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` in [`api/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/endpoints/auth.ts).
+- **the frontend** sends a request of the same type: `login: (body: LoginInput) => callApi(authContracts.login, { body }, …)` in [`endpoints/auth.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/frontend/src/endpoints/auth.ts).
 
 What this gives: rename `identifier` to `login` in the schema and run `pnpm typecheck` (it builds `shared` itself). Errors appear on both sides at once (output shortened):
 

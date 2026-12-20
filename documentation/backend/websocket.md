@@ -214,7 +214,7 @@ const WsMessageSchema = type({
 
 ### Тип конверта
 
-Конверт описано один раз у [`shared/ws-client/envelope.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/ws-client/envelope.ts), і його використовують сервер і застосунок:
+Конверт описано один раз у [`shared/src/ws-client/envelope.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/ws-client/envelope.ts), і його використовують сервер і застосунок:
 
 | Тип                            | Напрям          | Поля                                                                                                                                                      |
 | ------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -284,7 +284,7 @@ const WsMessageSchema = type({
 
 ### WS-маршрути
 
-Кожна фіча оголошує свої WS-маршрути у власному `ws-routes.ts` — [features/admin/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/ws-routes.ts) (канал `admin`) і [features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts) (чат підтримки) — через контракти з [`shared/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts) (`adminWsContracts`, `supportWsContracts`) і схеми поруч із маршрутом; [app/http/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/ws-routes.ts) лише реєструє їх. Контролери лежать поруч у фічах: [admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/admin-ws-controller.ts), [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts). Сам канал `admin` (підписники, відкликання, пауза) — WS-інфраструктура в [app/realtime/admin-ws-channel-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/admin-ws-channel-service.ts): ним користуються координатор, синхронізація ролей і presence, тож він лишається поза фічею.
+Кожна фіча оголошує свої WS-маршрути у власному `ws-routes.ts` — [features/admin/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/ws-routes.ts) (канал `admin`) і [features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts) (чат підтримки) — через контракти з [`shared/src/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts) (`adminWsContracts`, `supportWsContracts`) і схеми поруч із маршрутом; [app/http/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/ws-routes.ts) лише реєструє їх. Контролери лежать поруч у фічах: [admin-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/admin/admin-ws-controller.ts), [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts). Сам канал `admin` (підписники, відкликання, пауза) — WS-інфраструктура в [app/realtime/admin-ws-channel-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/admin-ws-channel-service.ts): ним користуються координатор, синхронізація ролей і presence, тож він лишається поза фічею.
 
 | Повна назва події (`event`)          | Контролер                                  | Призначення                                                                                                                                               | Ліміт групи |
 | ------------------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
@@ -454,7 +454,7 @@ sequenceDiagram
 Кожен WS-маршрут оголошено через **контракт** ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)), так само як HTTP-маршрути ([Маршрутизація](/backend/routing#http-маршрути-defineroute)).
 
 1. Опишіть схему payload і відповіді в `packages/shared` (як `SupportChatInputSchema` і `SupportChatResponseSchema`).
-2. Додайте контракт у [`shared/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts): `wsContract<Payload, Відповідь>()('/<група>/<маршрут>')`. Шлях — подія без API-префікса; маршрут без payload — `wsContract<undefined, Відповідь>()`.
+2. Додайте контракт у [`shared/src/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts): `wsContract<Payload, Відповідь>()('/<група>/<маршрут>')`. Шлях — подія без API-префікса; маршрут без payload — `wsContract<undefined, Відповідь>()`.
 
 ```ts
 export const supportWsContracts = {

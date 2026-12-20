@@ -54,16 +54,6 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-500",
-            "name": "Docs content check in docs:verify",
-            "description": "Step feat-500 of plan docs/plan/documentation-accuracy-plan.md: a documentation/scripts check run by docs:verify that fails on a make target, pnpm script, repo file path or @include region named in the docs that does not exist; fixtures for each failure; described in workflow.md and the docs-page skill.",
-            "owner": "",
-            "branch": "chore/feat-500-docs-content-check",
-            "dependencies": ["feat-495", "feat-496", "feat-497", "feat-498", "feat-499"],
-            "status": "not-started",
-            "evidence": ""
         }
     ]
 }
