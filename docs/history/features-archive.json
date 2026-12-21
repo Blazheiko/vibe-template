@@ -3112,6 +3112,13 @@
             "status": "done",
             "prs": ["#1353"],
             "evidence": "PR #1353: make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 70, scripts 362); docs:build + docs:verify passed"
+        },
+        {
+            "id": "feat-502",
+            "name": "Docs content check reads paths inside code blocks",
+            "status": "done",
+            "prs": ["#1356"],
+            "evidence": "PR #1356: make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 78, scripts 366); docs:build + docs:verify passed; 214 specifiers and 26 block paths now checked"
         }
     ]
 }
