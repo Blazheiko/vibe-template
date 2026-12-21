@@ -54,6 +54,16 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-501",
+            "name": "Docs workflow watches verify-skills, drop the deployed-copies OAuth warning",
+            "description": "Follow-up of the documentation accuracy plan (docs/plan/documentation-accuracy-plan.md): documentation/scripts/verify/content.mjs imports the command parsing of scripts/verify-skills.mjs, so .github/workflows/docs.yml lists that file in docs_paths; documentation/backend/oauth.md (both locales) drops the \"already deployed copies of the template\" warning, since the template has no deployments to migrate.",
+            "owner": "Blazheiko",
+            "branch": "chore/feat-501-docs-followups",
+            "dependencies": ["feat-500"],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
