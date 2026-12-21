@@ -104,19 +104,6 @@ Protection against account pre-hijacking ([plan](https://github.com/Blazheiko/vi
 - **The first address** of a new user is confirmed by the `/verify-email` link only from this account's session (`403 email_link_wrong_session` otherwise), so a click by the victim on an email the attacker initiated does nothing. To resend the email: `POST /api/auth/oauth/email/resend` (a logged-in user without an email; the address is taken from `provider_email`, there is no need to enter it).
 - **Claim** is the first proof of mailbox ownership on an account with an unverified email (authoritative Google, a confirmed link, [password reset by email](/en/backend/auth)). In one transaction under a row lock: the address is checked again, `email_verified_at` is set, the password and phone are cleared, all OAuth links and push subscriptions are deleted, all pending tokens and SMS challenges are invalidated, `session_token` is rotated (old sessions are revoked, ADR 0002). The account data stays.
 
-::: warning Already deployed copies of the template
-Records created before this change are not checked against the new rules: GitHub/GitLab users have `email_verified_at` based on the provider response, Facebook users have an unverified `email`, and already linked identities simply sign in. Resetting `email_verified_at` by itself does **not** remove an existing attacker link: it is removed by the claim, when the owner signs in through authoritative Google or resets the password. The queries below only **flag candidates** for manual review; they do not prove an attack:
-
-```sql
--- non-Google provider links created before the address was verified
-SELECT u.id, u.email, o.provider, o.created_at, u.email_verified_at
-FROM oauth_accounts o JOIN users u ON u.id = o.user_id
-WHERE o.provider <> 'google' AND (u.email_verified_at IS NULL OR o.created_at < u.email_verified_at);
-```
-
-For a confirmed candidate: delete the suspicious link, reset `email_verified_at`, rotate `session_token`, notify the owner and advise them to reset the password.
-:::
-
 ## Managing sign-in methods
 
 A linked identity signs in to the account whatever happens to the password: neither a password change, nor a reset, nor "log out everywhere" removes it. So the owner sees the links and can remove one ([`sign-in-methods-service.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/oauth/sign-in-methods-service.ts)); on the frontend this is the "Sign-in methods" block on the account page.
