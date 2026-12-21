@@ -21,6 +21,8 @@ on:
       - "packages/backend/src/app/features/admin/routes.ts"
       - "packages/backend/src/app/shared/errors/controller-error.ts"
       - "packages/shared/src/schemas/auth/register-email.ts"
+      # documentation/scripts/verify/content.mjs parses commands with this script.
+      - "scripts/verify-skills.mjs"
       - "docs/reference/**"
       - "docs/adr/**"
       - "pnpm-lock.yaml"
