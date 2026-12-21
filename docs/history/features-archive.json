@@ -3105,6 +3105,13 @@
             "status": "done",
             "prs": ["#1350"],
             "evidence": "PR #1350: docs:verify runs a content check (make targets, pnpm scripts, repo paths from git, @include regions, GitHub links) with fixtures; review fixed; make check green (backend 4729, frontend 2177, landing 103, documentation 70); passes in a base-profile project"
+        },
+        {
+            "id": "feat-501",
+            "name": "Docs workflow watches verify-skills, drop the deployed-copies OAuth warning",
+            "status": "done",
+            "prs": ["#1353"],
+            "evidence": "PR #1353: make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 70, scripts 362); docs:build + docs:verify passed"
         }
     ]
 }
