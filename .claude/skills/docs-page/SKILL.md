@@ -54,8 +54,8 @@ Each step is done when its check holds.
    (`https://github.com/Blazheiko/vibe-template/blob/main/<path>`) to the files it describes. What
    the code does not do yet goes under `::: warning План` (UA) / `::: warning Plan` (EN). Secrets
    only as placeholders. Done: every claim points at a file that exists, and the content check
-   (step 6) finds every `make` target, `pnpm` script, backticked repository path and GitHub link of
-   the page. A file the reader creates in a tutorial is written with a placeholder or added to
+   (step 6) finds every `make` target, `pnpm` script, repository path (backticked, or in a code
+   block: an import, a first-line comment, a shell word) and GitHub link of the page. A file the reader creates in a tutorial is written with a placeholder or added to
    `TUTORIAL_PATHS` in `documentation/scripts/verify/content.mjs` with its reason.
 4. **Readable for a beginner** (the rules in `documentation/en/guide/workflow.md`; all of them for
    a `first-day` page, 1, 2 and 6 for the opening of any other page):

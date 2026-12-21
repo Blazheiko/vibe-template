@@ -56,16 +56,6 @@
             "evidence": ""
         },
         {
-            "id": "feat-502",
-            "name": "Docs content check reads paths inside code blocks",
-            "description": "Plan docs/plan/documentation-snippets-plan.md, step 1: a shared fencedBlocksOf(text) in scripts/verify-skills.mjs (language, first line, lines; a fence closes only on the same character, no shorter, so ~~~ and nested fences work) replaces the fence walks of codeSpansOf and commandTextsOf; documentation/scripts/verify/content.mjs then checks repository paths inside code blocks (import specifiers through ALIASES and PATH_BASES, a path comment heading a block, shell lines) and workspace-package subpaths without an extension (shared/schemas, shared/features/notes/schemas) against the package exports, wildcard keys included, and the shared-source (else import) file; npm packages (@vue/shared), relative specifiers, placeholders, TUTORIAL_PATHS and Plan warnings are skipped; positive and negative tests; mismatches found are fixed in both locales.",
-            "owner": "",
-            "branch": "chore/feat-502-docs-code-block-paths",
-            "dependencies": [],
-            "status": "not-started",
-            "evidence": ""
-        },
-        {
             "id": "feat-503",
             "name": "Docs hand-copied snippets checked against the code",
             "description": "Plan docs/plan/documentation-snippets-plan.md, step 2: a hand-copied code block carries a <!-- snippet: <path> --> marker (one file per marker) and docs:verify requires its non-empty lines, indentation ignored, in order, in that file; only elision lines (…, // …) are skipped, a comment absent from the file is an error. Blocks come from fencedBlocksOf (feat-502). The support chat example in index.md (both locales) splits into a support-ws-controller.ts block and a support-controller.ts block, the WebSocket/HTTP captions move to the prose; other copies move to @include or get the marker; tests include the two-files-under-one-marker regression; the docs-page skill and its source describe the marker.",
