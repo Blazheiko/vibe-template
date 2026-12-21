@@ -9,7 +9,9 @@ import {
     codeSpansOf,
     commandTextsOf,
     commandsOf,
+    fencedBlocksOf,
     frontmatterProblems,
+    isShellBlock,
     listedSidebarGroupsOf,
     makeTargetsOf,
     relativeLinksOf,
@@ -69,6 +71,83 @@ test('code spans outside fenced blocks, with their lines', () => {
         { text: 'x.ts', line: 1 },
         { text: 'y/z.md', line: 5 },
         { text: 'w', line: 5 },
+    ])
+})
+
+test('fenced blocks: language, info string, first line and lines', () => {
+    const text = [
+        'a',
+        '```ts:line-numbers [app.ts] {2}',
+        'x',
+        '```',
+        'b',
+        '```',
+        'make dev',
+        '```',
+    ].join('\n')
+    assert.deepEqual(fencedBlocksOf(text), [
+        {
+            lang: 'ts',
+            info: 'ts:line-numbers [app.ts] {2}',
+            start: 2,
+            lines: [{ text: 'x', line: 3 }],
+        },
+        { lang: '', info: '', start: 6, lines: [{ text: 'make dev', line: 7 }] },
+    ])
+})
+
+test('a fence closes only on the same character, no shorter, with nothing after it', () => {
+    const text = [
+        '````md',
+        '```ts',
+        'inner',
+        '```',
+        '````',
+        '~~~bash',
+        '```',
+        '~~~~',
+        '`after` span',
+    ].join('\n')
+    const blocks = fencedBlocksOf(text)
+    assert.deepEqual(
+        blocks.map((block) => [block.lang, block.lines.map((line) => line.text)]),
+        [
+            ['md', ['```ts', 'inner', '```']],
+            ['bash', ['```']],
+        ],
+    )
+    assert.deepEqual(codeSpansOf(text), [{ text: 'after', line: 9 }])
+})
+
+test('an unclosed block runs to the end; a backtick info string with a backtick is no fence', () => {
+    assert.deepEqual(fencedBlocksOf('```js\na\nb').at(0)?.lines, [
+        { text: 'a', line: 2 },
+        { text: 'b', line: 3 },
+    ])
+    assert.deepEqual(fencedBlocksOf('```inline` code```'), [])
+})
+
+test('a shell block has a shell language or none, and no other info', () => {
+    const [bare, bash, console_, titled, ts] = fencedBlocksOf(
+        [
+            '```',
+            '```',
+            '```bash',
+            '```',
+            '```console',
+            '```',
+            '```sh [run]',
+            '```',
+            '```ts',
+            '```',
+        ].join('\n'),
+    )
+    assert.deepEqual([bare, bash, console_, titled, ts].map(isShellBlock), [
+        true,
+        true,
+        true,
+        false,
+        false,
     ])
 })
 

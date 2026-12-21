@@ -151,12 +151,14 @@ Three examples from the template code showing what these advantages give you whe
 
 ### Changed the contract — TypeScript showed what broke
 
-The user list in the admin panel is described by one schema in `shared` ([admin-user-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/admin-user-controller.ts)). The type is inferred from it, not written separately:
+The user list in the admin panel is described by one schema in `shared` ([admin-user-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/admin-user-controller.ts)). The type is inferred from it, not written separately. We will rename its `name` field:
+
+<!-- snippet: packages/shared/src/responses/admin-user-controller.ts -->
 
 ```ts
 export const AdminUserListItemSchema = type({
     id: EntityIdSchema,
-    name: 'string', // we will rename it to fullName
+    name: 'string',
     email: 'string',
     registeredAt: IsoDateTimeSchema,
     // The role, and whether the email is verified (a staff role needs it).
@@ -193,10 +195,14 @@ Protection by types works only where both sides really import the type from `sha
 
 The support chat (the `support` module) works over two transports: messages go over WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), and the chat history is loaded over HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Both controllers are thin and call the same `supportService`:
 
+WebSocket, a new message in the chat:
+
+<!-- snippet: packages/backend/src/app/features/support/support-ws-controller.ts -->
+
 ```ts
-// WebSocket: a new message in the chat
 const admission = await supportService.admitChat(userId, payload.message)
 if (Result.isError(admission)) return mapWsControllerError(context, admission.error)
+
 void supportService.runChat(
     admission.value,
     userId,
@@ -206,8 +212,14 @@ void supportService.runChat(
     payload.language,
     payload.clientMessageId,
 )
+```
 
-// HTTP: chat history
+HTTP, the chat history:
+
+<!-- snippet: packages/backend/src/app/features/support/support-controller.ts -->
+
+```ts
+const { cursor, limit } = context.httpData.query
 const result = await supportService.getChatHistory(userId, { cursor, limit })
 ```
 
@@ -217,16 +229,41 @@ The chat rules (limits, history storage, calls to AI) live in one place. If you 
 
 A service gets data only through a repository, so in a test the repository is easy to replace. A fragment from [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-service.spec.ts):
 
-```ts
-const userRepositoryMock = { findById: vi.fn(), update: vi.fn() }
+<!-- snippet: packages/backend/src/app/features/avatar/avatar-service.spec.ts -->
 
+```ts
+const userRepositoryMock = {
+    findById: vi.fn(),
+    update: vi.fn(),
+    updateIfSessionToken: vi.fn(),
+    replaceAvatarIfSessionToken: vi.fn(),
+}
+// …
 vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
 }))
+    // …
+    it('uploads an avatar', async () => {
+        userRepositoryMock.findById.mockResolvedValue({
+            id: 7n,
+            name: 'Alice',
+            email: 'alice@example.com',
+            avatar: null,
+            sessionToken: SESSION_TOKEN,
+        })
+        // …
+        const { avatarService } = await loadAvatarService()
+        const result = await avatarService.uploadAvatar(
+            uid(7),
+            {
+                filename: 'avatar',
+                type: 'image/webp',
+                data: WEBP_BYTES,
+            } as never,
+            SESSION_TOKEN,
+        )
 
-userRepositoryMock.findById.mockResolvedValue({ id: 7n, name: 'Alice', avatar: null })
-const result = await avatarService.uploadAvatar(uid(7), file) // uid: test-support/ids.ts
-expect(Result.isOk(result)).toBe(true)
+        expect(Result.isOk(result)).toBe(true)
 ```
 
 The test checks the avatar upload logic in milliseconds, without PostgreSQL, Redis and S3.

@@ -57,15 +57,27 @@ For the rules of writing schemas (`'+': 'reject'`, query morphs) see ["Validatio
 
 A route names a contract from `shared/contracts`, and its schemas are named next to the route in a feature's `routes.ts` (`schemas: { body, response }`): input schemas from `shared/schemas`, response schemas from `shared/responses`. The route table, [http-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/http-routes.ts), collects the `routes.ts` of the features:
 
+<!-- snippet: packages/backend/src/app/features/auth/routes.ts -->
+
 ```ts
 // packages/backend/src/app/features/auth/routes.ts
-import { ForgotPasswordInputSchema /* … */ } from 'shared/schemas'
-import { ForgotPasswordResponseSchema /* … */ } from 'shared/responses'
+import {
+    // …
+    ForgotPasswordInputSchema,
+    // …
+} from 'shared/schemas'
+import {
+    // …
+    ForgotPasswordResponseSchema,
+    // …
+} from 'shared/responses'
 import { authContracts } from 'shared/contracts'
-import type { RouteItem } from '#vendor/types/types.js'
-import { defineRoute } from '#app/http/contract-route.js'
+// …
+import type { RouteItem, groupRouteItem } from '#vendor/types/types.js'
+// …
+import { defineAuthenticatedRoute, defineRoute, signedInRoute } from '#app/http/contract-route.js'
 import CredentialsController from './credentials-controller.js'
-
+// …
 export const credentialRoutes: readonly RouteItem[] = [
     // …
     defineRoute({
@@ -75,8 +87,6 @@ export const credentialRoutes: readonly RouteItem[] = [
         description: 'Request password reset email',
         rateLimit: { windowMs: 60_000, maxRequests: 3 },
     }),
-    // …
-]
 ```
 
 The `response` schema ends up in the doc serialization of routes and checks every response at runtime (see ["Response validation"](/en/backend/response-validation)). Controllers import only types, e.g. `import type { SupportChatInput } from 'shared/schemas'` in [support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts). Services use utilities, such as `resolveLanguageName` from `shared/enums` in [support-llm-service.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-llm-service.ts).

@@ -276,15 +276,19 @@ flowchart LR
 
 Ось схема логіну з [`shared/src/schemas/auth/login.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts):
 
+<!-- snippet: packages/shared/src/schemas/auth/login.ts -->
+
 ```ts
 export const LoginInputSchema = type({
     identifier: 'string >= 3 & string <= 255',
     password: PasswordSchema,
-    '+': 'reject', // невідомі поля відхиляються
+    '+': 'reject',
 })
 
-export type LoginInput = typeof LoginInputSchema.infer // тип виведено зі схеми
+export type LoginInput = typeof LoginInputSchema.infer
 ```
+
+`'+': 'reject'` відхиляє невідомі поля, а тип `LoginInput` виведено зі схеми, тож окремо його ніхто не пише.
 
 Межі пароля задає `PasswordSchema` з [`password.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/password.ts): її будують з `PASSWORD_MIN_LENGTH` і `PASSWORD_MAX_LENGTH` з `shared/limits`, тих самих чисел, що перевіряє фронтенд, і всі поля пароля в auth-схемах використовують її.
 

@@ -7,10 +7,13 @@ import {
     commandProblem,
     commandsOf,
     commandTextsOf,
+    fencedBlocksOf,
+    isShellBlock,
     makeTargetsOf,
     packagesOf,
 } from '../../../scripts/verify-skills.mjs'
 import { codeLinksOf, isGeneratedProject } from './code-links.mjs'
+import { snippetMismatch, snippetsOf } from './snippets.mjs'
 
 // What the pages of documentation/ name must exist in the repository (`pnpm docs:verify`). For
 // every page of both locales the check reports `file:line — what is wrong` when:
@@ -25,9 +28,19 @@ import { codeLinksOf, isGeneratedProject } from './code-links.mjs'
 // - a repository path in backticks (it holds a `/` and ends with one of PATH_EXTENSIONS) names no
 //   file: it is looked up from the root, from the package roots of PATH_BASES, through the import
 //   aliases, and as the tail of a repository path (`features/auth/routes.ts`);
+// - a repository path inside a fenced code block names no file: an import specifier
+//   (`from '#app/…'`, `import('…')`), a path in a comment on the first line of a block
+//   (`// app/features/x/x-service.ts`) or in its VitePress title (```` ```ts [file.ts] ````), a word
+//   of a shell block; the same rules as a backticked path;
+// - an import of a workspace package subpath (`shared/schemas`, `shared/features/x/contract`) is
+//   not one of the package's `exports` (wildcard keys included), or the file its `shared-source`
+//   (else `import`) condition points at is missing (a target in `dist/` is not checked); npm
+//   packages (`@vue/shared`) are not checked;
 // - an `<!--@include: file#region-->` names a file that does not exist or a region whose
 //   `#region` / `#endregion` markers the file does not hold (VitePress then includes the whole
 //   file without a word);
+// - a `<!-- snippet: <path> -->` marker names no file, stands above no code block, or its block
+//   holds a line that the file does not have, or not in this order (the rules in snippets.mjs);
 // - a GitHub link to the template code (`<repository>/blob|tree/main/<path>`) names no path.
 //
 // The command parsing is the one of `make verify-skills` (scripts/verify-skills.mjs). A span with
@@ -101,6 +114,18 @@ export const TUTORIAL_PATHS = [
     {
         pattern: /(^|\/)features\/notes\/|^documentation\/(en\/)?backend\/notes\.md$/,
         reason: 'backend/adding-a-feature: pnpm gen:resource notes writes the feature and its page',
+    },
+    {
+        pattern: /(^|\/)src\/endpoints\/notes\.ts$/,
+        reason: 'backend/adding-a-feature: the reader writes the frontend call of the notes feature',
+    },
+    {
+        pattern: /(^|\/)shared\/example\//,
+        reason: 'backend/scheduler, "Adding a job": the example job calls a service the reader writes',
+    },
+    {
+        pattern: /(^|\/)app\/http\/api-key-guard\.ts$/,
+        reason: 'backend/web-and-api-routes: a sketch, under a Plan warning, the reader writes',
     },
     {
         pattern:
@@ -197,7 +222,9 @@ export function pathOf(span) {
 /** Whether `path` (from pathOf) names a file of the tree `files` (a Set) with its `tails`. */
 export function pathExists(path, files, tails) {
     const variants = [path]
-    if (path.endsWith('.js')) variants.push(path.replace(/\.js$/, '.ts'))
+    // An import specifier ending in `.js` names its `.ts` source or its `.d.ts` declarations.
+    if (path.endsWith('.js'))
+        variants.push(path.replace(/\.js$/, '.ts'), path.replace(/\.js$/, '.d.ts'))
     for (const variant of variants) {
         const alias = Object.keys(ALIASES).find((prefix) => variant.startsWith(prefix))
         if (alias !== undefined) {
@@ -243,8 +270,56 @@ export function planLinesOf(text) {
     return lines
 }
 
-/** The scripts of the workspace packages (packages/*, documentation), merged. */
-function workspaceScripts(root) {
+/** Languages whose blocks are read for import specifiers. */
+const IMPORT_LANGS = new Set(['ts', 'typescript', 'js', 'javascript', 'mjs', 'vue', 'tsx', 'jsx'])
+/** The module specifiers of a line of code: `from '…'`, `import '…'`, `import('…')`. */
+const SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(?\s*)(['"])([^'"]+)\1/g
+/** A comment that is the whole first line of a block: `// …`, `# …`, `/* … *\/`, `<!-- … -->`. */
+const HEADING_COMMENT = /^\s*(?:\/\/|#|\/\*|<!--)\s*(.*?)\s*(?:\*\/|-->)?\s*$/
+/** The VitePress code group title of an info string: ```` ```ts [file.ts] ````. */
+const BLOCK_TITLE = /\[([^\]]+)\]/
+/** Characters around a word of a comment or a shell line that are not part of a path. */
+const WORD_EDGES = /^[('"`]+|[)'"`,;:.]+$/g
+
+/**
+ * What the fenced blocks of a page name: `{ kind: 'path', text, line }` for a word that may be a
+ * repository path (pathOf decides) and `{ kind: 'specifier', text, line }` for an import specifier
+ * of a code block.
+ */
+export function blockNamesOf(text) {
+    const names = []
+    const words = (value, line) => {
+        for (const word of value.split(/\s+/)) {
+            const clean = word.replace(WORD_EDGES, '')
+            if (clean !== '') names.push({ kind: 'path', text: clean, line })
+        }
+    }
+    for (const block of fencedBlocksOf(text)) {
+        const title = BLOCK_TITLE.exec(block.info)
+        if (title !== null) words(title[1], block.start)
+        const first = block.lines[0]
+        if (first !== undefined && !isShellBlock(block)) {
+            const comment = HEADING_COMMENT.exec(first.text)
+            if (comment !== null) words(comment[1], first.line)
+        }
+        if (isShellBlock(block)) {
+            for (const { text: line, line: lineNumber } of block.lines) words(line, lineNumber)
+        } else if (IMPORT_LANGS.has(block.lang)) {
+            for (const { text: line, line: lineNumber } of block.lines) {
+                for (const match of line.matchAll(SPECIFIER)) {
+                    names.push({ kind: 'specifier', text: match[2], line: lineNumber })
+                }
+            }
+        }
+    }
+    return names
+}
+
+/**
+ * The workspace packages of `root` by name: `{ dir, exports, scripts }` (packages/*,
+ * documentation).
+ */
+export function workspacePackagesOf(root) {
     const dirs = [DOCS_DIR]
     const packagesDir = join(root, 'packages')
     if (existsSync(packagesDir)) {
@@ -252,15 +327,105 @@ function workspaceScripts(root) {
             if (entry.isDirectory()) dirs.push(`packages/${entry.name}`)
         }
     }
-    const scripts = new Set()
+    const packages = new Map()
     for (const dir of dirs) {
         const file = join(root, dir, 'package.json')
         if (!existsSync(file)) continue
-        for (const name of Object.keys(JSON.parse(readFileSync(file, 'utf8')).scripts ?? {})) {
-            scripts.add(name)
+        const manifest = JSON.parse(readFileSync(file, 'utf8'))
+        if (typeof manifest.name === 'string') {
+            packages.set(manifest.name, {
+                dir,
+                exports: manifest.exports ?? null,
+                scripts: manifest.scripts ?? {},
+            })
         }
     }
-    return scripts
+    return packages
+}
+
+/** The file an `exports` target names: a string, or the `shared-source` / `import` / `default` condition. */
+function exportTarget(target) {
+    if (typeof target === 'string') return target
+    if (target === null || typeof target !== 'object') return null
+    for (const condition of ['shared-source', 'import', 'default']) {
+        const found = exportTarget(target[condition])
+        if (found !== null) return found
+    }
+    return null
+}
+
+/**
+ * The file `subpath` (`.` or `./x`) of a package `exports` map resolves to (wildcard keys
+ * included), or undefined when no key matches.
+ */
+export function resolveExport(exportsField, subpath) {
+    const map =
+        typeof exportsField === 'string' ||
+        !Object.keys(exportsField ?? {}).some((key) => key.startsWith('.'))
+            ? { '.': exportsField }
+            : exportsField
+    if (Object.hasOwn(map, subpath)) return exportTarget(map[subpath])
+    for (const [key, target] of Object.entries(map)) {
+        const star = key.indexOf('*')
+        if (star === -1) continue
+        const [prefix, suffix] = [key.slice(0, star), key.slice(star + 1)]
+        if (
+            subpath.length >= prefix.length + suffix.length &&
+            subpath.startsWith(prefix) &&
+            subpath.endsWith(suffix)
+        ) {
+            const match = subpath.slice(prefix.length, subpath.length - suffix.length)
+            const file = exportTarget(target)
+            return file === null ? null : file.replaceAll('*', match)
+        }
+    }
+    return undefined
+}
+
+/** Extensions an import without one may stand for (Vite and the backend's tsx). */
+const IMPLICIT_EXTENSIONS = ['.ts', '.vue', '.js', '/index.ts']
+
+/**
+ * Why the import specifier `specifier` of a code block names nothing, or null: an alias or
+ * a workspace package subpath that does not resolve. Relative specifiers, npm packages,
+ * placeholders and tutorial files are not checked.
+ */
+export function specifierProblem(specifier, { files, tails, packages }) {
+    if (TUTORIAL_PATHS.some(({ pattern }) => pattern.test(specifier))) return null
+    if (/[<>*…{}$\s]|\.\.\./.test(specifier) || UPPER_PLACEHOLDER.test(specifier)) return null
+    const alias = Object.keys(ALIASES).find((prefix) => specifier.startsWith(prefix))
+    if (alias !== undefined) {
+        const path = pathOf(specifier)
+        if (path !== null) {
+            return pathExists(path, files, tails) ? null : `\`${specifier}\` does not exist`
+        }
+        if (PATH_EXTENSIONS.test(specifier)) return null
+        const base = ALIASES[alias] + specifier.slice(alias.length)
+        return IMPLICIT_EXTENSIONS.some((extension) => files.has(base + extension))
+            ? null
+            : `\`${specifier}\` does not exist`
+    }
+    const [scopeOrName, ...rest] = specifier.split('/')
+    const name = scopeOrName.startsWith('@') ? `${scopeOrName}/${rest.shift() ?? ''}` : scopeOrName
+    const workspacePackage = packages.get(name)
+    if (workspacePackage === undefined || workspacePackage.exports === null) return null
+    const subpath = rest.length === 0 ? '.' : `./${rest.join('/')}`
+    const target = resolveExport(workspacePackage.exports, subpath)
+    if (target === undefined) {
+        return `\`${specifier}\`: no export ${subpath} in ${workspacePackage.dir}/package.json`
+    }
+    if (target === null) return null
+    const file = posix.join(workspacePackage.dir, target)
+    // A target in build output (`dist/`) exists only after a build, like a `dist/` path in prose.
+    if (BUILD_OUTPUT.test(file) || TUTORIAL_PATHS.some(({ pattern }) => pattern.test(file))) {
+        return null
+    }
+    return files.has(file) ? null : `\`${specifier}\`: ${file} does not exist`
+}
+
+/** The scripts of the workspace packages (packages/*, documentation), merged. */
+function workspaceScripts(packages) {
+    return new Set([...packages.values()].flatMap(({ scripts }) => Object.keys(scripts)))
 }
 
 /** Whether `lines` hold the start and the end marker of region `name` (as VitePress finds them). */
@@ -318,6 +483,22 @@ function includeProblem(root, page, include) {
     return problem === null ? null : `@include ${include.raw}: ${problem} in ${target}`
 }
 
+/** Why a snippet marker of a page is wrong: `{ line, what }`, or null. */
+function snippetProblem(root, files, { path, line, block }) {
+    if (block === null) return { line, what: `snippet ${path}: no code block below the marker` }
+    if (!files.has(path)) {
+        return { line, what: `snippet ${path}: no such file (a path from the repository root)` }
+    }
+    const source = readFileSync(join(root, path), 'utf8')
+    const mismatch = snippetMismatch(block, source, path)
+    if (mismatch === null) return null
+    const anywhere = source.split(/\r?\n/).some((sourceLine) => sourceLine.trim() === mismatch.text)
+    return {
+        line: mismatch.line,
+        what: `snippet ${path}: \`${mismatch.text}\` ${anywhere ? 'is out of order' : 'is not in the file'}`,
+    }
+}
+
 /**
  * Every broken reference of the pages under `root`: `file:line — what is wrong`. `repository` is
  * the GitHub address of the template (its blob/tree links are checked); without it links are not.
@@ -345,7 +526,9 @@ export function verifyContent(root, { repository } = {}) {
             : new Set(),
         packages: packagesOf(root),
     }
-    const inWorkspace = workspaceScripts(root)
+    const packages = workspacePackagesOf(root)
+    const inWorkspace = workspaceScripts(packages)
+    const resolveContext = { files, tails, packages }
     const pageProblems = []
     for (const page of pages) {
         const text = readFileSync(join(root, page), 'utf8')
@@ -369,6 +552,23 @@ export function verifyContent(root, { repository } = {}) {
             if (path !== null && !pathExists(path, files, tails)) {
                 found.push({ line: span.line, what: `\`${span.text}\` does not exist` })
             }
+        }
+        for (const name of blockNamesOf(text)) {
+            if (plan.has(name.line)) continue
+            if (name.kind === 'specifier') {
+                const problem = specifierProblem(name.text, resolveContext)
+                if (problem !== null) found.push({ line: name.line, what: problem })
+                continue
+            }
+            const path = pathOf(name.text)
+            if (path !== null && !pathExists(path, files, tails)) {
+                found.push({ line: name.line, what: `\`${name.text}\` does not exist` })
+            }
+        }
+        for (const snippet of snippetsOf(text)) {
+            if (plan.has(snippet.line)) continue
+            const problem = snippetProblem(root, files, snippet)
+            if (problem !== null) found.push(problem)
         }
         if (repository !== undefined) {
             for (const link of codeLinksOf(text, repository)) {

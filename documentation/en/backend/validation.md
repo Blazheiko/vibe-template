@@ -49,6 +49,8 @@ Checking the shape of the data (type, length, extra fields) belongs in the schem
 
 [vendor/contracts/validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/contracts/validator.ts):
 
+<!-- snippet: packages/backend/src/vendor/contracts/validator.ts -->
+
 ```ts
 // One problem of a field; `path` is dot-separated (`nested.name`), `''` for the root.
 export interface ValidationIssue {
@@ -93,6 +95,8 @@ A route gets a **schema**, not a validator. An HTTP route names its schemas next
 - `queryValidator` is the query schema (HTTP only, the route's `query` schema). `defineRoute` applies `onUndeclaredKey("reject")` to it (extra keys cause an error) or, with `queryAllowExtra: true`, `onUndeclaredKey("delete")` (extra keys are removed). `queryArrays` lists the keys that may repeat (collected into `string[]`); see [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/flatten-query.ts).
 
 Example from [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts):
+
+<!-- snippet: packages/backend/src/app/features/auth/routes.ts -->
 
 ```ts
 defineRoute({

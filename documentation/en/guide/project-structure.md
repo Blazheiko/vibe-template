@@ -8,6 +8,8 @@ sidebar:
 
 The repository is a pnpm workspace. It includes all packages from `packages/*` and the `documentation` package ([pnpm-workspace.yaml](https://github.com/Blazheiko/vibe-template/blob/main/pnpm-workspace.yaml)):
 
+<!-- snippet: pnpm-workspace.yaml -->
+
 ```yaml
 packages:
     - 'packages/*'
