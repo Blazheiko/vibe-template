@@ -276,15 +276,19 @@ flowchart LR
 
 Here is the login schema from [`shared/src/schemas/auth/login.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/login.ts):
 
+<!-- snippet: packages/shared/src/schemas/auth/login.ts -->
+
 ```ts
 export const LoginInputSchema = type({
     identifier: 'string >= 3 & string <= 255',
     password: PasswordSchema,
-    '+': 'reject', // unknown fields are rejected
+    '+': 'reject',
 })
 
-export type LoginInput = typeof LoginInputSchema.infer // the type is derived from the schema
+export type LoginInput = typeof LoginInputSchema.infer
 ```
+
+`'+': 'reject'` rejects unknown fields, and the `LoginInput` type is derived from the schema, so nobody writes it separately.
 
 The password bounds come from `PasswordSchema` in [`password.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/password.ts): it is built from `PASSWORD_MIN_LENGTH` and `PASSWORD_MAX_LENGTH` of `shared/limits`, the same numbers the frontend checks, and every password field of the auth schemas uses it.
 

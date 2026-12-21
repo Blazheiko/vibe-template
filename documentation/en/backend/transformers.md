@@ -36,17 +36,23 @@ Transformers are objects with `serialize` / `serializeArray` methods (push subsc
 - convert `Date` to a UTC ISO string: the `*At` fields a schema declares `IsoDateTimeSchema` through `toIsoDateTime` / `toIsoDateTimeOrNull` from `shared/brand`, the rest through `toISOString()`. Text the server got ready-made (an ISO string from the session, a PostgreSQL `timestamp`, an encoded cursor, the public id of a session) is branded by the constructors of [`app/shared/domain/wire.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/domain/wire.ts) (the format `2026-10-25T10:00:00.000Z` does not depend on the process time zone); `pushSubscriptionTransformer` also renames `createdAt`/`updatedAt` → `created_at`/`updated_at` (the user keeps `createdAt`/`updatedAt`);
 - strip sensitive fields: [user-transformer.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.ts) names every field of the answer and never `password`, `sessionToken` (the session namespace in Redis, see [Authentication](/en/backend/auth#what-usertoken-is)) or `webauthnUserHandle`; it adds the derived `emailVerified: boolean`.
 
+<!-- snippet: packages/backend/src/app/shared/user/user-transformer.ts -->
+
 ```ts
 serialize(user: UserRow): SerializedUser {
     return {
         id: toEntityId(user.id),
         name: user.name,
         email: user.email,
+        phone: user.phone,
         emailVerified: user.emailVerifiedAt !== null,
+        emailVerifiedAt: toIsoDateTimeOrNull(user.emailVerifiedAt),
+        avatar: user.avatar,
+        role: user.role,
         createdAt: toIsoDateTime(user.createdAt),
-        /* ... every field of the schema, and nothing beyond it */
+        updatedAt: toIsoDateTime(user.updatedAt),
     }
-}
+},
 ```
 
 The result type of a user is derived from the response schema: `SerializedUser` is `Required<AuthUser>` from `packages/shared`, and `initUserTransformer` returns `Required<>` of the `user` of `InitResponseSchema`; `Required` makes the compiler ask for every declared field, and an extra field in the literal is an error. `SerializedPushSubscription` is still derived from the row type via `Omit<...> & {...}` and lives in the backend. Response schemas in [packages/shared/src/responses](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/main-controller.ts) are described separately (ArkType). The DTO-to-schema match is checked by the compiler — `defineRoute` compares the controller result with the schema ([Handler response type](/en/backend/routing#handler-response-type)) — and by response validation at runtime ([Response validation](/en/backend/response-validation)).
@@ -62,6 +68,8 @@ Transformers are called in **services**: `userTransformer` in [auth-service.ts](
 ## Testing
 
 Transformers are pure functions, so they are tested without mocks: [user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-transformer.spec.ts) checks that `password`, `sessionToken` and `webauthnUserHandle` do not end up in the DTO and that an unknown column of the row does not reach the answer (so does [init-user-transformer.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/main/init-user-transformer.spec.ts)). In service tests, a transformer is mocked by the path of its module (in a feature, in its folder):
+
+<!-- snippet: packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts -->
 
 ```ts
 vi.mock('./push-subscription-transformer.js', () => ({

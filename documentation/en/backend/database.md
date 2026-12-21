@@ -82,6 +82,8 @@ The base tables are described in [`src/database/schema.ts`](https://github.com/B
 
 Relations are defined through Relational Queries v2 in [`src/database/relations.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/relations.ts):
 
+<!-- snippet: packages/backend/src/database/relations.ts -->
+
 ```ts
 export const relations = defineRelations(schema, (r) => ({
     users: {
@@ -96,14 +98,16 @@ export const relations = defineRelations(schema, (r) => ({
 
 The `relations` object is passed to `drizzle({ relations })`, so `db.query.<table>.findMany/findFirst` with `with` are available. However, repositories do not use them at the moment — queries are written with the core query builder, as in [`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts):
 
+<!-- snippet: packages/backend/src/app/shared/user/user-repository.ts -->
+
 ```ts
 async findById(id) {
-  return await db
-    .select()
-    .from(users)
-    .where(eq(users.id, id))
-    .limit(1)
-    .then((rows) => rows.at(0));
+    return await db
+        .select()
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1)
+        .then((rows) => rows.at(0))
 },
 ```
 

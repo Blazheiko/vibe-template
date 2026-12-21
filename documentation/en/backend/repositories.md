@@ -40,11 +40,12 @@ There is no shared barrel: a repository and its types (`UserRow`, `AuditEventRow
 
 Each repository imports the single Drizzle instance and the tables from the schema:
 
+<!-- snippet: packages/backend/src/app/shared/user/user-repository.ts -->
+
 ```ts
 import { db } from '#database/db.js'
 import { users } from '#database/schema.js'
-import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
-
+import type { InferInsertModel, InferSelectModel, SQL } from 'drizzle-orm'
 export type UserRow = InferSelectModel<typeof users>
 export type UserInsert = InferInsertModel<typeof users>
 ```
@@ -90,18 +91,22 @@ There is one join: `userPreferencesRepository.findProfileByUserId` reads the nam
 
 A pgvector search fragment (the `support` module, `searchByEmbedding`):
 
+<!-- snippet: packages/backend/src/app/features/support/support-knowledge-repository.ts -->
+
 ```ts
 const kb = supportKnowledgeBase
-sql`
-    SELECT ${kb.id} AS id, ${kb.title} AS title, ${kb.content} AS content,
-           ${kb.screenshotKey} AS screenshot_key, ${kb.screenshotMime} AS screenshot_mime,
-           ${kb.embedding} <=> ${toVectorLiteral(queryVector)}::vector AS distance
-    FROM ${kb}
-    WHERE ${kb.isActive} = true
-      AND ${kb.embedding} IS NOT NULL
-    ORDER BY distance ASC
-    LIMIT ${limit}
-`
+    // …
+    sql`
+        SELECT ${kb.id} AS id, ${kb.title} AS title, ${kb.content} AS content,
+               ${kb.screenshotKey} AS screenshot_key, ${kb.screenshotMime} AS screenshot_mime,
+               ${kb.embedding} <=> ${toVectorLiteral(queryVector)}::vector AS distance
+        FROM ${kb}
+        WHERE ${kb.isActive} = true
+          AND ${kb.embedding} IS NOT NULL
+          // …
+        ORDER BY distance ASC
+        LIMIT ${limit}
+    `,
 ```
 
 The result of `db.execute` is mapped to camelCase by hand and normalizes `id`/`distance`, which may arrive as strings. The pgvector extension is required, see [Database → pgvector](/en/backend/database#pgvector).
@@ -174,6 +179,8 @@ Module repositories exist only in a project with that module: `oauth`: [`oauth-a
 ## Testing
 
 Repositories are covered by `*.pg.test.ts` integration tests against a real PostgreSQL next to the code (for example [`support-repository.pg.test.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.pg.test.ts), `oauth-account-repository.pg.test.ts`, `support-knowledge.pg.test.ts`, `llm-usage.pg.test.ts`, `push-data.pg.test.ts`; run with `pnpm --filter backend test:pg`, see [Testing](/en/backend/testing)) and by the [`push-subscription-repository.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.spec.ts) unit test, which mocks `#database/db.js`. In service tests a repository is mocked via `vi.mock` of its own module, for example `#app/shared/user/user-repository.js` (a service that opens a transaction also mocks `#database/transaction.js`, for example `withTransaction: (work) => work({})`, as in [one-time-token.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/one-time-token.spec.ts)), and a feature service in `app/features/<name>/` mocks its own repository module, as in [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
+
+<!-- snippet: packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts -->
 
 ```ts
 vi.mock('./push-subscription-repository.js', () => ({

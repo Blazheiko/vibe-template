@@ -89,6 +89,8 @@ ws.onmessage = (event) => console.log(event.data)
 ::: warning Тести сервісу
 `broadcast-service.ts` імпортує сервер, а той на старті вимагає `APP_KEY`. Без мока unit-тест сервісу впаде з `APP_KEY must be set...`. Додайте в тест:
 
+<!-- snippet: packages/backend/src/app/realtime/user-event-bus.spec.ts -->
+
 ```ts
 vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUser: vi.fn() },
@@ -114,6 +116,8 @@ vi.mock('#app/realtime/broadcast-service.js', () => ({
 
 `handleUpgrade` у [ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts) спершу перевіряє ліміт upgrade за IP ([upgrade-rate-limit.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/rate-limit/upgrade-rate-limit.ts), за замовчуванням 120 на хвилину в пам'яті процесу і 60 у спільному Redis-лічильнику, див. [нижче](#обмеження-та-безпека)): перевищення дає `429` з `Retry-After`, збій лічильника — `503`. Потім він розбирає `Sec-WebSocket-Protocol` через кому: перший елемент — токен, другий — тип застосунку (`app-web` → `web`, `app-pwa` → `pwa`, інше → `web` з попередженням). Токен перевіряється за форматом (`accessTokenLength` = 16, лише `[a-zA-Z0-9]`), інакше `401 Invalid token format`. Далі викликається хук `onUpgrade`, тобто `wsSessionAuth.verifyUpgradeToken` з [ws-session-auth.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-session-auth.ts), і сервер повертає клієнту як обраний subprotocol сам токен. Якщо основний Redis-клієнт недоступний, upgrade відхиляється **до** `res.upgrade` відповіддю `503 Service Unavailable` з `Retry-After: 1` (без `4001`); після першої недоступної команди друга (`get` сесії) не виконується.
 
+<!-- snippet: packages/backend/src/vendor/utils/network/ws-handlers.ts -->
+
 ```ts
 const token = protocols[0] ?? ''
 const appType = normalizeAppTypeProtocol(protocols[1] ?? '')
@@ -136,6 +140,8 @@ const appType = normalizeAppTypeProtocol(protocols[1] ?? '')
 | [vendor/routing/ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts)       | маршрутизація повідомлень на handler                                                                                              |
 
 Підключення хуків у [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts):
+
+<!-- snippet: packages/backend/src/app/start/index.ts -->
 
 ```ts
 registerWsAppHooks({
@@ -170,13 +176,16 @@ registerWsAppHooks({
 
 Клієнт надсилає текстовий JSON (бінарний фрейм закриває з'єднання кодом `1003` з одним рядком `warn`). Форму перевіряє [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/ws-message-validator.ts) (ArkType через адаптер `defaultValidator`):
 
+<!-- snippet: packages/backend/src/vendor/validation/ws-message-validator.ts -->
+
 ```ts
 const WsMessageSchema = type({
     payload: 'Record<string, unknown> | null',
     event: 'string',
+    // The request id the reply echoes (ADR 0006): the client's, opaque to the server.
     'id?': '0 < string <= 64',
     timestamp: 'number',
-})
+}) as unknown as Type<WsMessage>
 ```
 
 Приклад запиту від клієнта:
@@ -456,6 +465,8 @@ sequenceDiagram
 1. Опишіть схему payload і відповіді в `packages/shared` (як `SupportChatInputSchema` і `SupportChatResponseSchema`).
 2. Додайте контракт у [`shared/src/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts): `wsContract<Payload, Відповідь>()('/<група>/<маршрут>')`. Шлях — подія без API-префікса; маршрут без payload — `wsContract<undefined, Відповідь>()`.
 
+<!-- snippet: packages/shared/src/contracts/ws.ts -->
+
 ```ts
 export const supportWsContracts = {
     chat: wsContract<typeof SupportChatInputSchema.inferIn, SupportChatResponse>()(
@@ -467,13 +478,15 @@ export const supportWsContracts = {
 3. Додайте метод у WS-контролер фічі (`app/features/<name>/<name>-ws-controller.ts`, об'єкт стрілкових функцій, без `.bind`). Він отримує `WsContext<Payload>`; payload беріть через `getTypedPayload(context)`, користувача — з `context.userData`, сокет — з `context.ws`. Помилки сервісів перетворюйте через `appErrorToPayload`. Тип результату анотуйте типом відповіді з `shared` (`Promise<SupportChatResponse>`): `defineWsRoute` звіряє його зі схемою відповіді ([Тип відповіді хендлера](/backend/routing#тип-відповіді-хендлера)). Усі поля контексту описані в [WsContext докладно](/backend/controllers#wscontext-докладно).
 4. Оголосіть маршрут у `ws-routes.ts` фічі (`export const <name>WsRoutes: WsRouteList`) у групі, префікс якої є початком шляху контракту (інакше сервер не стартує), з `rateLimit` групи; захищений маршрут — з `middlewares: ['ws_can:<дозвіл>']`. `defineWsRoute` з `#app/http/contract-route.js` бере подію з контракту, а схеми — зі `schemas` поруч: вхід схеми `body` має дорівнювати типу payload контракту, успішні гілки `response` — типу відповіді (`EntryCheck`, як для HTTP), інакше `pnpm typecheck` падає. Хендлер отримує payload як вихід схеми після розбору:
 
+<!-- snippet: packages/backend/src/app/features/support/ws-routes.ts -->
+
 ```ts
 defineWsRoute({
     contract: supportWsContracts.chat,
     schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
     handler: SupportWsController.chat,
     description: 'Send a message to the support agent',
-})
+}),
 ```
 
 5. Нова фіча додає свій `ws-routes.ts` у [`app/http/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/ws-routes.ts) — це файл лише реєстрації (`layering.spec.ts` дозволяє йому імпортувати з фічі тільки `ws-routes.ts`, а `http-routes.ts` — тільки `routes.ts`).

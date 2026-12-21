@@ -61,26 +61,36 @@ Business rules (resource owner checks, throttle, token generation, messages) liv
 
 `*.spec.ts` tests live next to the service. The pattern: mock the repository modules the service imports from (`#app/shared/user/user-repository.js`) and `#app/shared/user/user-transformer.js` with `vi.mock` (a feature service in `app/features/<name>/` mocks its own repository and transformer modules), import the service dynamically after the mocks, check `Result.isOk` / `Result.isError` for expected outcomes and `rejects` for a repository failure. A snippet from [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts) (a feature of the `push` module; the base feature `account` does the same in [account-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-service.spec.ts)):
 
-```ts
-import { uid } from '../../../test-support/ids.js' // a UserId for a test (ADR 0007)
+<!-- snippet: packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts -->
 
+```ts
+import { uid } from '../../../test-support/ids.js'
+// …
 vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
+// …
+async function loadPushSubscriptionService() {
+    return import('./push-subscription-service.js')
+}
 
 afterEach(() => {
     vi.resetModules()
     vi.clearAllMocks()
 })
+// …
+describe('pushSubscriptionService', () => {
+    it('returns serialized subscriptions', async () => {
+        pushSubscriptionRepositoryMock.findByUserIdWithLogs.mockResolvedValue([{ id: 1n }])
 
-it('returns serialized subscriptions', async () => {
-    pushSubscriptionRepositoryMock.findByUserIdWithLogs.mockResolvedValue([{ id: 1n }])
+        const { pushSubscriptionService } = await loadPushSubscriptionService()
+        const result = await pushSubscriptionService.getSubscriptions(uid(7))
 
-    const { pushSubscriptionService } = await import('./push-subscription-service.js')
-    const result = await pushSubscriptionService.getSubscriptions(uid(7))
-
-    expect(Result.isOk(result)).toBe(true)
-})
+        expect(Result.isOk(result)).toBe(true)
+        expect(Result.isOk(result) ? result.value : result).toEqual({
+            subscriptions: { serializedArray: [{ id: 1n }] },
+        })
+    })
 ```
 
 ## Call flow

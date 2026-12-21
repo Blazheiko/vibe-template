@@ -89,6 +89,8 @@ The app does the same in [`useWebSocketConnection.ts`](https://github.com/Blazhe
 ::: warning Service tests
 `broadcast-service.ts` imports the server, and the server requires `APP_KEY` at startup. Without a mock, a service unit test will fail with `APP_KEY must be set...`. Add this to the test:
 
+<!-- snippet: packages/backend/src/app/realtime/user-event-bus.spec.ts -->
+
 ```ts
 vi.mock('#app/realtime/broadcast-service.js', () => ({
     broadcastService: { broadcastMessageToUser: vi.fn() },
@@ -114,6 +116,8 @@ A browser `WebSocket` cannot pass a cookie session as an authorization header, s
 
 `handleUpgrade` in [ws-handlers.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/network/ws-handlers.ts) first checks the per-IP upgrade limit ([upgrade-rate-limit.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/utils/rate-limit/upgrade-rate-limit.ts), by default 120 per minute in process memory and 60 in the shared Redis counter, see [below](#limits-and-security)): exceeding it gives `429` with `Retry-After`, and a counter failure gives `503`. It then parses `Sec-WebSocket-Protocol` by comma: the first element is the token, the second is the application type (`app-web` → `web`, `app-pwa` → `pwa`, anything else → `web` with a warning). The token is checked by format (`accessTokenLength` = 16, only `[a-zA-Z0-9]`), otherwise `401 Invalid token format`. Next the `onUpgrade` hook is called, that is `wsSessionAuth.verifyUpgradeToken` from [ws-session-auth.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/realtime/ws-session-auth.ts), and the server returns the token itself to the client as the selected subprotocol. If the main Redis client is unavailable, the upgrade is rejected **before** `res.upgrade` with a `503 Service Unavailable` response with `Retry-After: 1` (no `4001`); after the first unavailable command, the second one (the session `get`) is not executed.
 
+<!-- snippet: packages/backend/src/vendor/utils/network/ws-handlers.ts -->
+
 ```ts
 const token = protocols[0] ?? ''
 const appType = normalizeAppTypeProtocol(protocols[1] ?? '')
@@ -136,6 +140,8 @@ The token is **single-use**: `verifyUpgradeToken` reads `auth:ws:<token>` with `
 | [vendor/routing/ws-api-dispatcher.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts)       | routes messages to a handler                                                                                                         |
 
 Hook wiring in [app/start/index.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/start/index.ts):
+
+<!-- snippet: packages/backend/src/app/start/index.ts -->
 
 ```ts
 registerWsAppHooks({
@@ -170,13 +176,16 @@ All these structures live in the memory of a single process: with several instan
 
 The client sends text JSON (a binary frame closes the connection with code `1003` and one `warn` line). The shape is checked by [ws-message-validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/ws-message-validator.ts) (ArkType via the `defaultValidator` adapter):
 
+<!-- snippet: packages/backend/src/vendor/validation/ws-message-validator.ts -->
+
 ```ts
 const WsMessageSchema = type({
     payload: 'Record<string, unknown> | null',
     event: 'string',
+    // The request id the reply echoes (ADR 0006): the client's, opaque to the server.
     'id?': '0 < string <= 64',
     timestamp: 'number',
-})
+}) as unknown as Type<WsMessage>
 ```
 
 An example request from the client:
@@ -456,6 +465,8 @@ Every WS route is declared through a **contract** ([ADR 0006](https://github.com
 1. Describe the payload and response schema in `packages/shared` (like `SupportChatInputSchema` and `SupportChatResponseSchema`).
 2. Add a contract in [`shared/src/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts): `wsContract<Payload, Response>()('/<group>/<route>')`. The path is the event without the API prefix; a route without a payload is `wsContract<undefined, Response>()`.
 
+<!-- snippet: packages/shared/src/contracts/ws.ts -->
+
 ```ts
 export const supportWsContracts = {
     chat: wsContract<typeof SupportChatInputSchema.inferIn, SupportChatResponse>()(
@@ -467,13 +478,15 @@ export const supportWsContracts = {
 3. Add a method to the WS controller of the feature (`app/features/<name>/<name>-ws-controller.ts`, an object of arrow functions, no `.bind`). It receives `WsContext<Payload>`; take the payload via `getTypedPayload(context)`, the user from `context.userData`, the socket from `context.ws`. Convert service errors via `appErrorToPayload`. Annotate the result type with the response type from `shared` (`Promise<SupportChatResponse>`): `defineWsRoute` checks it against the response schema ([Handler response type](/en/backend/routing#handler-response-type)). All context fields are described in [WsContext in detail](/en/backend/controllers#wscontext-in-detail).
 4. Declare the route in the feature's `ws-routes.ts` (`export const <name>WsRoutes: WsRouteList`) in the group whose prefix starts the contract's path (otherwise the server does not start), with the group's `rateLimit`; a protected route gets `middlewares: ['ws_can:<permission>']`. `defineWsRoute` from `#app/http/contract-route.js` takes the event from the contract and the schemas from `schemas` next to it: the input of the `body` schema must equal the contract's payload type, the success branches of `response` its response type (`EntryCheck`, as for HTTP), or `pnpm typecheck` fails. The handler gets the payload as the schema's output after parsing:
 
+<!-- snippet: packages/backend/src/app/features/support/ws-routes.ts -->
+
 ```ts
 defineWsRoute({
     contract: supportWsContracts.chat,
     schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
     handler: SupportWsController.chat,
     description: 'Send a message to the support agent',
-})
+}),
 ```
 
 5. A new feature adds its `ws-routes.ts` to [`app/http/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/ws-routes.ts), a registration-only file (`layering.spec.ts` lets it import only the `ws-routes.ts` of a feature, and `http-routes.ts` only its `routes.ts`).

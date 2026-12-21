@@ -17,6 +17,7 @@ import {
     verifyContent,
 } from './content.mjs'
 import { isGeneratedProject } from './code-links.mjs'
+import { snippetMismatch, snippetsOf } from './snippets.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPOSITORY_ROOT = join(HERE, '../../..')
@@ -214,6 +215,7 @@ describe('the content check on a fixture page', () => {
         const copy = (from, to) => writeFileSync(join(root, to), readFileSync(from, 'utf8'))
         copy(join(HERE, 'content.mjs'), 'documentation/scripts/verify/content.mjs')
         copy(join(HERE, 'code-links.mjs'), 'documentation/scripts/verify/code-links.mjs')
+        copy(join(HERE, 'snippets.mjs'), 'documentation/scripts/verify/snippets.mjs')
         copy(join(HERE, '../verify-content.mjs'), 'documentation/scripts/verify-content.mjs')
         copy(join(REPOSITORY_ROOT, 'scripts/verify-skills.mjs'), 'scripts/verify-skills.mjs')
         writeFileSync(
@@ -342,6 +344,162 @@ describe('the content check on code blocks', () => {
     })
 })
 
+describe('the content check on snippet markers', () => {
+    const WS = 'packages/backend/src/app/features/support/support-ws-controller.ts'
+    const HTTP = 'packages/backend/src/app/features/support/support-controller.ts'
+    const SOURCES = {
+        [WS]: [
+            'export default {',
+            '    chat: async (context) => {',
+            '        const admission = await supportService.admitChat(userId, payload.message)',
+            '        if (Result.isError(admission)) return mapWsControllerError(context, admission.error)',
+            '',
+            '        void supportService.runChat(admission.value, userId)',
+            "        return { status: 'ok' }",
+            '    },',
+            '}',
+        ].join('\n'),
+        [HTTP]: [
+            'export default {',
+            '    getChatHistory: async (context, userId) => {',
+            '        const result = await supportService.getChatHistory(userId, { cursor, limit })',
+            '        return respond(context, result)',
+            '    },',
+            '}',
+        ].join('\n'),
+    }
+    const check = (...lines) => problemsOf(['# Page', '', ...lines].join('\n'), SOURCES)
+
+    it('passes a copy whose lines are in the file in order, indentation and blank lines aside', () => {
+        assert.deepEqual(
+            check(
+                `<!-- snippet: ${WS} -->`,
+                '```ts',
+                '// features/support/support-ws-controller.ts',
+                'const admission = await supportService.admitChat(userId, payload.message)',
+                '// …',
+                '',
+                '  void supportService.runChat(admission.value, userId)',
+                "return { status: 'ok' }",
+                '```',
+            ),
+            [],
+        )
+    })
+
+    it('reads a … inside a line as any text', () => {
+        assert.deepEqual(
+            check(`<!-- snippet: ${WS} -->`, '```ts', 'void supportService.runChat(…)', '```'),
+            [],
+        )
+    })
+
+    it('fails on a line the file does not hold, with its line', () => {
+        assert.deepEqual(
+            check(
+                `<!-- snippet: ${WS} -->`,
+                '```ts',
+                'const admission = await supportService.admitChat(userId, payload.text)',
+                '```',
+            ),
+            [
+                `documentation/guide/page.md:5 — snippet ${WS}: \`const admission = await supportService.admitChat(userId, payload.text)\` is not in the file`,
+            ],
+        )
+    })
+
+    it('fails on lines out of order', () => {
+        assert.deepEqual(
+            check(
+                `<!-- snippet: ${WS} -->`,
+                '```ts',
+                'void supportService.runChat(admission.value, userId)',
+                'const admission = await supportService.admitChat(userId, payload.message)',
+                '```',
+            ),
+            [
+                `documentation/guide/page.md:6 — snippet ${WS}: \`const admission = await supportService.admitChat(userId, payload.message)\` is out of order`,
+            ],
+        )
+    })
+
+    it('fails on a block that shows two files under one marker', () => {
+        assert.deepEqual(
+            check(
+                `<!-- snippet: ${WS} -->`,
+                '```ts',
+                'const admission = await supportService.admitChat(userId, payload.message)',
+                'const result = await supportService.getChatHistory(userId, { cursor, limit })',
+                '```',
+            ),
+            [
+                `documentation/guide/page.md:6 — snippet ${WS}: \`const result = await supportService.getChatHistory(userId, { cursor, limit })\` is not in the file`,
+            ],
+        )
+        assert.deepEqual(
+            check(
+                `<!-- snippet: ${WS} -->`,
+                '```ts',
+                'const admission = await supportService.admitChat(userId, payload.message)',
+                '```',
+                '',
+                `<!-- snippet: ${HTTP} -->`,
+                '```ts',
+                'const result = await supportService.getChatHistory(userId, { cursor, limit })',
+                '```',
+            ),
+            [],
+        )
+    })
+
+    it('fails on a comment written for the page; a comment naming another file is no heading', () => {
+        assert.deepEqual(
+            check(`<!-- snippet: ${WS} -->`, '```ts', '// WebSocket: a new message', '```'),
+            [
+                `documentation/guide/page.md:5 — snippet ${WS}: \`// WebSocket: a new message\` is not in the file`,
+            ],
+        )
+        assert.deepEqual(
+            check(
+                `<!-- snippet: ${WS} -->`,
+                '```ts',
+                '// features/support/support-controller.ts',
+                '```',
+            ),
+            [
+                `documentation/guide/page.md:5 — snippet ${WS}: \`// features/support/support-controller.ts\` is not in the file`,
+            ],
+        )
+    })
+
+    it('fails on a missing file and on a marker without a block', () => {
+        assert.deepEqual(check('<!-- snippet: packages/nosuch.ts -->', '```ts', 'x', '```'), [
+            'documentation/guide/page.md:3 — snippet packages/nosuch.ts: no such file (a path from the repository root)',
+        ])
+        assert.deepEqual(check(`<!-- snippet: ${WS} -->`, 'Text.', '```ts', 'x', '```'), [
+            `documentation/guide/page.md:3 — snippet ${WS}: no code block below the marker`,
+        ])
+        assert.deepEqual(
+            check(`<!-- snippet: ${WS} -->`, '', '```ts', "return { status: 'ok' }", '```'),
+            [],
+        )
+    })
+
+    it('skips a marker inside a plan block', () => {
+        assert.deepEqual(
+            check(
+                '::: warning План',
+                '<!-- snippet: packages/nosuch.ts -->',
+                '```ts',
+                'x',
+                '```',
+                ':::',
+            ),
+            [],
+        )
+    })
+})
+
 describe('the parts of the content check', () => {
     it('finds the includes of a page with their region and line', () => {
         assert.deepEqual(
@@ -403,6 +561,27 @@ describe('the parts of the content check', () => {
         assert.equal(resolveExport(exportsField, './nosuch'), undefined)
         assert.equal(resolveExport('./index.js', '.'), './index.js')
         assert.equal(resolveExport({ import: './i.js' }, '.'), './i.js')
+    })
+
+    it('finds the snippet markers with the block below them', () => {
+        const text = 'a\n<!-- snippet: x/y.ts -->\n\n```ts\nz\n```\n<!--snippet:  w.ts  -->\ntext'
+        const [first, second] = snippetsOf(text)
+        assert.deepEqual([first.path, first.line, first.block?.start], ['x/y.ts', 2, 4])
+        assert.deepEqual([second.path, second.line, second.block], ['w.ts', 7, null])
+    })
+
+    it('skips elision lines and the heading comment naming the file', () => {
+        const block = {
+            lines: ['// a/b.ts', 'one', '…', '/* … */', '# ...', 'three'].map((text, index) => ({
+                text,
+                line: index + 1,
+            })),
+        }
+        assert.equal(snippetMismatch(block, 'one\ntwo\nthree', 'src/a/b.ts'), null)
+        assert.deepEqual(snippetMismatch(block, 'one\ntwo\nthree', 'src/c.ts'), {
+            text: '// a/b.ts',
+            line: 1,
+        })
     })
 
     it('knows the lines of the plan blocks in both locales', () => {

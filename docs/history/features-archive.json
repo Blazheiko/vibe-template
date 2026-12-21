@@ -3119,6 +3119,13 @@
             "status": "done",
             "prs": ["#1356"],
             "evidence": "PR #1356: make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 78, scripts 366); docs:build + docs:verify passed; 214 specifiers and 26 block paths now checked"
+        },
+        {
+            "id": "feat-503",
+            "name": "Docs hand-copied snippets checked against the code",
+            "status": "done",
+            "prs": ["#1357"],
+            "evidence": "PR #1357: make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 88, scripts 366); docs:build + docs:verify passed; 34 snippet markers per locale"
         }
     ]
 }

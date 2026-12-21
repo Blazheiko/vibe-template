@@ -151,12 +151,14 @@ features:
 
 ### Змінили контракт — TypeScript показав, що зламалось
 
-Список користувачів в адмінці описано однією схемою в `shared` ([admin-user-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/admin-user-controller.ts)). Тип виводиться з неї, а не пишеться окремо:
+Список користувачів в адмінці описано однією схемою в `shared` ([admin-user-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/responses/admin-user-controller.ts)). Тип виводиться з неї, а не пишеться окремо. Перейменуємо в ній поле `name`:
+
+<!-- snippet: packages/shared/src/responses/admin-user-controller.ts -->
 
 ```ts
 export const AdminUserListItemSchema = type({
     id: EntityIdSchema,
-    name: 'string', // перейменуємо на fullName
+    name: 'string',
     email: 'string',
     registeredAt: IsoDateTimeSchema,
     // The role, and whether the email is verified (a staff role needs it).
@@ -193,10 +195,14 @@ src/views/admin/AdminUsersView.vue(263,14): error TS2322: Type '{ id: Brand<stri
 
 Чат підтримки (модуль `support`) працює через два транспорти: повідомлення йдуть по WebSocket ([support/support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)), а історія чату завантажується по HTTP ([features/support/support-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-controller.ts)). Обидва контролери тонкі й викликають той самий `supportService`:
 
+WebSocket, нове повідомлення в чат:
+
+<!-- snippet: packages/backend/src/app/features/support/support-ws-controller.ts -->
+
 ```ts
-// WebSocket: нове повідомлення в чат
 const admission = await supportService.admitChat(userId, payload.message)
 if (Result.isError(admission)) return mapWsControllerError(context, admission.error)
+
 void supportService.runChat(
     admission.value,
     userId,
@@ -206,8 +212,14 @@ void supportService.runChat(
     payload.language,
     payload.clientMessageId,
 )
+```
 
-// HTTP: історія чату
+HTTP, історія чату:
+
+<!-- snippet: packages/backend/src/app/features/support/support-controller.ts -->
+
+```ts
+const { cursor, limit } = context.httpData.query
 const result = await supportService.getChatHistory(userId, { cursor, limit })
 ```
 
@@ -217,16 +229,41 @@ const result = await supportService.getChatHistory(userId, { cursor, limit })
 
 Сервіс отримує дані тільки через репозиторій, тому в тесті репозиторій легко підмінити. Фрагмент з [avatar-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/avatar-service.spec.ts):
 
-```ts
-const userRepositoryMock = { findById: vi.fn(), update: vi.fn() }
+<!-- snippet: packages/backend/src/app/features/avatar/avatar-service.spec.ts -->
 
+```ts
+const userRepositoryMock = {
+    findById: vi.fn(),
+    update: vi.fn(),
+    updateIfSessionToken: vi.fn(),
+    replaceAvatarIfSessionToken: vi.fn(),
+}
+// …
 vi.mock('#app/shared/user/user-repository.js', () => ({
     userRepository: userRepositoryMock,
 }))
+    // …
+    it('uploads an avatar', async () => {
+        userRepositoryMock.findById.mockResolvedValue({
+            id: 7n,
+            name: 'Alice',
+            email: 'alice@example.com',
+            avatar: null,
+            sessionToken: SESSION_TOKEN,
+        })
+        // …
+        const { avatarService } = await loadAvatarService()
+        const result = await avatarService.uploadAvatar(
+            uid(7),
+            {
+                filename: 'avatar',
+                type: 'image/webp',
+                data: WEBP_BYTES,
+            } as never,
+            SESSION_TOKEN,
+        )
 
-userRepositoryMock.findById.mockResolvedValue({ id: 7n, name: 'Alice', avatar: null })
-const result = await avatarService.uploadAvatar(uid(7), file) // uid: test-support/ids.ts
-expect(Result.isOk(result)).toBe(true)
+        expect(Result.isOk(result)).toBe(true)
 ```
 
 Тест перевіряє логіку завантаження аватара за мілісекунди, без PostgreSQL, Redis і S3.
