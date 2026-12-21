@@ -69,20 +69,70 @@ function listFiles(root, dir = '') {
         })
 }
 
+/** An opening or closing fence: three or more backticks or tildes, then the info string. */
+const FENCE = /^\s*(`{3,}|~{3,})(.*)$/
+
+/**
+ * The fenced code blocks of markdown `text` and its lines outside them, with 1-based line numbers.
+ * A block is closed only by a fence of the same character, no shorter than the one that opened it,
+ * with nothing after it, so a ```` fence may hold ``` lines; an unclosed block runs to the end.
+ * `lang` is the first word of the info string, lower case (`ts` of ```` ```ts:line-numbers ````),
+ * `info` the whole info string; the fence lines themselves belong to neither list.
+ */
+export function scanFences(text) {
+    const blocks = []
+    const outside = []
+    let block = null
+    text.split('\n').forEach((line, index) => {
+        const lineNumber = index + 1
+        const fence = FENCE.exec(line)
+        if (block === null) {
+            // A backtick fence's info string holds no backtick (CommonMark).
+            if (fence !== null && !(fence[1][0] === '`' && fence[2].includes('`'))) {
+                const info = fence[2].trim()
+                block = {
+                    marker: fence[1],
+                    lang: (/^[\w+#-]+/.exec(info)?.[0] ?? '').toLowerCase(),
+                    info,
+                    start: lineNumber,
+                    lines: [],
+                }
+                blocks.push(block)
+            } else {
+                outside.push({ text: line, line: lineNumber })
+            }
+            return
+        }
+        if (
+            fence !== null &&
+            fence[1][0] === block.marker[0] &&
+            fence[1].length >= block.marker.length &&
+            fence[2].trim() === ''
+        ) {
+            block = null
+            return
+        }
+        block.lines.push({ text: line, line: lineNumber })
+    })
+    return {
+        blocks: blocks.map(({ marker: _marker, ...rest }) => rest),
+        outside,
+    }
+}
+
+/** The fenced code blocks of markdown `text`: `{ lang, info, start, lines: [{ text, line }] }`. */
+export function fencedBlocksOf(text) {
+    return scanFences(text).blocks
+}
+
 /** The backticked spans of `text` outside fenced code blocks, with their line numbers. */
 export function codeSpansOf(text) {
     const spans = []
-    let fenced = false
-    text.split('\n').forEach((line, index) => {
-        if (/^\s*```/.test(line)) {
-            fenced = !fenced
-            return
-        }
-        if (fenced) return
+    for (const { text: line, line: lineNumber } of scanFences(text).outside) {
         for (const match of line.matchAll(/`([^`]+)`/g)) {
-            spans.push({ text: match[1], line: index + 1 })
+            spans.push({ text: match[1], line: lineNumber })
         }
-    })
+    }
     return spans
 }
 
@@ -123,7 +173,12 @@ export function resolveSpan(span, { exists, fileNames, topLevel }) {
 }
 
 /** Fenced blocks whose lines are shell commands. */
-const SHELL_FENCE = /^\s*```(bash|sh|shell|zsh|console)?\s*$/
+/** Languages of a shell block; a block without a language counts as shell too. */
+const SHELL_LANGS = new Set(['', 'bash', 'sh', 'shell', 'zsh', 'console'])
+/** Whether a block of fencedBlocksOf is a shell block (its info string is a shell language only). */
+export function isShellBlock(block) {
+    return SHELL_LANGS.has(block.lang) && block.info === block.lang
+}
 /** pnpm's own commands: what follows them is not a script of a package. */
 const PNPM_BUILTINS = new Set([
     'add',
@@ -168,24 +223,21 @@ const COMMAND_COMMENT = /^(make|pnpm)\s+(-|[a-z0-9]+[-:])/
  * "make something configurable" is not a command.
  */
 export function commandTextsOf(text) {
+    const { blocks, outside } = scanFences(text)
     const texts = []
-    let fence = null
-    text.split('\n').forEach((line, index) => {
-        if (/^\s*```/.test(line)) {
-            fence = fence === null ? (SHELL_FENCE.test(line) ? 'shell' : 'other') : null
-            return
+    for (const { text: line, line: lineNumber } of outside) {
+        for (const match of line.matchAll(/`([^`]+)`/g)) {
+            texts.push({ text: match[1], line: lineNumber })
         }
-        if (fence === 'shell') {
+    }
+    for (const block of blocks.filter(isShellBlock)) {
+        for (const { text: line, line: lineNumber } of block.lines) {
             const [code, comment] = line.split(/(?:^|\s)#\s*/, 2)
-            texts.push({ text: code, line: index + 1 })
-            if (COMMAND_COMMENT.test(comment ?? '')) texts.push({ text: comment, line: index + 1 })
-        } else if (fence === null) {
-            for (const match of line.matchAll(/`([^`]+)`/g)) {
-                texts.push({ text: match[1], line: index + 1 })
-            }
+            texts.push({ text: code, line: lineNumber })
+            if (COMMAND_COMMENT.test(comment ?? '')) texts.push({ text: comment, line: lineNumber })
         }
-    })
-    return texts
+    }
+    return texts.sort((a, b) => a.line - b.line)
 }
 
 /**
