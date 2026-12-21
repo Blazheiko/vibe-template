@@ -49,6 +49,8 @@ sidebar:
 
 [vendor/contracts/validator.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/contracts/validator.ts):
 
+<!-- snippet: packages/backend/src/vendor/contracts/validator.ts -->
+
 ```ts
 // One problem of a field; `path` is dot-separated (`nested.name`), `''` for the root.
 export interface ValidationIssue {
@@ -93,6 +95,8 @@ export { arkValidator as defaultValidator, arkValidator } from './adapters/arkty
 - `queryValidator` — схема query (лише HTTP, схема `query` маршруту). До неї `defineRoute` застосовує `onUndeclaredKey("reject")` (зайві ключі → помилка) або, з `queryAllowExtra: true`, `onUndeclaredKey("delete")` (зайві ключі видаляються). `queryArrays` перелічує ключі, які можуть повторюватися (збираються в `string[]`); див. [flatten-query.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/validation/flatten-query.ts).
 
 Приклад з [features/auth/routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts):
+
+<!-- snippet: packages/backend/src/app/features/auth/routes.ts -->
 
 ```ts
 defineRoute({

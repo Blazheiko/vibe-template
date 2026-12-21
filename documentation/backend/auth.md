@@ -111,9 +111,11 @@ async function signIn(auth: Auth, session: Session, email: string, password: str
 
 ### Приклад: вихід
 
+<!-- snippet: packages/backend/src/app/features/auth/sign-in-controller.ts -->
+
 ```ts
 logout: async (context: HttpContext<LogoutInput>): Promise<LogoutResponse> => {
-    // Без `pushEndpoint` вихід не чіпає push-підписки.
+    // Without `pushEndpoint` the logout leaves the push records alone.
     const pushEndpoint = context.httpData.payload?.pushEndpoint
     const result = await authService.logout(context.auth, context.session, { pushEndpoint })
     return respond(context, result)
@@ -123,6 +125,8 @@ logout: async (context: HttpContext<LogoutInput>): Promise<LogoutResponse> => {
 Це реальний обробник із [`sign-in-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/sign-in-controller.ts). Тіло описує `LogoutInputSchema` ([`shared/src/schemas/auth/logout.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/logout.ts)): `{}` або `{ pushEndpoint }`. `authService.logout` викликає `context.auth.logout()`, закриває WebSocket-з'єднання цієї сесії і повертає новий `csrfToken` гостьової сесії; блокування, яке не вдалося взяти, дає `503 logout_retry`. Вихід на всіх пристроях — `authService.logoutAll`, який ще й надсилає push-сповіщення безпеки.
 
 ### Перевірити, хто робить запит
+
+<!-- snippet: packages/backend/src/app/features/account/account-controller.ts -->
 
 ```ts
 // features/account/account-controller.ts

@@ -111,6 +111,8 @@ The controller passes `context.auth` and `context.session` to the service and re
 
 ### Example: sign-out
 
+<!-- snippet: packages/backend/src/app/features/auth/sign-in-controller.ts -->
+
 ```ts
 logout: async (context: HttpContext<LogoutInput>): Promise<LogoutResponse> => {
     // Without `pushEndpoint` the logout leaves the push records alone.
@@ -123,6 +125,8 @@ logout: async (context: HttpContext<LogoutInput>): Promise<LogoutResponse> => {
 This is the real handler of [`sign-in-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/sign-in-controller.ts). The body is described by `LogoutInputSchema` ([`shared/src/schemas/auth/logout.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/schemas/auth/logout.ts)): `{}` or `{ pushEndpoint }`. `authService.logout` calls `context.auth.logout()`, closes the WebSocket connections of this session and returns the new `csrfToken` of the guest session; a lock it could not take gives `503 logout_retry`. Sign-out on all devices is `authService.logoutAll`, which also sends a security push notification.
 
 ### Checking who makes the request
+
+<!-- snippet: packages/backend/src/app/features/account/account-controller.ts -->
 
 ```ts
 // features/account/account-controller.ts

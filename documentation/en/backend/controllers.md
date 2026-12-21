@@ -50,6 +50,8 @@ A short cheat sheet below; each field is covered in the sections [HttpContext in
 
 The types are defined in [vendor/types/types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts):
 
+<!-- snippet: packages/backend/src/vendor/types/types.d.ts -->
+
 ```ts
 export interface HttpContext<TPayload = unknown, TQuery = null, TParams = Params> {
     requestId: string
@@ -184,6 +186,8 @@ Authentication on top of the session.
 
 The controller does not sign in: it passes `context.auth` and `context.session` to the service, and the service calls `auth.login` once the password, the limits and the second factor are checked ([`sign-in-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/sign-in-controller.ts)):
 
+<!-- snippet: packages/backend/src/app/features/auth/sign-in-controller.ts -->
+
 ```ts
 login: async (context: HttpContext<LoginInput>): Promise<LoginResponse> => {
     const payload = getTypedPayload(context)
@@ -231,11 +235,13 @@ The response envelope the dispatcher sends to the client: `{ event, timestamp, s
 
 Return a service error as data through `respondWs` (or `mapWsControllerError` when there is more logic after the error): it sets `status` by the error's `_tag` (`'403'` for `Forbidden`), logs 5xx and returns the canonical body:
 
+<!-- snippet: packages/backend/src/app/features/admin/admin-ws-controller.ts -->
+
 ```ts
-subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
+subscribeOnlineUsers: (context: WsContext): AdminOnlineUsersWsResponse => {
     const result = adminWsChannelService.subscribeCurrentAdminConnection(context.ws)
     return respondWs(context, result, () => ({ status: 'success' }))
-}
+},
 ```
 
 The dispatcher will catch an unhandled exception from a controller and respond with `internal_error`, but do not use `throw` for expected errors.
@@ -259,16 +265,31 @@ Connection data (the same as `ws.getUserData()`) collected during the upgrade ([
 
 The type allows `null` and `userId: undefined`, so check before use (as in [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)):
 
+<!-- snippet: packages/backend/src/app/features/support/support-ws-controller.ts -->
+
 ```ts
-const userData = context.userData
+const { userData } = context
+// The connection's user id, read by its brand constructor.
 const userId = UserId.parse(userData?.userId)
 if (userData === null || userId === null) {
     return appErrorToPayload(unauthorized())
 }
+
 const payload = getTypedPayload(context)
+
 const admission = await supportService.admitChat(userId, payload.message)
 if (Result.isError(admission)) return mapWsControllerError(context, admission.error)
-void supportService.runChat(admission.value, userId, payload.message, userData.uuid, context.signal)
+
+void supportService.runChat(
+    admission.value,
+    userId,
+    payload.message,
+    userData.uuid,
+    context.signal,
+    payload.language,
+    payload.clientMessageId,
+)
+
 return { status: 'ok' }
 ```
 

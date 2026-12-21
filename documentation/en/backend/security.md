@@ -119,6 +119,8 @@ Shared limits use a separate connection ([`redis-rate-limit.ts`](https://github.
 
 Protecting the process — `rateLimit` on a route (an example from [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts); the route's contract says nothing about limits):
 
+<!-- snippet: packages/backend/src/app/features/auth/routes.ts -->
+
 ```ts
 defineRoute({
     contract: authContracts.forgotPassword,

@@ -13,6 +13,7 @@ import {
     packagesOf,
 } from '../../../scripts/verify-skills.mjs'
 import { codeLinksOf, isGeneratedProject } from './code-links.mjs'
+import { snippetMismatch, snippetsOf } from './snippets.mjs'
 
 // What the pages of documentation/ name must exist in the repository (`pnpm docs:verify`). For
 // every page of both locales the check reports `file:line — what is wrong` when:
@@ -38,6 +39,8 @@ import { codeLinksOf, isGeneratedProject } from './code-links.mjs'
 // - an `<!--@include: file#region-->` names a file that does not exist or a region whose
 //   `#region` / `#endregion` markers the file does not hold (VitePress then includes the whole
 //   file without a word);
+// - a `<!-- snippet: <path> -->` marker names no file, stands above no code block, or its block
+//   holds a line that the file does not have, or not in this order (the rules in snippets.mjs);
 // - a GitHub link to the template code (`<repository>/blob|tree/main/<path>`) names no path.
 //
 // The command parsing is the one of `make verify-skills` (scripts/verify-skills.mjs). A span with
@@ -480,6 +483,22 @@ function includeProblem(root, page, include) {
     return problem === null ? null : `@include ${include.raw}: ${problem} in ${target}`
 }
 
+/** Why a snippet marker of a page is wrong: `{ line, what }`, or null. */
+function snippetProblem(root, files, { path, line, block }) {
+    if (block === null) return { line, what: `snippet ${path}: no code block below the marker` }
+    if (!files.has(path)) {
+        return { line, what: `snippet ${path}: no such file (a path from the repository root)` }
+    }
+    const source = readFileSync(join(root, path), 'utf8')
+    const mismatch = snippetMismatch(block, source, path)
+    if (mismatch === null) return null
+    const anywhere = source.split(/\r?\n/).some((sourceLine) => sourceLine.trim() === mismatch.text)
+    return {
+        line: mismatch.line,
+        what: `snippet ${path}: \`${mismatch.text}\` ${anywhere ? 'is out of order' : 'is not in the file'}`,
+    }
+}
+
 /**
  * Every broken reference of the pages under `root`: `file:line — what is wrong`. `repository` is
  * the GitHub address of the template (its blob/tree links are checked); without it links are not.
@@ -545,6 +564,11 @@ export function verifyContent(root, { repository } = {}) {
             if (path !== null && !pathExists(path, files, tails)) {
                 found.push({ line: name.line, what: `\`${name.text}\` does not exist` })
             }
+        }
+        for (const snippet of snippetsOf(text)) {
+            if (plan.has(snippet.line)) continue
+            const problem = snippetProblem(root, files, snippet)
+            if (problem !== null) found.push(problem)
         }
         if (repository !== undefined) {
             for (const link of codeLinksOf(text, repository)) {

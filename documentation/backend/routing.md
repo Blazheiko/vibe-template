@@ -72,6 +72,8 @@ callApi(mainContracts.ping)
 
 - `multipartContract<Поля, Відповідь>()('post', шлях, ['імʼя-файлу'])` — тіло з текстових полів і файлів. Список полів файлів — єдине джерело: з нього виводиться тип тіла, і його показують `/doc/routes` і OpenAPI (`files`). Файл обов'язковий, якщо його не названо як `{ name: 'імʼя', optional: true }`. Схема `body` маршруту описує **поля**, файли читаються з `httpData.files`. `defineRoute` сам ставить `allowedContentTypes: ['multipart']`, `maxBodySize` лишається налаштуванням маршруту. На фронтенді `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` збирає `FormData` і надсилає через `baseApi.upload` з тим самим CSRF-токеном і шлюзом сесії. Приклад з [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
 
+<!-- snippet: packages/backend/src/app/features/avatar/routes.ts -->
+
 ```ts
 defineAuthenticatedRoute({
     contract: avatarContracts.upload,
@@ -97,6 +99,8 @@ defineAuthenticatedRoute({
 Цю форму має кожен HTTP-маршрут застосунку: маршрути всіх фіч з `app/features/`, група `auth`, яку `http-routes.ts` збирає з маршрутів `auth` і `mfa`, і `ping` та `ready` з `features/health` ([ADR 0005, доповнення 2026-12-07 і 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). WS-маршрути ([ADR 0006, доповнення 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)) оголошено так само, `defineWsRoute({ contract, schemas, handler })`. Глобального реєстру схем немає ні для HTTP, ні для WS.
 
 [`app/http/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts) оголошує маршрут контракту зі схемами в тому самому виклику (саме складання маршруту з контракту й схем — у ядрі, [`vendor/routing/assemble-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/assemble-route.ts); в `app/` лишаються назви middleware, порядок `auth_guard` → `can:*` і мапінг `AppError`); маршрут для користувача, що увійшов, оголошено так:
+
+<!-- snippet: packages/backend/src/app/features/notifications/routes.ts -->
 
 ```ts
 // packages/backend/src/app/features/notifications/routes.ts
@@ -277,18 +281,22 @@ src/app/http/http-routes.ts(290,17): error TS2322: Type '(context: HttpContext<.
 
 WS-маршрути оголошено через **WS-контракти** ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)) — той самий механізм, що й для HTTP: контракт `wsContract<Payload, Відповідь>()(подія)` у [`shared/src/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts), і `defineWsRoute({ contract, schemas: { body?, response }, handler, … })` з [`#app/http/contract-route.js`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts) у `ws-routes.ts` фічі (наприклад, [features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts)). Схеми звіряються з контрактом тим самим `EntryCheck`, що й для HTTP; WS-контракт не має query. [`app/http/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/ws-routes.ts) лише реєструє маршрути фіч. Шлях контракту — подія під API-префіксом (`/support/support_chat` → подія `api/support/support_chat`), групи дають `prefix`, middleware і `rateLimit`. Сокет-ендпоінт один: `/${pathPrefix}/websocket`. Диспетчер подій — [`src/vendor/routing/ws-api-dispatcher.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts).
 
+<!-- snippet: packages/backend/src/app/features/support/ws-routes.ts -->
+
 ```ts
 {
-  group: [
-    defineWsRoute({
-      contract: supportWsContracts.chat,
-      schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
-      handler: SupportWsController.chat,
-      description: "Send a message to the support agent",
-    }),
-  ],
-  prefix: "support",
-  rateLimit: { windowMs: 60_000, maxRequests: 60 },
+    group: [
+        // …
+        defineWsRoute({
+            contract: supportWsContracts.chat,
+            schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
+            handler: SupportWsController.chat,
+            description: 'Send a message to the support agent',
+        }),
+    ],
+    prefix: 'support',
+    description: 'Support agent routes',
+    rateLimit: { windowMs: 60_000, maxRequests: 60 },
 },
 ```
 

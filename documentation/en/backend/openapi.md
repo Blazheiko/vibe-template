@@ -45,6 +45,8 @@ Schemas are JSON Schema 2020-12 from ArkType (`toJsonSchema()`), the dialect of 
 
 A middleware tells the route map (and so the document) what it answers and what it needs with `describeMiddleware` from [`vendor/routing/middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts). `csrf_guard` in [`app/http/csrf-guard.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/csrf-guard.ts):
 
+<!-- snippet: packages/backend/src/app/http/csrf-guard.ts -->
+
 ```ts
 export default describeMiddleware(csrfGuard, {
     responses: [{ status: 403, description: 'CSRF check failed' }],

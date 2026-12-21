@@ -50,6 +50,8 @@ Id з параметра шляху чи query (`:id`, `:subscriptionId`, `:arti
 
 Типи визначені у [vendor/types/types.d.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/types/types.d.ts):
 
+<!-- snippet: packages/backend/src/vendor/types/types.d.ts -->
+
 ```ts
 export interface HttpContext<TPayload = unknown, TQuery = null, TParams = Params> {
     requestId: string
@@ -184,6 +186,8 @@ await context.session.updateSessionData({ locale: 'uk' })
 
 Контролер вхід не робить: він передає `context.auth` і `context.session` у сервіс, а `auth.login` викликає сервіс, коли пароль, ліміти й другий фактор уже перевірено ([`sign-in-controller.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/sign-in-controller.ts)):
 
+<!-- snippet: packages/backend/src/app/features/auth/sign-in-controller.ts -->
+
 ```ts
 login: async (context: HttpContext<LoginInput>): Promise<LoginResponse> => {
     const payload = getTypedPayload(context)
@@ -231,11 +235,13 @@ login: async (context: HttpContext<LoginInput>): Promise<LoginResponse> => {
 
 Помилку сервісу повертайте як дані через `respondWs` (або `mapWsControllerError`, коли після помилки є ще логіка): він виставляє `status` за `_tag` помилки (`'403'` для `Forbidden`), логує 5xx і повертає канонічне тіло:
 
+<!-- snippet: packages/backend/src/app/features/admin/admin-ws-controller.ts -->
+
 ```ts
-subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
+subscribeOnlineUsers: (context: WsContext): AdminOnlineUsersWsResponse => {
     const result = adminWsChannelService.subscribeCurrentAdminConnection(context.ws)
     return respondWs(context, result, () => ({ status: 'success' }))
-}
+},
 ```
 
 Необроблений виняток з контролера диспетчер перехопить і відповість `internal_error`, але для очікуваних помилок `throw` не використовуйте.
@@ -259,16 +265,31 @@ subscribeOnlineUsers(context: WsContext): AdminOnlineUsersWsResponse {
 
 Тип допускає `null` і `userId: undefined`, тому перевіряйте перед використанням (як у [support-ws-controller.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-ws-controller.ts)):
 
+<!-- snippet: packages/backend/src/app/features/support/support-ws-controller.ts -->
+
 ```ts
-const userData = context.userData
+const { userData } = context
+// The connection's user id, read by its brand constructor.
 const userId = UserId.parse(userData?.userId)
 if (userData === null || userId === null) {
     return appErrorToPayload(unauthorized())
 }
+
 const payload = getTypedPayload(context)
+
 const admission = await supportService.admitChat(userId, payload.message)
 if (Result.isError(admission)) return mapWsControllerError(context, admission.error)
-void supportService.runChat(admission.value, userId, payload.message, userData.uuid, context.signal)
+
+void supportService.runChat(
+    admission.value,
+    userId,
+    payload.message,
+    userData.uuid,
+    context.signal,
+    payload.language,
+    payload.clientMessageId,
+)
+
 return { status: 'ok' }
 ```
 

@@ -82,6 +82,8 @@ const db = drizzle({
 
 Зв'язки задаються через Relational Queries v2 у [`src/database/relations.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/database/relations.ts):
 
+<!-- snippet: packages/backend/src/database/relations.ts -->
+
 ```ts
 export const relations = defineRelations(schema, (r) => ({
     users: {
@@ -96,14 +98,16 @@ export const relations = defineRelations(schema, (r) => ({
 
 Об'єкт `relations` передається в `drizzle({ relations })`, тож `db.query.<table>.findMany/findFirst` з `with` доступні. Однак наразі репозиторії їх не використовують — запити пишуться core query builder-ом, як у [`user-repository.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/user/user-repository.ts):
 
+<!-- snippet: packages/backend/src/app/shared/user/user-repository.ts -->
+
 ```ts
 async findById(id) {
-  return await db
-    .select()
-    .from(users)
-    .where(eq(users.id, id))
-    .limit(1)
-    .then((rows) => rows.at(0));
+    return await db
+        .select()
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1)
+        .then((rows) => rows.at(0))
 },
 ```
 

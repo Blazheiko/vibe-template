@@ -40,11 +40,12 @@ flowchart LR
 
 Кожен репозиторій імпортує єдиний інстанс Drizzle і таблиці зі схеми:
 
+<!-- snippet: packages/backend/src/app/shared/user/user-repository.ts -->
+
 ```ts
 import { db } from '#database/db.js'
 import { users } from '#database/schema.js'
-import type { InferInsertModel, InferSelectModel } from 'drizzle-orm'
-
+import type { InferInsertModel, InferSelectModel, SQL } from 'drizzle-orm'
 export type UserRow = InferSelectModel<typeof users>
 export type UserInsert = InferInsertModel<typeof users>
 ```
@@ -90,18 +91,22 @@ Join один: `userPreferencesRepository.findProfileByUserId` читає ім'�
 
 Фрагмент pgvector-пошуку (модуль `support`, `searchByEmbedding`):
 
+<!-- snippet: packages/backend/src/app/features/support/support-knowledge-repository.ts -->
+
 ```ts
 const kb = supportKnowledgeBase
-sql`
-    SELECT ${kb.id} AS id, ${kb.title} AS title, ${kb.content} AS content,
-           ${kb.screenshotKey} AS screenshot_key, ${kb.screenshotMime} AS screenshot_mime,
-           ${kb.embedding} <=> ${toVectorLiteral(queryVector)}::vector AS distance
-    FROM ${kb}
-    WHERE ${kb.isActive} = true
-      AND ${kb.embedding} IS NOT NULL
-    ORDER BY distance ASC
-    LIMIT ${limit}
-`
+    // …
+    sql`
+        SELECT ${kb.id} AS id, ${kb.title} AS title, ${kb.content} AS content,
+               ${kb.screenshotKey} AS screenshot_key, ${kb.screenshotMime} AS screenshot_mime,
+               ${kb.embedding} <=> ${toVectorLiteral(queryVector)}::vector AS distance
+        FROM ${kb}
+        WHERE ${kb.isActive} = true
+          AND ${kb.embedding} IS NOT NULL
+          // …
+        ORDER BY distance ASC
+        LIMIT ${limit}
+    `,
 ```
 
 Результат `db.execute` вручну мапиться в camelCase і нормалізує `id`/`distance`, які можуть прийти рядками. Для роботи потрібне розширення pgvector, див. [База даних → pgvector](/backend/database#pgvector).
@@ -174,6 +179,8 @@ TTL ставиться лише через функції [redis-ttl.ts](https:/
 ## Тестування
 
 Репозиторії перевіряють інтеграційні тести `*.pg.test.ts` проти справжнього PostgreSQL поруч із кодом (наприклад, [`support-repository.pg.test.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/support-repository.pg.test.ts), `oauth-account-repository.pg.test.ts`, `support-knowledge.pg.test.ts`, `llm-usage.pg.test.ts`, `push-data.pg.test.ts`; запуск — `pnpm --filter backend test:pg`, див. [Тестування](/backend/testing)) і unit-тест [`push-subscription-repository.spec.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-repository.spec.ts), що мокає `#database/db.js`. У тестах сервісів репозиторій мокають через `vi.mock` його власного модуля, наприклад `#app/shared/user/user-repository.js` (сервіс, що відкриває транзакцію, мокає ще й `#database/transaction.js`, наприклад `withTransaction: (work) => work({})`, як у [one-time-token.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/shared/auth/one-time-token.spec.ts)), а сервіс фічі в `app/features/<name>/` — свого модуля репозиторію, як у [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts):
+
+<!-- snippet: packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts -->
 
 ```ts
 vi.mock('./push-subscription-repository.js', () => ({

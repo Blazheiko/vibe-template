@@ -72,6 +72,8 @@ callApi(mainContracts.ping)
 
 - `multipartContract<Fields, Response>()('post', path, ['file-name'])` is a body of text fields and files. The list of file fields is the single source: the body type is derived from it, and `/doc/routes` and OpenAPI show it (`files`). A file is required unless listed as `{ name: 'name', optional: true }`. The route's `body` schema describes the **fields**; the files are read from `httpData.files`. `defineRoute` sets `allowedContentTypes: ['multipart']` itself, and `maxBodySize` stays a setting of the route. On the frontend, `callApi(avatarContracts.upload, { body: { fields: {}, files: { avatar: blob } } })` builds a `FormData` and sends it through `baseApi.upload` with the same CSRF token and session gate. An example from [`features/avatar/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/avatar/routes.ts):
 
+<!-- snippet: packages/backend/src/app/features/avatar/routes.ts -->
+
 ```ts
 defineAuthenticatedRoute({
     contract: avatarContracts.upload,
@@ -97,6 +99,8 @@ The helper that builds a route from schemas without a contract is called `define
 Every HTTP route of the application has this form: the routes of every feature of `app/features/`, the `auth` group that `http-routes.ts` assembles from the routes of `auth` and `mfa`, and `ping` and `ready` of `features/health` ([ADR 0005, addenda 2026-12-07 and 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0005-route-contracts.md)). The WS routes ([ADR 0006, addendum 2026-12-08](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)) are declared the same way, `defineWsRoute({ contract, schemas, handler })`. There is no global schema registry, for HTTP or WS.
 
 [`app/http/contract-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts) declares a contract route with its schemas in the same call (the assembly of the route from the contract and the schemas is the core's, [`vendor/routing/assemble-route.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/assemble-route.ts); `app/` keeps the middleware names, the `auth_guard` → `can:*` order and the `AppError` mapping); a route for the signed-in user is declared like this:
+
+<!-- snippet: packages/backend/src/app/features/notifications/routes.ts -->
 
 ```ts
 // packages/backend/src/app/features/notifications/routes.ts
@@ -277,18 +281,22 @@ In the repository, for example, the `auth` group has a limit of `{ windowMs: 60_
 
 WS routes are declared through **WS contracts** ([ADR 0006](https://github.com/Blazheiko/vibe-template/blob/main/docs/adr/0006-websocket-contracts.md)), the same mechanism as for HTTP: a `wsContract<Payload, Response>()(event)` contract in [`shared/src/contracts/ws.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/shared/src/contracts/ws.ts), and `defineWsRoute({ contract, schemas: { body?, response }, handler, … })` from [`#app/http/contract-route.js`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/contract-route.ts) in the feature's `ws-routes.ts` (for example, [features/support/ws-routes.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/support/ws-routes.ts)). The schemas are checked against the contract by the same `EntryCheck` as for HTTP; a WS contract has no query. [`app/http/ws-routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/ws-routes.ts) only registers the routes of the features. The contract path is the event under the API prefix (`/support/support_chat` → event `api/support/support_chat`); groups give `prefix`, middlewares and `rateLimit`. There is a single socket endpoint: `/${pathPrefix}/websocket`. The event dispatcher is [`src/vendor/routing/ws-api-dispatcher.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/ws-api-dispatcher.ts).
 
+<!-- snippet: packages/backend/src/app/features/support/ws-routes.ts -->
+
 ```ts
 {
-  group: [
-    defineWsRoute({
-      contract: supportWsContracts.chat,
-      schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
-      handler: SupportWsController.chat,
-      description: "Send a message to the support agent",
-    }),
-  ],
-  prefix: "support",
-  rateLimit: { windowMs: 60_000, maxRequests: 60 },
+    group: [
+        // …
+        defineWsRoute({
+            contract: supportWsContracts.chat,
+            schemas: { body: SupportChatInputSchema, response: SupportChatResponseSchema },
+            handler: SupportWsController.chat,
+            description: 'Send a message to the support agent',
+        }),
+    ],
+    prefix: 'support',
+    description: 'Support agent routes',
+    rateLimit: { windowMs: 60_000, maxRequests: 60 },
 },
 ```
 

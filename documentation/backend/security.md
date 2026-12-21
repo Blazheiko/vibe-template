@@ -119,6 +119,8 @@ WebSocket: upgrade рівень 1 (memory) → рівень 2 (Redis) → auth (
 
 Захист процесу — `rateLimit` на маршруті (приклад з [`features/auth/routes.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/auth/routes.ts); контракт маршруту про ліміти нічого не каже):
 
+<!-- snippet: packages/backend/src/app/features/auth/routes.ts -->
+
 ```ts
 defineRoute({
     contract: authContracts.forgotPassword,

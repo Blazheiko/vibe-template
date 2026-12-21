@@ -45,6 +45,8 @@ sidebar:
 
 Middleware каже карті маршрутів (а отже й документу), що відповідає і чого потребує, через `describeMiddleware` з [`vendor/routing/middleware-doc.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/vendor/routing/middleware-doc.ts). `csrf_guard` в [`app/http/csrf-guard.ts`](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/http/csrf-guard.ts):
 
+<!-- snippet: packages/backend/src/app/http/csrf-guard.ts -->
+
 ```ts
 export default describeMiddleware(csrfGuard, {
     responses: [{ status: 403, description: 'CSRF check failed' }],

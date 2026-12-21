@@ -61,26 +61,36 @@ DI-контейнера немає. Сервіс — модульний синг
 
 Тести `*.spec.ts` лежать поруч із сервісом. Патерн: замокати модулі репозиторіїв, з яких сервіс імпортує (`#app/shared/user/user-repository.js`), і `#app/shared/user/user-transformer.js` через `vi.mock` (сервіс фічі в `app/features/<name>/` мокає власні модулі репозиторію й трансформера), імпортувати сервіс динамічно після моків, перевіряти `Result.isOk` / `Result.isError` для очікуваних результатів і `rejects` для збою репозиторію. Фрагмент з [push-subscription-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts) (фіча модуля `push`; базова фіча `account` робить те саме в [account-service.spec.ts](https://github.com/Blazheiko/vibe-template/blob/main/packages/backend/src/app/features/account/account-service.spec.ts)):
 
-```ts
-import { uid } from '../../../test-support/ids.js' // a UserId for a test (ADR 0007)
+<!-- snippet: packages/backend/src/app/features/push-subscriptions/push-subscription-service.spec.ts -->
 
+```ts
+import { uid } from '../../../test-support/ids.js'
+// …
 vi.mock('./push-subscription-repository.js', () => ({
     pushSubscriptionRepository: pushSubscriptionRepositoryMock,
 }))
+// …
+async function loadPushSubscriptionService() {
+    return import('./push-subscription-service.js')
+}
 
 afterEach(() => {
     vi.resetModules()
     vi.clearAllMocks()
 })
+// …
+describe('pushSubscriptionService', () => {
+    it('returns serialized subscriptions', async () => {
+        pushSubscriptionRepositoryMock.findByUserIdWithLogs.mockResolvedValue([{ id: 1n }])
 
-it('returns serialized subscriptions', async () => {
-    pushSubscriptionRepositoryMock.findByUserIdWithLogs.mockResolvedValue([{ id: 1n }])
+        const { pushSubscriptionService } = await loadPushSubscriptionService()
+        const result = await pushSubscriptionService.getSubscriptions(uid(7))
 
-    const { pushSubscriptionService } = await import('./push-subscription-service.js')
-    const result = await pushSubscriptionService.getSubscriptions(uid(7))
-
-    expect(Result.isOk(result)).toBe(true)
-})
+        expect(Result.isOk(result)).toBe(true)
+        expect(Result.isOk(result) ? result.value : result).toEqual({
+            subscriptions: { serializedArray: [{ id: 1n }] },
+        })
+    })
 ```
 
 ## Потік виклику
