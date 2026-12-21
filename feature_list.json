@@ -54,6 +54,26 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-502",
+            "name": "Docs content check reads paths inside code blocks",
+            "description": "Plan docs/plan/documentation-snippets-plan.md, step 1: documentation/scripts/verify/content.mjs also checks repository paths inside fenced code blocks (import specifiers through ALIASES and PATH_BASES, a path comment heading a block, shell lines), with the same exceptions as backticked paths (relative specifiers, npm packages, placeholders, TUTORIAL_PATHS, Plan warnings); tests in content.test.mjs; mismatches found are fixed in both locales.",
+            "owner": "",
+            "branch": "chore/feat-502-docs-code-block-paths",
+            "dependencies": [],
+            "status": "not-started",
+            "evidence": ""
+        },
+        {
+            "id": "feat-503",
+            "name": "Docs hand-copied snippets checked against the code",
+            "description": "Plan docs/plan/documentation-snippets-plan.md, step 2: a hand-copied code block carries a <!-- snippet: <path> --> marker and docs:verify requires its non-empty lines, in order, in that file (e.g. the support chat example in index.md, which @include cannot show because support is a module); existing copies move to @include or get the marker in both locales; tests; the docs-page skill and its source describe the marker.",
+            "owner": "",
+            "branch": "chore/feat-503-docs-snippet-check",
+            "dependencies": ["feat-502"],
+            "status": "not-started",
+            "evidence": ""
         }
     ]
 }
