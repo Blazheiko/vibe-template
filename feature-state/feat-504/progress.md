@@ -2,7 +2,7 @@
 
 ## Current State
 
-Started 2026-12-30. Baseline: `./init.sh` before the change.
+Done, PR open. Baseline `./init.sh` green before the change.
 
 ## Plan
 
@@ -11,4 +11,8 @@ Started 2026-12-30. Baseline: `./init.sh` before the change.
 
 ## Evidence of Completion
 
-Pending.
+- `pnpm audit`: No known vulnerabilities found (5 before).
+- `make check` clean: backend 4729, frontend 2177, landing 103, shared 194, documentation 88, scripts 366.
+- `pnpm docs:build && pnpm docs:verify`: all checks passed.
+- By hand: 3 built docs pages opened in headless Chromium, each mermaid diagram rendered, no page errors.
+- Not run: PG, Redis and Playwright e2e suites (no application code changed).
