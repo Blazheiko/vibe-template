@@ -3126,6 +3126,13 @@
             "status": "done",
             "prs": ["#1357"],
             "evidence": "PR #1357: make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 88, scripts 366); docs:build + docs:verify passed; 34 snippet markers per locale"
+        },
+        {
+            "id": "feat-504",
+            "name": "Security floors for the December 2026 pnpm audit findings",
+            "status": "done",
+            "prs": ["#1361"],
+            "evidence": "PR #1361: pnpm audit clean (5 advisories before); make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 88, scripts 366); docs:build + docs:verify passed; mermaid pages rendered"
         }
     ]
 }

@@ -54,16 +54,6 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
-        },
-        {
-            "id": "feat-504",
-            "name": "Security floors for the December 2026 pnpm audit findings",
-            "description": "pnpm audit on 2026-12-30 reports 5 advisories in transitive dependencies: parse5 <8.1.1 (jsdom), es-toolkit <1.53.1 (mermaid), postcss-selector-parser <7.1.8 (eslint-plugin-vue), minimatch <11.0.25 (eslint and others), hono <4.13.26 (@modelcontextprotocol/sdk). Raise or add the floors in pnpm.overrides with their reasons, refresh the lockfile only for these packages, pnpm audit clean.",
-            "owner": "Blazheiko",
-            "branch": "chore/feat-504-audit-security-floors",
-            "dependencies": [],
-            "status": "in_progress",
-            "evidence": ""
         }
     ]
 }
