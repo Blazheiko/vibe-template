@@ -3126,6 +3126,20 @@
             "status": "done",
             "prs": ["#1357"],
             "evidence": "PR #1357: make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 88, scripts 366); docs:build + docs:verify passed; 34 snippet markers per locale"
+        },
+        {
+            "id": "feat-504",
+            "name": "Security floors for the December 2026 pnpm audit findings",
+            "status": "done",
+            "prs": ["#1361"],
+            "evidence": "PR #1361: pnpm audit clean (5 advisories before); make check clean (backend 4729, frontend 2177, landing 103, shared 194, docs 88, scripts 366); docs:build + docs:verify passed; mermaid pages rendered"
+        },
+        {
+            "id": "feat-505",
+            "name": "Redis and PostgreSQL suites run one file at a time under VITEST_MAX_WORKERS",
+            "status": "done",
+            "prs": ["#1362"],
+            "evidence": "PR #1362: make check green (backend 4729, frontend 2177); test-redis 259/0/0 x3 and test-pg 797/0/0 with VITEST_MAX_WORKERS=2; Profiles run 53257043472 green without retries"
         }
     ]
 }
