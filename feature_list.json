@@ -54,6 +54,16 @@
             "dependencies": ["feat-482"],
             "status": "not-started",
             "evidence": ""
+        },
+        {
+            "id": "feat-505",
+            "name": "Redis and PostgreSQL suites run one file at a time under VITEST_MAX_WORKERS",
+            "description": "The nightly Profiles workflow fails in test-redis (run 53134516645 and most runs since 2026-12-11). VITEST_MAX_WORKERS=2 of the workflow overrides fileParallelism: false of vitest.redis.config.ts and vitest.pg.config.ts (Vitest 5 reads the variable after the config), so two files share one Redis and the CLIENT PAUSE WRITE of one times out the writes of the other. Run both suites with one worker in scripts/test-summary.mjs, drop --retry=2 from .github/scripts/profiles.sh, run Profiles on the branch.",
+            "owner": "Blazheiko",
+            "branch": "fix/feat-505-serial-integration-suites",
+            "dependencies": [],
+            "status": "in_progress",
+            "evidence": ""
         }
     ]
 }
