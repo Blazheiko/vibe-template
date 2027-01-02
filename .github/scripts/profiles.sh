@@ -387,11 +387,10 @@ cmd_tests() {
     local dir="$1" plain="$2" redis="${3%/}" pg
     pg="postgres://$(env_get "$dir" PGSQL_USER):$(env_get "$dir" PGSQL_PASSWORD)@127.0.0.1:$(env_get "$dir" PGSQL_PORT)/postgres"
     # Each suite on a Redis database of its own, the Redis suite first on an empty one, as
-    # redis-tests.yml runs it. Its CLIENT PAUSE / KILL and TTL cases are timing-sensitive on a busy
-    # runner (the template's own suite failed 1-4 of them in the same job, run 48496546051):
-    # each test gets up to two retries, the counts still say what ran.
+    # redis-tests.yml runs it. No retries: test-summary.mjs runs the files one at a time, so a
+    # failure here is a real one.
     say "make test-redis ($dir)"
-    suite "$dir" env REDIS_TEST_URL="${redis}/15" make test-redis ARGS=--retry=2
+    suite "$dir" env REDIS_TEST_URL="${redis}/15" make test-redis
     say "make test-pg ($dir)"
     suite "$dir" env PG_TEST_URL="$pg" PG_NO_VECTOR_TEST_URL="$plain" REDIS_TEST_URL="${redis}/14" make test-pg
 }

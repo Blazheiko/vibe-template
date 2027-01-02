@@ -61,6 +61,15 @@ export function exitCodeFor({ vitestCode, verified, require }) {
     return require && !verified ? 1 : 0
 }
 
+/**
+ * The environment of the vitest run: one file at a time. The files share one server (CLIENT PAUSE
+ * stops the writes of every Redis client), and a VITEST_MAX_WORKERS from outside would win over
+ * the `fileParallelism: false` of their configs.
+ */
+export function vitestEnv(env) {
+    return { ...env, VITEST_MAX_WORKERS: '1' }
+}
+
 function main(argv, env) {
     const [kind, ...extra] = argv
     if (kind === undefined || !(kind in KINDS)) {
@@ -81,7 +90,7 @@ function main(argv, env) {
                 `--outputFile.json=${out}`,
                 ...extra,
             ],
-            { stdio: 'inherit', env },
+            { stdio: 'inherit', env: vitestEnv(env) },
         )
         const vitestCode = result.status ?? 1
         let report
