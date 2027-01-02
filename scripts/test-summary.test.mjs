@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 
-import { describeRun, exitCodeFor, summarize } from './test-summary.mjs'
+import { describeRun, exitCodeFor, summarize, vitestEnv } from './test-summary.mjs'
 
 const file = (n) => ({ assertionResults: Array.from({ length: n }, () => ({})) })
 
@@ -44,6 +44,13 @@ test('a verified run prints the counts', () => {
     const run = describeRun('pg', summary, { PG_TEST_URL: 'postgres://x' })
     assert.equal(run.verified, true)
     assert.equal(run.line, 'test-summary: pg executed 4, skipped 1, failed 0')
+})
+
+test('vitest gets one worker whatever the caller set, and the rest of the environment', () => {
+    const env = { VITEST_MAX_WORKERS: '2', REDIS_TEST_URL: 'redis://x' }
+    assert.deepEqual(vitestEnv(env), { VITEST_MAX_WORKERS: '1', REDIS_TEST_URL: 'redis://x' })
+    assert.equal(vitestEnv({}).VITEST_MAX_WORKERS, '1')
+    assert.equal(env.VITEST_MAX_WORKERS, '2')
 })
 
 test('exit code: vitest failure wins, REQUIRE fails an unverified run, otherwise 0', () => {
